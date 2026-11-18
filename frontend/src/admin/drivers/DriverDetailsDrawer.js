@@ -19,10 +19,14 @@ import {
   approveDriverDocument,
   documentStatusTone,
   documentTypeLabel,
+  getDriverDocumentHistory,
   getDriverDocuments,
   rejectDriverDocument,
+  requestDriverDocumentInfo,
   requestDriverDocumentReplacement,
 } from "./driverAdminApi";
+import DocumentReviewCard from "../documents/DocumentReviewCard";
+import "../documents/documents.css";
 import ChangeWorkingCityModal from "../city/ChangeWorkingCityModal";
 import "../city/ChangeWorkingCityModal.css";
 import { useOptionalPermissions } from "../permissions/PermissionContext";
@@ -254,20 +258,21 @@ export default function DriverDetailsDrawer({
     };
   }, [open, driverId]);
 
-  const handleDocumentReview = async (documentId, kind) => {
-    const reason = docReason.trim();
-    if ((kind === "reject" || kind === "resubmit") && !reason) return;
+  const handleDocumentReview = async (documentId, kind, reason) => {
+    const trimmedReason = String(reason ?? docReason).trim();
     setDocBusyId(documentId);
     setDocActionError("");
     try {
       if (kind === "approve") await approveDriverDocument(documentId);
-      else if (kind === "reject") await rejectDriverDocument(documentId, reason);
-      else await requestDriverDocumentReplacement(documentId, reason);
+      else if (kind === "reject") await rejectDriverDocument(documentId, trimmedReason);
+      else if (kind === "info") await requestDriverDocumentInfo(documentId, trimmedReason);
+      else await requestDriverDocumentReplacement(documentId, trimmedReason);
       setDocAction(null);
       setDocReason("");
       reloadDocuments();
     } catch (err) {
       setDocActionError(err?.message || "Document review failed.");
+      throw err;
     } finally {
       setDocBusyId(null);
     }
@@ -752,134 +757,52 @@ export default function DriverDetailsDrawer({
           >
             <div className="drivers-detail__doc-list">
               {(documents.data || []).map((doc) => {
-                const docStatus = doc.display_status || doc.status;
-                const statusKey = String(docStatus || "").toLowerCase();
                 const fileUrl = doc.file_url || doc.file || "";
-                const reasonOpen = docAction?.id === doc.id;
                 return (
-                  <div key={doc.id} className="drivers-detail__doc-card">
-                    <div className="drivers-detail__doc-head">
-                      <strong>
-                        {doc.document_type_display || documentTypeLabel(doc.document_type)}
-                      </strong>
-                      <StatusChip
-                        label={String(docStatus || "unknown").replace(/_/g, " ")}
-                        tone={documentStatusTone(statusKey)}
-                      />
-                    </div>
-                    <div className="drivers-cell-hint">
-                      {doc.uploaded_at ? `Uploaded ${formatTimestamp(doc.uploaded_at)}` : "Upload date unknown"}
-                      {doc.expires_at ? ` · Expires ${formatTimestamp(doc.expires_at)}` : ""}
-                    </div>
-                    {doc.reviewed_at || doc.reviewed_by_name ? (
-                      <div className="drivers-cell-hint">
-                        Reviewed
-                        {doc.reviewed_by_name ? ` by ${doc.reviewed_by_name}` : ""}
-                        {doc.reviewed_at ? ` · ${formatTimestamp(doc.reviewed_at)}` : ""}
-                      </div>
-                    ) : null}
-                    {doc.rejection_reason ? (
-                      <p className="drivers-detail__error" style={{ margin: "4px 0 0" }}>
-                        {statusKey === "replacement_required"
-                          ? "Replacement requested"
-                          : "Rejection reason"}
-                        : {doc.rejection_reason}
-                      </p>
-                    ) : null}
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-                      {fileUrl ? (
-                        <a
-                          className="drivers-detail__doc-link"
-                          href={fileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          View file
-                        </a>
-                      ) : null}
-                      <AdminActionGuard action="drivers.verify_documents" mode="disable">
-                        <button
-                          type="button"
-                          className="admin-lib-btn"
-                          disabled={docBusyId === doc.id || !fileUrl || statusKey === "approved"}
-                          title={
-                            !fileUrl
-                              ? "No uploaded file to approve"
-                              : statusKey === "approved"
-                                ? "Document is already approved"
-                                : "Approve this document only"
-                          }
-                          onClick={() => handleDocumentReview(doc.id, "approve")}
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-lib-btn admin-lib-btn--danger"
-                          disabled={docBusyId === doc.id || !fileUrl || statusKey === "rejected"}
-                          title={
-                            !fileUrl
-                              ? "No uploaded file to reject"
-                              : statusKey === "rejected"
-                                ? "Document is already rejected"
-                                : "Reject this document only"
-                          }
-                          onClick={() => {
-                            setDocAction({ id: doc.id, kind: "reject" });
-                            setDocReason("");
-                            setDocActionError("");
-                          }}
-                        >
-                          Reject
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-lib-btn admin-lib-btn--ghost"
-                          disabled={docBusyId === doc.id || !fileUrl}
-                          title="Ask the driver to upload a new file for this document"
-                          onClick={() => {
-                            setDocAction({ id: doc.id, kind: "resubmit" });
-                            setDocReason("");
-                            setDocActionError("");
-                          }}
-                        >
-                          Request resubmission
-                        </button>
-                      </AdminActionGuard>
-                    </div>
-                    {reasonOpen ? (
-                      <div style={{ marginTop: 8 }}>
-                        <label className="drivers-cell-hint" style={{ display: "block", marginBottom: 4 }}>
-                          {docAction.kind === "reject"
-                            ? "Rejection reason (required — audited)"
-                            : "What must the driver fix? (required — audited)"}
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={docReason}
-                          onChange={(event) => setDocReason(event.target.value)}
-                          style={{ width: "100%", boxSizing: "border-box" }}
-                        />
-                        <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                          <button
-                            type="button"
-                            className="admin-lib-btn"
-                            disabled={docBusyId === doc.id || docReason.trim().length < 5}
-                            onClick={() => handleDocumentReview(doc.id, docAction.kind)}
-                          >
-                            Confirm {docAction.kind === "reject" ? "rejection" : "request"}
-                          </button>
-                          <button
-                            type="button"
-                            className="admin-lib-btn admin-lib-btn--ghost"
-                            onClick={() => setDocAction(null)}
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
+                  <AdminActionGuard
+                    key={doc.id}
+                    action="drivers.verify_documents"
+                    mode="disable"
+                  >
+                    <DocumentReviewCard
+                      document={{
+                        id: doc.id,
+                        label: doc.document_type_display || documentTypeLabel(doc.document_type),
+                        status: doc.display_status || doc.status,
+                        isUploaded: Boolean(doc.is_uploaded ?? fileUrl),
+                        fileUrl,
+                        uploadedAt: doc.uploaded_at,
+                        expiresAt: doc.expires_at,
+                        reviewedBy: doc.reviewed_by_name,
+                        reviewedAt: doc.reviewed_at,
+                        reason: doc.rejection_reason,
+                        infoNote: doc.admin_request_note,
+                        required: true,
+                      }}
+                      busy={docBusyId === doc.id}
+                      StatusChip={StatusChip}
+                      formatTimestamp={formatTimestamp}
+                      onView={
+                        fileUrl
+                          ? () => window.open(fileUrl, "_blank", "noopener,noreferrer")
+                          : null
+                      }
+                      onDownload={
+                        fileUrl
+                          ? () => {
+                              const link = document.createElement("a");
+                              link.href = fileUrl;
+                              link.download = `driver-${driverId}-${doc.document_type}`;
+                              link.target = "_blank";
+                              link.rel = "noreferrer";
+                              link.click();
+                            }
+                          : null
+                      }
+                      onAction={handleDocumentReview}
+                      fetchHistory={getDriverDocumentHistory}
+                    />
+                  </AdminActionGuard>
                 );
               })}
             </div>

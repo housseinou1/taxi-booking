@@ -22,6 +22,7 @@ import {
   getDriverApprovalQueue,
   getDriverDirectory,
   rejectDriverDocument,
+  requestDriverDocumentInfo,
   requestDriverDocumentReplacement,
 } from "./driverAdminApi";
 import { useOperatingCityOptions } from "../layouts/useOperatingCityOptions";
@@ -200,6 +201,8 @@ function DriverDocumentsInner({ mode }) {
   const [rejectReason, setRejectReason] = useState("");
   const [resubmitTarget, setResubmitTarget] = useState(null);
   const [resubmitReason, setResubmitReason] = useState("");
+  const [infoTarget, setInfoTarget] = useState(null);
+  const [infoReason, setInfoReason] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState("");
 
@@ -468,6 +471,19 @@ function DriverDocumentsInner({ mode }) {
                     >
                       Request resubmission
                     </button>
+                    <button
+                      type="button"
+                      className="admin-lib-btn admin-lib-btn--ghost"
+                      disabled={busyId === row.document_id}
+                      title="Ask the driver for additional information about this document"
+                      onClick={() => {
+                        setInfoTarget(row);
+                        setInfoReason("");
+                        setActionError("");
+                      }}
+                    >
+                      Request info
+                    </button>
                   </AdminActionGuard>
                 ) : (
                   <small className="driver-docs__na">No uploaded file to review</small>
@@ -611,6 +627,51 @@ function DriverDocumentsInner({ mode }) {
           </p>
         ) : null}
       </Modal>
+
+      <Modal
+        open={Boolean(infoTarget)}
+        title="Request additional information"
+        onClose={() => setInfoTarget(null)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="admin-lib-btn admin-lib-btn--ghost"
+              onClick={() => setInfoTarget(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="admin-lib-btn"
+              disabled={!infoReason.trim() || busyId === infoTarget?.document_id}
+              onClick={handleRequestInfo}
+            >
+              Send information request
+            </button>
+          </>
+        }
+      >
+        <p>
+          Ask <strong>{infoTarget?.driver_name}</strong> for additional information about{" "}
+          <strong>{infoTarget?.document_type_display}</strong>. The document is not rejected and
+          the driver account status will not change.
+        </p>
+        <label className="driver-docs__field">
+          <span>What information is needed? (required — recorded in the audit trail)</span>
+          <textarea
+            rows={3}
+            value={infoReason}
+            onChange={(event) => setInfoReason(event.target.value)}
+            placeholder="e.g. Provide the tax identification number shown on the registration"
+          />
+        </label>
+        {actionError ? (
+          <p className="driver-docs__error" role="alert">
+            {actionError}
+          </p>
+        ) : null}
+      </Modal>
     </div>
   );
 
@@ -686,6 +747,26 @@ function DriverDocumentsInner({ mode }) {
       await load();
     } catch (error) {
       setActionError(error?.message || "Could not request a replacement.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRequestInfo() {
+    if (!infoTarget?.document_id || !infoReason.trim()) return;
+    setBusyId(infoTarget.document_id);
+    setActionError("");
+    try {
+      await requestDriverDocumentInfo(infoTarget.document_id, infoReason.trim());
+      push?.({
+        tone: "success",
+        message: `Information requested for ${infoTarget.document_type_display}.`,
+      });
+      setInfoTarget(null);
+      setInfoReason("");
+      await load();
+    } catch (error) {
+      setActionError(error?.message || "Could not send the information request.");
     } finally {
       setBusyId(null);
     }

@@ -398,3 +398,124 @@ class AdminDriverDocumentsView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class AdminDocumentRequestInfoView(APIView):
+    """
+    POST /admin/documents/{id}/request-info/
+
+    Admin endpoint to ask the driver for additional information about an
+    uploaded document without rejecting it. Sets status to
+    'information_requested', stores the note, and notifies the driver.
+
+    Request body (JSON):
+        - reason: (required) what information the driver must provide
+    """
+
+    permission_classes = [IsAuthenticated, IsAdminUser]
+
+    def post(self, request, document_id):
+        document = get_object_or_404(DriverDocument, id=document_id)
+
+        reason = str(request.data.get("reason") or request.data.get("note") or "").strip()
+        if not reason:
+            return Response(
+                {"error": "A note is required when requesting additional information."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        prior_status = document.status
+        service = DocumentService()
+        try:
+            document = service.request_information(
+                document, reviewer=request.user, note=reason
+            )
+        except ValueError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        from security.services.audit_service import log_from_request
+
+        log_from_request(
+            request,
+            action="document_approval",
+            entity_type="document",
+            entity_id=document.id,
+            summary=f"Additional information requested: {document.document_type}",
+            details={
+                "driver_id": document.driver_id,
+                "document_type": document.document_type,
+                "reason": reason,
+                "prior_status": prior_status,
+                "account_status_unchanged": True,
+            },
+        )
+
+        serializer = DriverDocumentSerializer(document)
+        return Response(
+            {
+                "message": "Additional information requested. Driver account status was not changed.",
+                "document": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminDocumentHistoryView(APIView):
+    """
+    GET /admin/documents/{id}/history/
+
+    Admin endpoint returning the audit trail for a single document —
+    every approve, reject, replacement request, and information request,
+    in reverse chronological order. Covers both audit conventions:
+    driver-side entries log entity_type='document' with the document id;
+    courier-side entries log entity_type='courier' with details.document_id.
+    """
+
+    permission_classes = [IsAuthenticated, IsAdminUser]
+
+    def get(self, request, document_id):
+        document = get_object_or_404(
+            DriverDocument.objects.select_related("driver__user", "reviewed_by"),
+            id=document_id,
+        )
+
+        from django.db.models import Q
+        from security.models import AuditLog
+
+        entries = (
+            AuditLog.objects.filter(
+                Q(entity_type="document", entity_id=str(document.id))
+                | Q(
+                    entity_type="courier",
+                    entity_id=str(document.driver.user_id),
+                    details__document_id=document.id,
+                )
+            )
+            .select_related("actor")
+            .order_by("-created_at")[:50]
+        )
+
+        history = [
+            {
+                "action": entry.action,
+                "summary": entry.summary,
+                "actor": (
+                    entry.actor.get_full_name() or entry.actor.email
+                    if entry.actor
+                    else "system"
+                ),
+                "created_at": entry.created_at,
+                "details": entry.details,
+            }
+            for entry in entries
+        ]
+
+        return Response(
+            {
+                "document_id": document.id,
+                "document_type": document.document_type,
+                "driver_id": document.driver_id,
+                "history": history,
+            },
+            status=status.HTTP_200_OK,
+        )

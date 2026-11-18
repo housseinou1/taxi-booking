@@ -25,6 +25,8 @@ from .views_documents import (
     AdminDocumentApproveView,
     AdminDocumentRejectView,
     AdminDocumentRequestReplacementView,
+    AdminDocumentRequestInfoView,
+    AdminDocumentHistoryView,
     AdminDriverDocumentsView,
 )
 from .views_feedback import (
@@ -159,6 +161,8 @@ admin_document_urlpatterns = [
     path("<int:document_id>/approve/", AdminDocumentApproveView.as_view(), name="admin-document-approve"),
     path("<int:document_id>/reject/", AdminDocumentRejectView.as_view(), name="admin-document-reject"),
     path("<int:document_id>/request-replacement/", AdminDocumentRequestReplacementView.as_view(), name="admin-document-request-replacement"),
+    path("<int:document_id>/request-info/", AdminDocumentRequestInfoView.as_view(), name="admin-document-request-info"),
+    path("<int:document_id>/history/", AdminDocumentHistoryView.as_view(), name="admin-document-history"),
 ]
 
 # Admin QR verification endpoints (included in main urls.py at /api/v1/admin/)

@@ -426,6 +426,7 @@ class DriverDocument(models.Model):
         ("approved", "Approved"),
         ("rejected", "Rejected"),
         ("replacement_required", "Replacement Required"),
+        ("information_requested", "Additional Information Requested"),
     ]
 
     driver = models.ForeignKey(
@@ -436,9 +437,14 @@ class DriverDocument(models.Model):
     document_type = models.CharField(max_length=30, choices=DOCUMENT_TYPES)
     file = models.FileField(upload_to="driver/documents/")
     status = models.CharField(
-        max_length=20, choices=STATUS_CHOICES, default="pending_review"
+        max_length=24, choices=STATUS_CHOICES, default="pending_review"
     )
     rejection_reason = models.TextField(blank=True, default="")
+    admin_request_note = models.TextField(
+        blank=True,
+        default="",
+        help_text="Details the admin asked the driver to provide with the document.",
+    )
     issued_at = models.DateField(null=True, blank=True)
     expires_at = models.DateField(null=True, blank=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)

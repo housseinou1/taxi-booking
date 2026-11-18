@@ -424,6 +424,28 @@ class DocumentService:
         self._notify_document_status(document)
         return document
 
+    def request_information(
+        self, document: DriverDocument, reviewer, note: str
+    ) -> DriverDocument:
+        """Ask the driver for additional information about an uploaded document
+        without rejecting it or changing account status."""
+        note = (note or "").strip()
+        if not note:
+            raise ValueError("A note is required when requesting additional information.")
+
+        document.status = "information_requested"
+        document.reviewed_at = timezone.now()
+        document.reviewed_by = reviewer
+        document.admin_request_note = note
+        document.save(
+            update_fields=["status", "reviewed_at", "reviewed_by", "admin_request_note"]
+        )
+        self._sync_legacy_document_fields(
+            document, "pending", f"Additional information requested: {note}"
+        )
+        self._notify_document_status(document)
+        return document
+
     def get_expiring_documents(
         self, driver: DriverProfile, days: int = EXPIRATION_WARNING_DAYS
     ) -> List[dict]:
@@ -717,6 +739,14 @@ class DocumentService:
             title = "Document Rejected"
             reason = document.rejection_reason or "No reason provided."
             body = f"Your {doc_type_display} has been rejected. Reason: {reason}"
+        elif status == "replacement_required":
+            title = "Document Replacement Required"
+            reason = document.rejection_reason or "No reason provided."
+            body = f"Please upload a new {doc_type_display}. Reason: {reason}"
+        elif status == "information_requested":
+            title = "Additional Information Requested"
+            note = document.admin_request_note or "No details provided."
+            body = f"More information is needed about your {doc_type_display}. {note}"
         else:
             return
 
