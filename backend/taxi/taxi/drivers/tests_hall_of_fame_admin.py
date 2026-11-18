@@ -2,7 +2,8 @@
 
 ``GET /drivers/hall-of-fame/admin/`` (``drivers.views_hall_of_fame.AdminHallOfFameView``) is
 the single source of the Hall of Fame screen in the unified Admin platform. These tests lock
-down its security contract (``permission_classes = [IsAdminUser]``), its reporting-period and
+down its security contract (``HasAdminModule`` with ``admin_module = "drivers"`` — access
+requires a role group whose module set includes "drivers"), its reporting-period and
 city filters, and that the screen cannot be used to mutate recognitions.
 
 Note on the sync helpers: the view calls ``sync_monthly_rankings(year, month)``, which
@@ -12,11 +13,25 @@ the sync only ever adds — so a filter assertion can never be satisfied by reco
 """
 
 from authapp.models import User
+from django.contrib.auth.models import Group
 from rest_framework.test import APITestCase
 
 from taxi.drivers.models import DriverProfile, HallOfFameRecognition
 
 ADMIN_URL = "/drivers/hall-of-fame/admin/"
+
+
+def _staff_with_drivers_module(email):
+    """Staff user authorized for the drivers module (ops role).
+
+    HasAdminModule fails closed for unclassified staff, so the fixture must
+    carry a role group whose module set includes "drivers".
+    """
+    user = User.objects.create_user(
+        email=email, password="Test1234!", is_staff=True
+    )
+    Group.objects.get_or_create(name="Operations Manager")[0].user_set.add(user)
+    return user
 
 
 def _driver(email, plate):
@@ -49,9 +64,7 @@ class AdminHallOfFameSecurityTests(APITestCase):
     """Authentication and administrative permission checks."""
 
     def setUp(self):
-        self.staff = User.objects.create_user(
-            email="hof-staff@test.local", password="Test1234!", is_staff=True
-        )
+        self.staff = _staff_with_drivers_module("hof-staff@test.local")
         self.regular = User.objects.create_user(
             email="hof-regular@test.local", password="Test1234!"
         )
@@ -63,6 +76,15 @@ class AdminHallOfFameSecurityTests(APITestCase):
 
     def test_authenticated_non_staff_is_denied(self):
         self.client.force_authenticate(user=self.regular)
+        self.assertEqual(self.client.get(ADMIN_URL).status_code, 403)
+
+    def test_unclassified_staff_is_denied(self):
+        """Plain is_staff with no role group resolves to the minimal "staff"
+        role ({home, ops, status}) — the drivers module fails closed."""
+        plain = User.objects.create_user(
+            email="hof-plain@test.local", password="Test1234!", is_staff=True
+        )
+        self.client.force_authenticate(user=plain)
         self.assertEqual(self.client.get(ADMIN_URL).status_code, 403)
 
     def test_staff_receives_the_recognition_payload(self):
@@ -83,9 +105,7 @@ class AdminHallOfFameFilterTests(APITestCase):
     """Reporting periods (year / month) and city filters."""
 
     def setUp(self):
-        self.staff = User.objects.create_user(
-            email="hof-filters@test.local", password="Test1234!", is_staff=True
-        )
+        self.staff = _staff_with_drivers_module("hof-filters@test.local")
         self.client.force_authenticate(user=self.staff)
         self.driver_2024 = _driver("hof-2024@test.local", "HOF-2024")
         self.driver_2025 = _driver("hof-2025@test.local", "HOF-2025")
