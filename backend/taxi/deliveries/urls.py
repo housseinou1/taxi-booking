@@ -37,6 +37,10 @@ from .admin_views import (
     admin_courier_deliveries,
     admin_courier_detail,
     admin_courier_document,
+    admin_courier_document_approve,
+    admin_courier_document_reject,
+    admin_courier_document_request_replacement,
+    admin_courier_document_request_info,
     admin_courier_reactivate,
     admin_courier_signature,
     admin_courier_suspend,
@@ -197,6 +201,26 @@ urlpatterns = [
         "admin/couriers/<int:driver_id>/documents/<int:document_id>/",
         admin_courier_document,
         name="delivery-admin-courier-document",
+    ),
+    path(
+        "admin/couriers/<int:driver_id>/documents/<int:document_id>/approve/",
+        admin_courier_document_approve,
+        name="delivery-admin-courier-document-approve",
+    ),
+    path(
+        "admin/couriers/<int:driver_id>/documents/<int:document_id>/reject/",
+        admin_courier_document_reject,
+        name="delivery-admin-courier-document-reject",
+    ),
+    path(
+        "admin/couriers/<int:driver_id>/documents/<int:document_id>/request-replacement/",
+        admin_courier_document_request_replacement,
+        name="delivery-admin-courier-document-request-replacement",
+    ),
+    path(
+        "admin/couriers/<int:driver_id>/documents/<int:document_id>/request-info/",
+        admin_courier_document_request_info,
+        name="delivery-admin-courier-document-request-info",
     ),
     path(
         "admin/couriers/<int:driver_id>/signature/",

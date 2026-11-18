@@ -24,6 +24,7 @@ Design rules (aligned with the driver / riders admin modules):
 
 from __future__ import annotations
 
+import os
 from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
@@ -43,6 +44,7 @@ from taxi.drivers.services.document_service import (
     get_document_display_status,
 )
 
+from .cities import delivery_cities_for_admin
 from .courier_onboarding import (
     build_courier_onboarding_state,
     get_required_courier_document_types,
@@ -53,6 +55,8 @@ from operations.admin_module_permissions import require_admin_module
 
 COURIER_DOCUMENT_LABELS = {
     "national_id": "National ID",
+    "national_id_front": "National ID — Front",
+    "national_id_back": "National ID — Back",
     "license": "Driver License",
     "carte_grise": "Registration",
     "insurance": "Insurance",
@@ -157,6 +161,10 @@ def _document_counts(profile):
 
 def _serialize_admin_courier_document(document):
     """Admin-safe document metadata — never exposes the storage path/URL."""
+    reviewer = getattr(document, "reviewed_by", None)
+    reviewer_name = None
+    if reviewer is not None:
+        reviewer_name = reviewer.get_full_name() or reviewer.email or f"User {reviewer.pk}"
     return {
         "id": document.id,
         "type": document.document_type,
@@ -167,11 +175,17 @@ def _serialize_admin_courier_document(document):
         "status": document.status,
         "display_status": get_document_display_status(document),
         "is_uploaded": bool(document.file),
+        "is_expired": bool(
+            document.expires_at and document.expires_at < timezone.localdate()
+        ),
         "uploaded_at": document.uploaded_at,
         "issued_at": document.issued_at,
         "expires_at": document.expires_at,
         "rejection_reason": document.rejection_reason,
+        "admin_request_note": document.admin_request_note,
         "reviewed_at": document.reviewed_at,
+        "reviewed_by": reviewer_name,
+        "reviewed_by_id": getattr(document, "reviewed_by_id", None),
     }
 
 
@@ -480,17 +494,6 @@ def admin_couriers_list(request):
 # ─── Courier detail ───────────────────────────────────────────────────────────
 
 
-def _admin_delivery_cities(profile, settings):
-    from .cities import delivery_cities_for_admin
-
-    stored = list(settings.delivery_cities) if settings else []
-    return delivery_cities_for_admin(
-        profile.user,
-        stored,
-        approved=profile.status == "approved",
-    )
-
-
 @api_view(["GET"])
 @permission_classes([require_admin_module("delivery")])
 def admin_courier_detail(request, driver_id):
@@ -506,8 +509,10 @@ def admin_courier_detail(request, driver_id):
     settings = _settings_for(profile)
     vehicle_type = (settings.delivery_vehicle_type if settings else "") or "motorcycle"
 
-    documents = DriverDocument.objects.filter(driver=profile).order_by(
-        "document_type", "-uploaded_at"
+    documents = (
+        DriverDocument.objects.filter(driver=profile)
+        .select_related("reviewed_by")
+        .order_by("document_type", "-uploaded_at")
     )
     required_types = get_required_courier_document_types(vehicle_type)
     expired_alerts = DocumentService().get_expired_or_missing(
@@ -560,7 +565,11 @@ def admin_courier_detail(request, driver_id):
                 "accepts_food": bool(settings and settings.accepts_food),
                 "accepts_pharmacy": bool(settings and settings.accepts_pharmacy),
                 "accepts_fragile": bool(settings and settings.accepts_fragile),
-                "delivery_cities": _admin_delivery_cities(profile, settings),
+                "delivery_cities": delivery_cities_for_admin(
+                    profile.user,
+                    list(settings.delivery_cities) if settings else [],
+                    approved=profile.status == "approved",
+                ),
                 "is_suspended": bool(settings and settings.is_suspended),
                 "suspension_reason": (settings.suspension_reason if settings else "") or "",
                 "chat_warnings": settings.chat_warnings if settings else 0,
@@ -622,12 +631,213 @@ def admin_courier_document(request, driver_id, document_id):
     except FileNotFoundError:
         return Response({"detail": "Document file is missing."}, status=404)
 
+    download = str(request.GET.get("download") or "").lower() in {"1", "true", "yes"}
+    ext = os.path.splitext(document.file.name or "")[1] or ".bin"
     return FileResponse(
         handle,
-        as_attachment=False,
-        filename=f"courier-{profile.id}-{document.document_type}",
+        as_attachment=download,
+        filename=f"courier-{profile.id}-{document.document_type}{ext}",
     )
 
+
+def _courier_document_decision_response(document, message, account_status):
+    """Document decisions never mutate courier account status."""
+    return Response(
+        {
+            "message": message,
+            "document": _serialize_admin_courier_document(document),
+            "account_status": account_status,
+            "account_status_unchanged": True,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([require_admin_module("delivery")])
+def admin_courier_document_approve(request, driver_id, document_id):
+    """Approve one courier document without changing account approval status."""
+    from security.services.audit_service import log_from_request
+
+    profile = get_object_or_404(_courier_queryset(), pk=driver_id)
+    document = get_object_or_404(
+        DriverDocument.objects.select_related("reviewed_by"),
+        pk=document_id,
+        driver=profile,
+    )
+    prior_account_status = profile.status
+    prior_status = document.status
+
+    try:
+        document = DocumentService().approve_document(document, reviewer=request.user)
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+    profile.refresh_from_db(fields=["status"])
+    log_from_request(
+        request,
+        action="document_approval",
+        entity_type="courier",
+        entity_id=profile.user_id,
+        summary=f"Courier document approved: {document.document_type}",
+        details={
+            "document_id": document.id,
+            "document_type": document.document_type,
+            "decision": "approved",
+            "prior_status": prior_status,
+            "account_status_before": prior_account_status,
+            "account_status_after": profile.status,
+        },
+    )
+    return _courier_document_decision_response(
+        document,
+        "Document approved successfully. Courier account status was not changed.",
+        profile.status,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([require_admin_module("delivery")])
+def admin_courier_document_reject(request, driver_id, document_id):
+    """Reject one courier document with a required reason; account status unchanged."""
+    from security.services.audit_service import log_from_request
+
+    profile = get_object_or_404(_courier_queryset(), pk=driver_id)
+    document = get_object_or_404(
+        DriverDocument.objects.select_related("reviewed_by"),
+        pk=document_id,
+        driver=profile,
+    )
+    reason = str(request.data.get("reason") or "").strip()
+    if not reason:
+        return Response(
+            {"detail": "A rejection reason is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    prior_account_status = profile.status
+    document = DocumentService().reject_document(
+        document, reviewer=request.user, reason=reason
+    )
+    profile.refresh_from_db(fields=["status"])
+    log_from_request(
+        request,
+        action="document_approval",
+        entity_type="courier",
+        entity_id=profile.user_id,
+        summary=f"Courier document rejected: {document.document_type}",
+        details={
+            "document_id": document.id,
+            "document_type": document.document_type,
+            "decision": "rejected",
+            "reason": reason,
+            "account_status_before": prior_account_status,
+            "account_status_after": profile.status,
+        },
+    )
+    return _courier_document_decision_response(
+        document,
+        "Document rejected. Courier account status was not changed.",
+        profile.status,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([require_admin_module("delivery")])
+def admin_courier_document_request_replacement(request, driver_id, document_id):
+    """Request a replacement file for one document; account status unchanged."""
+    from security.services.audit_service import log_from_request
+
+    profile = get_object_or_404(_courier_queryset(), pk=driver_id)
+    document = get_object_or_404(
+        DriverDocument.objects.select_related("reviewed_by"),
+        pk=document_id,
+        driver=profile,
+    )
+    reason = str(request.data.get("reason") or "").strip()
+    prior_account_status = profile.status
+    try:
+        document = DocumentService().request_document_replacement(
+            document, reviewer=request.user, reason=reason
+        )
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+    profile.refresh_from_db(fields=["status"])
+    log_from_request(
+        request,
+        action="document_approval",
+        entity_type="courier",
+        entity_id=profile.user_id,
+        summary=f"Courier document replacement requested: {document.document_type}",
+        details={
+            "document_id": document.id,
+            "document_type": document.document_type,
+            "decision": "replacement_required",
+            "reason": reason,
+            "account_status_before": prior_account_status,
+            "account_status_after": profile.status,
+        },
+    )
+    return _courier_document_decision_response(
+        document,
+        "Replacement requested. Courier account status was not changed.",
+        profile.status,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([require_admin_module("delivery")])
+def admin_courier_document_request_info(request, driver_id, document_id):
+    """Ask the courier for additional information about one document.
+
+    Sets the document status to ``information_requested`` without rejecting it
+    and without changing the courier account status.
+    """
+    from security.services.audit_service import log_from_request
+
+    profile = get_object_or_404(_courier_queryset(), pk=driver_id)
+    document = get_object_or_404(
+        DriverDocument.objects.select_related("reviewed_by"),
+        pk=document_id,
+        driver=profile,
+    )
+    reason = str(request.data.get("reason") or request.data.get("note") or "").strip()
+    if not reason:
+        return Response(
+            {"detail": "A note is required when requesting additional information."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    prior_account_status = profile.status
+    try:
+        document = DocumentService().request_information(
+            document, reviewer=request.user, note=reason
+        )
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+    profile.refresh_from_db(fields=["status"])
+    log_from_request(
+        request,
+        action="document_approval",
+        entity_type="courier",
+        entity_id=profile.user_id,
+        summary=f"Courier document information requested: {document.document_type}",
+        details={
+            "document_id": document.id,
+            "document_type": document.document_type,
+            "decision": "information_requested",
+            "reason": reason,
+            "account_status_before": prior_account_status,
+            "account_status_after": profile.status,
+        },
+    )
+    return _courier_document_decision_response(
+        document,
+        "Additional information requested. Courier account status was not changed.",
+        profile.status,
+    )
 
 
 # ─── Courier account actions ──────────────────────────────────────────────────

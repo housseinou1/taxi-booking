@@ -40,13 +40,41 @@ from .courier_onboarding import (
 from .vehicle_types import get_delivery_vehicle_label, normalize_delivery_vehicle_type
 from operations.admin_module_permissions import require_admin_module
 
-DOCUMENT_STATES = ("missing", "pending_review", "approved", "rejected", "expired")
+DOCUMENT_STATES = (
+    "missing",
+    "pending_review",
+    "approved",
+    "rejected",
+    "expired",
+    "replacement_required",
+    "information_requested",
+)
 
 
 def _vehicle_type(profile, settings) -> str:
     return normalize_delivery_vehicle_type(
         getattr(settings, "delivery_vehicle_type", "") or ""
     )
+
+
+def _checklist_display_types(required_types: list[str], documents: dict) -> list[str]:
+    """Show legacy National ID as one row when front/back are not both present."""
+    from .courier_onboarding import LEGACY_NATIONAL_ID_TYPE, NATIONAL_ID_SIDE_TYPES
+
+    legacy = documents.get(LEGACY_NATIONAL_ID_TYPE)
+    has_sides = any(documents.get(side) for side in NATIONAL_ID_SIDE_TYPES)
+    if legacy and not has_sides:
+        display: list[str] = []
+        inserted = False
+        for doc_type in required_types:
+            if doc_type in NATIONAL_ID_SIDE_TYPES:
+                if not inserted:
+                    display.append(LEGACY_NATIONAL_ID_TYPE)
+                    inserted = True
+                continue
+            display.append(doc_type)
+        return display
+    return list(required_types)
 
 
 def build_document_checklist(profile, vehicle_type: str) -> dict:
@@ -56,19 +84,27 @@ def build_document_checklist(profile, vehicle_type: str) -> dict:
     they uploaded beyond their own requirements is reported under ``not_required``
     (visible, never a blocker).
     """
+    from .courier_onboarding import LEGACY_NATIONAL_ID_TYPE, NATIONAL_ID_SIDE_TYPES
+
     required_types = list(get_required_courier_document_types(vehicle_type))
     today = timezone.now().date()
     documents = {}
     for document in DriverDocument.objects.filter(driver=profile).order_by("-uploaded_at"):
         documents.setdefault(document.document_type, document)
 
+    display_types = _checklist_display_types(required_types, documents)
+    account_national_id = getattr(profile.user, "national_id_document", None)
+
     rows = []
-    for doc_type in required_types:
+    for doc_type in display_types:
         document = documents.get(doc_type)
+        if document is None and doc_type in NATIONAL_ID_SIDE_TYPES:
+            # Front/back may be satisfied by a legacy single National ID upload.
+            document = documents.get(LEGACY_NATIONAL_ID_TYPE)
         if document is None:
             account_doc = (
-                getattr(profile.user, "national_id_document", None)
-                if doc_type == "national_id"
+                account_national_id
+                if doc_type in {LEGACY_NATIONAL_ID_TYPE, *NATIONAL_ID_SIDE_TYPES}
                 else None
             )
             rows.append(
@@ -88,6 +124,10 @@ def build_document_checklist(profile, vehicle_type: str) -> dict:
 
         if document.status == "rejected":
             state = "rejected"
+        elif document.status == "replacement_required":
+            state = "replacement_required"
+        elif document.status == "information_requested":
+            state = "information_requested"
         elif document.expires_at and document.expires_at < today:
             state = "expired"
         elif document.status == "approved":
@@ -106,12 +146,15 @@ def build_document_checklist(profile, vehicle_type: str) -> dict:
                 "uploaded_at": document.uploaded_at,
                 "expires_at": document.expires_at,
                 "rejection_reason": document.rejection_reason,
+                "admin_request_note": document.admin_request_note,
             }
         )
 
     not_required = []
     for doc_type, document in documents.items():
-        if doc_type in required_types:
+        if doc_type in display_types or doc_type in required_types:
+            continue
+        if doc_type == LEGACY_NATIONAL_ID_TYPE and LEGACY_NATIONAL_ID_TYPE in display_types:
             continue
         not_required.append(
             {

@@ -21,22 +21,29 @@ BICYCLE_COURIER_VEHICLE_TYPES = ("bicycle",)
 MOTOR_VEHICLE_COURIER_TYPES = ("motorcycle", "car")
 
 BICYCLE_COURIER_DOCUMENT_TYPES = [
-    "national_id",
+    "national_id_front",
+    "national_id_back",
 ]
 
 MOTORCYCLE_COURIER_DOCUMENT_TYPES = [
-    "national_id",
+    "national_id_front",
+    "national_id_back",
     "license",
     "carte_grise",
     "insurance",
 ]
 
 CAR_COURIER_DOCUMENT_TYPES = [
-    "national_id",
+    "national_id_front",
+    "national_id_back",
     "license",
     "carte_grise",
     "insurance",
 ]
+
+# Legacy single-side National ID (already approved / uploaded before front+back)
+LEGACY_NATIONAL_ID_TYPE = "national_id"
+NATIONAL_ID_SIDE_TYPES = ("national_id_front", "national_id_back")
 
 # Legacy alias — motor vehicles use motorcycle or car lists
 VEHICLE_COURIER_DOCUMENT_TYPES = MOTORCYCLE_COURIER_DOCUMENT_TYPES
@@ -56,6 +63,8 @@ PROFILE_SETUP_PATH = "/delivery/profile-setup"
 
 DOCUMENT_LABELS = {
     "national_id": "National ID",
+    "national_id_front": "National ID — Front",
+    "national_id_back": "National ID — Back",
     "license": "Driver License",
     "carte_grise": "Carte Grise (Vehicle Registration)",
     "insurance": "Insurance",
@@ -64,6 +73,14 @@ DOCUMENT_LABELS = {
     "plate_number_photo": "Plate Number Photo",
     "profile_photo": "Profile Photo",
 }
+
+
+def _legacy_national_id_document(profile: DriverProfile, uploaded: dict):
+    """Return the legacy single National ID row when it still counts toward requirements."""
+    legacy = uploaded.get(LEGACY_NATIONAL_ID_TYPE)
+    if legacy and legacy.status not in {"rejected", "replacement_required"}:
+        return legacy
+    return None
 
 
 def _settings_vehicle_type(profile: DriverProfile) -> str:
@@ -222,22 +239,31 @@ def _courier_documents_complete(profile: DriverProfile, delivery_vehicle_type: s
         document.document_type: document
         for document in DriverDocument.objects.filter(driver=profile)
     }
+    legacy_national_id = _legacy_national_id_document(profile, uploaded)
+    account_national_id = bool(getattr(profile.user, "national_id_document", None))
 
     missing_types: list[str] = []
     expired_types: list[str] = []
 
     for doc_type in required_types:
+        if doc_type in NATIONAL_ID_SIDE_TYPES:
+            if legacy_national_id is not None:
+                # Preserve existing single National ID records (e.g. Aichetou).
+                if (
+                    legacy_national_id.expires_at
+                    and legacy_national_id.expires_at < today
+                ):
+                    if LEGACY_NATIONAL_ID_TYPE not in expired_types:
+                        expired_types.append(LEGACY_NATIONAL_ID_TYPE)
+                continue
+            if account_national_id:
+                continue
         document = uploaded.get(doc_type)
-        if not document or document.status == "rejected":
+        if not document or document.status in {"rejected", "replacement_required"}:
             missing_types.append(doc_type)
             continue
         if document.expires_at and document.expires_at < today:
             expired_types.append(doc_type)
-
-    if "national_id" in required_types:
-        has_national_id = bool(profile.user.national_id_document) or "national_id" in uploaded
-        if not has_national_id and "national_id" not in missing_types:
-            missing_types.append("national_id")
 
     all_uploaded = len(missing_types) == 0 and len(expired_types) == 0
     under_review = all_uploaded and profile.status in {"pending", "pending_review"}
@@ -342,14 +368,14 @@ def build_courier_onboarding_state(user, request=None) -> dict:
     bicycle_courier = is_bicycle_courier(delivery_vehicle_type)
     motorcycle_courier = normalize_delivery_vehicle_type(delivery_vehicle_type) == "motorcycle"
     if bicycle_courier:
-        documents_description = "Upload your National ID."
+        documents_description = "Upload clear photos of your National ID (front and back)."
     elif motorcycle_courier:
         documents_description = (
-            "Upload National ID, driving license, motorcycle registration, and insurance."
+            "Upload National ID (front and back), driving license, motorcycle registration, and insurance."
         )
     else:
         documents_description = (
-            "Upload National ID, driving license, vehicle registration, and insurance."
+            "Upload National ID (front and back), driving license, vehicle registration, and insurance."
         )
 
     steps = [
