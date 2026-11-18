@@ -7,16 +7,23 @@ import {
   DOCUMENT_STATE_LABELS,
   DOCUMENT_STATE_TONES,
   approveCourier,
+  approveCourierDocument,
   fetchAdminCourierDetail,
   fetchCourierAuditTrail,
   fetchCourierDeliveries,
   fetchCourierDocumentBlob,
+  fetchCourierDocumentDownload,
   fetchCourierRequirements,
   fetchCourierSignatureBlob,
+  getCourierDocumentHistory,
   reactivateCourier,
   rejectCourier,
+  rejectCourierDocument,
+  requestCourierDocumentInfo,
+  requestCourierDocumentReplacement,
   suspendCourier,
 } from "./deliveryApi";
+import "../documents/documents.css";
 import {
   COURIER_DETAIL_TABS,
   citiesMismatch,
@@ -26,9 +33,39 @@ import {
   naOr,
   statusTone,
 } from "./courierDetailUtils";
+import ChangeWorkingCityModal from "../city/ChangeWorkingCityModal";
+import "../city/ChangeWorkingCityModal.css";
+import { usePermissions } from "../permissions/PermissionContext";
 
 const INITIAL_SECTION = { loading: false, error: null, data: null };
 const HISTORY_PAGE_SIZE = 10;
+
+/** CEO gate rendered under AdminShellPage / PermissionProvider only. */
+function CeoChangeWorkingCityButton({ className, onClick, title }) {
+  const { canView } = usePermissions();
+  if (!canView("ceo")) return null;
+  return (
+    <button type="button" className={className} title={title} onClick={onClick}>
+      Change Working City
+    </button>
+  );
+}
+
+function CeoCitiesTabActions({ onChangeWorkingCity, onOpenQueue }) {
+  const { canView } = usePermissions();
+  if (canView("ceo")) {
+    return (
+      <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={onChangeWorkingCity}>
+        Change Working City
+      </button>
+    );
+  }
+  return (
+    <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={onOpenQueue}>
+      City transfer queue
+    </button>
+  );
+}
 
 function Field({ label, children }) {
   return (
@@ -46,9 +83,9 @@ function AsyncBlock({ state, isEmpty, emptyLabel, children }) {
   return children;
 }
 
-function SectionCard({ title, icon = "profile", children, actions = null }) {
+function SectionCard({ title, icon = "profile", children, actions = null, className = "" }) {
   return (
-    <section className="courier-dash-card">
+    <section className={`courier-dash-card${className ? ` ${className}` : ""}`}>
       <header className="courier-dash-card__head">
         <h3>
           <span className={`courier-dash-card__icon courier-dash-card__icon--${icon}`} aria-hidden="true" />
@@ -136,7 +173,19 @@ export default function CourierDetailsPage({
   const [documentState, setDocumentState] = useState({ loadingId: null, error: null });
   const [signatureState, setSignatureState] = useState({ loading: false, error: null });
   const [showSignatureTech, setShowSignatureTech] = useState(false);
-  const [action, setAction] = useState({ kind: null, reason: "", submitting: false, error: null });
+  // Do not call usePermissions() here — this component wraps AdminShellPage, so
+  // the provider is a child. CEO gates live in child components under the shell.
+  const [cityChangeOpen, setCityChangeOpen] = useState(false);
+  const [cityChangeNotice, setCityChangeNotice] = useState("");
+  const [action, setAction] = useState({
+    kind: null,
+    reason: "",
+    submitting: false,
+    error: null,
+    documentId: null,
+    documentLabel: "",
+    documentStatus: "",
+  });
   const [notice, setNotice] = useState(null);
 
   const loadCourier = useCallback(async () => {
@@ -161,7 +210,15 @@ export default function CourierDetailsPage({
   useEffect(() => {
     setHistoryPage(1);
     setNotice(null);
-    setAction({ kind: null, reason: "", submitting: false, error: null });
+    setAction({
+      kind: null,
+      reason: "",
+      submitting: false,
+      error: null,
+      documentId: null,
+      documentLabel: "",
+      documentStatus: "",
+    });
     setShowSignatureTech(false);
     setTab("overview");
   }, [courierId]);
@@ -252,6 +309,54 @@ export default function CourierDetailsPage({
     [courierId]
   );
 
+  const downloadDocument = useCallback(
+    async (documentId) => {
+      if (!courierId || !documentId) return;
+      setDocumentState({ loadingId: documentId, error: null });
+      try {
+        const blob = await fetchCourierDocumentDownload(courierId, documentId);
+        const url = window.URL.createObjectURL(blob);
+        const link = window.document.createElement("a");
+        link.href = url;
+        link.download = `courier-${courierId}-document-${documentId}`;
+        link.click();
+        window.URL.revokeObjectURL(url);
+        setDocumentState({ loadingId: null, error: null });
+      } catch (err) {
+        setDocumentState({
+          loadingId: null,
+          error: err?.response?.data?.detail || err?.message || "Could not download the document.",
+        });
+      }
+    },
+    [courierId]
+  );
+
+  const [docHistory, setDocHistory] = useState({}); // documentId -> {loading|data|error}
+
+  const toggleDocHistory = useCallback(async (documentId) => {
+    setDocHistory((prev) => {
+      if (prev[documentId]?.data || prev[documentId]?.open === false) {
+        const next = { ...prev };
+        delete next[documentId];
+        return next;
+      }
+      return { ...prev, [documentId]: { loading: true, open: true } };
+    });
+    try {
+      const data = await getCourierDocumentHistory(documentId);
+      setDocHistory((prev) => ({
+        ...prev,
+        [documentId]: { open: true, data: data?.history || [] },
+      }));
+    } catch (err) {
+      setDocHistory((prev) => ({
+        ...prev,
+        [documentId]: { open: true, error: err?.message || "Could not load history." },
+      }));
+    }
+  }, []);
+
   const openSignature = useCallback(async () => {
     if (!courierId) return;
     setSignatureState({ loading: true, error: null });
@@ -271,15 +376,35 @@ export default function CourierDetailsPage({
     }
   }, [courierId]);
 
-  const openAction = (kind) => setAction({ kind, reason: "", submitting: false, error: null });
-  const closeAction = () => setAction({ kind: null, reason: "", submitting: false, error: null });
+  const openAction = (kind, extras = {}) =>
+    setAction({
+      kind,
+      reason: "",
+      submitting: false,
+      error: null,
+      documentId: extras.documentId || null,
+      documentLabel: extras.documentLabel || "",
+      documentStatus: extras.documentStatus || "",
+    });
+  const closeAction = () =>
+    setAction({
+      kind: null,
+      reason: "",
+      submitting: false,
+      error: null,
+      documentId: null,
+      documentLabel: "",
+      documentStatus: "",
+    });
 
   const submitAction = useCallback(async () => {
     if (!action.kind) return;
-    const { kind, reason } = action;
+    const { kind, reason, documentId } = action;
 
     if (kind === "city_transfer") {
-      window.location.assign("/admin/administration/city-transfers");
+      // Modal + API enforce CEO-only; open from any staff who can reach this action.
+      closeAction();
+      setCityChangeOpen(true);
       return;
     }
 
@@ -292,22 +417,49 @@ export default function CourierDetailsPage({
       setAction((prev) => ({ ...prev, error: "A suspension reason is required (5+ characters)." }));
       return;
     }
+    if (
+      (kind === "doc_reject" || kind === "doc_replace" || kind === "doc_info") &&
+      reason.trim().length < 5
+    ) {
+      setAction((prev) => ({
+        ...prev,
+        error: "A reason is required (5+ characters).",
+      }));
+      return;
+    }
     setAction((prev) => ({ ...prev, submitting: true, error: null }));
     try {
       let result;
       if (kind === "approve") result = await approveCourier(courierId);
       else if (kind === "reject") result = await rejectCourier(courierId, reason.trim());
       else if (kind === "suspend") result = await suspendCourier(courierId, reason.trim());
+      else if (kind === "doc_approve") result = await approveCourierDocument(courierId, documentId);
+      else if (kind === "doc_reject")
+        result = await rejectCourierDocument(courierId, documentId, reason.trim());
+      else if (kind === "doc_replace")
+        result = await requestCourierDocumentReplacement(courierId, documentId, reason.trim());
+      else if (kind === "doc_info")
+        result = await requestCourierDocumentInfo(courierId, documentId, reason.trim());
       else result = await reactivateCourier(courierId, reason.trim());
       setNotice({
         tone: "success",
         message:
           result?.message ||
           result?.detail ||
-          `Courier ${kind === "reactivate" ? "reactivated" : `${kind}d`}.`,
+          (kind.startsWith("doc_")
+            ? "Document decision saved. Courier account status was not changed."
+            : `Courier ${kind === "reactivate" ? "reactivated" : `${kind}d`}.`),
       });
-      setAction({ kind: null, reason: "", submitting: false, error: null });
+      closeAction();
       await loadCourier();
+      if (kind.startsWith("doc_")) {
+        try {
+          const data = await fetchCourierRequirements(courierId);
+          setRequirements({ loading: false, error: null, data });
+        } catch (_err) {
+          /* requirements refresh is best-effort */
+        }
+      }
     } catch (err) {
       setAction((prev) => ({
         ...prev,
@@ -329,6 +481,7 @@ export default function CourierDetailsPage({
   const wallet = courier?.wallet || null;
   const deliveryCities = settings.delivery_cities || [];
   const accountCity = courier?.city_name || "";
+  const authorizedWorkingCity = deliveryCities[0] || accountCity || "—";
   const cityMismatch = citiesMismatch(accountCity, deliveryCities);
   const pendingReviewDocs = documents.filter(
     (doc) => String(doc.status || "").toLowerCase() === "pending_review"
@@ -337,9 +490,10 @@ export default function CourierDetailsPage({
     const status = String(doc.status || doc.display_status || "").toLowerCase();
     return status === "expired" || Boolean(doc.is_expired);
   });
-  const rejectedDocs = documents.filter(
-    (doc) => String(doc.status || "").toLowerCase() === "rejected"
-  );
+  const rejectedDocs = documents.filter((doc) => {
+    const status = String(doc.status || "").toLowerCase();
+    return status === "rejected" || status === "replacement_required";
+  });
   const incompleteOnboardingSteps = steps.filter((step) => step && step.complete === false);
   const approvalBlockers = requirements.data?.approval_blockers || null;
   const approvalBlockedByRequirements = Boolean(approvalBlockers?.blocked);
@@ -368,13 +522,17 @@ export default function CourierDetailsPage({
 
   const actionLabels = useMemo(
     () => ({
-      approve: "Approve courier",
-      reject: "Reject application",
+      approve: "Approve courier account",
+      reject: "Reject courier application",
       suspend: "Suspend courier",
       reactivate: "Reactivate courier",
       city_transfer: "Open CEO city transfer",
+      doc_approve: `Approve document${action.documentLabel ? `: ${action.documentLabel}` : ""}`,
+      doc_reject: `Reject document${action.documentLabel ? `: ${action.documentLabel}` : ""}`,
+      doc_replace: `Request replacement${action.documentLabel ? `: ${action.documentLabel}` : ""}`,
+      doc_info: `Request additional information${action.documentLabel ? `: ${action.documentLabel}` : ""}`,
     }),
-    []
+    [action.documentLabel]
   );
 
   const pagePath = pathname || `/admin/delivery/couriers/${courierId}`;
@@ -642,13 +800,18 @@ export default function CourierDetailsPage({
                         Suspend
                       </button>
                     )}
+                    <CeoChangeWorkingCityButton
+                      className="admin-lib-btn courier-dash-btn courier-dash-btn--transfer"
+                      title="CEO: correct or transfer the authorized working city"
+                      onClick={() => setCityChangeOpen(true)}
+                    />
                     <button
                       type="button"
                       className="admin-lib-btn courier-dash-btn courier-dash-btn--transfer"
-                      title="CEO authorization required for operating-city transfers"
-                      onClick={() => openAction("city_transfer")}
+                      title="Open pending city-transfer request queue"
+                      onClick={() => window.location.assign("/admin/administration/city-transfers")}
                     >
-                      City transfer
+                      City transfer queue
                     </button>
                   </div>
                 </AdminActionGuard>
@@ -823,81 +986,292 @@ export default function CourierDetailsPage({
               ) : null}
 
               {tab === "documents" ? (
-                <SectionCard title="Documents & Verification" icon="docs">
+                <SectionCard
+                  title="Documents & Verification"
+                  icon="docs"
+                  className="courier-dash-card--documents"
+                >
+                  <div className="courier-dash-status-strip" aria-label="Status distinctions">
+                    <div>
+                      <span className="courier-dash-muted">Courier account</span>
+                      <StatusChip
+                        label={naOr(courier.courier_status_label || courier.status_label || courier.status)}
+                        tone={statusTone(courier.courier_status || courier.status)}
+                      />
+                    </div>
+                    <div>
+                      <span className="courier-dash-muted">Document verification</span>
+                      <StatusChip
+                        label={
+                          pendingReviewDocs.length > 0
+                            ? `${pendingReviewDocs.length} pending review`
+                            : rejectedDocs.length > 0 || expiredDocs.length > 0
+                              ? "Issues remain"
+                              : documents.length > 0
+                                ? "Documents reviewed"
+                                : "No documents"
+                        }
+                        tone={
+                          pendingReviewDocs.length > 0 || rejectedDocs.length > 0 || expiredDocs.length > 0
+                            ? "warning"
+                            : documents.length > 0
+                              ? "success"
+                              : "neutral"
+                        }
+                      />
+                    </div>
+                    <div>
+                      <span className="courier-dash-muted">Onboarding readiness</span>
+                      <StatusChip
+                        label={
+                          requirements.data?.approval_blockers?.blocked
+                            ? "Requirements incomplete"
+                            : "Ready for account approval"
+                        }
+                        tone={requirements.data?.approval_blockers?.blocked ? "danger" : "success"}
+                      />
+                    </div>
+                  </div>
+                  <p className="courier-dash-muted">
+                    Document decisions are independent of courier account approval. Approving or
+                    rejecting a file never changes account status.
+                  </p>
+
                   {requirements.data ? (
-                    <>
-                      <Field label="Approval readiness">
-                        {requirements.data.approval_blockers?.blocked ? (
-                          <StatusChip label="requirements incomplete" tone="danger" />
-                        ) : (
-                          <StatusChip label="ready for approval" tone="success" />
-                        )}
-                      </Field>
-                      {(requirements.data.approval_blockers?.reasons || []).map((reason) => (
-                        <p key={reason} className="courier-dash-alert courier-dash-alert--danger">
-                          {reason}
-                        </p>
+                    <ul className="courier-dash-req">
+                      {(requirements.data.documents?.requirements || []).map((row) => (
+                        <li key={row.document_type}>
+                          <span>{row.label}</span>
+                          <StatusChip
+                            label={DOCUMENT_STATE_LABELS[row.state] || row.state}
+                            tone={DOCUMENT_STATE_TONES[row.state] || "neutral"}
+                          />
+                          {row.expires_at ? (
+                            <span className="courier-dash-muted">
+                              expires {String(row.expires_at).slice(0, 10)}
+                            </span>
+                          ) : null}
+                        </li>
                       ))}
-                      <ul className="courier-dash-req">
-                        {(requirements.data.documents?.requirements || []).map((row) => (
-                          <li key={row.document_type}>
-                            <span>{row.label}</span>
-                            <StatusChip
-                              label={DOCUMENT_STATE_LABELS[row.state] || row.state}
-                              tone={DOCUMENT_STATE_TONES[row.state] || "neutral"}
-                            />
-                            {row.expires_at ? (
-                              <span className="courier-dash-muted">
-                                expires {String(row.expires_at).slice(0, 10)}
-                              </span>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ul>
-                    </>
+                    </ul>
                   ) : null}
 
                   {documents.length === 0 ? (
                     <p className="courier-dash-muted">No documents uploaded.</p>
                   ) : (
                     <div className="courier-dash-table-wrap">
-                      <table className="courier-dash-table">
+                      <table className="courier-dash-table courier-dash-table--doc-review">
                         <thead>
                           <tr>
                             <th scope="col">Document</th>
                             <th scope="col">Status</th>
                             <th scope="col">Uploaded</th>
-                            <th scope="col">Expires</th>
-                            <th scope="col">File</th>
+                            <th scope="col">Expiration</th>
+                            <th scope="col">View</th>
+                            <th scope="col">Approve</th>
+                            <th scope="col">Reject</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {documents.map((doc) => (
-                            <tr key={doc.id}>
-                              <td>{naOr(doc.label || doc.type)}</td>
-                              <td>
-                                <StatusChip
-                                  label={
-                                    DOCUMENT_STATE_LABELS[doc.status] ||
-                                    naOr(doc.display_status || doc.status)
-                                  }
-                                  tone={DOCUMENT_STATE_TONES[doc.status] || statusTone(doc.status)}
-                                />
-                              </td>
-                              <td>{formatTimestamp(doc.uploaded_at)}</td>
-                              <td>{doc.expires_at ? String(doc.expires_at) : "N/A"}</td>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="admin-lib-btn admin-lib-btn--ghost"
-                                  disabled={!doc.is_uploaded || documentState.loadingId === doc.id}
-                                  onClick={() => openDocument(doc.id)}
-                                >
-                                  {documentState.loadingId === doc.id ? "Opening…" : "View"}
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
+                          {documents.map((doc) => {
+                            const displayStatus = doc.display_status || doc.status;
+                            const canReviewFile = Boolean(doc.is_uploaded);
+                            const isExpired =
+                              Boolean(doc.is_expired) ||
+                              String(displayStatus).toLowerCase() === "expired";
+                            const statusKey = String(displayStatus || "").toLowerCase();
+                            const alreadyApproved = statusKey === "approved";
+                            const canApproveDoc =
+                              canReviewFile && !isExpired && !alreadyApproved;
+                            const canRejectDoc = canReviewFile && statusKey !== "rejected";
+                            return (
+                              <>
+                              <tr key={doc.id}>
+                                <td>
+                                  <strong>{naOr(doc.label || doc.type)}</strong>
+                                  {doc.rejection_reason ? (
+                                    <p className="courier-dash-muted">{doc.rejection_reason}</p>
+                                  ) : null}
+                                </td>
+                                <td>
+                                  <StatusChip
+                                    label={
+                                      DOCUMENT_STATE_LABELS[statusKey] ||
+                                      naOr(doc.display_status || doc.status)
+                                    }
+                                    tone={
+                                      DOCUMENT_STATE_TONES[statusKey] || statusTone(doc.status)
+                                    }
+                                  />
+                                </td>
+                                <td>{formatTimestamp(doc.uploaded_at)}</td>
+                                <td>{doc.expires_at ? String(doc.expires_at).slice(0, 10) : "N/A"}</td>
+                                <td className="courier-dash-doc-col">
+                                  <button
+                                    type="button"
+                                    className="admin-lib-btn admin-lib-btn--ghost"
+                                    disabled={!canReviewFile || documentState.loadingId === doc.id}
+                                    onClick={() => openDocument(doc.id)}
+                                  >
+                                    {documentState.loadingId === doc.id ? "Opening…" : "View"}
+                                  </button>
+                                </td>
+                                <td className="courier-dash-doc-col">
+                                  <AdminActionGuard module="delivery" mode="disable">
+                                    <button
+                                      type="button"
+                                      className="admin-lib-btn courier-dash-btn courier-dash-btn--approve"
+                                      disabled={!canApproveDoc}
+                                      title={
+                                        !canReviewFile
+                                          ? "No uploaded file to approve"
+                                          : isExpired
+                                            ? "Expired documents cannot be approved"
+                                            : alreadyApproved
+                                              ? "Document is already approved"
+                                              : "Approve this document only"
+                                      }
+                                      onClick={() =>
+                                        openAction("doc_approve", {
+                                          documentId: doc.id,
+                                          documentLabel: doc.label || doc.type,
+                                          documentStatus: displayStatus,
+                                        })
+                                      }
+                                    >
+                                      Approve
+                                    </button>
+                                  </AdminActionGuard>
+                                </td>
+                                <td className="courier-dash-doc-col">
+                                  <AdminActionGuard module="delivery" mode="disable">
+                                    <button
+                                      type="button"
+                                      className="admin-lib-btn courier-dash-btn courier-dash-btn--reject"
+                                      disabled={!canRejectDoc}
+                                      title={
+                                        !canReviewFile
+                                          ? "No uploaded file to reject"
+                                          : statusKey === "rejected"
+                                            ? "Document is already rejected"
+                                            : "Reject this document only"
+                                      }
+                                      onClick={() =>
+                                        openAction("doc_reject", {
+                                          documentId: doc.id,
+                                          documentLabel: doc.label || doc.type,
+                                          documentStatus: displayStatus,
+                                        })
+                                      }
+                                    >
+                                      Reject
+                                    </button>
+                                  </AdminActionGuard>
+                                  <AdminActionGuard module="delivery" mode="disable">
+                                    <button
+                                      type="button"
+                                      className="admin-lib-btn courier-dash-btn courier-dash-btn--transfer courier-dash-doc-replace"
+                                      disabled={
+                                        !canReviewFile || statusKey === "replacement_required"
+                                      }
+                                      title={
+                                        !canReviewFile
+                                          ? "No uploaded file"
+                                          : statusKey === "replacement_required"
+                                            ? "Replacement already requested"
+                                            : "Ask for a new upload of this document"
+                                      }
+                                      onClick={() =>
+                                        openAction("doc_replace", {
+                                          documentId: doc.id,
+                                          documentLabel: doc.label || doc.type,
+                                        })
+                                      }
+                                    >
+                                      Request Resubmission
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="admin-lib-btn courier-dash-btn courier-dash-doc-replace"
+                                      disabled={!canReviewFile}
+                                      title={
+                                        !canReviewFile
+                                          ? "No uploaded file"
+                                          : "Ask the courier for additional information (note required)"
+                                      }
+                                      onClick={() =>
+                                        openAction("doc_info", {
+                                          documentId: doc.id,
+                                          documentLabel: doc.label || doc.type,
+                                        })
+                                      }
+                                    >
+                                      Request Info
+                                    </button>
+                                  </AdminActionGuard>
+                                </td>
+                                <td className="courier-dash-doc-col">
+                                  <button
+                                    type="button"
+                                    className="admin-lib-btn admin-lib-btn--ghost"
+                                    disabled={!canReviewFile || documentState.loadingId === doc.id}
+                                    title={canReviewFile ? "Download the uploaded file (authenticated)" : "No uploaded file"}
+                                    onClick={() => downloadDocument(doc.id)}
+                                  >
+                                    Download
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="admin-lib-btn admin-lib-btn--ghost"
+                                    title="Show the audited review history for this document"
+                                    onClick={() => toggleDocHistory(doc.id)}
+                                  >
+                                    History
+                                  </button>
+                                </td>
+                              </tr>
+                              {docHistory[doc.id]?.open ? (
+                                <tr>
+                                  <td colSpan={6}>
+                                    <div className="doc-review-card__history">
+                                      {docHistory[doc.id].loading ? (
+                                        <p className="courier-dash-muted">Loading history…</p>
+                                      ) : docHistory[doc.id].error ? (
+                                        <p className="courier-dash-alert courier-dash-alert--danger">
+                                          {docHistory[doc.id].error}
+                                        </p>
+                                      ) : (docHistory[doc.id].data || []).length === 0 ? (
+                                        <p className="courier-dash-muted">
+                                          No recorded actions for this document yet.
+                                        </p>
+                                      ) : (
+                                        <ul>
+                                          {(docHistory[doc.id].data || []).map((entry, index) => (
+                                            <li key={index}>
+                                              <strong>{entry.summary || entry.action}</strong>
+                                              <span className="courier-dash-muted">
+                                                {entry.actor ? ` — ${entry.actor}` : ""}
+                                                {entry.created_at
+                                                  ? ` · ${formatTimestamp(entry.created_at)}`
+                                                  : ""}
+                                              </span>
+                                              {entry.details?.reason ? (
+                                                <span className="courier-dash-muted">
+                                                  {" "}
+                                                  Reason: {entry.details.reason}
+                                                </span>
+                                              ) : null}
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              ) : null}
+                            </>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -919,13 +1293,10 @@ export default function CourierDetailsPage({
                   title="Operating Cities"
                   icon="cities"
                   actions={
-                    <button
-                      type="button"
-                      className="admin-lib-btn admin-lib-btn--ghost"
-                      onClick={() => openAction("city_transfer")}
-                    >
-                      Open CEO city transfer
-                    </button>
+                    <CeoCitiesTabActions
+                      onChangeWorkingCity={() => setCityChangeOpen(true)}
+                      onOpenQueue={() => window.location.assign("/admin/administration/city-transfers")}
+                    />
                   }
                 >
                   <dl className="courier-dash-fields">
@@ -1181,9 +1552,30 @@ export default function CourierDetailsPage({
               <h4>{actionLabels[action.kind]}</h4>
               {action.kind === "approve" ? (
                 <p className="courier-dash-muted">
-                  The courier&apos;s electronic signature is complete. Approving activates the
-                  courier account. Document verification remains a separate control and is not
-                  bypassed by this action.
+                  Approving activates the courier account only. Document verification remains a
+                  separate control and is not bypassed by this action.
+                </p>
+              ) : null}
+              {action.kind === "doc_approve" ? (
+                <p className="courier-dash-muted">
+                  This approves the selected document only. The courier account status will not
+                  change.
+                  {action.documentStatus &&
+                  !["pending", "pending_review", "uploaded"].includes(
+                    String(action.documentStatus).toLowerCase()
+                  )
+                    ? ` Current status: ${action.documentStatus}. Confirm re-review before continuing.`
+                    : ""}
+                </p>
+              ) : null}
+              {action.kind === "doc_reject" &&
+              action.documentStatus &&
+              !["pending", "pending_review", "uploaded"].includes(
+                String(action.documentStatus).toLowerCase()
+              ) ? (
+                <p className="courier-dash-muted">
+                  Current status: {action.documentStatus}. Confirm re-review before rejecting.
+                  The courier account status will not change.
                 </p>
               ) : null}
               {action.kind === "city_transfer" ? (
@@ -1193,10 +1585,16 @@ export default function CourierDetailsPage({
                   confirmation alone.
                 </p>
               ) : null}
-              {action.kind !== "approve" && action.kind !== "city_transfer" ? (
+              {action.kind !== "approve" &&
+              action.kind !== "city_transfer" &&
+              action.kind !== "doc_approve" ? (
                 <label className="courier-dash-dialog__field">
                   Reason{" "}
-                  {action.kind === "suspend" || action.kind === "reject"
+                  {action.kind === "suspend" ||
+                  action.kind === "reject" ||
+                  action.kind === "doc_reject" ||
+                  action.kind === "doc_replace" ||
+                  action.kind === "doc_info"
                     ? "(required)"
                     : "(optional)"}
                   <textarea
@@ -1235,6 +1633,32 @@ export default function CourierDetailsPage({
               </div>
             </div>
           </div>
+        ) : null}
+
+        <ChangeWorkingCityModal
+          open={cityChangeOpen}
+          onClose={() => setCityChangeOpen(false)}
+          subject={{
+            kind: "courier",
+            userId: courier?.user_id,
+            accountId: courier?.id,
+            name: courier?.full_name || courier?.email,
+            email: courier?.email,
+            registeredCity: accountCity || "—",
+            authorizedCity: authorizedWorkingCity,
+          }}
+          onSuccess={(result) => {
+            setCityChangeNotice(
+              result?.message ||
+                `Working city updated to ${result?.new_authorized_city || "the selected city"}.`
+            );
+            loadCourier();
+          }}
+        />
+        {cityChangeNotice ? (
+          <p className="courier-dash-alert courier-dash-alert--success" role="status">
+            {cityChangeNotice}
+          </p>
         ) : null}
       </div>
     </AdminShellPage>
