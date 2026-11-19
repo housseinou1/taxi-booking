@@ -215,14 +215,19 @@ def _courier_type_selected(settings: DriverDeliverySettings | None) -> bool:
     return bool(settings and settings.delivery_vehicle_type)
 
 
-def _application_submitted(profile: DriverProfile | None) -> bool:
+def _application_submitted(profile: DriverProfile | None, courier_approval: str = "") -> bool:
+    """Whether a courier application is in-flight or approved.
+
+    ``courier_approval`` is the independent courier approval state stored on
+    DriverDeliverySettings — not DriverProfile.status (the driver approval).
+    """
     if not profile:
         return False
-    if profile.status == "approved":
+    if courier_approval == "approved":
         return True
     return bool(
         courier_has_complete_signature(profile)
-        and profile.status == "pending_review"
+        and courier_approval == "pending_review"
     )
 
 
@@ -232,7 +237,9 @@ def get_courier_documents_review_state(
     return _courier_documents_complete(profile, delivery_vehicle_type)
 
 
-def _courier_documents_complete(profile: DriverProfile, delivery_vehicle_type: str) -> dict:
+def _courier_documents_complete(
+    profile: DriverProfile, delivery_vehicle_type: str, approval_status: str = ""
+) -> dict:
     required_types = set(get_required_courier_document_types(delivery_vehicle_type))
     today = timezone.now().date()
     uploaded = {
@@ -266,7 +273,8 @@ def _courier_documents_complete(profile: DriverProfile, delivery_vehicle_type: s
             expired_types.append(doc_type)
 
     all_uploaded = len(missing_types) == 0 and len(expired_types) == 0
-    under_review = all_uploaded and profile.status in {"pending", "pending_review"}
+    review_status = approval_status or profile.status
+    under_review = all_uploaded and review_status in {"pending", "pending_review"}
 
     return {
         "all_required_documents_uploaded": all_uploaded,
@@ -339,13 +347,19 @@ def build_courier_onboarding_state(user, request=None) -> dict:
     settings = DriverDeliverySettings.objects.filter(driver=user).first()
     delivery_vehicle_type = settings.delivery_vehicle_type if settings else ""
 
-    is_driver_account = getattr(user, "user_type", "") == "driver"
+    # Multi-role: any authenticated account may activate the courier role —
+    # the courier approval lives on DriverDeliverySettings.courier_status,
+    # independent from DriverProfile.status (driver) and rider_status (rider).
+    has_account = bool(user and user.is_authenticated)
+    courier_approval = getattr(settings, "courier_status", "") or "pending"
     phone_verified = bool(user.is_phone_verified)
     profile_complete = _profile_fields_complete(user, delivery_vehicle_type)
     vehicle_complete = _vehicle_info_complete(profile, delivery_vehicle_type)
     courier_type_complete = _courier_type_selected(settings)
     if profile and courier_type_complete:
-        documents_state = _courier_documents_complete(profile, delivery_vehicle_type)
+        documents_state = _courier_documents_complete(
+            profile, delivery_vehicle_type, courier_approval
+        )
     else:
         documents_state = {
             "all_required_documents_uploaded": False,
@@ -354,17 +368,13 @@ def build_courier_onboarding_state(user, request=None) -> dict:
             "expired_document_types": [],
         }
     documents_complete = documents_state["all_required_documents_uploaded"]
-    application_submitted = _application_submitted(profile)
+    application_submitted = _application_submitted(profile, courier_approval)
     payout_complete = _has_payout_method(user)
-    approved = bool(profile and profile.status == "approved")
+    approved = courier_approval == "approved"
     is_suspended = bool(settings and settings.is_suspended)
     has_expired_documents = bool(documents_state["expired_document_types"])
-    profile_under_review = bool(profile and profile.status == "pending_review")
-    courier_status = (
-        "suspended"
-        if is_suspended
-        else (profile.status if profile else "pending")
-    )
+    profile_under_review = courier_approval == "pending_review"
+    courier_status = "suspended" if is_suspended else courier_approval
     bicycle_courier = is_bicycle_courier(delivery_vehicle_type)
     motorcycle_courier = normalize_delivery_vehicle_type(delivery_vehicle_type) == "motorcycle"
     if bicycle_courier:
@@ -383,9 +393,9 @@ def build_courier_onboarding_state(user, request=None) -> dict:
             "account",
             COURIER_STEP_DEFINITIONS[0][1],
             COURIER_STEP_DEFINITIONS[0][2],
-            is_driver_account,
+            has_account,
             "/register?next=/delivery/profile-setup",
-            "required" if not is_driver_account else "complete",
+            "required" if not has_account else "complete",
         ),
         _build_step(
             "courier_type",
@@ -457,14 +467,15 @@ def build_courier_onboarding_state(user, request=None) -> dict:
         message = settings.suspension_reason or "Your courier account is suspended."
     elif has_expired_documents:
         message = "Document expired. Please update before going online."
-    elif profile and profile.status == "rejected":
+    elif courier_approval == "rejected":
         message = (
             profile.application_rejection_reason
-            or "Your courier application was rejected. Update your profile and resubmit."
+            if profile and profile.application_rejection_reason
+            else "Your courier application was rejected. Update your profile and resubmit."
         )
     elif profile_under_review or (application_submitted and not approved):
         message = "Your Yala Delivery profile is under review."
-    elif not is_driver_account:
+    elif not has_account:
         message = "Create a courier account to continue."
     elif not courier_type_complete:
         message = "Choose how you will deliver: bicycle, motorcycle, or vehicle."

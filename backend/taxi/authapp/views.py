@@ -96,9 +96,49 @@ def years_using_app(user):
 def file_url(request, field):
     if not field:
         return ""
-    if request is None:
-        return field.url
-    return request.build_absolute_uri(field.url)
+    from taxi.media_security import protected_media_url
+
+    return protected_media_url(request, field)
+
+
+def _user_roles(user, profile=None):
+    """Per-application role summary for the universal multi-role account.
+
+    Every role keeps its own approval state:
+      * rider   -> User.rider_status
+      * driver  -> DriverProfile.status
+      * courier -> DriverDeliverySettings.courier_status
+    """
+    from deliveries.models import DriverDeliverySettings
+
+    delivery_settings = DriverDeliverySettings.objects.filter(driver=user).first()
+    return {
+        "rider": {
+            "registered": True,
+            "status": user.rider_status,
+            "status_label": user.get_rider_status_display(),
+        },
+        "driver": {
+            "registered": bool(profile) or user.user_type == "driver",
+            "status": profile.status if profile else "",
+            "status_label": profile.get_status_display() if profile else "",
+        },
+        "courier": {
+            "registered": bool(delivery_settings),
+            "status": (
+                delivery_settings.courier_status if delivery_settings else ""
+            ),
+            "status_label": (
+                dict(
+                    DriverDeliverySettings._meta.get_field(
+                        "courier_status"
+                    ).choices
+                ).get(delivery_settings.courier_status, "")
+                if delivery_settings
+                else ""
+            ),
+        },
+    }
 
 
 def build_user_response(user):
@@ -121,6 +161,7 @@ def build_user_response(user):
         "role": role,
         "is_driver": is_driver,
         "is_rider": role == "rider",
+        "roles": _user_roles(user, profile),
         "is_staff": user.is_staff,
         "is_superuser": user.is_superuser,
         "permissions": sorted(user.get_all_permissions()) if user.is_staff else [],
@@ -208,6 +249,7 @@ def serialize_user(user):
         "role": role,
         "is_driver": is_driver,
         "is_rider": role == "rider",
+        "roles": _user_roles(user, profile),
         "is_staff": user.is_staff,
         "is_superuser": user.is_superuser,
         "is_active": user.is_active,

@@ -1100,12 +1100,12 @@ def courier_onboarding(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def courier_vehicle_setup(request):
-    """Save courier vehicle details during profile setup (no admin approval yet)."""
-    if getattr(request.user, "user_type", "") != "driver":
-        return Response(
-            {"detail": "Only Yala Delivery courier accounts can complete vehicle setup."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
+    """Save courier vehicle details during profile setup (no admin approval yet).
+
+    Multi-role: any authenticated account (rider, driver, or courier-first)
+    may activate the courier role — the courier approval is tracked on
+    DriverDeliverySettings.courier_status, independent from user_type.
+    """
 
     delivery_vehicle_type = normalize_delivery_vehicle_type(
         request.data.get("delivery_vehicle_type", "motorcycle")
@@ -1179,12 +1179,13 @@ def courier_vehicle_setup(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def courier_profile_setup_submit(request):
-    """Validate courier profile setup and submit for admin approval."""
-    if getattr(request.user, "user_type", "") != "driver":
-        return Response(
-            {"detail": "Only Yala Delivery courier accounts can submit profile setup."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
+    """Validate courier profile setup and submit for admin approval.
+
+    Multi-role: open to every authenticated account — rider, driver or
+    courier-first. The application status goes to the independent
+    DriverDeliverySettings.courier_status field; the driver approval
+    (DriverProfile.status) is never touched by the courier flow.
+    """
 
     terms_accepted = str(request.data.get("terms_accepted", "")).lower() in [
         "1",
@@ -1242,9 +1243,10 @@ def courier_profile_setup_submit(request):
         )
 
     profile.terms_version = profile.terms_version or COURIER_TERMS_VERSION
-    if profile.status not in ("approved", "rejected"):
-        profile.status = "pending_review"
-    profile.save(update_fields=["status", "terms_version"])
+    if settings_obj.courier_status != "approved":
+        settings_obj.courier_status = "pending_review"
+        settings_obj.save(update_fields=["courier_status"])
+    profile.save(update_fields=["terms_version"])
 
     state = build_courier_onboarding_state(request.user, request)
     state["submitted"] = True
@@ -1627,16 +1629,17 @@ def courier_account_dashboard(request):
     elif profile and profile.driver_photo:
         photo_url = request.build_absolute_uri(profile.driver_photo.url)
 
-    if profile and profile.status == "approved" and not onboarding.get("has_expired_documents"):
+    courier_status = settings_obj.courier_status if settings_obj else "pending"
+    if courier_status == "approved" and not onboarding.get("has_expired_documents"):
         account_status = "verified"
         account_message = "You are all set to receive delivery requests."
     elif onboarding.get("has_expired_documents"):
         account_status = "expired_documents"
         account_message = "Document expired. Please update before going online."
-    elif profile and profile.status == "pending_review":
+    elif courier_status == "pending_review":
         account_status = "under_review"
         account_message = "Your Yala Delivery profile is under review."
-    elif profile and profile.status == "rejected":
+    elif courier_status == "rejected":
         account_status = "rejected"
         account_message = profile.application_rejection_reason or "Your courier application was rejected."
     elif settings_obj.is_suspended:

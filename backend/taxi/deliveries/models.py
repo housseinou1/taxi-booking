@@ -484,6 +484,22 @@ class DriverDeliverySettings(models.Model):
     is_suspended = models.BooleanField(default=False)
     suspension_reason = models.TextField(blank=True, default="")
     chat_warnings = models.PositiveIntegerField(default=0)
+    # Courier-role approval state — deliberately separate from
+    # DriverProfile.status so courier approval never grants or revokes the
+    # person's driver approval (and vice-versa), per the universal
+    # multi-role account directive. Rows created before this field existed
+    # are backfilled from DriverProfile.status to preserve their standing.
+    courier_status = models.CharField(
+        max_length=20,
+        choices=[
+            ("pending", "Pending"),
+            ("pending_review", "Pending Review"),
+            ("approved", "Approved"),
+            ("rejected", "Rejected"),
+        ],
+        default="pending",
+        db_index=True,
+    )
 
     class Meta:
         indexes = [

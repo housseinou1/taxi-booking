@@ -195,6 +195,8 @@ def _serialize_driver(profile, target_type="driver", request=None):
             "reviewed_by_id": doc.reviewed_by_id,
         })
 
+    from authapp.views import _user_roles
+
     return {
         "id": user.id,
         "profile_id": profile.id,
@@ -202,6 +204,7 @@ def _serialize_driver(profile, target_type="driver", request=None):
         "email": user.email,
         "phone_number": profile.phone_number or user.phone_number or "",
         "phone_verified": bool(getattr(user, "is_phone_verified", False)),
+        "roles": _user_roles(user, profile),
         "gender": user.gender or "",
         "city_name": getattr(user.city, "name", "") if user.city else "",
         "national_id_number": user.national_id_number or "",
@@ -251,14 +254,12 @@ def approval_stats(request):
         user__is_active=False,
     ).count()
 
-    # Couriers are drivers with is_courier or delivery_mode_enabled
+    # Couriers are users with delivery settings; approval lives on the
+    # independent courier_status field.
     from deliveries.models import DriverDeliverySettings
-    courier_profile_ids = DriverDeliverySettings.objects.filter(
-        delivery_mode_enabled=True
-    ).values_list("driver_id", flat=True)
-    pending_couriers = DriverProfile.objects.filter(
-        id__in=courier_profile_ids,
-        status__in=["pending", "pending_review"],
+    pending_couriers = DriverDeliverySettings.objects.filter(
+        courier_status__in=["pending", "pending_review"],
+        delivery_mode_enabled=True,
     ).count()
 
     approved_today = ApprovalAction.objects.filter(
@@ -278,8 +279,10 @@ def approval_stats(request):
 
     active_riders = User.objects.filter(user_type="rider", rider_status="approved", is_active=True).count()
     active_drivers = DriverProfile.objects.filter(status="approved", user__is_active=True).count()
-    active_couriers = DriverProfile.objects.filter(
-        id__in=courier_profile_ids, status="approved", user__is_active=True
+    active_couriers = DriverDeliverySettings.objects.filter(
+        courier_status="approved",
+        delivery_mode_enabled=True,
+        driver__is_active=True,
     ).count()
 
     return Response({
@@ -351,15 +354,16 @@ def driver_queue(request):
     page = int(request.GET.get("page", 1))
     page_size = int(request.GET.get("page_size", 20))
 
-    # Exclude couriers (they have their own queue)
+    # Exclude couriers (they have their own queue). Settings.driver is the
+    # USER FK — compare against user_id, not the profile pk.
     from deliveries.models import DriverDeliverySettings
-    courier_profile_ids = set(
+    courier_user_ids = set(
         DriverDeliverySettings.objects.filter(delivery_mode_enabled=True)
         .values_list("driver_id", flat=True)
     )
 
     qs = DriverProfile.objects.select_related("user", "user__city").exclude(
-        id__in=courier_profile_ids
+        user_id__in=courier_user_ids
     )
 
     if status_filter and status_filter != "all":
@@ -409,20 +413,20 @@ def courier_queue(request):
     page_size = int(request.GET.get("page_size", 20))
 
     from deliveries.models import DriverDeliverySettings
-    courier_profile_ids = set(
+    courier_user_ids = set(
         DriverDeliverySettings.objects.filter(delivery_mode_enabled=True)
         .values_list("driver_id", flat=True)
     )
 
     qs = DriverProfile.objects.select_related("user", "user__city").filter(
-        id__in=courier_profile_ids
+        user_id__in=courier_user_ids
     )
 
     if status_filter and status_filter != "all":
         if status_filter == "suspended":
-            qs = qs.filter(Q(suspension_active=True) | Q(account_under_review=True))
+            qs = qs.filter(user__delivery_settings__is_suspended=True)
         else:
-            qs = qs.filter(status=status_filter)
+            qs = qs.filter(user__delivery_settings__courier_status=status_filter)
 
     if search:
         qs = qs.filter(
@@ -685,9 +689,18 @@ def courier_action(request, user_id, action):
         if ceo_block is not None:
             return ceo_block
 
+        from deliveries.models import DriverDeliverySettings
+
+        delivery_settings, _ = DriverDeliverySettings.objects.get_or_create(
+            driver=user
+        )
+        courier_status = delivery_settings.courier_status
+
         # E-signature gate for couriers uses the COURIER agreement fields, which
         # are separate from the taxi driver agreement.
-        if action == "approve" or (action == "reactivate" and profile.status == "rejected"):
+        if action == "approve" or (
+            action == "reactivate" and courier_status == "rejected"
+        ):
             signature_block = approval_signature_block(profile, "courier", request)
             if signature_block is not None:
                 return Response(
@@ -717,35 +730,49 @@ def courier_action(request, user_id, action):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+        # Courier approval lives on DriverDeliverySettings.courier_status —
+        # courier decisions must never grant, revoke or suspend the person's
+        # driver approval (DriverProfile.status) or account access.
         if action == "approve":
-            profile.status = "approved"
+            delivery_settings.courier_status = "approved"
+            delivery_settings.save(update_fields=["courier_status"])
             profile.application_rejection_reason = ""
-            profile.account_under_review = False
+            profile.save(update_fields=["application_rejection_reason"])
         elif action == "reject":
-            profile.status = "rejected"
+            delivery_settings.courier_status = "rejected"
+            delivery_settings.delivery_mode_enabled = False
+            delivery_settings.save(
+                update_fields=["courier_status", "delivery_mode_enabled"]
+            )
             profile.application_rejection_reason = reason
+            profile.save(update_fields=["application_rejection_reason"])
         elif action == "suspend":
-            profile.account_under_review = True
-            profile.account_risk_reason = reason
-            profile.is_available = False
-            from deliveries.models import DriverDeliverySettings
-            DriverDeliverySettings.objects.filter(driver=profile).update(
-                is_suspended=True, suspension_reason=reason
+            delivery_settings.is_suspended = True
+            delivery_settings.suspension_reason = reason
+            delivery_settings.delivery_mode_enabled = False
+            delivery_settings.save(
+                update_fields=[
+                    "is_suspended",
+                    "suspension_reason",
+                    "delivery_mode_enabled",
+                ]
             )
         elif action == "reactivate":
-            profile.account_under_review = False
-            profile.account_risk_reason = ""
-            if profile.status == "rejected":
-                profile.status = "approved"
-            from deliveries.models import DriverDeliverySettings
-            DriverDeliverySettings.objects.filter(driver=profile).update(
-                is_suspended=False, suspension_reason=""
-            )
+            delivery_settings.is_suspended = False
+            delivery_settings.suspension_reason = ""
+            update_fields = ["is_suspended", "suspension_reason"]
+            if delivery_settings.courier_status == "rejected":
+                delivery_settings.courier_status = "approved"
+                update_fields.append("courier_status")
+            delivery_settings.save(update_fields=update_fields)
         elif action == "request_info":
-            profile.status = "pending"
-            profile.application_rejection_reason = reason or "Additional documents required."
+            delivery_settings.courier_status = "pending"
+            delivery_settings.save(update_fields=["courier_status"])
+            profile.application_rejection_reason = (
+                reason or "Additional documents required."
+            )
+            profile.save(update_fields=["application_rejection_reason"])
 
-        profile.save()
         _log_action(request, user, "courier", action, reason)
 
     # Send notification outside the transaction
@@ -761,7 +788,12 @@ def courier_action(request, user_id, action):
     except Exception:
         logger.exception("Failed to send notification to courier %s", user_id)
 
-    return Response({"detail": f"Courier {action}d successfully.", "status": profile.status})
+    return Response(
+        {
+            "detail": f"Courier {action}d successfully.",
+            "status": delivery_settings.courier_status,
+        }
+    )
 
 
 @api_view(["POST"])
@@ -816,10 +848,31 @@ def bulk_action(request, target_type):
                         if approval_signature_block(profile, sig_kind, request) is not None:
                             unsigned += 1
                             continue
-                        profile.status = "approved"
+                        if target_type == "couriers":
+                            from deliveries.models import DriverDeliverySettings
+
+                            dsettings, _ = DriverDeliverySettings.objects.get_or_create(
+                                driver=profile.user
+                            )
+                            dsettings.courier_status = "approved"
+                            dsettings.save(update_fields=["courier_status"])
+                        else:
+                            profile.status = "approved"
                         profile.application_rejection_reason = ""
                     elif action == "reject":
-                        profile.status = "rejected"
+                        if target_type == "couriers":
+                            from deliveries.models import DriverDeliverySettings
+
+                            dsettings, _ = DriverDeliverySettings.objects.get_or_create(
+                                driver=profile.user
+                            )
+                            dsettings.courier_status = "rejected"
+                            dsettings.delivery_mode_enabled = False
+                            dsettings.save(
+                                update_fields=["courier_status", "delivery_mode_enabled"]
+                            )
+                        else:
+                            profile.status = "rejected"
                         profile.application_rejection_reason = reason
                     profile.save()
                     _log_action(request, profile.user, t_type, action, reason)

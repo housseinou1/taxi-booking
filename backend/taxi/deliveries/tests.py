@@ -85,6 +85,7 @@ class DeliveryFlowTests(APITestCase):
             driver=self.driver,
             delivery_mode_enabled=True,
             delivery_vehicle_type="motorcycle",
+            courier_status="approved",
         )
         DriverPayoutMethod.objects.create(
             driver=self.driver,
@@ -534,10 +535,17 @@ class DeliveryCourierOnboardingTests(APITestCase):
 
         self.assertEqual(response.status_code, 200, response.data)
         profile.refresh_from_db()
-        self.assertEqual(profile.status, "pending_review")
+        settings = DriverDeliverySettings.objects.get(driver=courier)
+        # Courier review state lives on courier_status — the linked driver
+        # profile status must not be touched by courier submission.
+        self.assertEqual(settings.courier_status, "pending_review")
+        self.assertEqual(profile.status, "pending")
         self.assertTrue(profile.terms_accepted)
         self.assertEqual(response.data["delivery_vehicle_type"], "bicycle")
-        self.assertEqual(response.data["required_document_types"], ["national_id"])
+        self.assertEqual(
+            response.data["required_document_types"],
+            ["national_id_front", "national_id_back"],
+        )
 
 
 # ── State Machine Tests ───────────────────────────────────────────────────────
@@ -924,6 +932,7 @@ class DeliveryAssignmentTests(APITestCase):
             driver=self.driver1,
             delivery_mode_enabled=True,
             delivery_vehicle_type="motorcycle",
+            courier_status="approved",
         )
 
     @patch("deliveries.services.assignment_service.send_delivery_new_request")

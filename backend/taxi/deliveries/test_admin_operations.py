@@ -45,7 +45,14 @@ class DeliveryAdminBase(APITestCase):
         DriverProfile.objects.create(
             user=user, status=profile_status, plate_number=f"T7-{user.pk}", current_lat=lat, current_lng=lng,
         )
-        DriverDeliverySettings.objects.create(driver=user, delivery_mode_enabled=mode, is_suspended=suspended)
+        # Courier approval lives on DriverDeliverySettings.courier_status —
+        # independent from DriverProfile.status (the driver role).
+        DriverDeliverySettings.objects.create(
+            driver=user,
+            delivery_mode_enabled=mode,
+            is_suspended=suspended,
+            courier_status=profile_status,
+        )
         return user
 
     @classmethod

@@ -136,12 +136,12 @@ def _settings_for(profile):
 
 
 def _courier_online(profile, settings) -> bool:
-    """Same definition the driver serializer uses for ``courier_online``."""
+    """Courier online = delivery mode on + courier role approved + not suspended."""
     return bool(
         settings
         and settings.delivery_mode_enabled
         and profile.user.is_active
-        and profile.status == "approved"
+        and settings.courier_status == "approved"
         and not settings.is_suspended
     )
 
@@ -194,7 +194,8 @@ def _serialize_admin_courier(profile, settings=None, document_counts=None):
     settings = settings if settings is not None else _settings_for(profile)
     counts = document_counts if document_counts is not None else _document_counts(profile)
     is_suspended = bool(settings and settings.is_suspended)
-    courier_status = "suspended" if is_suspended else profile.status
+    courier_approval = (settings.courier_status if settings else "") or "pending"
+    courier_status = "suspended" if is_suspended else courier_approval
     return {
         "id": profile.id,
         "user_id": profile.user_id,
@@ -203,8 +204,9 @@ def _serialize_admin_courier(profile, settings=None, document_counts=None):
         "phone_number": profile.phone_number or profile.user.phone_number or "",
         "phone_verified": bool(getattr(profile.user, "is_phone_verified", False)),
         "is_active": profile.user.is_active,
-        "status": profile.status,
-        "status_label": COURIER_STATUS_LABELS.get(profile.status, profile.status),
+        "status": courier_approval,
+        "status_label": COURIER_STATUS_LABELS.get(courier_approval, courier_approval),
+        "driver_status": profile.status,
         "courier_status": courier_status,
         "courier_status_label": COURIER_STATUS_LABELS.get(courier_status, courier_status),
         "rejection_reason": profile.application_rejection_reason or "",
@@ -311,20 +313,22 @@ def admin_delivery_overview(request):
     """
     courier_ids = list(_courier_profile_ids())
     settings_qs = DriverDeliverySettings.objects.filter(driver_id__in=courier_ids)
-    profiles = DriverProfile.objects.filter(user_id__in=courier_ids)
 
     couriers = {
         "total": len(courier_ids),
-        "approved": profiles.filter(status="approved", user__is_active=True).count(),
-        "pending": profiles.filter(status__in=["pending", "pending_review"]).count(),
-        "rejected": profiles.filter(status="rejected").count(),
+        "approved": settings_qs.filter(
+            courier_status="approved", driver__is_active=True
+        ).count(),
+        "pending": settings_qs.filter(
+            courier_status__in=["pending", "pending_review"]
+        ).count(),
+        "rejected": settings_qs.filter(courier_status="rejected").count(),
         "suspended": settings_qs.filter(is_suspended=True).count(),
-        "online": profiles.filter(
-            status="approved",
-            user__is_active=True,
-            user_id__in=settings_qs.filter(
-                is_suspended=False, delivery_mode_enabled=True
-            ).values_list("driver_id", flat=True),
+        "online": settings_qs.filter(
+            courier_status="approved",
+            is_suspended=False,
+            delivery_mode_enabled=True,
+            driver__is_active=True,
         ).count(),
     }
 
@@ -387,21 +391,34 @@ def _courier_queue_filter(queryset, queue):
     """Apply the directory's queue filter. Unknown values are ignored."""
     settings_qs = DriverDeliverySettings.objects
     if queue == "pending":
-        return queryset.filter(status__in=["pending", "pending_review"])
+        return queryset.filter(
+            user_id__in=settings_qs.filter(
+                courier_status__in=["pending", "pending_review"]
+            ).values_list("driver_id", flat=True)
+        )
     if queue == "approved":
-        return queryset.filter(status="approved")
+        return queryset.filter(
+            user_id__in=settings_qs.filter(courier_status="approved").values_list(
+                "driver_id", flat=True
+            )
+        )
     if queue == "rejected":
-        return queryset.filter(status="rejected")
+        return queryset.filter(
+            user_id__in=settings_qs.filter(courier_status="rejected").values_list(
+                "driver_id", flat=True
+            )
+        )
     if queue == "suspended":
         return queryset.filter(
             user_id__in=settings_qs.filter(is_suspended=True).values_list("driver_id", flat=True)
         )
     if queue == "online":
         return queryset.filter(
-            status="approved",
             user__is_active=True,
             user_id__in=settings_qs.filter(
-                is_suspended=False, delivery_mode_enabled=True
+                courier_status="approved",
+                is_suspended=False,
+                delivery_mode_enabled=True,
             ).values_list("driver_id", flat=True),
         )
     return queryset
@@ -411,19 +428,21 @@ def _courier_summary():
     """Queue counts across the whole courier universe (not the current filter)."""
     courier_ids = list(_courier_profile_ids())
     settings_qs = DriverDeliverySettings.objects.filter(driver_id__in=courier_ids)
-    profiles = DriverProfile.objects.filter(user_id__in=courier_ids)
     return {
         "total": len(courier_ids),
-        "approved": profiles.filter(status="approved", user__is_active=True).count(),
-        "pending": profiles.filter(status__in=["pending", "pending_review"]).count(),
-        "rejected": profiles.filter(status="rejected").count(),
+        "approved": settings_qs.filter(
+            courier_status="approved", driver__is_active=True
+        ).count(),
+        "pending": settings_qs.filter(
+            courier_status__in=["pending", "pending_review"]
+        ).count(),
+        "rejected": settings_qs.filter(courier_status="rejected").count(),
         "suspended": settings_qs.filter(is_suspended=True).count(),
-        "online": profiles.filter(
-            status="approved",
-            user__is_active=True,
-            user_id__in=settings_qs.filter(
-                is_suspended=False, delivery_mode_enabled=True
-            ).values_list("driver_id", flat=True),
+        "online": settings_qs.filter(
+            courier_status="approved",
+            is_suspended=False,
+            delivery_mode_enabled=True,
+            driver__is_active=True,
         ).count(),
     }
 
@@ -965,7 +984,8 @@ def admin_courier_reactivate(request, driver_id):
             {
                 "detail": "Courier is not suspended.",
                 "is_suspended": False,
-                "courier_status": profile.status,
+                "courier_status": (settings.courier_status if settings else "")
+                or "pending",
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
@@ -987,7 +1007,7 @@ def admin_courier_reactivate(request, driver_id):
         {
             "message": summary,
             "is_suspended": False,
-            "courier_status": profile.status,
+            "courier_status": settings.courier_status,
         }
     )
 

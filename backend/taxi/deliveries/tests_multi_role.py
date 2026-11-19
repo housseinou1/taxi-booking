@@ -1,0 +1,293 @@
+"""Universal multi-role account tests.
+
+Verifies the CEO directive: one person / one account may hold Rider, Driver
+and Courier roles simultaneously, each with an INDEPENDENT approval state:
+
+  rider   -> User.rider_status
+  driver  -> DriverProfile.status
+  courier -> DriverDeliverySettings.courier_status  (new, migration 0022)
+
+Activating or deciding one role must never grant, revoke, or deactivate
+another role or the account itself.
+"""
+
+import datetime
+
+from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from taxi.drivers.models import DriverProfile
+from .models import DriverDeliverySettings
+
+User = get_user_model()
+
+VEHICLE_SETUP_URL = "/deliveries/courier/vehicle-setup/"
+SUBMIT_URL = "/deliveries/courier/profile-setup/submit/"
+ONBOARDING_URL = "/deliveries/courier/onboarding/"
+DRIVER_REGISTER_URL = "/drivers/register/"
+
+
+def _make_user(email, user_type="rider", **kwargs):
+    defaults = dict(
+        password="StrongPass123",
+        first_name="Test",
+        last_name="User",
+        phone_number="+22246000001",
+        email_verified=True,
+        phone_verified_at=timezone.now(),
+    )
+    defaults.update(kwargs)
+    return User.objects.create_user(email=email, user_type=user_type, **defaults)
+
+
+def _make_profile(user, status="pending"):
+    return DriverProfile.objects.create(
+        user=user,
+        status=status,
+        plate_number="RIM-1234",
+        vehicle_plate="RIM-1234",
+        vehicle_make="Toyota",
+        vehicle_model="Corolla",
+        vehicle_color="White",
+    )
+
+
+class RiderToDriverActivationTests(APITestCase):
+    """Rider -> Driver: existing account activates the driver role."""
+
+    def setUp(self):
+        self.user = _make_user("rider-only@example.com", user_type="rider")
+        self.client.force_authenticate(self.user)
+
+    def test_rider_can_start_driver_application(self):
+        self.assertFalse(DriverProfile.objects.filter(user=self.user).exists())
+        response = self.client.post(
+            DRIVER_REGISTER_URL, {"phone_number": "+22246000001"}, format="multipart"
+        )
+        # 400 expected (missing required documents) — but the DriverProfile is
+        # created for the existing account instead of a duplicate signup.
+        self.assertIn(response.status_code, (200, 201, 400))
+        profile = DriverProfile.objects.get(user=self.user)
+        self.assertEqual(profile.status, "pending")
+        # Rider approval untouched.
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.rider_status, "approved")
+
+    def test_driver_activation_does_not_change_rider_status(self):
+        self.user.rider_status = "pending"
+        self.user.save(update_fields=["rider_status"])
+        self.client.post(DRIVER_REGISTER_URL, {}, format="multipart")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.rider_status, "pending")
+
+
+class RiderToCourierActivationTests(APITestCase):
+    """Rider -> Courier: the courier onboarding is open to any account."""
+
+    def setUp(self):
+        self.user = _make_user("rider-for-courier@example.com", user_type="rider")
+        self.client.force_authenticate(self.user)
+
+    def test_vehicle_setup_accepts_rider_accounts(self):
+        response = self.client.post(
+            VEHICLE_SETUP_URL,
+            {
+                "delivery_vehicle_type": "bicycle",
+                "phone_number": "+22246000001",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        settings = DriverDeliverySettings.objects.get(driver=self.user)
+        self.assertEqual(settings.delivery_vehicle_type, "bicycle")
+        self.assertEqual(settings.courier_status, "pending")
+
+    def test_rider_courier_keeps_driver_approval_untouched(self):
+        self.client.post(
+            VEHICLE_SETUP_URL,
+            {"delivery_vehicle_type": "bicycle", "phone_number": "+22246000001"},
+            format="json",
+        )
+        profile = DriverProfile.objects.get(user=self.user)
+        # A courier profile exists (needed for documents) but the DRIVER role
+        # is not approved — it was never applied for.
+        self.assertEqual(profile.status, "pending")
+
+
+class DriverToCourierIndependenceTests(APITestCase):
+    """Driver -> Courier: courier application must not clobber driver approval."""
+
+    def setUp(self):
+        self.user = _make_user("driver-multi@example.com", user_type="driver")
+        self.profile = _make_profile(self.user, status="approved")
+        self.client.force_authenticate(self.user)
+
+    def test_approved_driver_keeps_status_after_courier_setup(self):
+        response = self.client.post(
+            VEHICLE_SETUP_URL,
+            {
+                "delivery_vehicle_type": "motorcycle",
+                "phone_number": "+22246000001",
+                "vehicle_make": "Toyota",
+                "vehicle_model": "Corolla",
+                "vehicle_color": "White",
+                "plate_number": "RIM-1234",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.status, "approved")
+
+
+class CourierToDriverIndependenceTests(APITestCase):
+    """Courier -> Driver: driver application must not demote courier approval."""
+
+    def setUp(self):
+        self.user = _make_user("courier-multi@example.com", user_type="driver")
+        self.profile = _make_profile(self.user, status="approved")
+        # Seed the required documents + valid dates so register_driver reaches
+        # the status update instead of early-exiting on missing documents.
+        blob = ContentFile(b"\x89PNG\r\n\x1a\n" + b"0" * 64, name="doc.png")
+        for field in (
+            "driver_photo",
+            "license_file",
+            "vehicle_registration",
+            "insurance_document",
+            "vignette_document",
+        ):
+            getattr(self.profile, field).save(f"{field}.png", blob, save=False)
+        future = timezone.localdate() + datetime.timedelta(days=365)
+        self.profile.phone_number = "+22246000001"
+        self.profile.license_issued_at = timezone.localdate() - datetime.timedelta(days=365)
+        self.profile.license_expires_at = future
+        self.profile.vehicle_registration_expires_at = future
+        self.profile.insurance_expires_at = future
+        self.profile.vignette_expires_at = future
+        self.profile.save()
+        self.settings = DriverDeliverySettings.objects.create(
+            driver=self.user,
+            delivery_vehicle_type="motorcycle",
+            courier_status="approved",
+        )
+        self.client.force_authenticate(self.user)
+
+    def test_driver_reapplication_keeps_courier_approved(self):
+        resp = self.client.post(DRIVER_REGISTER_URL, {}, format="multipart")
+        self.profile.refresh_from_db()
+        self.settings.refresh_from_db()
+        self.assertEqual(resp.status_code, 200, getattr(resp, "data", None))
+        # Driver application went back to pending — courier standing intact.
+        self.assertEqual(self.profile.status, "pending")
+        self.assertEqual(self.settings.courier_status, "approved")
+
+    def test_courier_onboarding_state_uses_independent_status(self):
+        self.profile.status = "pending"
+        self.profile.save(update_fields=["status"])
+        response = self.client.get(ONBOARDING_URL)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["courier_status"], "approved")
+        self.assertEqual(response.data["driver_status"], "pending")
+
+
+class AdminDecisionIndependenceTests(APITestCase):
+    """Admin courier approve/reject must not touch driver approval or account."""
+
+    def setUp(self):
+        self.user = _make_user("courier-admin@example.com", user_type="driver")
+        self.profile = _make_profile(self.user, status="approved")
+        self.settings = DriverDeliverySettings.objects.create(
+            driver=self.user,
+            delivery_vehicle_type="bicycle",
+            courier_status="pending_review",
+        )
+
+    def test_courier_reject_preserves_account_and_driver(self):
+        from security.views import admin_courier_action
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        admin = User.objects.create_superuser(email="boss@example.com", password="x")
+        factory = APIRequestFactory()
+        request = factory.post(
+            f"/security/admin/couriers/{self.profile.id}/action/",
+            {"action": "reject", "reason": "Documents incomplete"},
+            format="json",
+        )
+        force_authenticate(request, user=admin)
+        response = admin_courier_action(request, self.profile.id)
+        self.assertEqual(response.status_code, 200, response.data)
+
+        self.settings.refresh_from_db()
+        self.profile.refresh_from_db()
+        self.user.refresh_from_db()
+        self.assertEqual(self.settings.courier_status, "rejected")
+        # Independence: driver approval and account access untouched.
+        self.assertEqual(self.profile.status, "approved")
+        self.assertTrue(self.user.is_active)
+        self.assertTrue(self.user.rider_status == "approved")
+
+
+class RolesPayloadTests(APITestCase):
+    """Login/user payloads expose every registered role + its status."""
+
+    def test_roles_block_reflects_each_role(self):
+        from authapp.views import _user_roles
+
+        user = _make_user("triple@example.com", user_type="driver")
+        profile = _make_profile(user, status="approved")
+        DriverDeliverySettings.objects.create(
+            driver=user, delivery_vehicle_type="bicycle", courier_status="pending_review"
+        )
+        roles = _user_roles(user, profile)
+        self.assertEqual(roles["rider"]["status"], "approved")
+        self.assertEqual(roles["driver"]["status"], "approved")
+        self.assertEqual(roles["courier"]["status"], "pending_review")
+        self.assertTrue(roles["courier"]["registered"])
+
+    def test_roles_for_rider_only_user(self):
+        from authapp.views import _user_roles
+
+        user = _make_user("solo-rider@example.com", user_type="rider")
+        roles = _user_roles(user)
+        self.assertTrue(roles["rider"]["registered"])
+        self.assertFalse(roles["driver"]["registered"])
+        self.assertFalse(roles["courier"]["registered"])
+
+
+class AccountSecurityTests(APITestCase):
+    """Takeover prevention: activation always requires an authenticated session."""
+
+    def test_courier_setup_requires_authentication(self):
+        response = self.client.post(
+            VEHICLE_SETUP_URL, {"delivery_vehicle_type": "bicycle"}, format="json"
+        )
+        self.assertIn(response.status_code, (401, 403))
+
+    def test_courier_submit_requires_authentication(self):
+        response = self.client.post(SUBMIT_URL, {}, format="json")
+        self.assertIn(response.status_code, (401, 403))
+
+    def test_driver_register_requires_authentication(self):
+        response = self.client.post(DRIVER_REGISTER_URL, {}, format="multipart")
+        self.assertIn(response.status_code, (401, 403))
+
+    def test_duplicate_email_registration_rejected(self):
+        _make_user("taken@example.com")
+        response = self.client.post(
+            "/auth/register/",
+            {
+                "email": "taken@example.com",
+                "password": "OtherPass123",
+                "first_name": "A",
+                "last_name": "B",
+                "user_type": "rider",
+                "phone_number": "+22246999999",
+                "national_id_number": "999990001",
+            },
+            format="multipart",
+            HTTP_X_APP_TYPE="rider",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("already registered", str(response.data).lower())

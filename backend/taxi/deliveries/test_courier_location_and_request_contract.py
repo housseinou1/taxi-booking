@@ -132,7 +132,11 @@ class CourierLocationTests(FixtureMixin, APITestCase):
 
     def test_unapproved_courier_is_rejected(self):
         self.active_delivery()
-        type(self.driver_profile).objects.filter(pk=self.driver_profile.pk).update(status="pending")
+        from deliveries.models import DriverDeliverySettings
+
+        DriverDeliverySettings.objects.filter(driver=self.driver).update(
+            courier_status="pending"
+        )
         response = self.post({"lat": 18.08, "lng": -15.96})
         self.assertEqual(response.status_code, 403)
         self.assertNotEqual(self.stored(), (18.08, -15.96))

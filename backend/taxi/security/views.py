@@ -71,7 +71,9 @@ COURIER_DOCUMENT_LABELS = {
 def _serialize_courier_document(document, request=None):
     file_url = ""
     if document.file:
-        file_url = request.build_absolute_uri(document.file.url) if request else document.file.url
+        from taxi.media_security import protected_media_url
+
+        file_url = protected_media_url(request, document.file)
     return {
         "id": document.id,
         "type": document.document_type,
@@ -100,7 +102,9 @@ def _serialize_courier_admin_item(profile, request):
         required_types=get_required_courier_document_types(vehicle_type),
     )
     is_suspended = bool(settings and settings.is_suspended)
-    courier_status = "suspended" if is_suspended else profile.status
+    courier_status = (
+        "suspended" if is_suspended else (settings.courier_status if settings else "pending")
+    )
     return {
         "driver_id": profile.id,
         "user_id": profile.user_id,
@@ -442,11 +446,16 @@ def admin_courier_action(request, driver_id):
 
         from taxi.drivers.driver_code import ensure_driver_code
 
-        profile.status = "approved"
+        # Courier approval lives on DriverDeliverySettings.courier_status —
+        # it must never grant or revoke the person's driver approval
+        # (DriverProfile.status), rider approval, or account access.
+        settings, _ = DriverDeliverySettings.objects.get_or_create(driver=profile.user)
+        settings.courier_status = "approved"
+        settings.save(update_fields=["courier_status"])
         profile.application_rejection_reason = ""
         ensure_driver_code(profile)
         try:
-            profile.save(update_fields=["status", "application_rejection_reason", "driver_code"])
+            profile.save(update_fields=["application_rejection_reason", "driver_code"])
         except ValueError as exc:
             return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         profile.user.is_active = True
@@ -458,14 +467,15 @@ def admin_courier_action(request, driver_id):
                 {"error": "Rejection reason required (min 5 chars)."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        profile.status = "rejected"
+        # Reject the courier role only — account stays active so the person
+        # keeps any other approved roles (rider/driver), and the driver
+        # approval is untouched.
+        settings, _ = DriverDeliverySettings.objects.get_or_create(driver=profile.user)
+        settings.courier_status = "rejected"
+        settings.delivery_mode_enabled = False
+        settings.save(update_fields=["courier_status", "delivery_mode_enabled"])
         profile.application_rejection_reason = reason
-        profile.is_available = False
-        profile.save(
-            update_fields=["status", "application_rejection_reason", "is_available"]
-        )
-        profile.user.is_active = False
-        profile.user.save(update_fields=["is_active"])
+        profile.save(update_fields=["application_rejection_reason"])
         summary = f"Courier rejected: {profile.user.email}"
     elif action == "suspend":
         settings, _ = DriverDeliverySettings.objects.get_or_create(driver=profile.user)
@@ -494,7 +504,10 @@ def admin_courier_action(request, driver_id):
         summary=summary,
         details={"action": action, "reason": reason},
     )
-    return Response({"message": summary, "status": profile.status})
+    courier_state = DriverDeliverySettings.objects.filter(
+        driver=profile.user
+    ).values_list("courier_status", flat=True).first()
+    return Response({"message": summary, "status": courier_state or profile.status})
 
 
 # ─── Admin: merchant review ───────────────────────────────────────────────────

@@ -37,6 +37,7 @@ from .courier_onboarding import (
     get_courier_approval_blockers,
     get_required_courier_document_types,
 )
+from .models import DriverDeliverySettings
 from .vehicle_types import get_delivery_vehicle_label, normalize_delivery_vehicle_type
 from operations.admin_module_permissions import require_admin_module
 
@@ -202,9 +203,13 @@ def _profile_payload(profile, request=None) -> dict:
             getattr(profile, "profile_photo", None) or getattr(user, "profile_photo", None)
         ),
         "registration_date": user.date_joined,
-        # Status / availability
-        "account_status": profile.status,
-        "status_label": profile.get_status_display(),
+        # Status / availability — the courier approval is independent from
+        # the driver approval (profile.status).
+        "account_status": (settings.courier_status if settings else "") or "pending",
+        "status_label": dict(DriverDeliverySettings._meta.get_field("courier_status").choices).get(
+            settings.courier_status if settings else "", "Pending"
+        ),
+        "driver_status": profile.status,
         "is_online": _courier_online(profile, settings),
         "is_suspended": bool(getattr(settings, "is_suspended", False)),
         "suspension_reason": getattr(settings, "suspension_reason", "") or "",
@@ -271,7 +276,8 @@ def admin_courier_requirements_audit(request):
     """
     rows = []
     for profile in _courier_queryset().select_related("user").order_by("-user__date_joined"):
-        if profile.status != "approved":
+        settings = DriverDeliverySettings.objects.filter(driver=profile.user).first()
+        if not settings or settings.courier_status != "approved":
             continue
         blockers = get_courier_approval_blockers(profile)
         if not blockers["blocked"]:
@@ -282,7 +288,7 @@ def admin_courier_requirements_audit(request):
                 "email": profile.user.email,
                 "full_name": (profile.user.get_full_name() or "").strip()
                 or profile.user.email,
-                "status": profile.status,
+                "status": settings.courier_status,
                 "vehicle_type": blockers["vehicle_type"],
                 "vehicle_label": blockers["vehicle_label"],
                 "missing_document_types": blockers["missing_document_types"],

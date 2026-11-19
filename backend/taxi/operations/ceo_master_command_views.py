@@ -221,8 +221,19 @@ def ceo_master_action_approve_onboarding(request):
         signature_block = approval_signature_block(profile, entity_type, request)
         if signature_block is not None:
             return Response(signature_block, status=status.HTTP_400_BAD_REQUEST)
-        profile.status = "approved"
-        profile.save(update_fields=["status"])
+        if entity_type == "courier":
+            # Courier approval lives on DriverDeliverySettings.courier_status —
+            # a courier decision must never grant driver approval.
+            from deliveries.models import DriverDeliverySettings
+
+            delivery_settings, _ = DriverDeliverySettings.objects.get_or_create(
+                driver=profile.user
+            )
+            delivery_settings.courier_status = "approved"
+            delivery_settings.save(update_fields=["courier_status"])
+        else:
+            profile.status = "approved"
+            profile.save(update_fields=["status"])
         approved = True
     elif entity_type == "partner":
         from partners.models import Partner

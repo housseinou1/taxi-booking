@@ -99,6 +99,14 @@ class ApprovalGateBase(APITestCase):
         profile.refresh_from_db()
         return profile.status
 
+    def _courier_status(self, profile):
+        from deliveries.models import DriverDeliverySettings
+
+        settings_obj = DriverDeliverySettings.objects.filter(
+            driver=profile.user
+        ).first()
+        return settings_obj.courier_status if settings_obj else ""
+
     def _complete_courier_documents(self, profile):
         """Satisfy the Phase 12 courier document gate.
 
@@ -296,13 +304,20 @@ class CourierApprovalRouteTests(ApprovalGateBase):
         self._complete_courier_documents(p)
         res = self.client.post(f"/admin/approvals/couriers/{p.user_id}/approve/", {}, format="json")
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(self._status(p), "approved")
+        # Courier approval lives on courier_status — driver status untouched.
+        self.assertEqual(self._courier_status(p), "approved")
+        self.assertEqual(self._status(p), "pending")
 
     def test_courier_center_reactivate_rejected_unsigned_is_rejected(self):
+        from deliveries.models import DriverDeliverySettings
+
         p = self._profile(status="rejected")
+        DriverDeliverySettings.objects.create(
+            driver=p.user, courier_status="rejected"
+        )
         res = self.client.post(f"/admin/approvals/couriers/{p.user_id}/reactivate/", {}, format="json")
         self.assertEqual(res.status_code, 400)
-        self.assertEqual(self._status(p), "rejected")
+        self.assertEqual(self._courier_status(p), "rejected")
 
     def test_courier_bulk_approve_only_approves_courier_signed(self):
         ok = self._profile(courier_signed=True)
@@ -313,7 +328,9 @@ class CourierApprovalRouteTests(ApprovalGateBase):
             format="json",
         )
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(self._status(ok), "approved")
+        self.assertEqual(self._courier_status(ok), "approved")
+        self.assertEqual(self._status(ok), "pending")
+        self.assertEqual(self._courier_status(driver_only), "")
         self.assertEqual(self._status(driver_only), "pending")
 
     def test_ceo_onboarding_courier_uses_courier_agreement(self):
@@ -325,7 +342,10 @@ class CourierApprovalRouteTests(ApprovalGateBase):
 
         courier = self._profile(courier_signed=True)
         self.assertEqual(self._ceo_approve("courier", courier).status_code, 200)
-        self.assertEqual(self._status(courier), "approved")
+        # Courier approval via the CEO route updates courier_status only —
+        # the linked driver profile must remain untouched.
+        self.assertEqual(self._courier_status(courier), "approved")
+        self.assertEqual(self._status(courier), "pending")
 
 
 @override_settings(MEDIA_ROOT=_TMP_MEDIA)
