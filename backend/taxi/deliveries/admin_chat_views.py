@@ -18,7 +18,8 @@ from operations.admin_module_permissions import require_admin_module
 def _image_url(msg, request):
     if not msg.image:
         return None
-    return request.build_absolute_uri(msg.image.url) if request else msg.image.url
+    from taxi.media_security import protected_media_url
+    return protected_media_url(request, msg.image)
 
 
 def _serialize_admin_message(msg, request):

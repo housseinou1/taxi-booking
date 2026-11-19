@@ -125,6 +125,26 @@ export async function requestDriverDocumentReplacement(documentId, reason) {
 }
 
 /**
+ * Ask the driver for additional information about a document without rejecting
+ * it (status -> information_requested). The note is REQUIRED and audited.
+ */
+export async function requestDriverDocumentInfo(documentId, reason) {
+  return apiRequest(`${API_URL}/admin/documents/${documentId}/request-info/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: String(reason || "").trim() }),
+  });
+}
+
+/**
+ * GET /admin/documents/<id>/history/ — the audited review timeline for one
+ * document (uploads, approvals, rejections, resubmission and info requests).
+ */
+export async function getDriverDocumentHistory(documentId) {
+  return apiRequest(`${API_URL}/admin/documents/${documentId}/history/`);
+}
+
+/**
  * Approve the driver ACCOUNT (POST /drivers/approve/<id>/). The backend resolves
  * either a DriverProfile id or a user id, enforces phone + plate + complete
  * e-signature, writes a driver audit row, and activates the user. It returns

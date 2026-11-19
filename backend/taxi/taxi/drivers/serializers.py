@@ -67,6 +67,23 @@ class DriverProfileSerializer(serializers.ModelSerializer):
             "qr_code_generated_at",
         ]
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        from taxi.media_security import protected_media_url
+
+        request = self.context.get("request")
+        for field_name in (
+            "license_file",
+            "vehicle_registration",
+            "insurance_document",
+            "vignette_document",
+        ):
+            field = getattr(instance, field_name, None)
+            if field:
+                data[field_name] = protected_media_url(request, field)
+        return data
+
+
     def get_average_rating(self, obj):
         result = Ride.objects.filter(
             driver=obj.user,

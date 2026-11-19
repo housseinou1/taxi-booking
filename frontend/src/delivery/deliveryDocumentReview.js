@@ -2,22 +2,44 @@ export const BICYCLE_COURIER_VEHICLE_TYPES = ["bicycle"];
 export const MOTOR_VEHICLE_COURIER_TYPES = ["motorcycle", "car"];
 
 export const COURIER_BICYCLE_DOCUMENT_TYPES = [
-  { key: "national_id", label: "National ID", icon: "🪪", required: true },
+  {
+    key: "national_id_front",
+    label: "National ID — Front",
+    icon: "🪪",
+    required: true,
+    imageOnly: true,
+  },
+  {
+    key: "national_id_back",
+    label: "National ID — Back",
+    icon: "🪪",
+    required: true,
+    imageOnly: true,
+  },
 ];
 
 export const COURIER_MOTORCYCLE_DOCUMENT_TYPES = [
-  { key: "national_id", label: "National ID", icon: "🪪", required: true },
+  ...COURIER_BICYCLE_DOCUMENT_TYPES,
   { key: "license", label: "Driver license", icon: "🪪", required: true },
   { key: "carte_grise", label: "Registration", icon: "📋", required: true },
   { key: "insurance", label: "Insurance", icon: "🛡️", required: true },
 ];
 
 export const COURIER_CAR_DOCUMENT_TYPES = [
-  { key: "national_id", label: "National ID", icon: "🪪", required: true },
+  ...COURIER_BICYCLE_DOCUMENT_TYPES,
   { key: "license", label: "Driver license", icon: "🪪", required: true },
   { key: "carte_grise", label: "Registration", icon: "📋", required: true },
   { key: "insurance", label: "Insurance", icon: "🛡️", required: true },
 ];
+
+const LEGACY_NATIONAL_ID = {
+  key: "national_id",
+  label: "National ID",
+  icon: "🪪",
+  required: true,
+  imageOnly: true,
+  legacy: true,
+};
 
 export function isBicycleCourier(vehicleType = "") {
   return BICYCLE_COURIER_VEHICLE_TYPES.includes(String(vehicleType || "").toLowerCase());
@@ -31,6 +53,23 @@ export function getRequiredCourierDocumentTypes(deliveryVehicleType = "motorcycl
   if (isBicycleCourier(deliveryVehicleType)) return COURIER_BICYCLE_DOCUMENT_TYPES;
   if (String(deliveryVehicleType || "").toLowerCase() === "car") return COURIER_CAR_DOCUMENT_TYPES;
   return COURIER_MOTORCYCLE_DOCUMENT_TYPES;
+}
+
+/**
+ * If the courier already has a non-rejected legacy National ID, show that card
+ * instead of forcing front/back re-upload (preserves approved records).
+ */
+export function resolveCourierDocumentTypes(deliveryVehicleType = "motorcycle", documents = []) {
+  const base = getRequiredCourierDocumentTypes(deliveryVehicleType);
+  const map = buildDocumentMap(documents);
+  const legacy = map.national_id;
+  if (legacy && legacy.status !== "rejected" && legacy.status !== "replacement_required") {
+    return [
+      LEGACY_NATIONAL_ID,
+      ...base.filter((item) => item.key !== "national_id_front" && item.key !== "national_id_back"),
+    ];
+  }
+  return base;
 }
 
 function getDaysRemaining(expiresAt) {
@@ -69,11 +108,21 @@ export function buildDocumentMap(documents) {
 export function getExpiredOrMissingDocuments(documents, documentTypes = COURIER_MOTORCYCLE_DOCUMENT_TYPES) {
   const alerts = [];
   const uploadedMap = buildDocumentMap(documents);
+  const legacyOk =
+    uploadedMap.national_id &&
+    uploadedMap.national_id.status !== "rejected" &&
+    uploadedMap.national_id.status !== "replacement_required";
 
   documentTypes.forEach((docType) => {
     if (!docType.required) return;
+    if (
+      legacyOk &&
+      (docType.key === "national_id_front" || docType.key === "national_id_back")
+    ) {
+      return;
+    }
     const uploaded = uploadedMap[docType.key];
-    if (!uploaded || uploaded.status === "rejected") {
+    if (!uploaded || uploaded.status === "rejected" || uploaded.status === "replacement_required") {
       alerts.push({ key: docType.key, label: docType.label, reason: "missing" });
       return;
     }
@@ -107,13 +156,22 @@ const ACCEPTED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".pdf"];
 const MAX_FILE_SIZE_MB = 10;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
-export function validateDeliveryDocumentFile(file) {
+export function validateDeliveryDocumentFile(file, { imageOnly = false } = {}) {
   if (!file) return { valid: false, error: "No file selected." };
-  const fileExtension = "." + file.name.split(".").pop().toLowerCase();
-  const isValidFormat =
-    ACCEPTED_FORMATS.includes(file.type) || ACCEPTED_EXTENSIONS.includes(fileExtension);
-  if (!isValidFormat) {
-    return { valid: false, error: "Invalid file format. Accepted formats: JPEG, PNG, PDF." };
+  const fileExtension = "." + String(file.name || "photo.jpg").split(".").pop().toLowerCase();
+  if (imageOnly) {
+    const okImage =
+      ["image/jpeg", "image/png"].includes(file.type) ||
+      [".jpg", ".jpeg", ".png"].includes(fileExtension);
+    if (!okImage || fileExtension === ".pdf" || file.type === "application/pdf") {
+      return { valid: false, error: "National ID photos must be JPEG or PNG images (not PDF)." };
+    }
+  } else {
+    const isValidFormat =
+      ACCEPTED_FORMATS.includes(file.type) || ACCEPTED_EXTENSIONS.includes(fileExtension);
+    if (!isValidFormat) {
+      return { valid: false, error: "Invalid file format. Accepted formats: JPEG, PNG, PDF." };
+    }
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
     return {
