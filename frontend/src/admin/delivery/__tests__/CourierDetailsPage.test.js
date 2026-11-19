@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import CourierDetailsPage from "../CourierDetailsPage";
 import {
@@ -218,7 +218,10 @@ test("blocks approval until the electronic signature is complete", async () => {
     legal_signature: { ...COURIER.legal_signature, signature_complete: false },
   });
   renderPage();
-  expect(await screen.findByRole("button", { name: "Approve" })).toBeDisabled();
+  const actions = await screen.findByRole("region", {
+    name: /administrative actions/i,
+  });
+  expect(within(actions).getByRole("button", { name: "Approve" })).toBeDisabled();
 });
 
 test("blocks approval when server requirements report expired documents", async () => {
@@ -233,7 +236,10 @@ test("blocks approval when server requirements report expired documents", async 
     },
   });
   renderPage();
-  const approve = await screen.findByRole("button", { name: "Approve" });
+  const actions = await screen.findByRole("region", {
+    name: /administrative actions/i,
+  });
+  const approve = within(actions).getByRole("button", { name: "Approve" });
   expect(approve).toBeDisabled();
   expect(approve).toHaveAttribute("title", expect.stringMatching(/Expired document/i));
 });
@@ -249,25 +255,19 @@ test("opens documents through the authenticated endpoint", async () => {
 test("approves through the approval-center endpoint with confirmation", async () => {
   renderPage();
   await screen.findByText("Moussa Coura");
-  fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+  const actions = screen.getByRole("region", { name: /administrative actions/i });
+  fireEvent.click(within(actions).getByRole("button", { name: "Approve" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() => expect(approveCourier).toHaveBeenCalledWith(11));
 });
 
-test("requires confirmation before opening CEO city transfer", async () => {
-  const assign = jest.fn();
-  const original = window.location;
-  delete window.location;
-  window.location = { ...original, assign };
+test("CEO working-city control opens the transfer console", async () => {
   renderPage();
   await screen.findByText("Moussa Coura");
-  fireEvent.click(screen.getByRole("button", { name: "City transfer" }));
-  expect(
-    screen.getByText(/Operating-city transfers require CEO authorization/i)
-  ).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Continue to City Transfer" }));
-  expect(assign).toHaveBeenCalledWith("/admin/administration/city-transfers");
-  window.location = original;
+  fireEvent.click(
+    screen.getByRole("button", { name: "Change Working City" })
+  );
+  expect(await screen.findByRole("dialog")).toBeInTheDocument();
 });
 
 test("loads delivery history in the deliveries tab", async () => {

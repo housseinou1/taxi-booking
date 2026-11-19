@@ -1085,8 +1085,8 @@ export default function CourierDetailsPage({
                               canReviewFile && !isExpired && !alreadyApproved;
                             const canRejectDoc = canReviewFile && statusKey !== "rejected";
                             return (
-                              <>
-                              <tr key={doc.id}>
+                              <React.Fragment key={doc.id}>
+                              <tr>
                                 <td>
                                   <strong>{naOr(doc.label || doc.type)}</strong>
                                   {doc.rejection_reason ? (
@@ -1269,7 +1269,7 @@ export default function CourierDetailsPage({
                                   </td>
                                 </tr>
                               ) : null}
-                            </>
+                            </React.Fragment>
                             );
                           })}
                         </tbody>
