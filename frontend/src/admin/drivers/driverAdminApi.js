@@ -140,9 +140,11 @@ export async function requestDriverDocumentInfo(documentId, reason) {
  * GET /admin/documents/<id>/history/ — the audited review timeline for one
  * document (uploads, approvals, rejections, resubmission and info requests).
  */
-export async function getDriverDocumentHistory(documentId) {
+export async function getDocumentHistory(documentId) {
   return apiRequest(`${API_URL}/admin/documents/${documentId}/history/`);
 }
+
+export { getDocumentHistory as getDriverDocumentHistory };
 
 /**
  * Approve the driver ACCOUNT (POST /drivers/approve/<id>/). The backend resolves
