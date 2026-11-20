@@ -1,0 +1,201 @@
+/* Employee Recognition — CEO-only acknowledgement certificates. */
+
+.emprec {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.emprec__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.emprec__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.emprec__subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--admin-muted, #9aa4b8);
+}
+
+.emprec__panel {
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--admin-border, #2a3550);
+  background: var(--admin-surface, #131a2c);
+}
+
+.emprec__paneltitle {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.emprec__form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: end;
+}
+
+.emprec__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.emprec__field--wide {
+  grid-column: 1 / -1;
+}
+
+.emprec__field label {
+  font-size: 12px;
+  color: var(--admin-muted, #9aa4b8);
+}
+
+.emprec__field select,
+.emprec__field textarea {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border, #2a3550);
+  background: #0f1526;
+  color: inherit;
+  font: inherit;
+}
+
+.emprec__hint {
+  margin: 0;
+  font-size: 12px;
+  color: #6fd7a3;
+}
+
+.emprec__btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #d4a94e;
+  color: #0b1220;
+  font-weight: 700;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.emprec__btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.emprec__btn--sm {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.emprec__btn--danger {
+  background: rgba(217, 83, 79, 0.18);
+  color: #f3a19c;
+  border: 1px solid rgba(217, 83, 79, 0.5);
+}
+
+.emprec__tablewrap {
+  overflow-x: auto;
+}
+
+.emprec__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.emprec__table th,
+.emprec__table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid #222c44;
+  vertical-align: top;
+}
+
+.emprec__table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--admin-muted, #9aa4b8);
+}
+
+.emprec__mono {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+}
+
+.emprec__muted {
+  color: var(--admin-muted, #9aa4b8);
+  font-size: 12px;
+}
+
+.emprec__status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.emprec__status--active {
+  background: rgba(78, 190, 128, 0.16);
+  color: #6fd7a3;
+}
+
+.emprec__status--revoked {
+  background: rgba(217, 83, 79, 0.16);
+  color: #f3a19c;
+}
+
+.emprec__actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.emprec__alert {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(217, 83, 79, 0.14);
+  border: 1px solid rgba(217, 83, 79, 0.5);
+  color: #f3b8b4;
+  font-size: 13px;
+}
+
+.emprec__alert--denied {
+  background: rgba(217, 164, 78, 0.12);
+  border-color: rgba(217, 164, 78, 0.5);
+  color: #e8cf9a;
+}
+
+.emprec__notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(78, 190, 128, 0.12);
+  border: 1px solid rgba(78, 190, 128, 0.4);
+  color: #6fd7a3;
+  font-size: 13px;
+}
+
+.emprec__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (max-width: 720px) {
+  .emprec__form {
+    grid-template-columns: 1fr;
+  }
+}
