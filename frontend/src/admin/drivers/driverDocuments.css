@@ -168,3 +168,152 @@
     min-height: 36px;
   }
 }
+
+/* ── Driver Profile Modal ──────────────────────────────────────────────────── */
+
+.driver-profile-modal .admin-lib-modal__content {
+  max-width: 900px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.driver-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.driver-profile .profile-section {
+  padding: 16px;
+  border: 1px solid var(--admin-border, rgba(148, 163, 184, 0.22));
+  border-radius: 12px;
+  background: var(--admin-surface-soft, rgba(16, 30, 56, 0.4));
+}
+
+.driver-profile .profile-section h3 {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--admin-text-muted, #cbd5e1);
+}
+
+.driver-profile .profile-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+}
+
+.driver-profile .profile-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.driver-profile .profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.driver-profile .avatar-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 1.25rem;
+  font-weight: 700;
+  background: var(--admin-accent, #ffc400);
+  color: var(--admin-accent-contrast, #0b1220);
+}
+
+.driver-profile .profile-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.driver-profile .profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.driver-profile .profile-field .label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--admin-text-muted, #cbd5e1);
+}
+
+.driver-profile .profile-field .value {
+  font-size: 0.9rem;
+  word-break: break-word;
+}
+
+.driver-profile .document-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.driver-profile .no-documents {
+  color: var(--admin-text-muted, #cbd5e1);
+  font-style: italic;
+}
+
+.driver-profile .status-display {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.driver-profile .status-details {
+  font-size: 0.85rem;
+  color: var(--admin-text-muted, #cbd5e1);
+}
+
+.driver-profile .activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.driver-profile .activity-item {
+  padding: 12px;
+  border: 1px solid var(--admin-border, rgba(148, 163, 184, 0.22));
+  border-radius: 8px;
+  background: var(--admin-surface, rgba(16, 30, 56, 0.74));
+}
+
+.driver-profile .activity-date {
+  font-size: 0.7rem;
+  color: var(--admin-text-muted, #cbd5e1);
+  display: block;
+}
+
+.driver-profile .activity-action {
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: block;
+}
+
+.driver-profile .activity-details {
+  font-size: 0.8rem;
+  color: var(--admin-text-muted, #cbd5e1);
+  display: block;
+  margin-top: 4px;
+}
+
+.driver-profile .modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--admin-border, rgba(148, 163, 184, 0.22));
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */

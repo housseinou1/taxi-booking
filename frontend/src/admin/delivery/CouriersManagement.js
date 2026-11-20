@@ -31,8 +31,49 @@ function statusTone(status) {
   return "neutral";
 }
 
+// Document summary from the backend-provided review counts on each row —
+// e.g. "3/4 approved, 1 pending". The directory payload carries counts, not
+// the document objects themselves.
+function documentSummaryText(row) {
+  const total = row.documents_total ?? 0;
+  const approved = row.documents_approved ?? 0;
+  const pending = row.documents_pending ?? 0;
+  if (!total) return "No documents";
+  const parts = [`${approved}/${total} approved`];
+  if (pending > 0) parts.push(`${pending} pending`);
+  return parts.join(", ");
+}
+
 export const COURIER_COLUMNS = [
-  { id: "name", label: "Courier", sortable: true },
+  {
+    id: "name",
+    label: "Courier",
+    sortable: true,
+    render: (row) => (
+      <span className="courier-docs__driver">
+        {row.photo ? (
+          <img src={row.photo} alt="" className="courier-docs__avatar" />
+        ) : (
+          <span className="courier-docs__avatar courier-docs__avatar--fallback" aria-hidden="true">
+            {String(row.name || row.email || "?").slice(0, 2).toUpperCase()}
+          </span>
+        )}
+        <span>{row.name || row.email || "—"}</span>
+      </span>
+    ),
+  },
+  { id: "phone_number", label: "Phone", sortable: true },
+  { id: "city_name", label: "City", sortable: true },
+  { id: "vehicle_type", label: "Vehicle", sortable: true },
+  {
+    id: "document_summary",
+    label: "Documents",
+    render: (row) => (
+      <span style={{ fontSize: "0.85rem", color: "var(--admin-text-muted, #6b7280)" }}>
+        {documentSummaryText(row)}
+      </span>
+    ),
+  },
   {
     id: "courier_status",
     label: "Status",
@@ -43,23 +84,6 @@ export const COURIER_COLUMNS = [
         tone={statusTone(row.courier_status)}
       />
     ),
-  },
-  { id: "vehicle_type", label: "Vehicle" },
-  { id: "city_name", label: "City" },
-  {
-    id: "courier_online",
-    label: "Online",
-    render: (row) => (row.courier_online ? "Yes" : "No"),
-  },
-  {
-    id: "signature_complete",
-    label: "Signature",
-    render: (row) => (row.signature_complete ? "Signed" : "Missing"),
-  },
-  {
-    id: "documents_pending",
-    label: "Docs pending",
-    render: (row) => `${row.documents_pending} of ${row.documents_total}`,
   },
   { id: "total_deliveries_completed", label: "Deliveries", sortable: true },
   { id: "delivery_rating", label: "Rating", sortable: true },
@@ -108,6 +132,7 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState({ queue: "all", vehicle_type: "" });
   const [sort, setSort] = useState({ key: "", direction: "asc" });
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -244,4 +269,3 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
     </AdminShellPage>
   );
 }
-

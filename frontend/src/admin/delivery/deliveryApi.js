@@ -179,6 +179,18 @@ export async function fetchCourierDocumentDownload(courierId, documentId) {
 }
 
 /**
+ * GET /deliveries/admin/couriers/<id>/ — the courier detail payload embeds the
+ * full document list (status, label, review metadata) for one courier.
+ * Returns just the documents array.
+ */
+export async function fetchCourierDocuments(courierId) {
+  const response = await authenticatedApi.get(
+    `${BASE}/couriers/${courierId}/`
+  );
+  return response.data?.documents || [];
+}
+
+/**
  * Authenticated, admin-only courier electronic-signature image.
  *
  * The shared courier-signature serializer returns a public media URL (used by
