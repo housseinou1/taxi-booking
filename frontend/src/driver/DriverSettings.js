@@ -555,7 +555,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
             </span>
           </div>
           <a
-            href="https://api.yalataxi.live/yala-account-deletion/"
+            href="https://yalataxi.live/account-deletion/"
             target="_blank"
             rel="noopener noreferrer"
             style={securityButtonStyle}

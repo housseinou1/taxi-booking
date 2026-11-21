@@ -135,7 +135,7 @@ describe("DriverSettings", () => {
     const deleteAccount = screen.getByRole("link", { name: "Request account deletion" });
     expect(deleteAccount).toHaveAttribute(
       "href",
-      "https://api.yalataxi.live/yala-account-deletion/"
+      "https://yalataxi.live/account-deletion/"
     );
   });
 

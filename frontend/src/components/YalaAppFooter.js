@@ -33,7 +33,7 @@ export default function YalaAppFooter({ showLegalLinks = true }) {
           <a href="/terms">Terms</a>
           <span aria-hidden="true">·</span>
           <a
-            href="https://api.yalataxi.live/yala-account-deletion/"
+            href="https://yalataxi.live/account-deletion/"
             target="_blank"
             rel="noopener noreferrer"
           >

@@ -295,7 +295,7 @@ function SiteFooter({ t, onNavigate }) {
               <h4>{t("ftrLegal")}</h4>
               <a href="/privacy">{t("ftrPrivacy")}</a>
               <a href="/terms">{t("ftrTerms")}</a>
-              <a href="https://api.yalataxi.live/yala-account-deletion/" target="_blank" rel="noopener noreferrer">
+              <a href="https://yalataxi.live/account-deletion/" target="_blank" rel="noopener noreferrer">
                 {t("ftrDeletion")}
               </a>
               <a href="#/support" onClick={go("support")}>{t("navSupport")}</a>

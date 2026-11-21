@@ -7,14 +7,14 @@ const LEGAL_LINKS = {
     { label: "Terms & Conditions", href: "/terms" },
     { label: "Privacy Policy", href: "https://yalataxi.live/privacy" },
     { label: "Refund Policy", href: "/terms#refunds" },
-    { label: "Delete account", href: "https://api.yalataxi.live/yala-account-deletion/" },
+    { label: "Delete account", href: "https://yalataxi.live/account-deletion/" },
   ],
   driver: [
     { label: "Driver Agreement", href: "/terms#driver" },
     { label: "Earnings Policy", href: "/terms#earnings" },
     { label: "Safety Policy", href: "/terms#safety" },
     { label: "Privacy Policy", href: "https://yalataxi.live/privacy" },
-    { label: "Delete account", href: "https://api.yalataxi.live/yala-account-deletion/" },
+    { label: "Delete account", href: "https://yalataxi.live/account-deletion/" },
   ],
   delivery: [
     { label: "Courier Agreement", href: "/delivery/courier/sign" },
@@ -22,7 +22,7 @@ const LEGAL_LINKS = {
     { label: "Prohibited Items Policy", href: "/delivery/courier/terms#prohibited" },
     { label: "Customer Terms", href: "/delivery/customer/terms" },
     { label: "Privacy Policy", href: "https://yalataxi.live/privacy" },
-    { label: "Delete account", href: "https://api.yalataxi.live/yala-account-deletion/" },
+    { label: "Delete account", href: "https://yalataxi.live/account-deletion/" },
   ],
   admin: [
     { label: "Legal center", href: "/delivery-admin?tab=legal" },

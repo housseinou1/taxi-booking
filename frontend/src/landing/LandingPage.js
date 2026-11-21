@@ -35,7 +35,7 @@ const HERO_CREDIT = "created by Housseinou Sakho";
 
 const CITIES = [
   "Nouakchott", "Nouadhibou", "Rosso", "Kiffa", "Atar", "Zouérat",
-  "Kaédi", "Néma", "Sélibaby", "Aleg", "Tidjikja", "Aioun el Atrouss",
+  "Kaédi", "Néma", "Sélibaby", "Aleg", "Tidjikja", "Aïoun el-Atrouss",
   "Akjoujt", "Boutilimit", "Timbédra", "Bir Moghrein", "F'Dérik",
   "Maghama", "Toulel",
 ];
@@ -465,7 +465,7 @@ export default function LandingPage() {
               <h4>Legal</h4>
               <button onClick={() => window.open("https://yalataxi.live/privacy", "_blank", "noopener,noreferrer")}>Privacy Policy</button>
               <button onClick={() => go("/terms")}>Terms of Service</button>
-              <a href="https://api.yalataxi.live/yala-account-deletion/" target="_blank" rel="noopener noreferrer">Account Deletion</a>
+              <a href="https://yalataxi.live/account-deletion/" target="_blank" rel="noopener noreferrer">Account Deletion</a>
             </div>
             <div className="footer-col">
               <h4>Support</h4>
