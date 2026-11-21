@@ -51,7 +51,7 @@ class AcademyTests(TestCase):
             title="Driver Safety",
             description="Safety training",
             audience="driver",
-            passing_score=70,
+            passing_score=80,
             status="published",
             randomize_questions=False,
         )
@@ -77,6 +77,18 @@ class AcademyTests(TestCase):
             options=[],
             correct_answer="false",
             points=1,
+        )
+
+        # Phase 3.5 — learner endpoints are gated behind mandatory registration.
+        from academy.services.registration_service import register_student
+
+        register_student(
+            self.driver,
+            first_name="Academy",
+            last_name="Driver",
+            date_of_birth="1994-03-10",
+            id_type="nin",
+            national_id="MRNINLEGACY01",
         )
 
     def tearDown(self):
@@ -122,6 +134,9 @@ class AcademyTests(TestCase):
     def test_assessment_pass_issues_certificate(self):
         enrollment = Enrollment.objects.create(user=self.driver, course=self.course, status="in_progress")
         self.client.force_authenticate(self.driver)
+        # Phase 3 gate: certificate requires BOTH a passing assessment and all
+        # mandatory lessons completed — finish the module first.
+        self.client.post(f"/academy/modules/{self.module.id}/complete/")
         start = self.client.post(f"/academy/courses/{self.course.id}/start-assessment/")
         self.assertEqual(start.status_code, 200)
         attempt_id = start.json()["id"]

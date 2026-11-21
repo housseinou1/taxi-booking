@@ -502,10 +502,19 @@ def create_certificate_order(
         if pending_same:
             raise PrintOrderError("A pending payment already exists for this order.")
 
-        # Verify upgrade path: 250 MRU digital → 100 MRU upgrade only
+        # digital_pdf: 250 MRU — reject if the digital entitlement is already
+        # paid, otherwise a second order would double-charge the student.
+        if order_type == "digital_pdf":
+            if cert.digital_paid:
+                raise PrintOrderError("The digital certificate is already purchased.")
+
+        # Verify upgrade path: 250 MRU digital → 100 MRU upgrade only.
+        # physical_paid check prevents a second 100 MRU charge.
         if order_type == "physical_upgrade":
             if not cert.digital_paid:
                 raise PrintOrderError("Purchase the digital certificate first (250 MRU).")
+            if cert.physical_paid:
+                raise PrintOrderError("The physical certificate is already purchased.")
 
         # Verify bundle: 350 MRU = digital + physical (no double charge)
         elif order_type == "bundle":
