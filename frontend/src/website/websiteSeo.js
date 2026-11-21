@@ -172,6 +172,7 @@ function upsertJsonLd(id, data) {
 }
 
 const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
+const FOUNDERS = `${SITE_ORIGIN}/#founders`;
 
 function baseStructuredData() {
   return {
@@ -181,12 +182,23 @@ function baseStructuredData() {
       "@id": ORGANIZATION_ID,
       name: "YALA Technologies",
       legalName: "YALA Technologies",
+      description: "Mobility and delivery platform built for Mauritania",
       url: SITE_ORIGIN,
       logo: `${SITE_ORIGIN}/yala-logo.png`,
       email: "support@yalataxi.live",
       telephone: "+22222114373",
       areaServed: { "@type": "Country", name: "Mauritania" },
       sameAs: [],
+      founders: [{ "@id": `${FOUNDERS}/#person/housseinou-sakho` }],
+    },
+    personHousseinouSakho: {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "@id": `${FOUNDERS}/#person/housseinou-sakho`,
+      name: "Housseinou Sakho",
+      description: "Founder & CEO of YALA Technologies",
+      jobTitle: "Founder & CEO",
+      worksFor: { "@id": ORGANIZATION_ID },
     },
     webSite: {
       "@context": "https://schema.org",
@@ -196,6 +208,12 @@ function baseStructuredData() {
       name: "YALA Technologies",
       publisher: { "@id": ORGANIZATION_ID },
       inLanguage: ["en", "fr", "ar"],
+      mainEntityOfPage: {
+        "@type": "WebPage",
+        "@id": SITE_ORIGIN,
+        name: "YALA Technologies — Mauritania",
+        description: "YALA Rider, YALA Driver and YALA Delivery across Mauritania. Book taxis, earn as a driver, and get deliveries.",
+      },
     },
     riderApp: {
       "@context": "https://schema.org",
