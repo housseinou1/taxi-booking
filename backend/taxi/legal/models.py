@@ -30,7 +30,7 @@ class AccountDeletionRequest(models.Model):
         default="",
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
-    verification_code = models.CharField(max_length=6, blank=True, default="")
+    verification_code = models.CharField(max_length=64, blank=True, default="")
     verification_code_sent_at = models.DateTimeField(null=True, blank=True)
     verification_code_expiry = models.DateTimeField(null=True, blank=True)
     verification_attempts = models.PositiveSmallIntegerField(default=0)
