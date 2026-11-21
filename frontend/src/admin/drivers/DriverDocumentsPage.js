@@ -69,7 +69,10 @@ function formatDocumentSummary(documents) {
   };
 
   documents.forEach((doc) => {
-    const status = String(doc.status || "missing").toLowerCase();
+    // Backend DriverDocument rows use "pending_review"; the register also sees
+    // plain "pending" from some serializers — both mean awaiting a decision.
+    const raw = String(doc.status || "missing").toLowerCase();
+    const status = raw === "pending_review" ? "pending" : raw;
     if (counts[status] !== undefined) {
       counts[status]++;
     }

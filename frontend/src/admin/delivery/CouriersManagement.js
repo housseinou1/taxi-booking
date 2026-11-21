@@ -75,6 +75,11 @@ export const COURIER_COLUMNS = [
     ),
   },
   {
+    id: "signature_complete",
+    label: "Signature",
+    render: (row) => (row.signature_complete ? "Signed" : "Missing"),
+  },
+  {
     id: "courier_status",
     label: "Status",
     sortable: true,
