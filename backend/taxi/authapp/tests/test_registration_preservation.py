@@ -66,6 +66,23 @@ User = get_user_model()
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
 
+def _operational_city():
+    """Return a 13-city operational row accepted by the registration
+    serializer's restricted ``city`` queryset. Creates a single Nouakchott
+    row if the test database has none so it is deterministically picked.
+    """
+    from cities.operating_catalog import get_operational_cities_queryset
+
+    city = (
+        get_operational_cities_queryset()
+        .filter(name__iexact="nouakchott")
+        .first()
+    )
+    if city is not None:
+        return city
+    region, _ = CitiesRegion.objects.get_or_create(name="Nouakchott")
+    return CitiesCity.objects.create(name="Nouakchott", region=region)
+
 def _create_test_city(name_suffix):
     """
     Create city records in both the cities and locations tables with matching
@@ -246,7 +263,7 @@ class TestDriverRegistrationPreservation(HypothesisTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.locations_city = _create_test_city("Driver")
+        cls.locations_city = _operational_city()
 
     def setUp(self):
         super().setUp()
@@ -348,7 +365,7 @@ class TestRiderRegistrationPreservation(HypothesisTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.locations_city = _create_test_city("Rider")
+        cls.locations_city = _operational_city()
 
     def setUp(self):
         super().setUp()
@@ -446,7 +463,7 @@ class TestDuplicateEmailPreservation(HypothesisTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.locations_city = _create_test_city("DupEmail")
+        cls.locations_city = _operational_city()
 
     def setUp(self):
         super().setUp()
@@ -560,7 +577,7 @@ class TestDuplicatePhonePreservation(HypothesisTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.locations_city = _create_test_city("DupPhone")
+        cls.locations_city = _operational_city()
 
     def setUp(self):
         super().setUp()

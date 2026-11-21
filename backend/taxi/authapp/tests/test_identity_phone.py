@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 from rest_framework.exceptions import ValidationError
 from rest_framework.test import APITestCase
@@ -30,6 +31,9 @@ class IdentityValidationTests(SimpleTestCase):
 @override_settings(DEBUG=True, YALA_SMS_PROVIDER="console")
 class PhoneVerificationTests(APITestCase):
     def setUp(self):
+        # The OTP throttle key is scoped by user id; locmem cache and recycled
+        # rowids across tests can otherwise leave a stale 429 behind.
+        cache.clear()
         from ..models import User
 
         self.user = User.objects.create_user(

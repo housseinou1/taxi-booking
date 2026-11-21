@@ -77,7 +77,7 @@ class RegistrationResumeTests(APITestCase):
         self.assertFalse(user.is_phone_verified)
         profile = DriverProfile.objects.get(user=user)
         self.assertEqual(profile.status, "pending")
-        self.assertEqual(response.data["next_step"], "sign_in_and_verify_phone")
+        self.assertEqual(response.data["next_step"], "sign_in_and_verify_email")
 
     # --- Mandatory: failed SMS delivery ------------------------------------
     def test_failed_sms_delivery_returns_honest_503(self):
@@ -98,7 +98,7 @@ class RegistrationResumeTests(APITestCase):
         self.assertEqual(login.status_code, 200, login.data)
         self.assertIn("access", login.data)
         self.assertFalse(login.data["phone_verified"])
-        self.assertEqual(login.data["onboarding"]["resume_step"], "verify_phone")
+        self.assertEqual(login.data["onboarding"]["resume_step"], "verify_email")
         self.assertFalse(login.data["onboarding"]["registration_complete"])
 
     # --- Mandatory: re-register same email → guided error, no duplicates ---
@@ -158,6 +158,8 @@ class RegistrationResumeTests(APITestCase):
     def test_resume_verifies_and_continues_onboarding(self):
         self._register()
         user = User.objects.get(email="driver@example.com")
+        user.email_verified = True
+        user.save(update_fields=["email_verified"])
         self.client.force_authenticate(user)
 
         sent = self.client.post("/auth/phone/request-code/", {})
@@ -242,6 +244,8 @@ class RegistrationResumeTests(APITestCase):
     def test_driver_dashboard_reflects_state_after_verify(self):
         self._register()
         user = User.objects.get(email="driver@example.com")
+        user.email_verified = True
+        user.save(update_fields=["email_verified"])
         self.client.force_authenticate(user)
 
         sent = self.client.post("/auth/phone/request-code/", {})

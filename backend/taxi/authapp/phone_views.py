@@ -118,25 +118,73 @@ def request_phone_verification(request):
             f"Your Yala verification code is {code}. It expires in 10 minutes.",
         )
     except Exception:
-        logger.exception("Could not send phone verification code")
-        # Honest failure: a code that cannot be delivered must never be
-        # presented as sent (HTTP 200 "check your phone") — that is what left
-        # couriers stuck on "Verify phone number" with an unreachable OTP.
+        logger.exception("Could not send phone verification code by SMS")
+        # Callers proving PHONE OWNERSHIP (e.g. courier go-online) get an honest
+        # failure — an email code can never satisfy that gate and would only
+        # mislead the user into a dead end.
+        if str(request.data.get("purpose") or "").strip() == "phone_ownership":
+            log_from_request(
+                request,
+                action="verification_event",
+                entity_type="customer",
+                entity_id=user.id,
+                summary="Phone-ownership code request — SMS delivery failed",
+            )
+            return Response(
+                {
+                    "error": "We could not send the SMS code to your phone. "
+                    "Please try again shortly or contact Yala support.",
+                    "sms_failed": True,
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        # Channel fallback (CEO decision: email OTP replaces SMS for account
+        # verification). When SMS is unconfigured or fails, deliver the code to
+        # the driver's registered EMAIL instead — the installed Driver app
+        # calls this same endpoint, so verification keeps working without an
+        # app update. The code is stored in EmailVerificationCode and a match
+        # marks email_verified (never phone_verified_at).
         cache.set(throttle_key, True, timeout=60)
+        try:
+            from .email_views import send_email_otp
+
+            send_email_otp(user)
+        except RuntimeError as email_exc:
+            if str(email_exc) == "email_otp_cooldown":
+                return Response(
+                    {"error": "Please wait one minute before requesting another code."},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+            log_from_request(
+                request,
+                action="verification_event",
+                entity_type="customer",
+                entity_id=user.id,
+                summary="Verification code request — SMS failed, email delivery failed",
+            )
+            return Response(
+                {
+                    "error": "Code delivery is temporarily unavailable. "
+                    "Please try again shortly or contact Yala support.",
+                    "sms_failed": True,
+                    "email_failed": True,
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         log_from_request(
             request,
             action="verification_event",
             entity_type="customer",
             entity_id=user.id,
-            summary="Phone verification code request — SMS delivery failed",
+            summary="Verification code delivered by email (SMS unavailable)",
         )
         return Response(
             {
-                "error": "SMS delivery is temporarily unavailable. "
-                "Please try again shortly or contact Yala support.",
-                "sms_failed": True,
-            },
-            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                "message": "Verification code sent to your email address. "
+                "Check your inbox (and spam folder).",
+                "delivered_via": "email",
+                "expires_in_seconds": 600,
+            }
         )
 
     cache.set(throttle_key, True, timeout=60)
@@ -166,29 +214,60 @@ def verify_phone(request):
     verification = request.user.phone_verification_codes.filter(
         consumed_at__isnull=True
     ).first()
-    if not verification or not verification.is_active:
-        return Response(
-            {"error": "The verification code has expired. Request a new code."},
-            status=status.HTTP_400_BAD_REQUEST,
+    email_verification = request.user.email_verification_codes.filter(
+        consumed_at__isnull=True
+    ).first()
+
+    phone_ok = verification and verification.is_active and check_password(
+        code, verification.code_hash
+    )
+    email_ok = (
+        email_verification
+        and email_verification.is_active
+        and check_password(code, email_verification.code_hash)
+    )
+
+    if not phone_ok and not email_ok:
+        # Burn an attempt on whichever active code exists, then report.
+        target = verification if verification and verification.is_active else (
+            email_verification if email_verification and email_verification.is_active else None
         )
-    if not check_password(code, verification.code_hash):
-        verification.attempts += 1
-        verification.save(update_fields=["attempts"])
+        if target is None:
+            return Response(
+                {"error": "The verification code has expired. Request a new code."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        target.attempts += 1
+        target.save(update_fields=["attempts"])
         return Response(
             {"error": "Incorrect verification code."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
     now = timezone.now()
-    verification.consumed_at = now
-    verification.save(update_fields=["consumed_at"])
-    request.user.phone_verified_at = now
-    request.user.save(update_fields=["phone_verified_at"])
+    if phone_ok:
+        verification.consumed_at = now
+        verification.save(update_fields=["consumed_at"])
+        request.user.phone_verified_at = now
+        request.user.save(update_fields=["phone_verified_at"])
+        log_from_request(
+            request,
+            action="verification_event",
+            entity_type="customer",
+            entity_id=request.user.id,
+            summary="Phone number verified",
+        )
+        return Response({"message": "Phone number verified.", "phone_verified": True})
+
+    email_verification.consumed_at = now
+    email_verification.save(update_fields=["consumed_at"])
+    request.user.email_verified = True
+    request.user.save(update_fields=["email_verified"])
     log_from_request(
         request,
         action="verification_event",
         entity_type="customer",
         entity_id=request.user.id,
-        summary="Phone number verified",
+        summary="Email verified via verification-code endpoint",
     )
-    return Response({"message": "Phone number verified.", "phone_verified": True})
+    return Response({"message": "Email verified.", "email_verified": True})

@@ -1,4 +1,9 @@
+import logging
+import warnings
+
 from rest_framework import serializers
+
+logger = logging.getLogger(__name__)
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
@@ -14,6 +19,7 @@ from .validators import (
     normalize_national_id,
     validate_person_name,
 )
+from .email_views import send_email_otp
 
 User = get_user_model()
 
@@ -277,5 +283,11 @@ class RegisterSerializer(serializers.ModelSerializer):
                     "status": "pending",
                 },
             )
+            # Send email verification OTP for new drivers
+            try:
+                send_email_otp(user)
+            except RuntimeError as e:
+                # Log but don't block registration if OTP delivery fails
+                logger.warning(f"OTP delivery failed for new driver {user.id}: {e}")
 
         return user

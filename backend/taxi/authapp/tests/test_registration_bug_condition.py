@@ -65,6 +65,24 @@ def valid_email_strategy():
     return st.uuids().map(lambda u: f"test-{u.hex[:12]}@example.com")
 
 
+def _operational_city():
+    """Return a 13-city operational row accepted by the registration
+    serializer's restricted ``city`` queryset. Creates a single Nouakchott
+    row if the test database has none so it is deterministically picked.
+    """
+    from cities.operating_catalog import get_operational_cities_queryset
+
+    city = (
+        get_operational_cities_queryset()
+        .filter(name__iexact="nouakchott")
+        .first()
+    )
+    if city is not None:
+        return city
+    region, _ = CitiesRegion.objects.get_or_create(name="Nouakchott")
+    return CitiesCity.objects.create(name="Nouakchott", region=region)
+
+
 def mismatch_strategy():
     """Generate mismatched X-App-Type header and user_type combinations.
 
@@ -130,6 +148,10 @@ class TestRegistrationBugCondition(HypothesisTestCase):
                 "is_active": True,
             },
         )
+        # The serializer's city queryset is restricted to the 13 operational
+        # cities — post a real operational PK so outcome depends only on the
+        # app-type/user-type mismatch this test documents.
+        self.locations_city = _operational_city()
 
         self.factory = APIRequestFactory()
 

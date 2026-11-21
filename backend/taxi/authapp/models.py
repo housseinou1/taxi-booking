@@ -170,6 +170,33 @@ class PhoneVerificationCode(models.Model):
         )
 
 
+class EmailVerificationCode(models.Model):
+    """Six-digit email OTP — same security model as PhoneVerificationCode:
+    hashed code, 10-minute expiry, 5 attempts, single active code per user."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="email_verification_codes",
+    )
+    code_hash = models.CharField(max_length=255)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def is_active(self):
+        return (
+            self.consumed_at is None
+            and self.expires_at > timezone.now()
+            and self.attempts < 5
+        )
+
+
 class DeviceSession(models.Model):
     """Tracks authenticated devices per user for binding and new-device alerts."""
 

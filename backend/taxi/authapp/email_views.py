@@ -2,11 +2,15 @@
 Email verification and password reset endpoints.
 """
 import logging
+import secrets
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
 from django.core.mail import send_mail
+from django.utils import timezone
 from django.conf import settings
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
@@ -21,6 +25,7 @@ from taxi.security.abuse import rate_limit
 
 from security.services.audit_service import log_from_request
 
+from .models import EmailVerificationCode
 from .tokens import email_verification_token
 from .password_reset_views import _blacklist_user_refresh_tokens
 
@@ -94,6 +99,146 @@ def send_verification_email(request):
         summary="Email verification link resent",
     )
     return Response({"message": "Verification email sent."})
+
+
+def _email_otp_message(code):
+    """Trilingual OTP email body (EN / FR / AR) — no gettext infra, so all
+    three languages ride in one message; the app displays whichever fits."""
+    return (
+        "Your Yala verification code is {code}. It expires in 10 minutes.\n\n"
+        "Votre code de vérification Yala est {code}. Il expire dans 10 minutes.\n\n"
+        "رمز التحقق الخاص بك في Yala هو {code}. تنتهي صلاحيته خلال 10 دقائق.\n\n"
+        "If you did not request this code, ignore this email. "
+        "Si vous n'avez pas demandé ce code, ignorez cet e-mail. "
+        "إذا لم تطلب هذا الرمز، تجاهل هذا البريد الإلكتروني."
+    ).format(code=code)
+
+
+def send_email_otp(user):
+    """Generate a fresh six-digit code for `user` and email it.
+    Invalidates prior unconsumed codes, enforces a 60-second per-user
+    resend throttle, and returns the created EmailVerificationCode.
+    Raises RuntimeError if the user is in cooldown or delivery fails."""
+    throttle_key = f"email-verification:{user.id}"
+    if cache.get(throttle_key):
+        raise RuntimeError("email_otp_cooldown")
+
+    EmailVerificationCode.objects.filter(user=user, consumed_at__isnull=True).update(
+        consumed_at=timezone.now()
+    )
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    verification = EmailVerificationCode.objects.create(
+        user=user,
+        code_hash=make_password(code),
+        expires_at=timezone.now() + timedelta(minutes=10),
+    )
+
+    try:
+        send_mail(
+            subject="Yala — Verification code / Code de vérification / رمز التحقق",
+            message=_email_otp_message(code),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+    except Exception:
+        logger.exception("Could not send email verification code")
+        cache.set(throttle_key, True, timeout=60)
+        raise RuntimeError("email_otp_delivery_failed")
+
+    cache.set(throttle_key, True, timeout=60)
+    return verification
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def request_email_verification_code(request):
+    """POST /auth/email/request-code/ — send a six-digit code to the
+    authenticated user's registered email."""
+    user = request.user
+    if not user.email:
+        return Response(
+            {"error": "Add an email address before requesting verification."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if user.email_verified:
+        return Response({"message": "Email address is already verified."})
+
+    try:
+        send_email_otp(user)
+    except RuntimeError as exc:
+        if str(exc) == "email_otp_cooldown":
+            return Response(
+                {"error": "Please wait one minute before requesting another code."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        log_from_request(
+            request,
+            action="verification_event",
+            entity_type="customer",
+            entity_id=user.id,
+            summary="Email verification code request — delivery failed",
+        )
+        return Response(
+            {
+                "error": "Email delivery is temporarily unavailable. "
+                "Please try again shortly or contact Yala support.",
+                "email_failed": True,
+            },
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    log_from_request(
+        request,
+        action="verification_event",
+        entity_type="customer",
+        entity_id=user.id,
+        summary="Email verification code requested",
+    )
+    return Response({"message": "Verification code sent.", "expires_in_seconds": 600})
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def verify_email_code(request):
+    """POST /auth/email/verify-code/ — verify a six-digit code and set
+    email_verified on the authenticated user."""
+    code = str(request.data.get("code", "")).strip()
+    if len(code) != 6 or not code.isdigit():
+        return Response(
+            {"error": "Enter the six-digit verification code."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    verification = request.user.email_verification_codes.filter(
+        consumed_at__isnull=True
+    ).first()
+    if not verification or not verification.is_active:
+        return Response(
+            {"error": "The verification code has expired. Request a new code."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if not check_password(code, verification.code_hash):
+        verification.attempts += 1
+        verification.save(update_fields=["attempts"])
+        return Response(
+            {"error": "Incorrect verification code."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    now = timezone.now()
+    verification.consumed_at = now
+    verification.save(update_fields=["consumed_at"])
+    request.user.email_verified = True
+    request.user.save(update_fields=["email_verified"])
+    log_from_request(
+        request,
+        action="verification_event",
+        entity_type="customer",
+        entity_id=request.user.id,
+        summary="Email address verified",
+    )
+    return Response({"message": "Email address verified.", "email_verified": True})
 
 
 @api_view(["POST"])

@@ -24,8 +24,10 @@ from .views import (
     user_list,
 )
 from .email_views import (
+    request_email_verification_code,
     send_verification_email,
     verify_email,
+    verify_email_code,
     request_password_reset,
     confirm_password_reset,
 )
@@ -61,6 +63,8 @@ urlpatterns = [
     # Email verification
     path("email/send-verification/", send_verification_email),
     path("email/verify/", verify_email),
+    path("email/request-code/", request_email_verification_code),
+    path("email/verify-code/", verify_email_code),
     path("phone/request-code/", request_phone_verification),
     path("phone/verify/", verify_phone),
     path("forgot-password/", forgot_password),

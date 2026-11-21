@@ -194,7 +194,9 @@ def _onboarding_state(user, profile, role):
     never arrived) can sign in and pick up at ``verify_phone`` instead of
     re-registering — which would fail on the duplicate-email check anyway.
     """
-    if not user.is_phone_verified:
+    if not user.email_verified:
+        resume_step = "verify_email"
+    elif not user.is_phone_verified:
         resume_step = "verify_phone"
     elif role == "driver":
         status_value = profile.status if profile else None
@@ -215,6 +217,7 @@ def _onboarding_state(user, profile, role):
 
     return {
         "phone_verified": user.is_phone_verified,
+        "email_verified": user.email_verified,
         "registration_complete": bool(user.is_phone_verified),
         "driver_status": profile.status if profile else None,
         "resume_step": resume_step,
@@ -342,13 +345,28 @@ class RegisterView(generics.CreateAPIView):
 
 
         # Guide fresh registrations to the resume-safe next step: sign in to get
-        # tokens, then request/verify the phone code. No OTP is sent here —
-        # sending SMS on an unauthenticated endpoint would let anyone trigger
-        # messages to arbitrary numbers (SMS bombing).
+        # tokens, then verify the email code that was just sent. Email OTP
+        # delivery failure must NOT fail account creation — the user can resend
+        # after signing in (rate-limited, same as every email-confirm flow).
         app_type = request.META.get("HTTP_X_APP_TYPE", "").strip().lower()
         if response.status_code == 201:
-            response.data["phone_verified"] = False
-            response.data["next_step"] = "sign_in_and_verify_phone"
+            email_code_sent = False
+            try:
+                from .email_views import send_email_otp
+
+                user = User.objects.filter(
+                    email__iexact=request.data.get("email", "")
+                ).first()
+                if user:
+                    send_email_otp(user)
+                    email_code_sent = True
+            except Exception:
+                logging.getLogger(__name__).exception(
+                    "Auto email-OTP after registration failed"
+                )
+            response.data["email_verified"] = False
+            response.data["email_code_sent"] = email_code_sent
+            response.data["next_step"] = "sign_in_and_verify_email"
         if app_type == "delivery" and response.status_code == 201:
             response.data["redirect_to"] = "/delivery/profile-setup"
 
