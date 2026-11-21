@@ -16,6 +16,7 @@ from legal.constants import (
 from taxi.drivers.models import DriverProfile
 
 from .models import LegalComplianceLog
+from taxi.media_security import protected_media_url
 
 
 def get_client_ip(request) -> str:
@@ -145,9 +146,9 @@ def serialize_driver_signature(profile, request=None):
         return {}
     image_url = ""
     if profile.driver_signature_image and request:
-        image_url = request.build_absolute_uri(profile.driver_signature_image.url)
+        image_url = protected_media_url(request, profile.driver_signature_image)
     elif profile.driver_signature_image:
-        image_url = profile.driver_signature_image.url
+        image_url = protected_media_url(None, profile.driver_signature_image)
     return {
         "driver_terms_accepted": bool(profile.driver_terms_accepted),
         "driver_terms_accepted_at": (
@@ -459,9 +460,9 @@ def serialize_courier_signature(profile, request=None):
         return {}
     image_url = ""
     if profile.signature_image and request:
-        image_url = request.build_absolute_uri(profile.signature_image.url)
+        image_url = protected_media_url(request, profile.signature_image)
     elif profile.signature_image:
-        image_url = profile.signature_image.url
+        image_url = protected_media_url(None, profile.signature_image)
     return {
         "terms_accepted": bool(profile.terms_accepted),
         "terms_accepted_at": profile.terms_accepted_at.isoformat() if profile.terms_accepted_at else None,
@@ -484,9 +485,9 @@ def serialize_merchant_signature(merchant, request=None):
         return {}
     image_url = ""
     if merchant.signature_image and request:
-        image_url = request.build_absolute_uri(merchant.signature_image.url)
+        image_url = protected_media_url(request, merchant.signature_image)
     elif merchant.signature_image:
-        image_url = merchant.signature_image.url
+        image_url = protected_media_url(None, merchant.signature_image)
     return {
         "terms_accepted": bool(merchant.terms_accepted),
         "terms_accepted_at": merchant.terms_accepted_at.isoformat() if merchant.terms_accepted_at else None,

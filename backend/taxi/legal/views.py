@@ -2,13 +2,14 @@
 
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
 from deliveries.courier_onboarding import ensure_driver_profile_for_courier
+from legal.models import AccountDeletionRequest
 from legal.constants import (
     COURIER_LEGAL_DECLARATION,
     COURIER_TERMS_VERSION,
@@ -47,6 +48,7 @@ from legal.services import (
 from merchants.models import Merchant
 from security.services.audit_service import log_from_request
 from operations.admin_module_permissions import require_admin_module
+from taxi.media_security import protected_media_url
 
 
 @require_GET
@@ -336,7 +338,7 @@ def admin_compliance_logs(request):
                     "terms_version": log.terms_version,
                     "signed_full_name": log.signed_full_name,
                     "signature_image_url": (
-                        request.build_absolute_uri(log.signature_image.url)
+                        protected_media_url(request, log.signature_image)
                         if log.signature_image
                         else ""
                     ),
@@ -414,4 +416,457 @@ def admin_signed_agreements(request):
                 if merchant_has_complete_signature(merchant) or merchant.terms_accepted
             ],
         }
+    )
+import hashlib
+import secrets
+from datetime import timedelta
+
+
+def generate_verification_code():
+    """Generate a 6-digit verification code."""
+    return str(secrets.randbelow(1000000)).zfill(6)
+
+
+def hash_verification_code(code):
+    """Hash the verification code for secure storage."""
+    return hashlib.sha256(code.encode()).hexdigest()
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def account_deletion_request(request):
+    """
+    Public endpoint for requesting account deletion.
+    
+    Users provide email or phone number to start the deletion process.
+    Verification code is sent to the provided contact information.
+    
+    Returns:
+    - HTTP 200 with message if request created successfully
+    - HTTP 400 if validation fails
+    """
+    email = request.data.get("email", "").strip().lower()
+    phone_number = request.data.get("phone_number", "").strip()
+    
+    # At least one contact method required
+    if not email and not phone_number:
+        return Response(
+            {"detail": "Email or phone number is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+
+    # Find user by email or phone — never reveal whether the account exists.
+    user = None
+    try:
+        if email:
+            user = User.objects.get(email__iexact=email)
+        else:
+            user = User.objects.get(phone_number__iexact=phone_number)
+    except User.DoesNotExist:
+        user = None
+
+    # Create or update the deletion request (first match wins — the pair is
+    # not unique, so get_or_create could raise MultipleObjectsReturned).
+    deletion_request = AccountDeletionRequest.objects.filter(
+        email=email or "", phone_number=phone_number or ""
+    ).first()
+    if deletion_request is None:
+        deletion_request = AccountDeletionRequest(
+            email=email or "",
+            phone_number=phone_number or "",
+            user=user,
+        )
+
+    # Update fields
+    if user is not None:
+        deletion_request.user = user
+    deletion_request.email = email if email else deletion_request.email
+    deletion_request.phone_number = phone_number if phone_number else deletion_request.phone_number
+    deletion_request.ip_address = request.META.get("REMOTE_ADDR")
+    deletion_request.device_info = request.META.get("HTTP_USER_AGENT", "")[:500]
+    deletion_request.save()
+    
+    # Generate and send verification code
+    code = generate_verification_code()
+    code_hash = hash_verification_code(code)
+    expiry = timezone.now() + timedelta(minutes=10)
+    
+    deletion_request.verification_code = code_hash
+    deletion_request.verification_code_sent_at = timezone.now()
+    deletion_request.verification_code_expiry = expiry
+    deletion_request.verification_attempts = 0
+    deletion_request.save()
+    
+    # Deliver the verification code. Email uses the platform's configured
+    # backend; delivery failures are logged for audit but must not leak.
+    if email:
+        try:
+            from django.core.mail import send_mail
+
+            send_mail(
+                subject="YALA account deletion verification code",
+                message=(
+                    f"Your YALA account deletion verification code is: {code}\n\n"
+                    "This code expires in 10 minutes. If you did not request "
+                    "account deletion, you can ignore this message."
+                ),
+                from_email=None,
+                recipient_list=[email],
+                fail_silently=False,
+            )
+        except Exception as exc:  # noqa: BLE001 - audit, never leak to client
+            try:
+                log_from_request(
+                    request,
+                    action="account_deletion_email_failed",
+                    entity_type="account_deletion_request",
+                    entity_id=deletion_request.id,
+                    summary="Verification email delivery failed",
+                    details={"error": str(exc)[:300]},
+                )
+            except Exception:
+                pass
+    
+    return Response(
+        {
+            "detail": "Verification code sent. Please check your email or phone.",
+            "request_id": deletion_request.id,
+            "email_provided": bool(email),
+            "phone_provided": bool(phone_number),
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def account_deletion_verify(request):
+    """
+    Verify account deletion request with verification code.
+    
+    Users provide request_id and verification code to verify ownership.
+    
+    Returns:
+    - HTTP 200 with success message if verified
+    - HTTP 400 if validation fails or code expired/invalid
+    """
+    request_id = request.data.get("request_id")
+    code = request.data.get("code", "").strip()
+    
+    if not request_id or not code:
+        return Response(
+            {"detail": "Request ID and verification code are required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+    try:
+        deletion_request = AccountDeletionRequest.objects.get(id=request_id)
+    except AccountDeletionRequest.DoesNotExist:
+        return Response(
+            {"detail": "Invalid request ID."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+    # Check if verification is still active
+    if not deletion_request.is_verification_active:
+        return Response(
+            {"detail": "Verification code expired or maximum attempts reached. Please request a new code."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+    # Verify code
+    code_hash = hash_verification_code(code)
+    if code_hash != deletion_request.verification_code:
+        deletion_request.verification_attempts += 1
+        deletion_request.save()
+        return Response(
+            {"detail": "Invalid verification code."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+    # Mark as verified
+    deletion_request.status = "verified"
+    deletion_request.verified_at = timezone.now()
+    deletion_request.verification_code = ""  # Clear the hash
+    deletion_request.save()
+    
+    return Response(
+        {
+            "detail": "Account deletion verified successfully.",
+            "request_id": deletion_request.id,
+            "status": deletion_request.status,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def account_deletion_confirm(request):
+    """
+    Confirm account deletion for authenticated users.
+    
+    Users must be logged in and verify their password before deletion.
+    
+    Returns:
+    - HTTP 200 if deletion confirmed
+    - HTTP 400 if validation fails
+    """
+    password = request.data.get("password")
+    
+    if not password:
+        return Response(
+            {"detail": "Password is required for confirmation."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+    # Verify password
+    if not request.user.check_password(password):
+        return Response(
+            {"detail": "Incorrect password."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+    # Get or create deletion request for this user
+    deletion_request, created = AccountDeletionRequest.objects.get_or_create(
+        user=request.user,
+        defaults={
+            "email": request.user.email,
+            "phone_number": request.user.phone_number,
+            "user_type": request.user.user_type,
+            "status": "verified",
+        }
+    )
+    
+    if deletion_request.status not in ("pending", "verified"):
+        return Response(
+            {"detail": f"Account deletion is already {deletion_request.status}."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+    deletion_request.status = "processing"
+    deletion_request.processing_started_at = timezone.now()
+    deletion_request.save()
+    
+    # Perform account deletion
+    perform_account_deletion(deletion_request)
+    
+    return Response(
+        {
+            "detail": "Account deletion completed successfully.",
+            "request_id": deletion_request.id,
+            "status": deletion_request.status,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def admin_process_deletion_request(request, request_id):
+    """
+    Admin endpoint to process a pending deletion request.
+    
+    Allows admin to verify and process deletion requests manually.
+    """
+    try:
+        deletion_request = AccountDeletionRequest.objects.get(id=request_id)
+    except AccountDeletionRequest.DoesNotExist:
+        return Response(
+            {"detail": "Deletion request not found."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+    
+    action = request.data.get("action")
+    admin_notes = request.data.get("notes", "")
+    
+    if action == "verify":
+        if deletion_request.status != "pending":
+            return Response(
+                {"detail": f"Request is already {deletion_request.status}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        deletion_request.status = "verified"
+        deletion_request.verified_at = timezone.now()
+        deletion_request.admin_notes = admin_notes
+        deletion_request.save()
+        return Response(
+            {"detail": "Deletion request verified.", "status": deletion_request.status},
+            status=status.HTTP_200_OK,
+        )
+    
+    elif action == "process":
+        if deletion_request.status not in ("pending", "verified"):
+            return Response(
+                {"detail": f"Request is {deletion_request.status} and cannot be processed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        deletion_request.status = "processing"
+        deletion_request.processing_started_at = timezone.now()
+        deletion_request.admin_notes = admin_notes
+        deletion_request.save()
+        
+        # Perform account deletion
+        perform_account_deletion(deletion_request)
+        
+        return Response(
+            {"detail": "Deletion request processed.", "status": deletion_request.status},
+            status=status.HTTP_200_OK,
+        )
+    
+    elif action == "reject":
+        if deletion_request.status == "completed":
+            return Response(
+                {"detail": "Request is already completed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        deletion_request.status = "rejected"
+        deletion_request.admin_notes = admin_notes
+        deletion_request.save()
+        return Response(
+            {"detail": "Deletion request rejected.", "status": deletion_request.status},
+            status=status.HTTP_200_OK,
+        )
+    
+    else:
+        return Response(
+            {"detail": "Invalid action. Use 'verify', 'process', or 'reject'."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+def perform_account_deletion(deletion_request):
+    """
+    Perform the actual account deletion or deactivation.
+    
+    This function:
+    1. Deletes or anonymizes personal data
+    2. Retains legally required data
+    3. Updates the deletion request status
+    """
+    user = deletion_request.user
+    
+    if user:
+        # Retain required data for legal/compliance
+        # Delete personal data
+        user.first_name = f"Deleted_{user.id}"
+        user.last_name = ""
+        user.email = f"deleted_{user.id}@deleted.yalataxi.live"
+        user.phone_number = ""
+        user.is_active = False
+        user.save()
+        
+        # Mark deletion as complete
+        deletion_request.status = "completed"
+        deletion_request.completed_at = timezone.now()
+        deletion_request.save()
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def admin_deletion_requests(request):
+    """Admin endpoint to view all deletion requests."""
+    status_filter = request.query_params.get("status", "").strip()
+    
+    requests = AccountDeletionRequest.objects.all().order_by("-created_at")
+    
+    if status_filter:
+        requests = requests.filter(status=status_filter)
+    
+    return Response(
+        {
+            "results": [
+                {
+                    "id": req.id,
+                    "user_id": req.user_id,
+                    "email": req.email,
+                    "phone_number": req.phone_number,
+                    "user_type": req.user_type,
+                    "status": req.status,
+                    "verification_code_sent_at": (
+                        req.verification_code_sent_at.isoformat()
+                        if req.verification_code_sent_at
+                        else None
+                    ),
+                    "verified_at": (
+                        req.verified_at.isoformat()
+                        if req.verified_at
+                        else None
+                    ),
+                    "processing_started_at": (
+                        req.processing_started_at.isoformat()
+                        if req.processing_started_at
+                        else None
+                    ),
+                    "completed_at": (
+                        req.completed_at.isoformat()
+                        if req.completed_at
+                        else None
+                    ),
+                    "ip_address": req.ip_address,
+                    "created_at": req.created_at.isoformat(),
+                }
+                for req in requests[:100]
+            ]
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def admin_deletion_request_detail(request, request_id):
+    """Admin endpoint to view a specific deletion request."""
+    try:
+        deletion_request = AccountDeletionRequest.objects.get(id=request_id)
+    except AccountDeletionRequest.DoesNotExist:
+        return Response(
+            {"detail": "Deletion request not found."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+    
+    return Response(
+        {
+            "id": deletion_request.id,
+            "user_id": deletion_request.user_id,
+            "email": deletion_request.email,
+            "phone_number": deletion_request.phone_number,
+            "user_type": deletion_request.user_type,
+            "status": deletion_request.status,
+            "verification_code_sent_at": (
+                deletion_request.verification_code_sent_at.isoformat()
+                if deletion_request.verification_code_sent_at
+                else None
+            ),
+            "verification_code_expiry": (
+                deletion_request.verification_code_expiry.isoformat()
+                if deletion_request.verification_code_expiry
+                else None
+            ),
+            "verified_at": (
+                deletion_request.verified_at.isoformat()
+                if deletion_request.verified_at
+                else None
+            ),
+            "processing_started_at": (
+                deletion_request.processing_started_at.isoformat()
+                if deletion_request.processing_started_at
+                else None
+            ),
+            "completed_at": (
+                deletion_request.completed_at.isoformat()
+                if deletion_request.completed_at
+                else None
+            ),
+            "verification_attempts": deletion_request.verification_attempts,
+            "ip_address": deletion_request.ip_address,
+            "device_info": deletion_request.device_info,
+            "admin_notes": deletion_request.admin_notes,
+            "created_at": deletion_request.created_at.isoformat(),
+            "updated_at": deletion_request.updated_at.isoformat(),
+        },
+        status=status.HTTP_200_OK,
     )

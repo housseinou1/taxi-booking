@@ -102,11 +102,35 @@
             Yala Delivery app so we can verify the account.
           </p>
           <p>
+            Alternatively, use our secure online form below to request account deletion.
+            You will receive a verification code to confirm your identity before
+            processing your request.
+          </p>
+          <p>
             There is no self-serve deletion API. Requests are handled by support
             after identity verification.
           </p>
         </section>
 
+        <h2>Online Deletion Request Form</h2>
+        <p>
+          Enter your email or phone number to start the deletion process:
+        </p>
+        <form id="deletion-request-form" style="background: var(--bg); padding: 24px; border-radius: 8px; margin: 20px 0;">
+          <div style="margin-bottom: 16px;">
+            <label for="email" style="display: block; margin-bottom: 8px; font-weight: 600;">Email Address (optional)</label>
+            <input type="email" id="email" name="email" style="width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 4px; font-size: 1rem;" placeholder="your@email.com">
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label for="phone" style="display: block; margin-bottom: 8px; font-weight: 600;">Phone Number (optional)</label>
+            <input type="tel" id="phone" name="phone" style="width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 4px; font-size: 1rem;" placeholder="+222 XXX XXX XX">
+          </div>
+          <button type="button" onclick="requestDeletion()" style="background: var(--brand); color: white; border: none; padding: 14px 28px; border-radius: 4px; font-size: 1rem; cursor: pointer; font-weight: 600;">
+            Request Deletion
+          </button>
+          <p id="deletion-message" style="margin-top: 16px; display: none;"></p>
+        </form>
+        
         <h2>What information to provide</h2>
         <ul>
           <li>The email address or phone number on the account</li>
@@ -161,5 +185,108 @@
       <p>© 2026 Yala Technologies. All rights reserved.</p>
       <p><a href="mailto:support@yalataxi.live">support@yalataxi.live</a></p>
     </footer>
+    <script>
+      async function requestDeletion() {
+        const email = document.getElementById('email').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const messageEl = document.getElementById('deletion-message');
+        
+        if (!email && !phone) {
+          messageEl.style.display = 'block';
+          messageEl.style.color = '#dc3545';
+          messageEl.textContent = 'Please provide either an email address or phone number.';
+          return;
+        }
+        
+        messageEl.style.display = 'block';
+        messageEl.style.color = '#0d6f61';
+        messageEl.textContent = 'Sending deletion request...';
+        
+        try {
+          const response = await fetch('/legal/account-deletion/request/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify({
+              email: email,
+              phone_number: phone
+            })
+          });
+          
+          const data = await response.json();
+          
+          if (response.ok) {
+            messageEl.style.color = '#198754';
+            messageEl.innerHTML = data.detail + '<br>Please check your email or phone for the verification code.';
+            document.getElementById('deletion-request-form').innerHTML = `
+              <div style="margin-bottom: 16px;">
+                <label for="verification_code" style="display: block; margin-bottom: 8px; font-weight: 600;">Verification Code</label>
+                <input type="text" id="verification_code" style="width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 4px; font-size: 1rem;" placeholder="Enter 6-digit code">
+              </div>
+              <button type="button" onclick="verifyDeletion(${data.request_id})" style="background: var(--brand); color: white; border: none; padding: 14px 28px; border-radius: 4px; font-size: 1rem; cursor: pointer; font-weight: 600;">
+                Verify Deletion Request
+              </button>
+            `;
+          } else {
+            messageEl.style.color = '#dc3545';
+            messageEl.textContent = data.detail || 'An error occurred. Please try again.';
+          }
+        } catch (error) {
+          messageEl.style.color = '#dc3545';
+          messageEl.textContent = 'Network error. Please check your connection and try again.';
+        }
+      }
+      
+      async function verifyDeletion(requestId) {
+        const code = document.getElementById('verification_code').value.trim();
+        const messageEl = document.getElementById('deletion-message');
+        
+        if (!code) {
+          messageEl.style.color = '#dc3545';
+          messageEl.textContent = 'Please enter the verification code.';
+          return;
+        }
+        
+        messageEl.style.display = 'block';
+        messageEl.style.color = '#0d6f61';
+        messageEl.textContent = 'Verifying...';
+        
+        try {
+          const response = await fetch('/legal/account-deletion/verify/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify({
+              request_id: requestId,
+              code: code
+            })
+          });
+          
+          const data = await response.json();
+          
+          if (response.ok) {
+            messageEl.style.color = '#198754';
+            messageEl.innerHTML = data.detail + '<br>Your account deletion request has been verified.';
+          } else {
+            messageEl.style.color = '#dc3545';
+            messageEl.textContent = data.detail || 'Verification failed. Please try again.';
+          }
+        } catch (error) {
+          messageEl.style.color = '#dc3545';
+          messageEl.textContent = 'Network error. Please check your connection and try again.';
+        }
+      }
+      
+      function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return '';
+      }
+    </script>
   </body>
 </html>

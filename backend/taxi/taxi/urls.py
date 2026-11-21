@@ -4,7 +4,8 @@ from django.conf import settings
 from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from legal.views import account_deletion_page
+from legal.views import account_deletion_page, account_deletion_request, account_deletion_verify, account_deletion_confirm
+from taxi.media_security import secure_media
 from taxi.drivers.urls import admin_document_urlpatterns, admin_qr_urlpatterns
 from taxi.drivers.views_verification import VerifyDriverView
 from taxi.rides.share_admin_views import share_analytics, share_analytics_chart
@@ -16,7 +17,12 @@ from payments.withdrawal_accounts_views import admin_withdrawal_accounts_view
 urlpatterns = [
     path("health/", readiness, name="health"),
     path("api/health/", include("health.urls")),
+    # Account deletion endpoints (legacy path kept for existing links)
     path("yala-account-deletion/", account_deletion_page, name="yala-account-deletion"),
+    path("account-deletion/", account_deletion_page, name="account-deletion-page"),
+    path("auth/account-deletion/request/", account_deletion_request, name="auth-account-deletion-request"),
+    path("auth/account-deletion/verify/", account_deletion_verify, name="auth-account-deletion-verify"),
+    path("auth/account-deletion/confirm/", account_deletion_confirm, name="auth-account-deletion-confirm"),
 
     # Admin document review endpoints (before Django admin catch-all)
     path("admin/documents/", include(admin_document_urlpatterns)),
@@ -89,6 +95,7 @@ urlpatterns = [
 
     path("operations/", include("operations.urls")),
     path("", include("employees.urls")),
+    path("media/<path:media_path>", secure_media, name="secure-media"),
     path("api-gateway/", include("api_gateway.urls")),
     path("academy/", include("academy.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
