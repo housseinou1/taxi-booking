@@ -25,6 +25,15 @@ class OperatingCityTransferRequest(models.Model):
         (STATUS_CANCELLED, "Cancelled"),
     ]
 
+    INITIATION_APPLICANT = "applicant"
+    INITIATION_ADMIN_TRANSFER = "admin_transfer"
+    INITIATION_ADMIN_CORRECTION = "admin_correction"
+    INITIATION_CHOICES = [
+        (INITIATION_APPLICANT, "Applicant request"),
+        (INITIATION_ADMIN_TRANSFER, "CEO authorized transfer"),
+        (INITIATION_ADMIN_CORRECTION, "CEO administrative correction"),
+    ]
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -44,6 +53,13 @@ class OperatingCityTransferRequest(models.Model):
         related_name="transfer_requests_to",
     )
     reason = models.TextField(blank=True, default="")
+    initiation = models.CharField(
+        max_length=32,
+        choices=INITIATION_CHOICES,
+        default=INITIATION_APPLICANT,
+        db_index=True,
+        help_text="Who started the change: applicant self-service or CEO admin action.",
+    )
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,

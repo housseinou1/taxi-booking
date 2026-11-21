@@ -102,6 +102,7 @@ from .launch_growth_views import (
 )
 from .city_assignment_views import city_assignments, my_city_scope, revoke_city_assignment
 from .city_transfer_views import (
+    admin_change_operating_city,
     decide_operating_city_transfer,
     list_operating_city_transfers,
 )
@@ -411,6 +412,10 @@ urlpatterns = [
     path(
         "operating-city-transfers/<int:request_id>/decide/",
         decide_operating_city_transfer,
+    ),
+    path(
+        "operating-city-admin-change/",
+        admin_change_operating_city,
     ),
     path("smart-engine/", smart_engine_dashboard),
     path("smart-engine/flags/", smart_engine_flags),
