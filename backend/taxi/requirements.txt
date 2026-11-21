@@ -34,6 +34,9 @@ pyotp>=2.9.0
 # declared, so a fresh environment regressed both exports.
 openpyxl==3.1.5
 reportlab>=4.0
+pypdf>=4.0
+arabic-reshaper>=3.0
+python-bidi>=0.4
 
 # ── Environment ───────────────────────────────────────────────────────────────
 python-dotenv
@@ -62,3 +65,4 @@ sentry-sdk[django,celery,redis]>=1.40.0
 
 # ── Push Notifications ────────────────────────────────────────────────────────
 firebase-admin>=6.0.0
+cryptography>=42
