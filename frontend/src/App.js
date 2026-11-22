@@ -88,11 +88,16 @@ import BiGrowthCenter from "./admin/bi/BiGrowthCenter";
 import LaunchGrowthCenter from "./admin/launch-growth/LaunchGrowthCenter";
 import APIGatewayCenter from "./admin/apiGateway/APIGatewayCenter";
 import AcademyCenter from "./admin/academy/AcademyCenter";
+import CertificateVerifyPage from "./academy/CertificateVerifyPage";
+import EmployeeCertificateVerifyPage from "./academy/EmployeeCertificateVerifyPage";
+import EmployeeRecognitionCenter from "./admin/employees/EmployeeRecognitionCenter";
 import GrowthExpansionDashboard from "./admin/growth/GrowthExpansionDashboard";
 import MultiCityOperationsCenter from "./admin/multicity/MultiCityOperationsCenter";
 import SmartPricingDispatchCenter from "./admin/pricing/SmartPricingDispatchCenter";
 import TrustSafetyCenter from "./admin/trust/TrustSafetyCenter";
 import ApprovalCenter from "./admin/approval/ApprovalCenter";
+import CeoSignatureStampCenter from "./admin/ceoSignature/CeoSignatureStampCenter";
+import "./admin/ceoSignature/CeoSignatureStampCenter.css";
 import DriverIncentivesCenter from "./admin/incentives/DriverIncentivesCenter";
 import MerchantPlatformCenter from "./admin/merchant/MerchantPlatformCenter";
 import PartnerPlatformCenter from "./admin/partner/PartnerPlatformCenter";
@@ -140,6 +145,8 @@ import DriversManagementPage from "./admin/drivers/DriversManagementPage";
 import DriverDocumentsPage from "./admin/drivers/DriverDocumentsPage";
 import DriverPerformancePage from "./admin/drivers/DriverPerformancePage";
 import RidersDashboard from "./admin/riders/RidersDashboard";
+import RidersManagementPage from "./admin/riders/RidersManagementPage";
+import CustomerProfilesPage from "./admin/riders/CustomerProfilesPage";
 import LaunchServices from "./services/LaunchServices";
 import { API_URL } from "./apiConfig";
 import { MARKET } from "./marketConfig";
@@ -570,6 +577,7 @@ function App() {
     else if (currentPath === "/admin/administration/city-transfers") setPage("admin-city-transfers");
     else if (currentPath === "/admin/employees/id-cards") setPage("admin-employees");
     else if (currentPath === "/admin/employees") setPage("admin-employees");
+    else if (currentPath === "/admin/employee-recognition") setPage("admin-employee-recognition");
   else if (currentPath === "/admin/attendance") setPage("admin-attendance");
     else if (currentPath === "/admin/hr") setPage("admin-hr");
     else if (currentPath === "/admin/verification") setPage("admin-verification");
@@ -604,6 +612,7 @@ function App() {
     else if (currentPath === "/admin/ceo-master") setPage("admin-ceo-master");
   else if (currentPath === "/admin/ceo") setPage("admin-ceo");
     else if (currentPath === "/admin/ceo-control") setPage("admin-ceo-control");
+    else if (currentPath === "/admin/ceo-signature") setPage("admin-ceo-signature");
     else if (currentPath === "/admin/ceo-reports") setPage("admin-ceo-reports");
     else if (currentPath === "/admin/board-reports") setPage("admin-board-reports");
     else if (currentPath === "/admin/compliance-governance") setPage("admin-compliance-governance");
@@ -616,6 +625,7 @@ function App() {
     else if (currentPath === "/admin/rides/reports") setPage("admin-rides-reports");
     else if (currentPath === "/admin/drivers") setPage("admin-drivers");
     else if (currentPath === "/admin/riders") setPage("admin-riders");
+    else if (currentPath === "/admin/customer-profiles") setPage("admin-customer-profiles");
     // Dedicated overview dashboards (distinct from the management hubs above).
     else if (currentPath === "/admin/drivers/dashboard") setPage("admin-drivers-dashboard");
     // Driver Documents & Performance modules.
@@ -654,6 +664,13 @@ function App() {
     }
     else if (currentPath === "/support") setPage("support");
     else if (currentPath === "/services") setPage("services");
+    // Public certificate verification — QR scans land on /academy/verify/<token>,
+    // manual entry on /academy/verify or ?number=. Must work with no session.
+    else if (currentPath.match(/^\/academy\/verify/)) setPage("academy-verify");
+    // Public employee certificate verification — QR scans land on
+    // /employee-certificates/verify/<token>. No session required.
+    else if (currentPath.match(/^\/employee-certificates\/verify/))
+      setPage("employee-cert-verify");
     else if (currentPath.match(/^\/trip-share\/[^/]+$/)) setPage("shared-trip");
     else if (currentPath.startsWith("/admin/")) setPage("admin-unmapped");
     else setPage("home");
@@ -879,7 +896,14 @@ function App() {
     else if (resolvedPath === "/driver") setPage("driver");
     else if (resolvedPath === "/admin/classic") setPage("admin-classic");
     else if (resolvedPath === "/admin" || resolvedPath === "/admin-dashboard") setPage("admin");
-    else if (resolvedPath === "/payment-setup") setPage("payment-setup");
+    else if (resolvedPath.startsWith("/admin/")) {
+      // Nested admin destinations (courier detail IDs, drivers, city-transfers, …):
+      // sync URL + navCounter so currentPath updates before the page reads path params.
+      // Never fall through to the rider default.
+      window.history.replaceState(null, "", resolvedPath);
+      setNavCounter((n) => n + 1);
+      return;
+    } else if (resolvedPath === "/payment-setup") setPage("payment-setup");
     else if (resolvedPath === "/driver-vehicle-setup") setPage("driver-vehicle-setup");
     else if (resolvedPath === "/rider/legal") setPage("rider-legal-accept");
     else if (resolvedPath === "/driver/sign") setPage("driver-legal-sign");
@@ -1367,6 +1391,9 @@ function App() {
   if (page === "admin-withdrawals") {
     return withInstall(<WithdrawalsMonitoring pathname="/admin/withdrawals" />);
   }
+  if (page === "admin-ceo-signature") {
+    return withInstall(<CeoSignatureStampCenter pathname="/admin/ceo-signature" />);
+  }
   if (page === "admin-ceo-control") {
     return withInstall(<CeoControlCenter pathname="/admin/ceo-control" />);
   }
@@ -1457,8 +1484,27 @@ function App() {
       </AdminShellPage>
     );
   }
+  if (page === "admin-riders") {
+    // Real rider directory (list + details drawer + audited account actions).
+    // Previously this path rendered AdminModuleHub — a tile grid of links — so
+    // "Rider Management" in the Customers menu never reached a rider record.
+    return withInstall(
+      <AdminShellPage pathname="/admin/riders" title="Riders Management">
+        <RidersManagementPage />
+      </AdminShellPage>
+    );
+  }
+  if (page === "admin-customer-profiles") {
+    // Customer Profiles — the separate profile-browsing page the Customers
+    // menu expects. The old nav entry pointed here at /admin/riders/dashboard
+    // (a read-only KPI overview), which is the defect this page fixes.
+    return withInstall(
+      <AdminShellPage pathname="/admin/customer-profiles" title="Customer Profiles">
+        <CustomerProfilesPage />
+      </AdminShellPage>
+    );
+  }
   const MODULE_HUB_PAGES = {
-    "admin-riders": { hubKey: "riders", pathname: "/admin/riders", title: "Riders Management" },
     // "admin-delivery" is intentionally absent: `/admin/delivery` is served by
     // DeliveryManagement (the `page === "admin-delivery"` branch above), which already renders
     // the AdminModuleHub itself. An entry here was unreachable dead code.
@@ -1526,6 +1572,13 @@ function App() {
     );
   }
 
+  if (page === "admin-employee-recognition") {
+    return withInstall(
+      <AdminShellPage title="Employee Recognition">
+        <EmployeeRecognitionCenter />
+      </AdminShellPage>
+    );
+  }
   if (page === "admin-employees") {
     return withInstall(<EmployeeManagementCenter />);
   }
@@ -1736,7 +1789,7 @@ function App() {
   if (page === "admin-api-gateway") {
     // Phase C - unified shell (pre-checked: does not self-wrap).
     return withInstall(
-      <AdminShellPage pathname="/admin/integration" title="APIGateway Center">
+      <AdminShellPage pathname="/admin/integration" title="" subtitle="">
         <APIGatewayCenter />
       </AdminShellPage>
     );
@@ -2048,6 +2101,15 @@ function App() {
   // it must stay readable with no session at all.
   if (page === "privacy") {
     return <PrivacyPolicy />;
+  }
+
+  // Public, unauthenticated page — same placement as /privacy so QR scans and
+  // manual number lookups work with no session at all.
+  if (page === "employee-cert-verify") {
+    return <EmployeeCertificateVerifyPage />;
+  }
+  if (page === "academy-verify") {
+    return <CertificateVerifyPage />;
   }
 
   if (page === "terms") {

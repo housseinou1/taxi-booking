@@ -11,6 +11,7 @@ export const PATH_MODULE_MAP = {
   "/admin/home/system": "home",
   "/admin/ceo-master": "ceo",
   "/admin/ceo-control": "ceo",
+  "/admin/ceo-signature": "ceo",
   "/admin/ceo-reports": "ceo",
   "/admin/ceo": "ceo",
   "/admin/board-reports": "ceo",
@@ -34,6 +35,7 @@ export const PATH_MODULE_MAP = {
   "/admin/vehicles": "drivers",
   // Riders Management
   "/admin/riders": "riders",
+  "/admin/customer-profiles": "riders",
   // Dedicated overview dashboards (new routes, same modules)
   "/admin/drivers/dashboard": "drivers",
   "/admin/riders/dashboard": "riders",
@@ -76,6 +78,7 @@ export const PATH_MODULE_MAP = {
   "/admin/fleet": "drivers",
   "/admin/academy": "drivers",
   "/admin/employees": "employees",
+  "/admin/employee-recognition": "ceo",
   "/admin/employees/id-cards": "employees",
   "/admin/attendance": "employees",
   "/admin/hr": "employees",

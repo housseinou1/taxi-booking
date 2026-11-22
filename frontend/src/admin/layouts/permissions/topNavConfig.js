@@ -65,7 +65,7 @@ export const TOP_NAV_GROUPS = [
     icon: "user-circle",
     children: [
       { id: "cust-riders", module: "riders", label: "Rider Management", path: "/admin/riders", icon: "users" },
-      { id: "cust-profiles", module: "riders", label: "Customer Profiles", path: "/admin/riders/dashboard", icon: "id" },
+      { id: "cust-profiles", module: "riders", label: "Customer Profiles", path: "/admin/customer-profiles", icon: "id" },
       { id: "cust-complaints", module: "support", label: "Complaints", path: "/admin/support", icon: "message" },
     ],
   },

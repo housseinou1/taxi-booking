@@ -65,6 +65,65 @@ export async function fetchAdminRiderDetail(riderId) {
   return apiRequest(`${API_URL}/auth/admin/riders/${riderId}/`);
 }
 
+const ALL_RIDERS_PAGE_SIZE = 100; // backend maximum page size
+const ALL_RIDERS_MAX_PAGES = 20; // safety cap so a bad `count` cannot loop forever
+
+/**
+ * Read EVERY page of the admin rider list. The service paginates (100 rows
+ * per page); the standalone management/profile pages need the whole directory
+ * so search and status filters cover all customers — not just the first page.
+ */
+export async function fetchAllAdminRiders(params = {}) {
+  const build = (page) =>
+    fetchAdminRiders({ page_size: ALL_RIDERS_PAGE_SIZE, ordering: "-date_joined", page, ...params });
+
+  const first = await build(1);
+  const total = Number(first?.count ?? (first?.results || []).length);
+  let results = first?.results || [];
+  let page = 2;
+
+  while (results.length < total && page <= ALL_RIDERS_MAX_PAGES) {
+    const next = await build(page);
+    const rows = next?.results || [];
+    if (!rows.length) break;
+    results = results.concat(rows);
+    page += 1;
+  }
+
+  return { ...first, results, loaded: results.length, total };
+}
+
+/**
+ * Approve a rider account (POST /auth/users/<id>/approve-rider/). The backend
+ * enforces the mandatory checks — profile photo, National ID document + number,
+ * phone number AND verified phone — and writes the decision to the audit log.
+ * It returns 400 with the missing items when the checks fail.
+ */
+export async function approveRiderAccount(userId) {
+  return apiRequest(`${API_URL}/auth/users/${userId}/approve-rider/`, { method: "POST" });
+}
+
+/**
+ * Reject a rider account (POST /auth/users/<id>/reject-rider/). The backend
+ * REQUIRES a reason of at least 5 characters, stores it on the account, and
+ * writes it to the audit trail.
+ */
+export async function rejectRiderAccount(userId, reason) {
+  return apiRequest(`${API_URL}/auth/users/${userId}/reject-rider/`, {
+    method: "POST",
+    body: JSON.stringify({ reason: String(reason || "").trim() }),
+  });
+}
+
+/**
+ * Block or unblock the rider's LOGIN (POST /auth/users/<id>/block|unblock/) —
+ * the same audited account-access workflow the legacy dashboard uses.
+ */
+export async function setRiderUserBlocked(userId, shouldBlock) {
+  const action = shouldBlock ? "block" : "unblock";
+  return apiRequest(`${API_URL}/auth/users/${userId}/${action}/`, { method: "POST" });
+}
+
 /**
  * Authenticated, admin-only identity document URL.
  *
