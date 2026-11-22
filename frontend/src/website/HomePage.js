@@ -69,6 +69,9 @@ export default function HomePage({ t, selectedCity, onClearCity }) {
             </h1>
             <p className="ys-hero-mr__kicker">{t("heroKicker")}</p>
             <p className="ys-hero-mr__lead">{t("heroLead")}</p>
+            <p className="ys-hero-mr__credit" aria-label="Founder credit">
+              {t("heroCredit")}
+            </p>
 
             <ul className="ys-hero-mr__feats" aria-label="Platform highlights">
               <li>

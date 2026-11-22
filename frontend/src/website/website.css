@@ -1139,3 +1139,156 @@
 
 
 
+/* ---------------------------------------------------------- hero credit */
+.yala-site .ys-hero-mr__credit {
+  font-size: clamp(0.9rem, 2vw, 1.1rem);
+  font-weight: 600;
+  color: var(--ys-mr-gold);
+  margin-top: 16px;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+.yala-site[dir='rtl'] .ys-hero-mr__credit {
+  text-align: center;
+}
+
+/* ---------------------------------------------------------- contact buttons */
+.yala-site .ys-contact-buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0 32px;
+}
+.yala-site .ys-contact-buttons .ys-btn {
+  flex: 1;
+  min-width: 140px;
+  height: 48px;
+  font-size: 15px;
+}
+.yala-site .ys-btn-phone {
+  background: rgba(0, 166, 81, 0.14);
+  color: var(--ys-primary-deep);
+  border: 1px solid var(--ys-primary-deep);
+}
+.yala-site .ys-btn-phone:hover {
+  background: var(--ys-primary-deep);
+  color: #fff;
+}
+.yala-site .ys-btn-email {
+  background: rgba(37, 99, 235, 0.14);
+  color: #1d4ed8;
+  border: 1px solid #1d4ed8;
+}
+.yala-site .ys-btn-email:hover {
+  background: #1d4ed8;
+  color: #fff;
+}
+.yala-site .ys-btn-wa-secondary {
+  background: rgba(37, 211, 102, 0.16);
+  color: #064e3b;
+  border: 1px solid #064e3b;
+}
+.yala-site .ys-btn-wa-secondary:hover {
+  background: #059669;
+  color: #fff;
+}
+
+/* ---------------------------------------------------------- contact section */
+.yala-site .ys-contact-section {
+  background: #fff;
+  border-radius: var(--ys-r-xl);
+  padding: 40px 32px;
+  margin: 48px 0;
+  box-shadow: var(--ys-e2);
+  border: 1px solid var(--ys-line);
+}
+.yala-site .ys-contact-section h2 {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 800;
+  margin: 0 0 24px;
+  color: var(--ys-ink);
+}
+.yala-site .ys-contact-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.yala-site .ys-contact-card {
+  background: var(--ys-canvas);
+  padding: 24px;
+  border-radius: var(--ys-r-md);
+  text-align: center;
+  transition: var(--ys-t);
+}
+.yala-site .ys-contact-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ys-e1);
+}
+.yala-site .ys-contact-card.ys-phone { background: rgba(0, 166, 81, 0.08); }
+.yala-site .ys-contact-card.ys-email { background: rgba(37, 99, 235, 0.08); }
+.yala-site .ys-contact-card.ys-whatsapp { background: rgba(37, 211, 102, 0.08); }
+.yala-site .ys-contact-ico {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+.yala-site .ys-contact-card.ys-phone .ys-contact-ico { color: var(--ys-primary-deep); }
+.yala-site .ys-contact-card.ys-email .ys-contact-ico { color: #1d4ed8; }
+.yala-site .ys-contact-card.ys-whatsapp .ys-contact-ico { color: #059669; }
+.yala-site .ys-contact-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ys-muted);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.yala-site .ys-contact-value {
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 16px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.yala-site .ys-contact-btn {
+  display: block;
+  padding: 10px 16px;
+  border-radius: var(--ys-r-sm);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  transition: var(--ys-t);
+}
+.yala-site .ys-contact-card.ys-phone .ys-contact-btn {
+  background: var(--ys-primary);
+  color: #fff;
+}
+.yala-site .ys-contact-card.ys-phone .ys-contact-btn:hover {
+  background: var(--ys-primary-strong);
+}
+.yala-site .ys-contact-card.ys-email .ys-contact-btn {
+  background: #1d4ed8;
+  color: #fff;
+}
+.yala-site .ys-contact-card.ys-email .ys-contact-btn:hover {
+  background: #1e40af;
+}
+.yala-site .ys-contact-card.ys-whatsapp .ys-contact-btn {
+  background: #059669;
+  color: #fff;
+}
+.yala-site .ys-contact-card.ys-whatsapp .ys-contact-btn:hover {
+  background: #047857;
+}
+.yala-site .ys-contact-note {
+  font-size: 11.5px;
+  color: var(--ys-muted);
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ys-line);
+  text-align: center;
+}

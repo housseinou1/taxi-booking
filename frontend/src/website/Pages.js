@@ -414,6 +414,34 @@ export function ContactPage({ t }) {
   return (
     <>
       <PageHero t={t} crumb={t("navContact")} icon="📞" title={t("ctTitle")} lead={t("ctSub")} />
+      
+      {/* Official Contact Section with Primary Buttons */}
+      <section className="ys-sec">
+        <div className="ys-wrap">
+          <div className="ys-contact-section">
+            <h2>{t("contactSectionTitle")}</h2>
+            <p className="ys-lead">{t("contactSectionSubtitle")}</p>
+            <div className="ys-contact-buttons">
+              <a className="ys-btn ys-btn-primary ys-btn-phone" href={SUPPORT.phoneHref}>
+                <span aria-hidden="true">📞</span>
+                {t("btnCall")}
+              </a>
+              <a className="ys-btn ys-btn-primary ys-btn-email" href={`mailto:${SUPPORT.email}`}>
+                <span aria-hidden="true">✉️</span>
+                {t("btnEmail")}
+              </a>
+              <a className="ys-btn ys-btn-primary ys-btn-wa-secondary" href={SUPPORT.waHref} target="_blank" rel="noopener noreferrer">
+                <span aria-hidden="true">💬</span>
+                {t("btnWhatsApp")}
+              </a>
+            </div>
+            <p className="ys-contact-note">
+              📍 {t("companyAddress")} | 📞 {SUPPORT.phoneDisplay} | 📧 {SUPPORT.email} | 💬 {SUPPORT.waDisplay}
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section className="ys-sec ys-contact">
         <div className="ys-wrap">
           <div className="ys-contact-grid">

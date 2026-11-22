@@ -814,7 +814,13 @@
     "supportTitle": "Need help with your account or trip?",
     "supportSubtitle": "Visit the Yala Support Center for rider, driver, payment, safety, and account assistance.",
     "openSupport": "Open Support Center",
-    "readTerms": "Read Terms"
+    "readTerms": "Read Terms",
+    "contactSectionTitle": "Contact YALA Technologies",
+    "contactSectionSubtitle": "We're here to help with YALA Rider, YALA Driver, and YALA Delivery questions",
+    "btnCall": "Call Us",
+    "btnEmail": "Email Support",
+    "btnWhatsApp": "WhatsApp Support",
+    "companyAddress": "Nouakchott Ouest, Tevragh Zeina, Mauritania"
   },
   "website": {
     "brandTag": "Technologies — Mauritania",
@@ -891,6 +897,7 @@
     "appDeliveryName": "YALA Delivery",
     "appDeliveryDesc": "Food, packages, and pharmacy delivery",
     "cityServices": "City services",
-    "heroTagline": "Your trusted mobility platform"
+    "heroTagline": "Your trusted mobility platform",
+    "heroCredit": "Created by: Housseinou Sakho CEO"
   }
 }

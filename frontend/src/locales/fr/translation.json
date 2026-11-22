@@ -891,6 +891,7 @@
     "appDeliveryName": "YALA Delivery",
     "appDeliveryDesc": "Livraison de nourriture, colis et pharmacie",
     "cityServices": "Services en ville",
-    "heroTagline": "Votre plateforme de mobilité de confiance"
+    "heroTagline": "Votre plateforme de mobilité de confiance",
+    "heroCredit": "Créé par : Housseinou Sakho PDG"
   }
 }

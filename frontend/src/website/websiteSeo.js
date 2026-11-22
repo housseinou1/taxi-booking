@@ -182,14 +182,31 @@ function baseStructuredData() {
       "@id": ORGANIZATION_ID,
       name: "YALA Technologies",
       legalName: "YALA Technologies",
-      description: "Mobility and delivery platform built for Mauritania",
+      description: "Mobility and delivery platform built for Mauritania. YALA Rider, YALA Driver and YALA Delivery across Nouakchott and 13 cities.",
       url: SITE_ORIGIN,
       logo: `${SITE_ORIGIN}/yala-logo.png`,
+      image: `${SITE_ORIGIN}/yala-logo.png`,
       email: "support@yalataxi.live",
       telephone: "+22222114373",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Tevragh Zeina",
+        addressLocality: "Nouakchott Ouest",
+        addressRegion: "Nouakchott",
+        postalCode: "",
+        addressCountry: "MR",
+      },
       areaServed: { "@type": "Country", name: "Mauritania" },
       sameAs: [],
       founders: [{ "@id": `${FOUNDERS}/#person/housseinou-sakho` }],
+      contactPoint: {
+        "@type": "ContactPoint",
+        telephone: "+22222114373",
+        email: "support@yalataxi.live",
+        contactType: "customer service",
+        areaServed: "MR",
+        availableLanguage: ["en", "fr", "ar"],
+      },
     },
     personHousseinouSakho: {
       "@context": "https://schema.org",
@@ -206,6 +223,7 @@ function baseStructuredData() {
       "@id": `${SITE_ORIGIN}/#website`,
       url: SITE_ORIGIN,
       name: "YALA Technologies",
+      description: "Mobility and delivery platform built for Mauritania",
       publisher: { "@id": ORGANIZATION_ID },
       inLanguage: ["en", "fr", "ar"],
       mainEntityOfPage: {
@@ -219,6 +237,7 @@ function baseStructuredData() {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       name: "YALA Rider",
+      description: "Taxi booking, ride tracking, and secure payments in Mauritania",
       applicationCategory: "TravelApplication",
       operatingSystem: "Android, iOS",
       offers: { "@type": "Offer", price: "0", priceCurrency: "MRU" },
@@ -228,6 +247,7 @@ function baseStructuredData() {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       name: "YALA Driver",
+      description: "Driver earnings app with trip requests, navigation, and payouts",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Android, iOS",
       offers: { "@type": "Offer", price: "0", priceCurrency: "MRU" },
@@ -237,6 +257,7 @@ function baseStructuredData() {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       name: "YALA Delivery",
+      description: "Food, packages, and pharmacy delivery in Mauritania",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Android, iOS",
       offers: { "@type": "Offer", price: "0", priceCurrency: "MRU" },
@@ -265,11 +286,14 @@ export function applyWebsiteSeo(route, lang = "en") {
   upsertMeta("og:description", page.description, "property");
   upsertMeta("og:image", `${SITE_ORIGIN}/yala-logo.png`, "property");
   upsertMeta("og:locale", lang === "fr" ? "fr_MR" : lang === "ar" ? "ar_MR" : "en_US", "property");
+  upsertMeta("og:locale:alternate", "fr", "property");
+  upsertMeta("og:locale:alternate", "ar", "property");
 
   upsertMeta("twitter:card", "summary_large_image");
   upsertMeta("twitter:title", page.title);
   upsertMeta("twitter:description", page.description);
   upsertMeta("twitter:image", `${SITE_ORIGIN}/yala-logo.png`);
+  upsertMeta("twitter:site", "@yalataxi", "property");
 
   const sd = baseStructuredData();
   upsertJsonLd("yala-jsonld-org", sd.organization);
@@ -277,4 +301,64 @@ export function applyWebsiteSeo(route, lang = "en") {
   upsertJsonLd("yala-jsonld-rider", sd.riderApp);
   upsertJsonLd("yala-jsonld-driver", sd.driverApp);
   upsertJsonLd("yala-jsonld-delivery", sd.deliveryApp);
+
+  // FAQ structured data for AI search
+  const faqs = [
+    {
+      "@type": "Question",
+      name: "What is YALA Technologies?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "YALA Technologies is a Mauritania-based mobility and delivery platform offering YALA Rider, YALA Driver, and YALA Delivery services across Nouakchott and 13 cities.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "How do I register as a YALA Rider?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Download YALA Rider from Google Play or App Store, create an account with your phone number, and complete profile setup to start booking rides.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "How do I become a YALA Driver?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Register as a YALA Driver through the website or app, submit your documents for verification, and start earning by accepting ride requests after approval.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "What cities does YALA serve?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "YALA Technologies operates in Nouakchott and 13 other cities across Mauritania.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "What payment methods are accepted?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "YALA accepts cash, Bankily, Masravi, Seddad, and bank transfers for payments in Mauritania.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "How do I contact YALA support?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Contact YALA support at support@yalataxi.live or call +222 22 11 43 73 for assistance with rides, deliveries, or account issues.",
+      },
+    },
+  ];
+
+  const faqPage = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs,
+  };
+
+  upsertJsonLd("yala-jsonld-faq", faqPage);
 }
