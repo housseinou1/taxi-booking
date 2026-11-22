@@ -20,6 +20,7 @@ urlpatterns = [
     # Account deletion endpoints (legacy path kept for existing links)
     path("yala-account-deletion/", account_deletion_page, name="yala-account-deletion"),
     path("account-deletion/", account_deletion_page, name="account-deletion-page"),
+    path("delete-account/", account_deletion_page, name="delete-account-page"),
     path("auth/account-deletion/request/", account_deletion_request, name="auth-account-deletion-request"),
     path("auth/account-deletion/verify/", account_deletion_verify, name="auth-account-deletion-verify"),
     path("auth/account-deletion/confirm/", account_deletion_confirm, name="auth-account-deletion-confirm"),

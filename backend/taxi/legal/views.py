@@ -53,8 +53,11 @@ from taxi.media_security import protected_media_url
 
 @require_GET
 def account_deletion_page(request):
-    """Public Play Store account-deletion instructions. No login required to view."""
-    return render(request, "legal/account_deletion.html")
+    """Public account-deletion page. No login required to view or request."""
+    return render(request, "legal/delete_account.html")
+
+
+DELETION_APP_CHOICES = {"rider", "driver", "courier"}
 
 
 @api_view(["GET"])
@@ -447,7 +450,10 @@ def account_deletion_request(request):
     """
     email = request.data.get("email", "").strip().lower()
     phone_number = request.data.get("phone_number", "").strip()
-    
+    app = str(request.data.get("app", "")).strip().lower()
+    if app not in DELETION_APP_CHOICES:
+        app = ""
+
     # At least one contact method required
     if not email and not phone_number:
         return Response(
@@ -485,6 +491,8 @@ def account_deletion_request(request):
         deletion_request.user = user
     deletion_request.email = email if email else deletion_request.email
     deletion_request.phone_number = phone_number if phone_number else deletion_request.phone_number
+    if app:
+        deletion_request.user_type = app
     deletion_request.ip_address = request.META.get("REMOTE_ADDR")
     deletion_request.device_info = request.META.get("HTTP_USER_AGENT", "")[:500]
     deletion_request.save()

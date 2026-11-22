@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Delete Your Account | YALA Technologies — Mauritania</title>
+    <meta
+      name="description"
+      content="Request deletion of your YALA Rider, YALA Driver, or YALA Delivery account and associated personal data."
+    >
+    <link rel="canonical" href="https://www.yalataxi.live/delete-account/">
+    <style>
+      :root {
+        color-scheme: light;
+        --green: #00a651;
+        --green-dark: #00853f;
+        --gold: #ffd700;
+        --red: #d21034;
+        --ink: #101d17;
+        --muted: #55645c;
+        --line: #dfe7e2;
+        --bg: #f4f8f5;
+        --surface: #ffffff;
+        --shadow: 0 20px 50px rgba(16, 29, 23, 0.10);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+        line-height: 1.6;
+      }
+      a { color: var(--green-dark); font-weight: 700; }
+      header {
+        background: var(--surface);
+        border-bottom: 3px solid var(--green);
+        padding: 16px clamp(18px, 5vw, 72px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .flag { width: 34px; height: 24px; border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+      .brand-name { font-weight: 800; font-size: 1.1rem; letter-spacing: 0.02em; }
+      .brand-sub { color: var(--muted); font-size: 0.78rem; display: block; }
+      header a.home { font-size: 0.9rem; text-decoration: none; }
+      main { padding: 40px clamp(18px, 5vw, 72px) 64px; }
+      .document {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        margin: 0 auto;
+        max-width: 880px;
+        padding: clamp(24px, 5vw, 48px);
+      }
+      .eyebrow {
+        color: var(--green-dark);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+        margin: 0 0 10px;
+        text-transform: uppercase;
+      }
+      h1 { font-size: clamp(1.9rem, 5vw, 2.9rem); line-height: 1.15; margin: 0 0 14px; }
+      h2 { font-size: 1.3rem; margin: 30px 0 10px; }
+      p, li { color: var(--muted); }
+
+      .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0 6px; }
+      .app-option { position: relative; }
+      .app-option input { position: absolute; opacity: 0; pointer-events: none; }
+      .app-option label {
+        display: block;
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        cursor: pointer;
+        padding: 14px 10px;
+        text-align: center;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      .app-option input:checked + label {
+        border-color: var(--green);
+        background: #eefaf2;
+      }
+      .app-option input:focus-visible + label { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .app-name { display: block; font-weight: 800; color: var(--ink); }
+      .app-desc { display: block; font-size: 0.8rem; color: var(--muted); }
+
+      form .field { margin-bottom: 16px; }
+      form label.lbl { display: block; margin-bottom: 6px; font-weight: 700; color: var(--ink); }
+      form input[type="email"], form input[type="tel"], form input[type="text"] {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 1rem;
+      }
+      form input:focus { border-color: var(--green); outline: 2px solid #bfe8cf; }
+      .btn {
+        background: var(--green);
+        border: none;
+        border-radius: 8px;
+        color: #fff;
+        cursor: pointer;
+        font-size: 1rem;
+        font-weight: 700;
+        padding: 14px 28px;
+      }
+      .btn:hover { background: var(--green-dark); }
+      .btn:disabled { background: #9db8a8; cursor: not-allowed; }
+      .msg { margin-top: 16px; font-weight: 600; }
+      .msg.ok { color: var(--green-dark); }
+      .msg.err { color: var(--red); }
+
+      .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 20px 0; }
+      .panel { border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+      .panel.del { border-left: 5px solid var(--green); }
+      .panel.keep { border-left: 5px solid var(--gold); }
+      .panel h3 { margin: 0 0 8px; font-size: 1.05rem; }
+      .panel ul { margin: 0; padding-left: 18px; }
+      .callout {
+        background: #fff9e6;
+        border: 1px solid var(--line);
+        border-left: 5px solid var(--gold);
+        border-radius: 10px;
+        margin: 24px 0;
+        padding: 18px;
+      }
+      .callout h2, .callout h3 { margin-top: 0; }
+      .steps { counter-reset: step; list-style: none; padding-left: 0; }
+      .steps li { counter-increment: step; margin-bottom: 12px; padding-left: 44px; position: relative; }
+      .steps li::before {
+        content: counter(step);
+        position: absolute;
+        left: 0; top: 0;
+        width: 30px; height: 30px;
+        background: var(--green);
+        border-radius: 50%;
+        color: #fff;
+        font-weight: 800;
+        display: grid;
+        place-items: center;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: space-between;
+        padding: 22px clamp(18px, 5vw, 72px);
+        font-size: 0.9rem;
+      }
+      footer p { margin: 0; }
+      @media (max-width: 640px) {
+        .apps { grid-template-columns: 1fr; }
+        .twocol { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg class="flag" viewBox="0 0 34 24" role="img" aria-label="Mauritania flag">
+          <rect width="34" height="24" fill="#00a651"/>
+          <rect width="34" height="4" y="0" fill="#d21034"/>
+          <rect width="34" height="4" y="20" fill="#d21034"/>
+          <path d="M17 5a7 7 0 1 0 0 14 5.6 5.6 0 1 1 0-14z" fill="#ffd700"/>
+          <path d="M17 7.2l.9 2.5h2.6l-2.1 1.6.8 2.5-2.2-1.5-2.2 1.5.8-2.5-2.1-1.6h2.6z" fill="#ffd700"/>
+        </svg>
+        <span>
+          <span class="brand-name">YALA Technologies</span>
+          <span class="brand-sub">Mauritania — Ride · Delivery · Operations</span>
+        </span>
+      </div>
+      <a class="home" href="https://www.yalataxi.live/">← Back to yalataxi.live</a>
+    </header>
+
+    <main>
+      <article class="document">
+        <p class="eyebrow">Account support</p>
+        <h1>Delete your YALA account</h1>
+        <p>
+          This page lets you request permanent deletion of your account for
+          <strong>YALA Rider</strong>, <strong>YALA Driver</strong>, or
+          <strong>YALA Delivery</strong>. You do not need to sign in to view these
+          instructions or to start a request — we verify your identity with a
+          one-time code before anything is deleted.
+        </p>
+
+        <section class="callout" aria-labelledby="genuine-title">
+          <h2 id="genuine-title">This is genuine deletion, not suspension</h2>
+          <p>
+            Once verified and completed, your personal details are permanently
+            removed or anonymized — your name, email address and phone number are
+            erased from your profile and can no longer be used to sign in or be
+            linked back to you. This is not a temporary block or a logout.
+          </p>
+        </section>
+
+        <h2>Step 1 — Select your application</h2>
+        <div class="apps" role="radiogroup" aria-label="Select your YALA application">
+          <div class="app-option">
+            <input type="radio" id="app-rider" name="yala_app" value="rider" checked>
+            <label for="app-rider"><span class="app-name">YALA Rider</span><span class="app-desc">Book rides</span></label>
+          </div>
+          <div class="app-option">
+            <input type="radio" id="app-driver" name="yala_app" value="driver">
+            <label for="app-driver"><span class="app-name">YALA Driver</span><span class="app-desc">Drive &amp; earn</span></label>
+          </div>
+          <div class="app-option">
+            <input type="radio" id="app-delivery" name="yala_app" value="courier">
+            <label for="app-delivery"><span class="app-name">YALA Delivery</span><span class="app-desc">Courier work</span></label>
+          </div>
+        </div>
+        <p>
+          One YALA account can carry rider, driver and courier access at the same
+          time — deleting the account removes access across all applications it is
+          registered with.
+        </p>
+
+        <h2>Step 2 — Verify you own the account</h2>
+        <ol class="steps">
+          <li>
+            Enter the <strong>email address</strong> or <strong>phone number</strong>
+            registered on your YALA account below and press
+            <em>Request deletion</em>.
+          </li>
+          <li>
+            We send a <strong>6-digit verification code</strong> to the email
+            address you provide (valid for 10 minutes). If your account has no
+            email on file, contact support instead.
+          </li>
+          <li>
+            Enter the code to confirm the request. After verification, our team
+            completes the deletion. If the account is still signed in on a
+            device, deletion can also be finalized inside the app under
+            <em>Settings → Account deletion</em>.
+          </li>
+        </ol>
+
+        <form id="deletion-form" novalidate>
+          <div class="field">
+            <label class="lbl" for="email">Email address on the account</label>
+            <input type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label class="lbl" for="phone">Phone number on the account</label>
+            <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="+222 XX XX XX XX">
+          </div>
+          <button type="submit" class="btn" id="request-btn">Request deletion</button>
+          <p id="deletion-message" class="msg" role="status" aria-live="polite" style="display:none;"></p>
+        </form>
+
+        <h2>What gets deleted</h2>
+        <div class="twocol">
+          <div class="panel del">
+            <h3>Deleted or anonymized</h3>
+            <ul>
+              <li>Full name and profile details</li>
+              <li>Email address and phone number</li>
+              <li>Profile photo and identity documents</li>
+              <li>Sign-in credentials and active sessions</li>
+              <li>Driver vehicle details and uploaded documents (removed within 30 days)</li>
+            </ul>
+          </div>
+          <div class="panel keep">
+            <h3>Retained for legal reasons</h3>
+            <ul>
+              <li>Ride, trip and delivery history — anonymized, kept <strong>3 years</strong> for accounting and dispute resolution</li>
+              <li>Payment and transaction records — kept <strong>3 years</strong> for financial reporting</li>
+              <li>Safety, fraud-prevention and legal-compliance records — kept as long as legally required</li>
+              <li>Anonymized, non-identifying data used for service analytics</li>
+            </ul>
+          </div>
+        </div>
+        <p>
+          Retained records are stripped of personal identifiers and are never used
+          to re-identify you. They exist only because accounting, tax, dispute and
+          safety regulations require them.
+        </p>
+
+        <h2>Processing time</h2>
+        <p>
+          Verified deletion requests are normally completed promptly. If anything
+          needs manual review, support will contact you using the details you
+          provided. Prefer email? Write to
+          <a href="mailto:support@yalataxi.live">support@yalataxi.live</a> with the
+          subject <em>“Account deletion request”</em>.
+        </p>
+
+        <h2>Questions</h2>
+        <p>
+          For privacy questions or data-access requests without deleting your
+          account, contact
+          <a href="mailto:support@yalataxi.live">support@yalataxi.live</a> or see the
+          <a href="https://www.yalataxi.live/privacy">YALA Privacy Policy</a>.
+        </p>
+        <p style="font-size:0.85rem;color:var(--muted);">
+          Created by: Housseinou Sakho, CEO — YALA Technologies, Nouakchott, Mauritania.
+          Telephone: <a href="tel:+2222211437 3">+222 22 11 43 73</a> ·
+          WhatsApp: <a href="https://wa.me/19293036846">+1 929 303 6846</a>
+        </p>
+      </article>
+    </main>
+
+    <footer>
+      <p>© 2026 YALA Technologies — Mauritania. All rights reserved.</p>
+      <p><a href="mailto:support@yalataxi.live">support@yalataxi.live</a></p>
+    </footer>
+
+    <script>
+      const form = document.getElementById('deletion-form');
+      const messageEl = document.getElementById('deletion-message');
+
+      function showMessage(text, ok) {
+        messageEl.style.display = 'block';
+        messageEl.className = 'msg ' + (ok ? 'ok' : 'err');
+        messageEl.innerHTML = text;
+      }
+
+      function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return '';
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const app = (document.querySelector('input[name="yala_app"]:checked') || {}).value || '';
+
+        if (!email && !phone) {
+          showMessage('Please provide the email address or phone number on your account.', false);
+          return;
+        }
+        showMessage('Sending deletion request…', true);
+
+        try {
+          const response = await fetch('/legal/account-deletion/request/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify({ email, phone_number: phone, app }),
+          });
+          const data = await response.json();
+
+          if (response.ok) {
+            showMessage(
+              (data.detail || 'Verification code sent.') +
+              '<br>Check your email for the 6-digit code, then enter it below.',
+              true
+            );
+            form.innerHTML = `
+              <div class="field">
+                <label class="lbl" for="verification_code">Verification code</label>
+                <input type="text" id="verification_code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
+              </div>
+              <button type="button" class="btn" id="verify-btn">Verify deletion request</button>
+              <p id="deletion-message" class="msg" role="status" aria-live="polite" style="display:none;"></p>
+            `;
+            document.getElementById('verify-btn').addEventListener('click', () => verifyDeletion(data.request_id));
+          } else {
+            showMessage(data.detail || 'An error occurred. Please try again.', false);
+          }
+        } catch (error) {
+          showMessage('Network error. Please check your connection and try again.', false);
+        }
+      });
+
+      async function verifyDeletion(requestId) {
+        const code = document.getElementById('verification_code').value.trim();
+        const msg = document.getElementById('deletion-message');
+        const show = (text, ok) => { msg.style.display = 'block'; msg.className = 'msg ' + (ok ? 'ok' : 'err'); msg.innerHTML = text; };
+
+        if (!code) { show('Please enter the verification code.', false); return; }
+        show('Verifying…', true);
+
+        try {
+          const response = await fetch('/legal/account-deletion/verify/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify({ request_id: requestId, code }),
+          });
+          const data = await response.json();
+
+          if (response.ok) {
+            show((data.detail || 'Verified.') + '<br>Your deletion request is confirmed and will be completed. Thank you for using YALA.', true);
+          } else {
+            show(data.detail || 'Verification failed. Please try again.', false);
+          }
+        } catch (error) {
+          show('Network error. Please check your connection and try again.', false);
+        }
+      }
+    </script>
+  </body>
+</html>

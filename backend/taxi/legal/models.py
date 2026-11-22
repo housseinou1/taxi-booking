@@ -25,7 +25,12 @@ class AccountDeletionRequest(models.Model):
     phone_number = models.CharField(max_length=30, blank=True, default="")
     user_type = models.CharField(
         max_length=20,
-        choices=[("rider", "Rider"), ("driver", "Driver"), ("merchant", "Merchant")],
+        choices=[
+            ("rider", "Rider"),
+            ("driver", "Driver"),
+            ("courier", "Courier"),
+            ("merchant", "Merchant"),
+        ],
         blank=True,
         default="",
     )
