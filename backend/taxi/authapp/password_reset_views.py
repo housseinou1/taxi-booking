@@ -19,7 +19,7 @@ from taxi.security.abuse import client_ip, rate_limit
 
 from .models import PasswordResetCode
 from .phone_views import send_sms
-from .validators import normalize_mauritania_phone
+from .validators import normalize_international_phone
 
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ def _normalize_identifier(data):
     email = str(data.get("email") or "").strip().lower()
 
     if phone:
-        return "phone", normalize_mauritania_phone(phone)
+        return "phone", normalize_international_phone(phone)
     if email:
         return "email", email
     return "", ""

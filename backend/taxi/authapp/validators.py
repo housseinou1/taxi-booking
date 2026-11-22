@@ -62,6 +62,45 @@ def normalize_mauritania_phone(value):
     return f"+222{digits}"
 
 
+def normalize_international_phone(value):
+    """Normalize a phone number to E.164 for registration/profile/password flows.
+
+    Mauritanian numbers keep the historical behavior: bare 8-digit input and
+    00222/222-prefixed input normalize to +222xxxxxxxx. Any other input with an
+    explicit international prefix ('+' or '00'), or a bare digit string too
+    long to be a local number, is normalized to '+' + digits when it is a
+    plausible E.164 number (7-15 digits, not starting with 0), so riders abroad
+    can register with e.g. +1.
+    """
+    raw_value = _compact(value)
+    had_plus = raw_value.lstrip().startswith("+")
+    digits = re.sub(r"\D", "", raw_value)
+
+    if digits.startswith("00222"):
+        digits = digits[5:]
+    elif digits.startswith("222") and len(digits) == 11:
+        digits = digits[3:]
+
+    if len(digits) == 8:
+        if len(set(digits)) == 1 or digits in {"12345678", "87654321", "00000000"}:
+            raise serializers.ValidationError("Enter a real phone number.")
+        return f"+222{digits}"
+
+    if digits.startswith("00"):
+        digits = digits[2:]
+
+    if (
+        7 <= len(digits) <= 15
+        and not digits.startswith("0")
+        and (had_plus or len(digits) >= 9)
+    ):
+        return f"+{digits}"
+
+    raise serializers.ValidationError(
+        "Enter a valid international phone number, e.g. +222XXXXXXXX or +1XXXXXXXXXX."
+    )
+
+
 def normalize_national_id(value):
     digits = re.sub(r"\D", "", _compact(value))
 

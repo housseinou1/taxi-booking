@@ -27,7 +27,7 @@ from .serializers import (
     validate_uploaded_file,
 )
 from .validators import (
-    normalize_mauritania_phone,
+    normalize_international_phone,
     normalize_national_id,
     validate_person_name,
 )
@@ -952,7 +952,7 @@ def update_identity(request):
         request.user.email = email
 
     if phone_number is not None:
-        phone_number = normalize_mauritania_phone(phone_number)
+        phone_number = normalize_international_phone(phone_number)
         duplicate = User.objects.filter(
             phone_number=phone_number,
         ).exclude(id=request.user.id).exists()

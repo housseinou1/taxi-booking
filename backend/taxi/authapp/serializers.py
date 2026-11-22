@@ -15,7 +15,7 @@ from cities.operating_catalog import (
     select_operational_cities,
 )
 from .validators import (
-    normalize_mauritania_phone,
+    normalize_international_phone,
     normalize_national_id,
     validate_person_name,
 )
@@ -171,7 +171,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         return validate_person_name(value, "Last name")
 
     def validate_phone_number(self, value):
-        value = normalize_mauritania_phone(value)
+        value = normalize_international_phone(value)
         if User.objects.filter(phone_number=value).exists():
             raise serializers.ValidationError(_PHONE_TAKEN)
         return value
