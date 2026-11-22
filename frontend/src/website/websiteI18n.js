@@ -54,6 +54,7 @@ const en = {
   cityPanelDistricts: "Nouakchott districts",
 
   heroBrand: "YALA Technologies",
+  heroCredit: "Created by: Housseinou Sakho CEO",
   heroKicker: "Ride • Delivery • On-Demand Services",
   heroLead: "A fast, safe and reliable transportation and delivery platform across Mauritania.",
   hf1: "Book a Ride in Minutes",
@@ -204,6 +205,12 @@ const en = {
   /* ---- Contact page ---- */
   ctEyebrow: "Customer service", ctTitle: "Contact YALA Technologies",
   ctSub: "Our customer service team is here for riders, drivers and couriers. Reach us by phone, WhatsApp or email — whichever suits you.",
+  contactSectionTitle: "Talk to our team",
+  contactSectionSubtitle: "Call, WhatsApp or email — our Mauritania-based team answers in Arabic, French and English.",
+  btnCall: "Call us",
+  btnEmail: "Email us",
+  btnWhatsApp: "WhatsApp us",
+  companyAddress: "Nouakchott, Mauritania",
   ctOfficial: "Official line",
   ctPhoneT: "Call customer service",
   ctPhoneX: "Speak to the YALA team directly. Tapping the button dials the number on your phone.",
@@ -294,6 +301,7 @@ const fr = {
   cityPanelDistricts: "Arrondissements de Nouakchott",
 
   heroBrand: "YALA Technologies",
+  heroCredit: "Créé par : Housseinou Sakho PDG",
   heroKicker: "Course · Livraison · Services à la demande",
   heroLead: "Une plateforme de transport et de livraison rapide, sûre et fiable en Mauritanie.",
   hf1: "Réservez en quelques minutes",
@@ -438,6 +446,12 @@ const fr = {
 
   ctEyebrow: "Service client", ctTitle: "Contacter YALA Technologies",
   ctSub: "Notre service client est à la disposition des passagers, des chauffeurs et des coursiers. Contactez-nous par téléphone, WhatsApp ou e-mail — comme vous préférez.",
+  contactSectionTitle: "Parlez à notre équipe",
+  contactSectionSubtitle: "Appelez, écrivez sur WhatsApp ou envoyez un e-mail — notre équipe en Mauritanie répond en arabe, en français et en anglais.",
+  btnCall: "Appelez-nous",
+  btnEmail: "Écrivez-nous",
+  btnWhatsApp: "WhatsApp",
+  companyAddress: "Nouakchott, Mauritanie",
   ctOfficial: "Ligne officielle",
   ctPhoneT: "Appeler le service client",
   ctPhoneX: "Parlez directement à l'équipe YALA. Appuyer sur le bouton compose le numéro sur votre téléphone.",
@@ -526,6 +540,7 @@ const ar = {
   cityPanelDistricts: "أحياء نواكشوط",
 
   heroBrand: "YALA Technologies",
+  heroCredit: "أنشأها: حسين سكو المدير التنفيذي",
   heroKicker: "رحلات · توصيل · خدمات عند الطلب",
   heroLead: "منصة سريعة وآمنة وموثوقة للنقل والتوصيل في موريتانيا.",
   hf1: "احجز رحلة في دقائق",
@@ -670,6 +685,12 @@ const ar = {
 
   ctEyebrow: "خدمة العملاء", ctTitle: "تواصل مع YALA Technologies",
   ctSub: "فريق خدمة العملاء في خدمة الركاب والسائقين والمندوبين. تواصل معنا عبر الهاتف أو واتساب أو البريد الإلكتروني — كما يناسبك.",
+  contactSectionTitle: "تحدّث إلى فريقنا",
+  contactSectionSubtitle: "اتصل بنا أو راسلنا عبر واتساب أو البريد الإلكتروني — فريقنا في موريتانيا يجيب بالعربية والفرنسية والإنجليزية.",
+  btnCall: "اتصل بنا",
+  btnEmail: "راسلنا عبر البريد",
+  btnWhatsApp: "راسلنا عبر واتساب",
+  companyAddress: "نواكشوط، موريتانيا",
   ctOfficial: "الخط الرسمي",
   ctPhoneT: "اتصل بخدمة العملاء",
   ctPhoneX: "تحدّث مباشرة مع فريق YALA. الضغط على الزر يقوم بطلب الرقم من هاتفك.",
