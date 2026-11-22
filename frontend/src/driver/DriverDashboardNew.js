@@ -68,6 +68,7 @@ import "./driver-tokens.css";
 import "./driver-theme.css";
 
 const DRIVER_SOUND_ENABLED_KEY = "driver_ride_sound_enabled";
+const BG_LOCATION_DISCLOSURE_KEY = "yala_driver_bg_location_disclosure_ack";
 const HEATMAP_REFRESH_INTERVAL = 60000;
 const AVAILABILITY_TOGGLE_TIMEOUT_MS = 5000;
 const AVAILABILITY_TOGGLE_WATCHDOG_MS = 5500;
@@ -276,6 +277,18 @@ function DriverDashboardContentView() {
   const [locationPermissionDenied, setLocationPermissionDenied] = useState(false);
   const [gpsOutsideServiceArea, setGpsOutsideServiceArea] = useState(false);
   const [acceptingRideId, setAcceptingRideId] = useState(null);
+
+  // Google Play prominent-disclosure requirement: before the app ever asks for
+  // background location, the user must see an in-app notice explaining what is
+  // collected and why. Acknowledged once per install; persisted locally.
+  const [bgLocationDisclosureAcked, setBgLocationDisclosureAcked] = useState(() => {
+    try {
+      return window.localStorage.getItem(BG_LOCATION_DISCLOSURE_KEY) === "yes";
+    } catch {
+      return false;
+    }
+  });
+  const [showBgLocationDisclosure, setShowBgLocationDisclosure] = useState(false);
 
   const alertedRideIdsRef = useRef(new Set());
   const suppressedOfferIdsRef = useRef(new Map());
@@ -909,6 +922,14 @@ function DriverDashboardContentView() {
   useEffect(() => {
     if (!activeRide) return undefined;
 
+    // Google Play prominent-disclosure requirement: show the in-app notice
+    // BEFORE the native watcher triggers the background-location permission
+    // request on first use. Acknowledgement is persisted per install.
+    if (isNative() && !bgLocationDisclosureAcked) {
+      setShowBgLocationDisclosure(true);
+      return undefined;
+    }
+
     startBackgroundLocationTracking({
       onLocation: ({ lat, lng }) => updateDriverLocation([lat, lng]),
     }).catch(() => {});
@@ -916,7 +937,15 @@ function DriverDashboardContentView() {
     return () => {
       stopBackgroundLocationTracking().catch(() => {});
     };
-  }, [activeRide, updateDriverLocation]);
+  }, [activeRide, updateDriverLocation, bgLocationDisclosureAcked]);
+
+  const acknowledgeBgLocationDisclosure = useCallback(() => {
+    try {
+      window.localStorage.setItem(BG_LOCATION_DISCLOSURE_KEY, "yes");
+    } catch {}
+    setBgLocationDisclosureAcked(true);
+    setShowBgLocationDisclosure(false);
+  }, []);
 
   // ─── Ride Request Handling ──────────────────────────────────────────────────
 
@@ -1799,6 +1828,71 @@ function DriverDashboardContentView() {
           onDismiss={() => setCompletedRideSummary(null)}
         />
       )}
+
+      {/* ─── Background Location Disclosure (Google Play requirement) ─── */}
+      {showBgLocationDisclosure ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bg-location-disclosure-title"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1200,
+            background: "rgba(0,0,0,.6)",
+            display: "grid",
+            placeItems: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 420,
+              background: "#fff",
+              borderRadius: 12,
+              padding: "20px 18px",
+              color: "#111827",
+              boxShadow: "0 20px 60px rgba(0,0,0,.35)",
+            }}
+          >
+            <h3
+              id="bg-location-disclosure-title"
+              style={{ margin: "0 0 10px", fontSize: 18, fontWeight: 800 }}
+            >
+              Location access while you drive
+            </h3>
+            <p style={{ margin: "0 0 10px", fontSize: 14, lineHeight: 1.5 }}>
+              YALA Driver collects your device's location <strong>in the
+              background</strong> while a trip is active — even when the app is
+              minimized or the screen is off — so riders can follow your
+              arrival and dispatch can assign pickups accurately.
+            </p>
+            <p style={{ margin: "0 0 16px", fontSize: 14, lineHeight: 1.5 }}>
+              Tracking starts when you accept a trip, shows a persistent
+              notification, and stops automatically when the trip ends. Location
+              is not collected in the background outside an active trip.
+            </p>
+            <button
+              type="button"
+              onClick={acknowledgeBgLocationDisclosure}
+              style={{
+                width: "100%",
+                padding: "12px 0",
+                border: 0,
+                borderRadius: 10,
+                background: "#00A651",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 15,
+                cursor: "pointer",
+              }}
+            >
+              I understand — continue
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {/* ─── Driver Cancel Modal ─────────────────────────────── */}
       {driverCancelOpen && activeRide && (
