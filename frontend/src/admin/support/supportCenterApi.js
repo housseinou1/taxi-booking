@@ -100,6 +100,37 @@ export function bulkAssignTickets(ticketIds, ownerId) {
   });
 }
 
+// ── Website contact-form messages (/operations/contact/) ─────────────────────
+export const CONTACT_TOPIC_OPTIONS = [
+  { value: "t1", label: "A trip or ride" },
+  { value: "t2", label: "Driving with YALA" },
+  { value: "t3", label: "A delivery" },
+  { value: "t4", label: "Payment or wallet" },
+  { value: "t5", label: "My account" },
+  { value: "t6", label: "Safety" },
+  { value: "t7", label: "Something else" },
+];
+
+export const CONTACT_STATUS_OPTIONS = [
+  { value: "new", label: "New" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "resolved", label: "Resolved" },
+  { value: "closed", label: "Closed" },
+  { value: "spam", label: "Spam" },
+];
+
+export function fetchContactMessages(params = {}) {
+  return authenticatedApi.get(`${API_URL}/operations/contact/`, { params });
+}
+
+export function fetchContactMessage(id) {
+  return authenticatedApi.get(`${API_URL}/operations/contact/${id}/`);
+}
+
+export function updateContactMessage(id, payload) {
+  return authenticatedApi.patch(`${API_URL}/operations/contact/${id}/`, payload);
+}
+
 export function ticketsToCsv(rows) {
   const headers = [
     "reference",

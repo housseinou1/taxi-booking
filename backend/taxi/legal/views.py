@@ -2,7 +2,8 @@
 
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_POST, require_safe
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
@@ -51,9 +52,17 @@ from operations.admin_module_permissions import require_admin_module
 from taxi.media_security import protected_media_url
 
 
-@require_GET
+@require_safe
+@ensure_csrf_cookie
 def account_deletion_page(request):
-    """Public account-deletion page. No login required to view or request."""
+    """Public account-deletion page. No login required to view or request.
+
+    ``require_safe`` accepts HEAD as well as GET so link checkers and the Play
+    Console crawl see 200 instead of 405. ``ensure_csrf_cookie`` makes sure the
+    page always issues a CSRF cookie, which the form reuses for the POST to
+    ``/legal/account-deletion/request/`` (a logged-in browser session would
+    otherwise be rejected by DRF's session CSRF check).
+    """
     return render(request, "legal/delete_account.html")
 
 

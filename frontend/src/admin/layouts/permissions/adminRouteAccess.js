@@ -73,6 +73,7 @@ export const PATH_MODULE_MAP = {
   "/admin/payments": "finance",
   "/admin/incentives": "finance",
   "/admin/support": "support",
+  "/admin/contact-messages": "support",
   "/admin/beta-feedback": "support",
   "/admin/beta": "support",
   "/admin/fleet": "drivers",

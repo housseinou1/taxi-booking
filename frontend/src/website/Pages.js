@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import FounderCard from "./FounderCard";
 import MauritaniaFlag from "./MauritaniaFlag";
 
@@ -300,17 +301,20 @@ const CONTACT_CARDS = [
 ];
 
 function ContactForm({ t }) {
+  const { i18n } = useTranslation();
   const [values, setValues] = React.useState({ name: "", email: "", phone: "", topic: "", message: "" });
   const [consent, setConsent] = React.useState(false);
   const [invalid, setInvalid] = React.useState({});
   const [status, setStatus] = React.useState(null);
+  const [sending, setSending] = React.useState(false);
+  const websiteRef = React.useRef(null);
 
   const set = (k) => (e) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
     setInvalid((i) => ({ ...i, [k]: false }));
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const bad = {};
     if (!values.name.trim()) bad.name = true;
@@ -320,10 +324,38 @@ function ContactForm({ t }) {
     if (!consent) bad.consent = true;
     setInvalid(bad);
     if (Object.keys(bad).length) { setStatus({ kind: "ys-bad", key: "fBad" }); return; }
-    // No backend yet — validate and report only. Nothing is transmitted.
-    setStatus({ kind: "ys-ok", key: "fOk" });
-    setValues({ name: "", email: "", phone: "", topic: "", message: "" });
-    setConsent(false);
+    if (sending) return;
+
+    setSending(true);
+    setStatus({ kind: "ys-note", key: "fSending" });
+    try {
+      const response = await fetch("/operations/contact/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: values.name.trim(),
+          email: values.email.trim(),
+          phone: values.phone.trim(),
+          topic: values.topic,
+          message: values.message.trim(),
+          consent,
+          language: (i18n?.language || "en").slice(0, 8),
+          website: websiteRef.current?.value || "",
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        setStatus({ kind: "ys-ok", key: "fOk", ref: data.reference || "" });
+        setValues({ name: "", email: "", phone: "", topic: "", message: "" });
+        setConsent(false);
+      } else {
+        setStatus({ kind: "ys-bad", key: "fErrSend" });
+      }
+    } catch {
+      setStatus({ kind: "ys-bad", key: "fErrSend" });
+    } finally {
+      setSending(false);
+    }
   };
 
   const field = (key, labelKey, errKey, props = {}) => (
@@ -352,7 +384,7 @@ function ContactForm({ t }) {
         {/* spam honeypot: hidden from users, tempting to naive bots */}
         <div className="ys-hp" aria-hidden="true">
           <label htmlFor="ys-website">Website</label>
-          <input id="ys-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+          <input id="ys-website" name="website" type="text" tabIndex={-1} autoComplete="off" ref={websiteRef} />
         </div>
 
         <div className="ys-row2">
@@ -389,14 +421,16 @@ function ContactForm({ t }) {
         </label>
         {invalid.consent && <span className="ys-err ys-err-show">{t("fErrConsent")}</span>}
 
-        <button className="ys-btn ys-btn-primary ys-btn-lg ys-btn-block" type="submit" disabled aria-disabled="true">
+        <button className="ys-btn ys-btn-primary ys-btn-lg ys-btn-block" type="submit" disabled={sending} aria-disabled={sending}>
           <span className="ys-ico" aria-hidden="true">✉️</span>
-          <span>{t("fSend")}</span>
+          <span>{sending ? t("fSending") : t("fSend")}</span>
         </button>
 
-        <div className="ys-status ys-show ys-note" role="status">
-          {t("fFoot")}
-        </div>
+        {status ? (
+          <div className={`ys-status ys-show ${status.kind}`} role="status">
+            {t(status.key)}{status.ref ? ` — ${status.ref}` : ""}
+          </div>
+        ) : null}
 
         <p className="ys-form-foot">
           <a href={SUPPORT.phoneHref}>{SUPPORT.phoneDisplay}</a>

@@ -147,6 +147,7 @@ import DriverPerformancePage from "./admin/drivers/DriverPerformancePage";
 import RidersDashboard from "./admin/riders/RidersDashboard";
 import RidersManagementPage from "./admin/riders/RidersManagementPage";
 import CustomerProfilesPage from "./admin/riders/CustomerProfilesPage";
+import ContactMessagesPage from "./admin/support/ContactMessagesPage";
 import LaunchServices from "./services/LaunchServices";
 import { API_URL } from "./apiConfig";
 import { MARKET } from "./marketConfig";
@@ -626,6 +627,7 @@ function App() {
     else if (currentPath === "/admin/drivers") setPage("admin-drivers");
     else if (currentPath === "/admin/riders") setPage("admin-riders");
     else if (currentPath === "/admin/customer-profiles") setPage("admin-customer-profiles");
+    else if (currentPath === "/admin/contact-messages") setPage("admin-contact-messages");
     // Dedicated overview dashboards (distinct from the management hubs above).
     else if (currentPath === "/admin/drivers/dashboard") setPage("admin-drivers-dashboard");
     // Driver Documents & Performance modules.
@@ -1501,6 +1503,15 @@ function App() {
     return withInstall(
       <AdminShellPage pathname="/admin/customer-profiles" title="Customer Profiles">
         <CustomerProfilesPage />
+      </AdminShellPage>
+    );
+  }
+  if (page === "admin-contact-messages") {
+    // Public website contact-form inbox — anonymous submissions routed to a
+    // department, guarded by the "support" module like the rest of the inbox.
+    return withInstall(
+      <AdminShellPage pathname="/admin/contact-messages" title="Contact Messages">
+        <ContactMessagesPage />
       </AdminShellPage>
     );
   }

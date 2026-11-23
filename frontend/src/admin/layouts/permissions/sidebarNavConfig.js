@@ -154,6 +154,7 @@ export const SIDEBAR_NAV_ITEMS = [
     icon: "🎧",
     children: [
       { id: "support-console", module: "support", label: "Support Dashboard", path: "/admin/support", icon: "📞" },
+      { id: "contact-messages", module: "support", label: "Contact Messages", path: "/admin/contact-messages", icon: "✉️" },
       { id: "beta-feedback", module: "support", label: "Beta Feedback", path: "/admin/beta-feedback", icon: "💬" },
       { id: "beta", module: "support", label: "Beta Program", path: "/admin/beta", icon: "🧪" },
     ],

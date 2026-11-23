@@ -66,6 +66,7 @@ from .launch_views import (
 )
 from .beta_views import beta_ceo_report, beta_dashboard
 from .beta_feedback_views import beta_feedback_dashboard, beta_feedback_detail, beta_feedback_list_create
+from .contact_views import contact_message_detail, contact_messages
 from .executive_integration_views import executive_metrics_view, vehicle_directory
 from .fleet_performance_views import (
     fleet_ceo,
@@ -334,6 +335,8 @@ urlpatterns = [
     path("support/dashboard/", beta_feedback_dashboard),
     path("support/", beta_feedback_list_create),
     path("support/<int:feedback_id>/", beta_feedback_detail),
+    path("contact/", contact_messages),
+    path("contact/<int:message_id>/", contact_message_detail),
     path("fleet/dashboard/", fleet_dashboard),
     path("fleet/overview/", fleet_overview),
     path("fleet/drivers/", fleet_drivers),

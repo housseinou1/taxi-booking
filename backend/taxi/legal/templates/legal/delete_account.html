@@ -243,6 +243,7 @@
         </ol>
 
         <form id="deletion-form" novalidate>
+          {% csrf_token %}
           <div class="field">
             <label class="lbl" for="email">Email address on the account</label>
             <input type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com">
@@ -329,6 +330,14 @@
         return '';
       }
 
+      // Capture the Django-rendered CSRF token once: the form markup is
+      // replaced after a successful request, so the hidden input disappears.
+      const CSRF_TOKEN = (() => {
+        const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (input && input.value) return input.value;
+        return getCookie('csrftoken');
+      })();
+
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const email = document.getElementById('email').value.trim();
@@ -346,7 +355,7 @@
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'X-CSRFToken': getCookie('csrftoken'),
+              'X-CSRFToken': CSRF_TOKEN,
             },
             body: JSON.stringify({ email, phone_number: phone, app }),
           });
@@ -388,7 +397,7 @@
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'X-CSRFToken': getCookie('csrftoken'),
+              'X-CSRFToken': CSRF_TOKEN,
             },
             body: JSON.stringify({ request_id: requestId, code }),
           });

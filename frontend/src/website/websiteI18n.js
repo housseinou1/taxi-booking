@@ -243,9 +243,10 @@ const en = {
   fConsent: "I agree that YALA may use these details to answer my request, as described in the",
   fErrConsent: "Please accept the privacy notice.",
   fSend: "Send message",
-  fFoot: "Not connected to a backend yet — this form validates but does not send anything. It will be wired to the YALA API on approval.",
-  fOk: "Thank you — your message passed validation. On the live site it would now be sent to our customer service team at support@yalataxi.live.",
+  fSending: "Sending…",
+  fOk: "Thank you — your message has been sent to our customer service team. We will reply to your email shortly.",
   fBad: "Please check the highlighted fields and try again.",
+  fErrSend: "Your message could not be sent. Please try again, or reach us by phone or WhatsApp.",
 
   /* ---- Support page ---- */
   supEyebrow: "Support", supTitle: "We're here to help",
@@ -483,9 +484,10 @@ const fr = {
   fConsent: "J'accepte que YALA utilise ces données pour répondre à ma demande, comme décrit dans la",
   fErrConsent: "Veuillez accepter la note de confidentialité.",
   fSend: "Envoyer le message",
-  fFoot: "Pas encore relié à un backend — ce formulaire valide mais n'envoie rien. Il sera connecté à l'API YALA après validation.",
-  fOk: "Merci — votre message a été validé. Sur le site en ligne, il serait maintenant envoyé à notre service client à support@yalataxi.live.",
+  fSending: "Envoi en cours…",
+  fOk: "Merci — votre message a été envoyé à notre service client. Nous vous répondrons par e-mail rapidement.",
   fBad: "Veuillez vérifier les champs signalés et réessayer.",
+  fErrSend: "Votre message n'a pas pu être envoyé. Réessayez, ou contactez-nous par téléphone ou WhatsApp.",
 
   supEyebrow: "Assistance", supTitle: "Nous sommes là pour vous aider",
   supText: "Une question sur une course, un paiement ou votre compte ? Contactez l'équipe YALA.",
@@ -722,9 +724,10 @@ const ar = {
   fConsent: "أوافق على أن تستخدم YALA هذه البيانات للرد على طلبي، وفقًا لما هو موضح في",
   fErrConsent: "يُرجى الموافقة على إشعار الخصوصية.",
   fSend: "إرسال الرسالة",
-  fFoot: "غير متصل بخدمة خلفية بعد — هذا النموذج يتحقق فقط ولا يرسل أي شيء. سيتم ربطه بواجهة YALA عند الموافقة.",
-  fOk: "شكرًا لك — تم التحقق من رسالتك. في الموقع الفعلي ستُرسل الآن إلى فريق خدمة العملاء على support@yalataxi.live.",
+  fSending: "جارٍ الإرسال…",
+  fOk: "شكرًا — تم إرسال رسالتك إلى فريق خدمة العملاء. سنرد على بريدك الإلكتروني قريبًا.",
   fBad: "يُرجى مراجعة الحقول المميّزة والمحاولة مرة أخرى.",
+  fErrSend: "تعذّر إرسال رسالتك. حاول مرة أخرى، أو تواصل معنا عبر الهاتف أو واتساب.",
 
   supEyebrow: "الدعم", supTitle: "نحن هنا لمساعدتك",
   supText: "هل لديك سؤال عن رحلة أو دفعة أو حسابك؟ تواصل مع فريق YALA وسنعود إليك.",

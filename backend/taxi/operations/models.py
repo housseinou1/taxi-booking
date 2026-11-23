@@ -924,3 +924,75 @@ class DriverDisciplinaryAction(models.Model):
 # Task 8 — explicit staff -> city assignments (separate module; imported so Django registers it).
 from .city_assignment_models import StaffCityAssignment  # noqa: E402,F401
 from .city_transfer_models import OperatingCityTransferRequest  # noqa: E402,F401
+
+
+class ContactMessage(models.Model):
+    """Public website contact-form messages (anonymous, no account required)."""
+
+    TOPIC_CHOICES = [
+        ("t1", "A trip or ride"),
+        ("t2", "Driving with YALA"),
+        ("t3", "A delivery"),
+        ("t4", "Payment or wallet"),
+        ("t5", "My account"),
+        ("t6", "Safety"),
+        ("t7", "Something else"),
+    ]
+    DEPARTMENT_CHOICES = [
+        ("support", "Customer Support"),
+        ("driver_ops", "Driver Operations"),
+        ("delivery_ops", "Delivery Operations"),
+        ("finance", "Finance"),
+        ("trust_safety", "Trust & Safety"),
+    ]
+    STATUS_CHOICES = [
+        ("new", "New"),
+        ("in_progress", "In Progress"),
+        ("resolved", "Resolved"),
+        ("closed", "Closed"),
+        ("spam", "Spam"),
+    ]
+
+    TOPIC_DEPARTMENT = {
+        "t1": "support",
+        "t2": "driver_ops",
+        "t3": "delivery_ops",
+        "t4": "finance",
+        "t5": "support",
+        "t6": "trust_safety",
+        "t7": "support",
+    }
+
+    reference = models.CharField(max_length=32, unique=True, db_index=True)
+    name = models.CharField(max_length=80)
+    email = models.EmailField(max_length=120)
+    phone = models.CharField(max_length=30, blank=True, default="")
+    topic = models.CharField(max_length=10, choices=TOPIC_CHOICES)
+    department = models.CharField(max_length=20, choices=DEPARTMENT_CHOICES)
+    message = models.TextField()
+    consent_given = models.BooleanField(default=False)
+    language = models.CharField(max_length=8, blank=True, default="")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="new", db_index=True)
+    internal_notes = models.TextField(blank=True, default="")
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="handled_contact_messages",
+    )
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=500, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "-created_at"]),
+            models.Index(fields=["department", "-created_at"]),
+            models.Index(fields=["email", "-created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.reference} — {self.name} ({self.get_department_display()})"
