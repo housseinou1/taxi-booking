@@ -29,6 +29,10 @@ import {
   redirectToDriverAgreement,
 } from "./utils/driverLegalGate";
 import { formatAvailabilityApiError } from "./utils/availabilityErrors";
+import {
+  DRIVER_CITY_MISSING_MESSAGE,
+  isDriverCityMissing,
+} from "./driverCityGuidance";
 import { isDeliveryAppInstall, isDriverYalaUI, isNative } from "../native/platform";
 import { unregisterPushNotifications } from "../native/push";
 import {
@@ -998,6 +1002,14 @@ function DriverDashboardContentView() {
       stopRideRequestAlert();
       suppressedOfferIdsRef.current.set(String(rideId), Date.now() + 90000);
       alertedRideIdsRef.current.add(rideId);
+      const errorCode = error.response?.data?.code;
+      if (errorCode === "driver_city_missing") {
+        // Persist the guidance locally too, so the amber banner explains the
+        // situation long after this 6-second toast has gone.
+        setDriverProfile((current) =>
+          current ? { ...current, city_missing: true } : current
+        );
+      }
       setAcceptError(error.response?.data?.detail || error.response?.data?.error || "Could not accept ride. Please try again.");
       fetchDriverRides();
     } finally {
@@ -1669,19 +1681,26 @@ function DriverDashboardContentView() {
         const errorMsg = statusLoadError || toggleError;
         if (errorMsg) banners.push({ msg: errorMsg, bg: "rgba(239,68,68,0.92)", alert: true });
         if (driverNotice && !activeRide) banners.push({ msg: driverNotice, bg: "rgba(30,58,138,0.92)" });
+        if (isDriverCityMissing(driverProfile) && !activeRide) {
+          // Legacy/partially-onboarded accounts: the backend cannot offer them
+          // city-scoped rides (accept would be rejected), so explain it here
+          // instead of letting the driver discover it by tapping Accept.
+          banners.push({
+            msg: DRIVER_CITY_MISSING_MESSAGE,
+            bg: "rgba(245,158,11,0.95)",
+            alert: true,
+          });
+        }
         if (acceptError) banners.push({ msg: acceptError, bg: "rgba(239,68,68,0.92)", alert: true });
-        if (!driverPosition && (gpsUnavailable || locationPermissionDenied)) {
+        // GPS warnings only when idle — during a trip the ride-action
+        // buttons already show the same guidance where it is needed.
+        if (!activeRide && !driverPosition && (gpsUnavailable || locationPermissionDenied)) {
           banners.push({
             msg: locationPermissionDenied
               ? "Location permission denied. Enable GPS in phone settings."
               : "Location unavailable. Enable GPS to navigate.",
             bg: "rgba(239,68,68,0.92)",
             alert: true,
-          });
-        } else if (gpsOutsideServiceArea && activeRide) {
-          banners.push({
-            msg: "GPS is outside Mauritania. Mark Arrived is unlocked — confirm only if you are at pickup.",
-            bg: "rgba(245,158,11,0.95)",
           });
         }
         if (cancellationWarning && !activeRide) banners.push({ msg: cancellationWarning, bg: "rgba(245,158,11,0.95)" });
