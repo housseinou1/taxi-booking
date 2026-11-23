@@ -53,7 +53,7 @@ const en = {
   cityPanelNoService: "We do not advertise transportation or delivery in cities where YALA is not yet operating.",
   cityPanelDistricts: "Nouakchott districts",
 
-  heroBrand: "YALA Technologies",
+  heroBrand: "YALA Technologies – Mauritania",
   heroCredit: "Created by: Housseinou Sakho CEO",
   heroKicker: "Ride • Delivery • On-Demand Services",
   heroLead: "A fast, safe and reliable transportation and delivery platform across Mauritania.",
@@ -301,7 +301,7 @@ const fr = {
   cityPanelNoService: "Nous ne commercialisons pas les services là où YALA n'est pas encore actif.",
   cityPanelDistricts: "Arrondissements de Nouakchott",
 
-  heroBrand: "YALA Technologies",
+  heroBrand: "YALA Technologies – Mauritania",
   heroCredit: "Créé par : Housseinou Sakho PDG",
   heroKicker: "Course · Livraison · Services à la demande",
   heroLead: "Une plateforme de transport et de livraison rapide, sûre et fiable en Mauritanie.",
@@ -541,7 +541,7 @@ const ar = {
   cityPanelNoService: "لا نعلن عن النقل أو التوصيل في المدن غير المفعّلة بعد.",
   cityPanelDistricts: "أحياء نواكشوط",
 
-  heroBrand: "YALA Technologies",
+  heroBrand: "YALA Technologies – Mauritania",
   heroCredit: "أنشأها: حسين سكو المدير التنفيذي",
   heroKicker: "رحلات · توصيل · خدمات عند الطلب",
   heroLead: "منصة سريعة وآمنة وموثوقة للنقل والتوصيل في موريتانيا.",

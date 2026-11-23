@@ -8,17 +8,17 @@ const SITE_ORIGIN = "https://www.yalataxi.live";
 const PAGE_SEO = {
   home: {
     en: {
-      title: "YALA Technologies — Taxi & Delivery Mauritania | Nouakchott",
+      title: "YALA Technologies – Mauritania | Taxi & Delivery Nouakchott",
       description:
         "YALA Technologies: YALA Rider, YALA Driver and YALA Delivery across Mauritania. Taxi Nouakchott and 13 cities.",
     },
     fr: {
-      title: "YALA Technologies — Taxi & livraison Mauritanie | Nouakchott",
+      title: "YALA Technologies – Mauritanie | Taxi & livraison Nouakchott",
       description:
         "YALA Technologies : VTC et livraison en Mauritanie. Application taxi Nouakchott, YALA Rider, Driver et Delivery.",
     },
     ar: {
-      title: "YALA Technologies — تاكسي وتوصيل موريتانيا | نواكشوط",
+      title: "YALA Technologies – Mauritania | تاكسي وتوصيل نواكشوط",
       description:
         "ياقلة تكنولوجيز: تاكسي وتوصيل في موريتانيا. رايدر، سائق وتوصيل عبر نواكشوط والمدن الرئيسية.",
     },
@@ -180,7 +180,7 @@ function baseStructuredData() {
       "@context": "https://schema.org",
       "@type": "Organization",
       "@id": ORGANIZATION_ID,
-      name: "YALA Technologies",
+      name: "YALA Technologies – Mauritania",
       legalName: "YALA Technologies",
       description: "Mobility and delivery platform built for Mauritania. YALA Rider, YALA Driver and YALA Delivery across Nouakchott and 13 cities.",
       url: SITE_ORIGIN,
@@ -222,7 +222,7 @@ function baseStructuredData() {
       "@type": "WebSite",
       "@id": `${SITE_ORIGIN}/#website`,
       url: SITE_ORIGIN,
-      name: "YALA Technologies",
+      name: "YALA Technologies – Mauritania",
       description: "Mobility and delivery platform built for Mauritania",
       publisher: { "@id": ORGANIZATION_ID },
       inLanguage: ["en", "fr", "ar"],
