@@ -126,6 +126,7 @@ function SiteHeader({ t, lang, route, onNavigate, onLangChange, onCitySelect }) 
             <a href="#/support" data-route="support" onClick={go("support")} aria-current={route === "support" ? "page" : undefined}>
               {t("navSupport")}
             </a>
+            <a href="/academy">{t("navAcademy")}</a>
           </nav>
 
           <div className="ys-hdr-actions">
@@ -183,6 +184,7 @@ function SiteHeader({ t, lang, route, onNavigate, onLangChange, onCitySelect }) 
         <a href="#/contact" onClick={go("contact")}>{t("navPartners")}</a>
         <a href="#/about" onClick={go("about")}>{t("navAbout")}</a>
         <a href="#/support" onClick={go("support")}>{t("navSupport")}</a>
+        <a href="/academy" onClick={() => setOpen(false)}>{t("navAcademy")}</a>
         <span className="ys-mmenu-label">{auth.authed ? t("navMyAccount") : t("navLogin")}</span>
         {auth.authed ? (
           <>
@@ -289,6 +291,7 @@ function SiteFooter({ t, onNavigate }) {
               <a href="#/about" onClick={go("about")}>{t("navAbout")}</a>
               <a href="#/safety" onClick={go("safety")}>{t("navSafety")}</a>
               <a href="#/contact" onClick={go("contact")}>{t("navContact")}</a>
+              <a href="/academy">{t("navAcademy")}</a>
             </div>
 
             <div className="ys-ftr-col">

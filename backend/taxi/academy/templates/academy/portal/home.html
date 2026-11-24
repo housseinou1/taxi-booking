@@ -1,0 +1,78 @@
+{% extends "academy/portal/base.html" %}
+{% block title %}YALA Academy — Professional Training & Certification{% endblock %}
+{% block indexing %}
+  <meta name="robots" content="index,follow">
+  <meta name="description" content="YALA Academy by YALA Technologies – Mauritania: professional courses, final examinations and verifiable certificates, plus a professional CV builder.">
+  <link rel="canonical" href="https://www.yalataxi.live/academy/">
+{% endblock %}
+{% block content %}
+<section class="acad-hero">
+  <h1>Learn. Get certified. Build your professional CV.</h1>
+  <p class="acad-lead">
+    YALA Academy delivers professional courses, examinations and verifiable certificates.
+    Create a student account to enrol, take examinations and obtain your documents.
+  </p>
+  <div class="acad-actions">
+    {% if is_student %}
+      <a class="acad-btn" href="{% url 'academy:portal-dashboard' %}">Go to my dashboard</a>
+      <a class="acad-btn acad-btn--ghost" href="{% url 'academy:portal-courses' %}">Browse courses</a>
+    {% else %}
+      <a class="acad-btn" href="{% url 'academy:portal-register' %}">Create student account</a>
+      <a class="acad-btn acad-btn--ghost" href="{% url 'academy:portal-login' %}">Student login</a>
+    {% endif %}
+  </div>
+  <p class="acad-muted">{{ total_courses }} published course{{ total_courses|pluralize }} available now.</p>
+</section>
+
+<section class="acad-grid">
+  <article class="acad-card">
+    <h2>E-Learning</h2>
+    <p>Structured lessons, progress tracking and a final examination on every course.</p>
+  </article>
+  <article class="acad-card">
+    <h2>Certification</h2>
+    <p>Certificates are issued only after a passing examination (≥80%) and every lesson completed.
+       Each certificate carries a QR-verifiable number.</p>
+  </article>
+  <article class="acad-card">
+    <h2>Professional CV</h2>
+    <p>Upload your CV, preview three professional templates for free, and download the final PDF
+       for <strong>{{ cv_price|floatformat:"0" }} MRU</strong>.</p>
+  </article>
+</section>
+
+<section class="acad-section">
+  <h2>Featured courses</h2>
+  {% if courses %}
+    <div class="acad-grid">
+      {% for course in courses %}
+        <article class="acad-card">
+          <p class="acad-tag">{{ course.get_category_display }}</p>
+          <h3><a href="{% url 'academy:portal-course' course.id %}">{{ course.title }}</a></h3>
+          <p class="acad-muted">{{ course.modules.count }} lesson{{ course.modules.count|pluralize }}
+             · pass mark {{ course.passing_score }}%</p>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="acad-muted">The catalogue is being finalised. Please check back shortly.</p>
+  {% endif %}
+</section>
+
+<section class="acad-section">
+  <h2>Official pricing</h2>
+  <table class="acad-table">
+    <thead><tr><th>Document</th><th>Price</th></tr></thead>
+    <tbody>
+      <tr><td>Professional CV</td><td>{{ cv_price|floatformat:"0" }} MRU</td></tr>
+      <tr><td>Digital certificate PDF</td><td>{{ certificate_prices.digital_pdf|floatformat:"0" }} MRU</td></tr>
+      <tr><td>PDF + physical certificate</td><td>{{ certificate_prices.bundle|floatformat:"0" }} MRU</td></tr>
+      <tr><td>Physical certificate upgrade</td><td>{{ certificate_prices.physical_upgrade|floatformat:"0" }} MRU</td></tr>
+    </tbody>
+  </table>
+  <p class="acad-muted">
+    Paid documents unlock only after a verified electronic payment. Online payment is currently
+    being activated: until then no payment is taken and paid documents stay locked.
+  </p>
+</section>
+{% endblock %}

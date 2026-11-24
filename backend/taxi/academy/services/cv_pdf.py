@@ -36,17 +36,17 @@ LABELS = {
     "en": {
         "summary": "Professional Summary", "experience": "Experience",
         "education": "Education", "skills": "Skills", "languages": "Languages",
-        "certifications": "Certifications", "preview": "PREVIEW - PAY 150 MRU TO DOWNLOAD",
+        "certifications": "Certifications", "preview": "PREVIEW - PAY 300 MRU TO DOWNLOAD",
     },
     "fr": {
         "summary": "Résumé professionnel", "experience": "Expérience",
         "education": "Formation", "skills": "Compétences", "languages": "Langues",
-        "certifications": "Certifications", "preview": "APERÇU - PAYEZ 150 MRU POUR TÉLÉCHARGER",
+        "certifications": "Certifications", "preview": "APERÇU - PAYEZ 300 MRU POUR TÉLÉCHARGER",
     },
     "ar": {
         "summary": "ملخص مهني", "experience": "الخبرة",
         "education": "التعليم", "skills": "المهارات", "languages": "اللغات",
-        "certifications": "الشهادات", "preview": "معاينة — ادفع 150 أوقية للتنزيل",
+        "certifications": "الشهادات", "preview": "معاينة — ادفع 300 أوقية للتنزيل",
     },
 }
 

@@ -1,0 +1,38 @@
+{% extends "academy/portal/base.html" %}
+{% block title %}Student registration — YALA Academy{% endblock %}
+{% block content %}
+<section class="acad-panel">
+  <h1>Create your student account</h1>
+  <p class="acad-muted">All fields are required. Your identification number is encrypted at rest and is
+     never displayed on this site.</p>
+  <form method="post" class="acad-form" autocomplete="off">
+    {% csrf_token %}
+    <div class="acad-row">
+      <label>First name<input type="text" name="first_name" maxlength="100" required></label>
+      <label>Last name<input type="text" name="last_name" maxlength="100" required></label>
+    </div>
+    <div class="acad-row">
+      <label>Date of birth<input type="date" name="date_of_birth" required></label>
+      <label>Identification type
+        <select name="id_type" required>
+          <option value="nin">Mauritanian National ID</option>
+          <option value="passport">Passport</option>
+        </select>
+      </label>
+    </div>
+    <label>Identification number<input type="text" name="national_id" maxlength="25" required
+      pattern="[A-Za-z0-9]{5,25}" title="5–25 letters or digits"></label>
+    <div class="acad-row">
+      <label>Email address<input type="email" name="email" maxlength="254" required></label>
+      <label>Phone number<input type="tel" name="phone_number" maxlength="30" required
+        placeholder="+222 ..."></label>
+    </div>
+    <div class="acad-row">
+      <label>Password<input type="password" name="password" minlength="8" required></label>
+      <label>Confirm password<input type="password" name="password_confirm" minlength="8" required></label>
+    </div>
+    <button type="submit" class="acad-btn">Create account</button>
+  </form>
+  <p class="acad-muted">Already registered? <a href="{% url 'academy:portal-login' %}">Sign in</a>.</p>
+</section>
+{% endblock %}

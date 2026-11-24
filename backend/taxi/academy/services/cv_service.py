@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from academy.models import CVDocument, CVPayment
 
-CV_PRICE_MRU = Decimal("150.00")
+CV_PRICE_MRU = Decimal("300.00")
 
 
 class CVPaymentError(ValueError):

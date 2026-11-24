@@ -1,7 +1,29 @@
-"""Phase 39 — YALA Academy URL configuration."""
+"""Phase 39 â€” YALA Academy URL configuration."""
 
 from django.urls import path
 
+from .portal_auth import portal_login, portal_logout, portal_register
+from .portal_certificates import (
+    portal_certificates,
+    portal_download_certificate,
+    portal_order_certificate,
+)
+from .portal_common import portal_css, portal_home, portal_verify
+from .portal_cv import (
+    portal_cv,
+    portal_cv_download,
+    portal_cv_pay,
+    portal_cv_preview,
+    portal_cv_upload,
+)
+from .portal_exams import portal_exam, portal_start_exam, portal_submit_exam
+from .portal_learning import (
+    portal_complete_module,
+    portal_course,
+    portal_courses,
+    portal_dashboard,
+    portal_enroll,
+)
 from .views import (
     CourseDetailView,
     cv_detail,
@@ -71,6 +93,47 @@ from .views import (
 app_name = "academy"
 
 urlpatterns = [
+    # â”€â”€â”€ Public Academy portal (session auth, server-rendered) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    path("", portal_home, name="portal-home"),
+    path("portal/", portal_home, name="portal-home-alias"),
+    path("portal/assets/portal.css", portal_css, name="portal-css"),
+    path("portal/register/", portal_register, name="portal-register"),
+    path("portal/login/", portal_login, name="portal-login"),
+    path("portal/logout/", portal_logout, name="portal-logout"),
+    path("portal/dashboard/", portal_dashboard, name="portal-dashboard"),
+    path("portal/courses/", portal_courses, name="portal-courses"),
+    path("portal/courses/<int:course_id>/", portal_course, name="portal-course"),
+    path("portal/courses/<int:course_id>/enroll/", portal_enroll, name="portal-enroll"),
+    path(
+        "portal/modules/<int:module_id>/complete/",
+        portal_complete_module,
+        name="portal-complete-module",
+    ),
+    path("portal/courses/<int:course_id>/exam/", portal_start_exam, name="portal-start-exam"),
+    path("portal/attempts/<int:attempt_id>/", portal_exam, name="portal-exam"),
+    path(
+        "portal/attempts/<int:attempt_id>/submit/",
+        portal_submit_exam,
+        name="portal-submit-exam",
+    ),
+    path("portal/certificates/", portal_certificates, name="portal-certificates"),
+    path(
+        "portal/certificates/<int:cert_id>/order/",
+        portal_order_certificate,
+        name="portal-order-certificate",
+    ),
+    path(
+        "portal/certificates/<int:cert_id>/download/",
+        portal_download_certificate,
+        name="portal-download-certificate",
+    ),
+    path("portal/cv/", portal_cv, name="portal-cv"),
+    path("portal/cv/upload/", portal_cv_upload, name="portal-cv-upload"),
+    path("portal/cv/<int:cv_id>/preview/", portal_cv_preview, name="portal-cv-preview"),
+    path("portal/cv/<int:cv_id>/pay/", portal_cv_pay, name="portal-cv-pay"),
+    path("portal/cv/<int:cv_id>/download/", portal_cv_download, name="portal-cv-download"),
+    path("portal/verify/<str:token>/", portal_verify, name="portal-verify"),
+
     # Learner endpoints
     path("register/", academy_register, name="academy-register"),
     path("learning-dashboard/", learning_dashboard, name="learning-dashboard"),
@@ -82,7 +145,7 @@ urlpatterns = [
     path("assessments/<int:attempt_id>/submit/", submit_assessment, name="submit-assessment"),
     path("my-certificates/", my_certificates, name="my-certificates"),
 
-    # Phase 3 — catalog, public verification, print orders
+    # Phase 3 â€” catalog, public verification, print orders
     path("catalog/", catalog, name="catalog"),
     path("verify/", verify_certificate, name="verify-certificate"),
     path("verify/<str:token>/", verify_certificate, name="verify-certificate-token"),
@@ -135,7 +198,7 @@ urlpatterns = [
     path("reports/certifications/", academy_certification_report, name="academy-certification-report"),
     path("reports/expired-certifications/", expired_certifications_report, name="expired-certifications-report"),
     path("reports/department-progress/", department_progress_report, name="department-progress-report"),
-    # ─── CV & Resume Builder ──────────────────────────────────────
+    # â”€â”€â”€ CV & Resume Builder â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     path("cv/upload/", cv_upload, name="cv-upload"),
     path("cv/mine/", cv_list, name="cv-list"),
     path("cv/<int:pk>/", cv_detail, name="cv-detail"),

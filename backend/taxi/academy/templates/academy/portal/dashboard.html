@@ -1,0 +1,51 @@
+{% extends "academy/portal/base.html" %}
+{% block title %}My dashboard — YALA Academy{% endblock %}
+{% block content %}
+<section class="acad-section">
+  <h1>Hello{% if student %}, {{ student.first_name }}{% endif %}</h1>
+  <p class="acad-muted">Student number: {{ student.student_number }} · {{ ready_count }} published course{{ ready_count|pluralize }}</p>
+
+  <h2>My courses</h2>
+  {% if enrollments %}
+    <table class="acad-table">
+      <thead><tr><th>Course</th><th>Progress</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for enrollment in enrollments %}
+          <tr>
+            <td>{{ enrollment.course.title }}</td>
+            <td>{{ enrollment.progress_pct }}%</td>
+            <td>{{ enrollment.get_status_display }}</td>
+            <td><a href="{% url 'academy:portal-course' enrollment.course_id %}">Open</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="acad-muted">You are not enrolled yet. <a href="{% url 'academy:portal-courses' %}">Browse courses</a>.</p>
+  {% endif %}
+
+  <h2>My certificates</h2>
+  {% if certificates %}
+    <ul class="acad-list">
+      {% for cert in certificates %}
+        <li>{{ cert.course_title }} — {{ cert.certificate_number }} ({{ cert.get_status_display }})</li>
+      {% endfor %}
+    </ul>
+    <p><a class="acad-btn acad-btn--sm" href="{% url 'academy:portal-certificates' %}">Manage certificates</a></p>
+  {% else %}
+    <p class="acad-muted">No certificate yet. Certificates are issued after a passing examination with all lessons completed.</p>
+  {% endif %}
+
+  <h2>My professional CV</h2>
+  {% if cvs %}
+    <ul class="acad-list">
+      {% for cv in cvs %}
+        <li>{{ cv.cv_number }} — {{ cv.get_status_display }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="acad-muted">No CV uploaded yet.</p>
+  {% endif %}
+  <p><a class="acad-btn acad-btn--sm" href="{% url 'academy:portal-cv' %}">Open CV Builder</a></p>
+</section>
+{% endblock %}

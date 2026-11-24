@@ -1,0 +1,64 @@
+{% extends "academy/portal/base.html" %}
+{% block title %}{{ course.title }} — YALA Academy{% endblock %}
+{% block content %}
+<section class="acad-section">
+  <p class="acad-tag">{{ course.get_category_display }}</p>
+  <h1>{{ course.title }}</h1>
+  <p>{{ course.description }}</p>
+  <p class="acad-muted">Pass mark {{ course.passing_score }}% ·
+    {% if course.exam_duration_minutes %}{{ course.exam_duration_minutes }} minute exam{% else %}untimed exam{% endif %}
+    · certificate validity {{ course.validity_months }} months</p>
+
+  {% if not enrollment %}
+    <form method="post" action="{% url 'academy:portal-enroll' course.id %}">
+      {% csrf_token %}
+      <button class="acad-btn" type="submit">Enrol in this course</button>
+    </form>
+  {% else %}
+    <p><strong>Progress:</strong> {{ enrollment.progress_pct }}% ·
+      <strong>Status:</strong> {{ enrollment.get_status_display }}</p>
+
+    <h2>Lessons</h2>
+    <ol class="acad-lessons">
+      {% for module in modules %}
+        <li>
+          <div>
+            <strong>{{ module.title }}</strong>
+            <span class="acad-muted">({{ module.get_content_type_display }}{% if module.duration_minutes %}, {{ module.duration_minutes }} min{% endif %})</span>
+            {% if module.content %}<p class="acad-muted">{{ module.content|truncatechars:300 }}</p>{% endif %}
+            {% if module.url %}<p><a href="{{ module.url }}" target="_blank" rel="noopener">Open material</a></p>{% endif %}
+          </div>
+          {% if module.id in completed_ids %}
+            <span class="acad-pill acad-pill--ok">Completed</span>
+          {% else %}
+            <form method="post" action="{% url 'academy:portal-complete-module' module.id %}">
+              {% csrf_token %}
+              <button class="acad-btn acad-btn--sm" type="submit">Mark complete</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li class="acad-muted">No lesson published for this course yet.</li>
+      {% endfor %}
+    </ol>
+
+    <h2>Final examination</h2>
+    {% if certificate %}
+      <p class="acad-pill acad-pill--ok">Certificate issued: {{ certificate.certificate_number }}</p>
+      <p><a class="acad-btn" href="{% url 'academy:portal-certificates' %}">Manage my certificate</a></p>
+    {% elif all_done and passed %}
+      <p class="acad-muted">You passed and completed every lesson. Open Certificates to obtain your document.</p>
+      <p><a class="acad-btn" href="{% url 'academy:portal-certificates' %}">My certificates</a></p>
+    {% elif all_done %}
+      <form method="post" action="{% url 'academy:portal-start-exam' course.id %}">
+        {% csrf_token %}
+        <button class="acad-btn" type="submit">
+          {% if attempt %}Resume examination{% else %}Start final examination{% endif %}
+        </button>
+      </form>
+    {% else %}
+      <p class="acad-muted">Complete every lesson to unlock the final examination.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

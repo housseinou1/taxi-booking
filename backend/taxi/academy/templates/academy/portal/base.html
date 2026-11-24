@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}YALA Academy{% endblock %}</title>
+  {% block indexing %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="{% url 'academy:portal-css' %}">
+</head>
+<body class="acad">
+  <header class="acad-top">
+    <a class="acad-brand" href="{% url 'academy:portal-home' %}">
+      <span class="acad-mark">YALA</span> Academy
+    </a>
+    <nav class="acad-nav">
+      <a href="{% url 'academy:portal-courses' %}">Courses</a>
+      {% if is_student %}
+        <a href="{% url 'academy:portal-dashboard' %}">Dashboard</a>
+        <a href="{% url 'academy:portal-certificates' %}">Certificates</a>
+        <a href="{% url 'academy:portal-cv' %}">CV Builder</a>
+        <form method="post" action="{% url 'academy:portal-logout' %}" class="acad-inline">
+          {% csrf_token %}
+          <button type="submit" class="acad-link-btn">Sign out</button>
+        </form>
+      {% elif user.is_authenticated %}
+        <a href="{% url 'academy:portal-register' %}">Complete registration</a>
+      {% else %}
+        <a href="{% url 'academy:portal-login' %}">Student login</a>
+        <a class="acad-cta" href="{% url 'academy:portal-register' %}">Register</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  {% if messages %}
+    <div class="acad-flash">
+      {% for message in messages %}
+        <div class="acad-flash__item acad-flash--{{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="acad-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="acad-foot">
+    <p>YALA Academy — professional training and certification · YALA Technologies, Mauritania</p>
+    <p class="acad-muted">
+      Certificate verification is public. Student identification data is encrypted and never displayed.
+    </p>
+  </footer>
+</body>
+</html>

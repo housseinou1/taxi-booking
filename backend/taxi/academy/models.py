@@ -541,7 +541,7 @@ class AcademyStudent(models.Model):
         return f"{self.first_name} {self.last_name}".strip()
 
 
-# ─── CV & Resume Builder (CEO-approved, 150 MRU per CV) ───────────────────────
+# ─── CV & Resume Builder (CEO-approved, 300 MRU per CV) ───────────────────────
 
 
 class ProtectedCVStorage(FileSystemStorage):
@@ -639,7 +639,7 @@ class CVPayment(models.Model):
     ordered_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cv_payments"
     )
-    price_mru = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("150.00"))
+    price_mru = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("300.00"))
     provider = models.CharField(max_length=20)
     payment_reference = models.CharField(max_length=40, unique=True, editable=False)
     provider_reference = models.CharField(max_length=120, blank=True, default="")

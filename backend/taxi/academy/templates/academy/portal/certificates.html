@@ -1,0 +1,69 @@
+{% extends "academy/portal/base.html" %}
+{% block title %}Certificates — YALA Academy{% endblock %}
+{% block content %}
+<section class="acad-section">
+  <h1>My certificates</h1>
+  <p class="acad-muted">Certificates are issued automatically after a passing examination (≥80%) and
+     completion of every lesson. Digital delivery requires a verified payment.</p>
+
+  {% if certificates %}
+    {% for cert in certificates %}
+      <article class="acad-card">
+        <h2>{{ cert.course_title }}</h2>
+        <p class="acad-muted">Number {{ cert.certificate_number }} · issued {{ cert.issue_date }} ·
+           expires {{ cert.expiration_date }} · {{ cert.get_status_display }}</p>
+        <p>
+          Digital PDF: {% if cert.digital_paid %}<span class="acad-pill acad-pill--ok">Paid</span>{% else %}<span class="acad-pill">Locked</span>{% endif %}
+          · Physical: {% if cert.physical_paid %}<span class="acad-pill acad-pill--ok">Paid</span>{% else %}<span class="acad-pill">Not purchased</span>{% endif %}
+        </p>
+        <p><a href="{% url 'academy:portal-download-certificate' cert.id %}">Download digital PDF</a></p>
+
+        <form method="post" action="{% url 'academy:portal-order-certificate' cert.id %}" class="acad-form">
+          {% csrf_token %}
+          <div class="acad-row">
+            <label>Document
+              <select name="order_type">
+                <option value="digital_pdf">Digital PDF — {{ prices.digital_pdf|floatformat:"0" }} MRU</option>
+                <option value="bundle">PDF + physical — {{ prices.bundle|floatformat:"0" }} MRU</option>
+                <option value="physical_upgrade">Physical upgrade — {{ prices.physical_upgrade|floatformat:"0" }} MRU</option>
+              </select>
+            </label>
+            <label>Payment method
+              <select name="payment_method">
+                <option value="bankily">Bankily</option>
+                <option value="masravi">Masravi</option>
+                <option value="sedad">Sedad</option>
+              </select>
+            </label>
+          </div>
+          <button class="acad-btn acad-btn--sm" type="submit">Create payment order</button>
+        </form>
+      </article>
+    {% endfor %}
+  {% else %}
+    <p class="acad-muted">No certificate yet.</p>
+  {% endif %}
+
+  {% if orders %}
+    <h2>My orders</h2>
+    <table class="acad-table">
+      <thead><tr><th>Reference</th><th>Document</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for order in orders %}
+          <tr>
+            <td>{{ order.payment_reference }}</td>
+            <td>{{ order.get_order_type_display }}</td>
+            <td>{{ order.price_mru }} MRU</td>
+            <td>{{ order.get_status_display }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  <p class="acad-notice">
+    Electronic payment activation is pending end-to-end verification. Until it is enabled no money is
+    taken and every paid document stays locked. A pending order is not a paid document.
+  </p>
+</section>
+{% endblock %}

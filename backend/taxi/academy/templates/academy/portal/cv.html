@@ -1,0 +1,67 @@
+{% extends "academy/portal/base.html" %}
+{% block title %}Professional CV — YALA Academy{% endblock %}
+{% block content %}
+<section class="acad-section">
+  <h1>Professional CV generator</h1>
+  <p class="acad-muted">
+    Upload your CV (PDF or DOCX, max 5 MB). Preview is free and watermarked.
+    The clean professional PDF unlocks after a verified payment of <strong>{{ cv_price|floatformat:"0" }} MRU</strong>.
+  </p>
+
+  <form method="post" action="{% url 'academy:portal-cv-upload' %}" enctype="multipart/form-data" class="acad-form">
+    {% csrf_token %}
+    <label>CV file<input type="file" name="file" accept=".pdf,.docx" required></label>
+    <div class="acad-row">
+      <label>Template
+        <select name="template">
+          {% for value, label in templates.items %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Language
+        <select name="language">
+          {% for value, label in languages.items %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <button class="acad-btn" type="submit">Upload CV</button>
+  </form>
+
+  <h2>My CVs</h2>
+  {% if cvs %}
+    <table class="acad-table">
+      <thead><tr><th>Number</th><th>File</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for cv in cvs %}
+          <tr>
+            <td>{{ cv.cv_number }}</td>
+            <td>{{ cv.original_filename }}</td>
+            <td>{% if cv.status == "paid" %}<span class="acad-pill acad-pill--ok">Paid — download free</span>{% else %}<span class="acad-pill">{{ cv_price|floatformat:"0" }} MRU to unlock</span>{% endif %}</td>
+            <td class="acad-actions-cell">
+              <a class="acad-btn acad-btn--sm acad-btn--ghost" href="{% url 'academy:portal-cv-preview' cv.id %}">Free preview</a>
+              <a class="acad-btn acad-btn--sm" href="{% url 'academy:portal-cv-download' cv.id %}">Download PDF</a>
+              {% if cv.status != "paid" %}
+                <form method="post" action="{% url 'academy:portal-cv-pay' cv.id %}" class="acad-inline">
+                  {% csrf_token %}
+                  <select name="provider">
+                    <option value="bankily">Bankily</option>
+                    <option value="masravi">Masravi</option>
+                    <option value="sedad">Sedad</option>
+                  </select>
+                  <button class="acad-btn acad-btn--sm" type="submit">Pay {{ cv_price|floatformat:"0" }} MRU</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="acad-muted">No CV uploaded yet.</p>
+  {% endif %}
+
+  <p class="acad-notice">
+    Electronic payment activation is pending end-to-end verification. Creating a payment intent does
+    not charge you and does not unlock the CV: only a verified provider confirmation does.
+  </p>
+</section>
+{% endblock %}

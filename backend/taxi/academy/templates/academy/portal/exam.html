@@ -1,0 +1,28 @@
+{% extends "academy/portal/base.html" %}
+{% block title %}Examination — {{ attempt.enrollment.course.title }}{% endblock %}
+{% block content %}
+<section class="acad-section">
+  <h1>{{ attempt.enrollment.course.title }} — final examination</h1>
+  <p class="acad-muted">
+    Pass mark {{ attempt.enrollment.course.passing_score }}%.
+    {% if attempt.expires_at %}Time limit: {{ attempt.enrollment.course.exam_duration_minutes }} minutes (enforced by the server).{% endif %}
+  </p>
+  <form method="post" action="{% url 'academy:portal-submit-exam' attempt.id %}" class="acad-form">
+    {% csrf_token %}
+    {% for item in questions %}
+      <fieldset class="acad-question">
+        <legend>{{ forloop.counter }}. {{ item.q.text }}</legend>
+        {% for value, label in item.options %}
+          <label class="acad-choice">
+            <input type="radio" name="q_{{ item.q.id }}" value="{{ value }}" required>
+            <span>{{ label }}</span>
+          </label>
+        {% empty %}
+          <p class="acad-muted">No options provided for this question.</p>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+    <button type="submit" class="acad-btn">Submit examination</button>
+  </form>
+</section>
+{% endblock %}
