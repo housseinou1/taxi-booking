@@ -136,7 +136,7 @@ test("flags missing signatures and pending documents", async () => {
 
   await screen.findByText("Moussa Coura");
   expect(screen.getByText("Missing")).toBeInTheDocument();
-  expect(screen.getByText("1 of 4")).toBeInTheDocument();
+  expect(screen.getByText("3/4 approved, 1 pending")).toBeInTheDocument();
 });
 
 test("passes the queue filter and search to the backend", async () => {

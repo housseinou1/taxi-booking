@@ -2,6 +2,7 @@ import React, { useEffect, useCallback, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useRide } from '../context/RideContext';
+import useRideCancellationNotice from '../hooks/useRideCancellationNotice';
 import MapView from './MapView';
 import BottomSheet from './BottomSheet';
 import ServiceHub from './ServiceHub';
@@ -114,7 +115,11 @@ function RiderHome() {
   const [showChat, setShowChat] = useState(false);
   const [showSafety, setShowSafety] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
-  const [rideStatusMessage, setRideStatusMessage] = useState('');
+  // Cancellation banner: single-shot, deduplicated per ride id (see hook).
+  const {
+    message: rideStatusMessage,
+    notifyCancellation,
+  } = useRideCancellationNotice();
   const [legalCompliant, setLegalCompliant] = useState(false);
   const [requiresResign, setRequiresResign] = useState(false);
   // Payment method selection for the booking confirmation screen.
@@ -130,6 +135,12 @@ function RiderHome() {
   const savedIntentHandledRef = useRef(false);
   const addStopInputRef = useRef(null);
   const currentRideIdRef = useRef(null);
+  // Coalesces concurrent active-ride refreshes (poll + WebSocket burst +
+  // app-resume) so a cancellation cannot be fetched and processed repeatedly.
+  const refreshInFlightRef = useRef(new Set());
+  // Last map focus, retained after the trip state is cleared so the map does
+  // not snap back / zoom out abruptly once the rider returns to the home sheet.
+  const lastMapCenterRef = useRef(null);
 
   const {
     city,
@@ -163,8 +174,19 @@ function RiderHome() {
     return defaultLocation?.position || [18.0735, -15.9582];
   }, []);
 
+  // Remember where the map last focused so clearing a cancelled trip does not
+  // snap the map back to the city default (reported as an abrupt zoom-out).
+  useEffect(() => {
+    if (pickup?.position) {
+      lastMapCenterRef.current = pickup.position;
+    } else if (driverPosition) {
+      lastMapCenterRef.current = driverPosition;
+    }
+  }, [pickup, driverPosition]);
+
   const mapCenter = useMemo(() => {
     if (pickup) return pickup.position;
+    if (lastMapCenterRef.current) return lastMapCenterRef.current;
     return defaultCenter;
   }, [pickup, defaultCenter]);
 
@@ -226,17 +248,37 @@ function RiderHome() {
     localStorage.removeItem('selectedRideId');
   }, []);
 
-  const notifyRideCancelled = useCallback(() => {
-    setRideStatusMessage('Ride cancelled');
-    window.setTimeout(() => {
-      setRideStatusMessage((current) => (current === 'Ride cancelled' ? '' : current));
-    }, 5000);
-  }, []);
+  /**
+   * Processes a cancelled ride exactly once.
+   *
+   * Every cancellation source (cancel API response, WebSocket frame, poll,
+   * resume refresh) funnels through here. `notifyCancellation` returns false for
+   * a ride id that was already handled, so duplicate events neither re-show the
+   * banner nor dispatch RIDE_CANCELLED again (which caused the flashing).
+   */
+  const applyRideCancellation = useCallback(
+    (rideId = null) => {
+      const resolvedRideId = rideId ?? currentRideIdRef.current ?? null;
+      const firstProcessing = notifyCancellation(resolvedRideId);
+      clearActiveRideTracking(resolvedRideId);
+      if (firstProcessing) {
+        dispatch({ type: 'RIDE_CANCELLED' });
+      }
+    },
+    [clearActiveRideTracking, dispatch, notifyCancellation]
+  );
 
   const refreshActiveRide = useCallback(
     async (rideId = null) => {
+      const targetRideId = rideId ?? currentRideIdRef.current;
+      const requestKey = String(targetRideId || 'active');
+      // Coalesce overlapping refreshes (3s poll + WebSocket burst + resume)
+      // instead of letting several responses race to process one cancellation.
+      if (refreshInFlightRef.current.has(requestKey)) {
+        return;
+      }
+      refreshInFlightRef.current.add(requestKey);
       try {
-        const targetRideId = rideId ?? currentRideIdRef.current;
         let activeRide = null;
 
         if (targetRideId) {
@@ -255,9 +297,7 @@ function RiderHome() {
             try {
               const endedRide = await apiService.getRideById(endedId);
               if (endedRide?.status === 'cancelled') {
-                clearActiveRideTracking(endedId);
-                notifyRideCancelled();
-                dispatch({ type: 'RIDE_CANCELLED' });
+                applyRideCancellation(endedId);
                 return;
               }
               if (endedRide?.status === 'completed') {
@@ -281,9 +321,7 @@ function RiderHome() {
         // If the ride was cancelled or completed, dispatch the appropriate action
         // instead of putting the user back in tracking mode.
         if (activeRide.status === 'cancelled') {
-          clearActiveRideTracking(activeRide.id);
-          notifyRideCancelled();
-          dispatch({ type: 'RIDE_CANCELLED' });
+          applyRideCancellation(activeRide.id);
           return;
         }
         if (activeRide.status === 'completed') {
@@ -301,9 +339,11 @@ function RiderHome() {
         }
       } catch (err) {
         // Keep the last known ride state if refresh fails.
+      } finally {
+        refreshInFlightRef.current.delete(requestKey);
       }
     },
-    [clearActiveRideTracking, dispatch, notifyRideCancelled]
+    [applyRideCancellation, clearActiveRideTracking, dispatch]
   );
   const trackingRoutePath = useMemo(() => {
     if (bookingStep !== 'tracking' || !currentRide || !driverPosition) {
@@ -367,24 +407,33 @@ function RiderHome() {
   // ─── WebSocket subscriptions for ride updates ──────────────────────
   useEffect(() => {
     const unsubRide = wsService.subscribeRideUpdates(async (data) => {
-      if (data.status === 'completed') {
+      const trackedRideId = currentRideIdRef.current;
+      const messageRideId = data.ride_id ?? null;
+      // A frame that names a different ride than the one on screen is stale
+      // (late cancellation of the previous trip, group re-join replay, ...).
+      const isTrackedRide =
+        !trackedRideId ||
+        !messageRideId ||
+        String(messageRideId) === String(trackedRideId);
+
+      if (data.status === 'completed' || data.type === 'ride_completed') {
+        if (!isTrackedRide) return;
         dispatch({ type: 'RIDE_COMPLETED', payload: data });
         return;
       }
 
-      if (data.status === 'cancelled') {
-        clearActiveRideTracking(data.ride_id);
-        notifyRideCancelled();
-        dispatch({ type: 'RIDE_CANCELLED' });
+      if (data.status === 'cancelled' || data.type === 'ride_cancelled') {
+        if (!isTrackedRide) return;
+        // Single entry point: deduplicates the banner and the state reset.
+        applyRideCancellation(messageRideId ?? trackedRideId);
         return;
       }
 
-      if (!data.ride_id) {
+      if (!messageRideId) {
         return;
       }
 
-      const trackingRideId = currentRideIdRef.current;
-      if (trackingRideId && String(data.ride_id) !== String(trackingRideId)) {
+      if (trackedRideId && String(messageRideId) !== String(trackedRideId)) {
         return;
       }
 
@@ -400,11 +449,11 @@ function RiderHome() {
         });
       }
 
-      await refreshActiveRide(data.ride_id);
+      await refreshActiveRide(messageRideId);
     });
 
     return unsubRide;
-  }, [clearActiveRideTracking, dispatch, notifyRideCancelled, refreshActiveRide]);
+  }, [applyRideCancellation, dispatch, refreshActiveRide]);
 
   useEffect(() => {
     if (bookingStep !== 'tracking' || !currentRide?.id) {
@@ -912,11 +961,16 @@ function RiderHome() {
     [fare, dispatch, t]
   );
 
-  const handleCancelSuccess = useCallback(() => {
-    clearActiveRideTracking();
-    notifyRideCancelled();
-    dispatch({ type: 'RIDE_CANCELLED' });
-  }, [clearActiveRideTracking, dispatch, notifyRideCancelled]);
+  const handleCancelSuccess = useCallback(
+    (result) => {
+      // The cancel API response may not echo the ride id, so prefer the id the
+      // screen is currently tracking.
+      const cancelledRideId =
+        currentRideIdRef.current ?? result?.ride_id ?? result?.id ?? null;
+      applyRideCancellation(cancelledRideId);
+    },
+    [applyRideCancellation]
+  );
 
   const handleAddStopToActiveRide = useCallback(
     async (location) => {
@@ -1227,7 +1281,12 @@ function RiderHome() {
         </div>
       ) : null}
       {rideStatusMessage ? (
-        <div className="rider-home__status-toast" role="status" aria-live="polite">
+        <div
+          className="rider-home__status-toast"
+          role="status"
+          aria-live="polite"
+          data-testid="rider-status-toast"
+        >
           {rideStatusMessage}
         </div>
       ) : null}

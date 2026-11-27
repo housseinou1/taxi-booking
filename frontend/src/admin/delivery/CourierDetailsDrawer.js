@@ -5,15 +5,23 @@ import {
   DOCUMENT_STATE_LABELS,
   DOCUMENT_STATE_TONES,
   approveCourier,
+  approveCourierDocument,
   fetchCourierAuditTrail,
   fetchCourierDeliveries,
   fetchCourierDocumentBlob,
+  fetchCourierDocumentDownload,
   fetchCourierRequirements,
   fetchCourierSignatureBlob,
+  getCourierDocumentHistory,
   reactivateCourier,
   rejectCourier,
+  rejectCourierDocument,
+  requestCourierDocumentInfo,
+  requestCourierDocumentReplacement,
   suspendCourier,
 } from "./deliveryApi";
+import DocumentReviewCard from "../documents/DocumentReviewCard";
+import "../documents/documents.css";
 
 const INITIAL_SECTION = { loading: false, error: null, data: null };
 const HISTORY_PAGE_SIZE = 10;
@@ -251,6 +259,64 @@ export default function CourierDetailsDrawer({
       }
     },
     [courierId]
+  );
+
+  const [docActionBusyId, setDocActionBusyId] = useState(null);
+
+  const refreshDocuments = useCallback(async () => {
+    // The parent owns courier state — onActionComplete reloads the profile.
+    if (onActionComplete) await onActionComplete();
+  }, [onActionComplete]);
+
+  const downloadDocument = useCallback(
+    async (documentId) => {
+      if (!courierId || !documentId) return;
+      setDocumentState({ loadingId: documentId, error: null });
+      try {
+        const blob = await fetchCourierDocumentDownload(courierId, documentId);
+        const url = window.URL.createObjectURL(blob);
+        const link = window.document.createElement("a");
+        link.href = url;
+        link.download = `courier-${courierId}-document-${documentId}`;
+        link.click();
+        window.URL.revokeObjectURL(url);
+        setDocumentState({ loadingId: null, error: null });
+      } catch (err) {
+        setDocumentState({
+          loadingId: null,
+          error: err?.response?.data?.detail || err?.message || "Could not download the document.",
+        });
+      }
+    },
+    [courierId]
+  );
+
+  const handleDocumentAction = useCallback(
+    async (documentId, kind, reason) => {
+      if (!courierId || !documentId) return;
+      setDocActionBusyId(documentId);
+      setDocumentState({ loadingId: null, error: null });
+      try {
+        if (kind === "approve") await approveCourierDocument(courierId, documentId);
+        else if (kind === "reject") await rejectCourierDocument(courierId, documentId, reason);
+        else if (kind === "info") await requestCourierDocumentInfo(courierId, documentId, reason);
+        else await requestCourierDocumentReplacement(courierId, documentId, reason);
+        await refreshDocuments();
+      } catch (err) {
+        setDocumentState({
+          loadingId: null,
+          error:
+            err?.response?.data?.detail ||
+            err?.response?.data?.error ||
+            err?.message ||
+            "Document review failed.",
+        });
+        throw err;
+      } finally {
+        setDocActionBusyId(null);
+      }
+    },
+    [courierId, refreshDocuments]
   );
 
   const openAction = (kind) => setAction({ kind, reason: "", submitting: false, error: null });
@@ -528,46 +594,35 @@ export default function CourierDetailsDrawer({
                 {documents.length === 0 ? (
                   <p className="courier-panel-empty">No documents uploaded.</p>
                 ) : (
-                  <div className="courier-panel-table-wrap">
-                    <table className="courier-panel-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">Document</th>
-                          <th scope="col">Status</th>
-                          <th scope="col">Uploaded</th>
-                          <th scope="col">Expires</th>
-                          <th scope="col">File</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {documents.map((doc) => (
-                          <tr key={doc.id}>
-                            <td>{naOr(doc.label || doc.type)}</td>
-                            <td>
-                              <StatusChip
-                                label={
-                                  DOCUMENT_STATE_LABELS[doc.status] ||
-                                  naOr(doc.display_status || doc.status)
-                                }
-                                tone={DOCUMENT_STATE_TONES[doc.status] || statusTone(doc.status)}
-                              />
-                            </td>
-                            <td>{formatTimestamp(doc.uploaded_at)}</td>
-                            <td>{doc.expires_at ? String(doc.expires_at) : "N/A"}</td>
-                            <td>
-                              <button
-                                type="button"
-                                className="admin-lib-btn admin-lib-btn--ghost"
-                                disabled={!doc.is_uploaded || documentState.loadingId === doc.id}
-                                onClick={() => openDocument(doc.id)}
-                              >
-                                {documentState.loadingId === doc.id ? "Opening…" : "View"}
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="drivers-detail__doc-list">
+                    {documents.map((doc) => (
+                      <DocumentReviewCard
+                        key={doc.id}
+                        document={{
+                          id: doc.id,
+                          label: naOr(doc.label || doc.type),
+                          status:
+                            DOCUMENT_STATE_LABELS[doc.status]
+                              ? doc.status
+                              : doc.display_status || doc.status,
+                          isUploaded: Boolean(doc.is_uploaded),
+                          uploadedAt: doc.uploaded_at,
+                          expiresAt: doc.expires_at,
+                          reviewedBy: doc.reviewed_by,
+                          reviewedAt: doc.reviewed_at,
+                          reason: doc.rejection_reason,
+                          infoNote: doc.admin_request_note,
+                          required: true,
+                        }}
+                        busy={documentState.loadingId === doc.id || docActionBusyId === doc.id}
+                        StatusChip={StatusChip}
+                        formatTimestamp={formatTimestamp}
+                        onView={(d) => openDocument(d.id)}
+                        onDownload={(d) => downloadDocument(d.id)}
+                        onAction={handleDocumentAction}
+                        fetchHistory={getCourierDocumentHistory}
+                      />
+                    ))}
                   </div>
                 )}
                 {documentState.error ? (

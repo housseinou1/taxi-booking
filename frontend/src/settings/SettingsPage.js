@@ -7,6 +7,22 @@ import TrustedContactsSection from "../safety/TrustedContactsSection";
 
 const LOGO_SRC = "/yala-logo.png";
 
+/**
+ * Opens an external page (privacy policy, account deletion) in the platform
+ * browser. In the Capacitor shell, `_system` hands the URL to Safari/Chrome;
+ * `_blank` is not reliably implemented by WKWebView and can silently do
+ * nothing, which would make account deletion unreachable on iOS.
+ */
+function openExternalPage(url) {
+  if (typeof window === "undefined") return;
+  const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+  if (isNative) {
+    window.open(url, "_system");
+    return;
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 function SettingsPage({ onLogout, riderMode = false }) {
   const { t, i18n } = useTranslation();
   const user = useMemo(() => getStoredUser(), []);
@@ -71,13 +87,13 @@ function SettingsPage({ onLogout, riderMode = false }) {
       title: t("settings.privacy"),
       description: t("settings.privacyDescription"),
       value: t("settings.viewPolicy"),
-      action: () => window.open("https://yalataxi.live/privacy", "_blank", "noopener,noreferrer"),
+      action: () => openExternalPage("https://yalataxi.live/privacy"),
     },
     {
       title: "Delete account",
       description: "Request deletion of your Yala account and associated personal data.",
       value: "Deletion request",
-      action: () => window.open("https://api.yalataxi.live/yala-account-deletion/", "_blank", "noopener,noreferrer"),
+      action: () => openExternalPage("https://yalataxi.live/account-deletion/"),
     },
     {
       title: t("settings.helpSupport"),

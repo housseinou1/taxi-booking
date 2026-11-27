@@ -42,6 +42,7 @@ export const SIDEBAR_NAV_ITEMS = [
       { id: "ceo-dashboard", module: "ceo", label: "Executive Dashboard", path: "/admin/ceo", icon: "📊" },
       { id: "executive", module: "ceo", label: "Executive Overview", path: "/admin/executive", icon: "🧭" },
       { id: "ceo-control", module: "ceo", label: "CEO Control Center", path: "/admin/ceo-control", icon: "🛡" },
+      { id: "ceo-signature", module: "ceo", label: "Signature & Stamp", path: "/admin/ceo-signature", icon: "✒" },
       { id: "ceo-reports", module: "ceo", label: "CEO Reports", path: "/admin/ceo-reports", icon: "📄" },
       { id: "board", module: "ceo", label: "Board Reports", path: "/admin/board-reports", icon: "📑" },
       { id: "cities", module: "ceo", label: "City Management", path: "/admin/cities", icon: "🏙" },
@@ -107,6 +108,7 @@ export const SIDEBAR_NAV_ITEMS = [
     children: [
       { id: "riders-dashboard", module: "riders", label: "Riders Dashboard", path: "/admin/riders/dashboard", icon: "📊" },
       { id: "riders", module: "riders", label: "Rider Management", path: "/admin/riders", icon: "🗂" },
+      { id: "customer-profiles", module: "riders", label: "Customer Profiles", path: "/admin/customer-profiles", icon: "🪪" },
       { id: "customer-growth", module: "marketing", label: "Customer Growth", path: "/admin/customer-growth", icon: "🌱" },
       { id: "marketing", module: "marketing", label: "Marketing & Promotions", path: "/admin/growth", icon: "📣" },
     ],
@@ -141,6 +143,7 @@ export const SIDEBAR_NAV_ITEMS = [
       { id: "attendance", module: "employees", label: "Attendance Management", path: "/admin/attendance", icon: "⏰" },
       { id: "verification", module: "employees", label: "Employee Verification", path: "/admin/verification", icon: "🪪" },
       { id: "break-notifications", module: "employees", label: "Break Notifications", path: "/admin/break-notifications", icon: "🔔" },
+      { id: "employee-recognition", module: "ceo", label: "Employee Recognition", path: "/admin/employee-recognition", icon: "🏅" },
     ],
   },
   // ── 8. CUSTOMER SUPPORT ─────────────────────────────────────────────────────
@@ -151,6 +154,7 @@ export const SIDEBAR_NAV_ITEMS = [
     icon: "🎧",
     children: [
       { id: "support-console", module: "support", label: "Support Dashboard", path: "/admin/support", icon: "📞" },
+      { id: "contact-messages", module: "support", label: "Contact Messages", path: "/admin/contact-messages", icon: "✉️" },
       { id: "beta-feedback", module: "support", label: "Beta Feedback", path: "/admin/beta-feedback", icon: "💬" },
       { id: "beta", module: "support", label: "Beta Program", path: "/admin/beta", icon: "🧪" },
     ],
@@ -170,6 +174,24 @@ export const SIDEBAR_NAV_ITEMS = [
       { id: "withdrawals", module: "finance", label: "Driver & Courier Payouts", path: "/admin/withdrawals", icon: "🏦" },
       { id: "withdrawal-accounts", module: "finance", label: "Settlement Accounts", path: "/admin/withdrawal-accounts", icon: "🏛" },
       { id: "incentives", module: "finance", label: "Driver Incentives", path: "/admin/incentives", icon: "🎁" },
+    ],
+  },
+
+  // YALA Zawaj membership finance. Separate ledger from taxi payments.
+  // Visible to the CEO role only; it does not sit inside Finance & Accounting.
+  {
+    id: "zawaj-finance",
+    module: "ceo",
+    label: "YALA Zawaj",
+    icon: "💍",
+    children: [
+      {
+        id: "zawaj-finance-center",
+        module: "ceo",
+        label: "Membership Finance",
+        path: "/admin/zawaj-finance",
+        icon: "📒",
+      },
     ],
   },
 

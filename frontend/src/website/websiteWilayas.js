@@ -6,7 +6,7 @@ export const WEBSITE_WILAYAS = [
   { region: "Nouakchott", city: "Nouakchott", canonical: "Nouakchott" },
   { region: "Dakhlet Nouadhibou", city: "Nouadhibou", canonical: "Nouadhibou" },
   { region: "Hodh Ech Chargui", city: "Néma", canonical: "Néma" },
-  { region: "Hodh El Gharbi", city: "Ayoun el Atrous", canonical: "Aïoun" },
+  { region: "Hodh El Gharbi", city: "Aïoun el-Atrouss", canonical: "Aïoun" },
   { region: "Assaba", city: "Kiffa", canonical: "Kiffa" },
   { region: "Gorgol", city: "Kaédi", canonical: "Kaédi" },
   { region: "Brakna", city: "Aleg", canonical: "Aleg" },

@@ -242,7 +242,10 @@ test("blocks approval until the electronic signature is complete", () => {
     legal_signature: { ...COURIER.legal_signature, signature_complete: false },
   });
 
-  expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+  const accountApprove = screen
+    .getAllByRole("button", { name: "Approve" })
+    .find((b) => !/document/i.test(b.title || ""));
+  expect(accountApprove).toBeDisabled();
   expect(
     screen.getByText(/Approval is blocked until the courier completes the electronic signature/i)
   ).toBeInTheDocument();
@@ -289,7 +292,10 @@ test("flags approved courier city mismatch and pending document review without c
 test("approves through the approval-center endpoint", async () => {
   renderDrawer();
 
-  fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+  const accountApprove = screen
+    .getAllByRole("button", { name: "Approve" })
+    .find((b) => !/document/i.test(b.title || ""));
+  fireEvent.click(accountApprove);
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
   await waitFor(() => expect(approveCourier).toHaveBeenCalledWith(11));
@@ -299,7 +305,10 @@ test("approves through the approval-center endpoint", async () => {
 test("requires a rejection reason before calling the backend", async () => {
   renderDrawer();
 
-  fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+  const accountReject = screen
+    .getAllByRole("button", { name: "Reject" })
+    .find((b) => !/document/i.test(b.title || ""));
+  fireEvent.click(accountReject);
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
   expect(rejectCourier).not.toHaveBeenCalled();
@@ -421,8 +430,8 @@ test("renders the vehicle-type document checklist with every state", async () =>
     "Carte Grise (Vehicle Registration)",
     "Insurance",
     "Approved",
-    "Pending review",
-    "Missing",
+    "Pending Review",
+    "Not Uploaded",
     "Expired",
   ]) {
     expect(screen.getAllByText(text).length).toBeGreaterThan(0);

@@ -1,0 +1,97 @@
+/* DocumentReviewCard — shared document review controls (Driver + Courier). */
+
+.doc-review-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.doc-review-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.doc-review-card__head strong {
+  font-size: 0.95rem;
+}
+
+.doc-review-card__optional {
+  font-size: 0.75rem;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 0 8px;
+}
+
+.doc-review-card__meta {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.doc-review-card__note {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+}
+
+.doc-review-card__note--danger {
+  color: #b91c1c;
+}
+
+.doc-review-card__note--info {
+  color: #1d4ed8;
+}
+
+.doc-review-card__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.doc-review-card__reason {
+  margin-top: 6px;
+}
+
+.doc-review-card__reason label {
+  display: block;
+  font-size: 0.8rem;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.doc-review-card__reason textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.doc-review-card__reason-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.doc-review-card__history {
+  margin-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+  padding-top: 6px;
+}
+
+.doc-review-card__history ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.doc-review-card__history li {
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+}

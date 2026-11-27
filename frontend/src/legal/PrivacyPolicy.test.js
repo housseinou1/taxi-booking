@@ -53,7 +53,7 @@ describe("PrivacyPolicy", () => {
     expect(screen.getByText(/deleted within 30 days/)).toBeInTheDocument();
     expect(screen.getByText(/support@yalataxi\.live/)).toBeInTheDocument();
     expect(
-      screen.getByText(/api\.yalataxi\.live\/yala-account-deletion/)
+      screen.getByText(/yalataxi\.live\/account-deletion/)
     ).toBeInTheDocument();
     // Payment data categories are disclosed (provider names + card/bank).
     expect(screen.getByText(/Payment method details/)).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("PrivacyPolicy", () => {
     deletionLinks.forEach((link) => {
       expect(link).toHaveAttribute(
         "href",
-        "https://api.yalataxi.live/yala-account-deletion/"
+        "https://yalataxi.live/account-deletion/"
       );
     });
   });

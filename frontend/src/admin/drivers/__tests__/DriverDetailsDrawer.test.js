@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 
 import DriverDetailsDrawer from "../DriverDetailsDrawer";
 import {
@@ -552,18 +552,24 @@ test("every uploaded document stays visible with status, reviewer and review dat
   const section = (await screen.findByText("Driver documents")).closest(
     ".drivers-detail__section"
   );
-  // Approved AND rejected rows stay visible.
+  // Approved AND rejected rows stay visible (status chips on each card).
   expect(within(section).getByText("National ID")).toBeInTheDocument();
   expect(within(section).getByText("Plate Number Photo")).toBeInTheDocument();
-  expect(within(section).getByText("approved")).toBeInTheDocument();
-  expect(within(section).getByText("rejected")).toBeInTheDocument();
+  expect(within(section).getByText("Approved")).toBeInTheDocument();
+  expect(within(section).getByText("Rejected")).toBeInTheDocument();
   // Reviewer + rejection reason are shown for audit.
   expect(within(section).getAllByText(/Housseinou Sakho/).length).toBe(2);
   expect(within(section).getByText(/Plate is unreadable/)).toBeInTheDocument();
-  // Secure file access via the signed URL.
-  expect(
-    within(section).getAllByRole("link", { name: /view file/i })[0]
-  ).toHaveAttribute("href", expect.stringContaining("?e=1&s=sig"));
+  // Secure file access: the View control opens the signed URL in a new tab.
+  window.open = jest.fn();
+  const viewButtons = within(section).getAllByRole("button", { name: "View" });
+  expect(viewButtons.length).toBe(2);
+  fireEvent.click(viewButtons[0]);
+  expect(window.open).toHaveBeenCalledWith(
+    expect.stringContaining("?e=1&s=sig"),
+    "_blank",
+    "noopener,noreferrer"
+  );
 });
 
 test("documents section shows an honest error state when the fetch fails", async () => {

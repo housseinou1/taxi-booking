@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { WILAYA_CAPITAL_CITIES, operatingCityDisplayName } from "../data/mauritaniaWilayaCities";
 import { API_URL } from "../apiConfig";
 import GoogleTripMap from "../maps/GoogleTripMap";
 import SafetyEmergencyPanel from "../safety/SafetyEmergencyPanel";
@@ -187,6 +188,9 @@ export default function RiderDashboard() {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelSaving, setCancelSaving] = useState(false);
   const [lastCancellation, setLastCancellation] = useState(null);
+  const cancelShownIdsRef = useRef(new Set());
+  const cancelDismissTimerRef = useRef(null);
+  const clearedCancelledIdRef = useRef(null);
 
   const [rideHistory, setRideHistory] = useState([]);
 
@@ -533,14 +537,19 @@ export default function RiderDashboard() {
         // Detect if a previously active ride was cancelled by the driver
         const cancelledRide = response.data.find((ride) => ride.status === "cancelled");
         if (!activeRide && !recentCompleted && cancelledRide) {
-          // Ride was cancelled (likely by driver) — clear all ride state
-          setCurrentRide(null);
-          setRoutePath([]);
-          setRouteInfo(null);
-          setLiveDriverRoute([]);
-          setLiveDriverRouteInfo(null);
-          setDriverPosition(null);
-          setAnimatedDriverPosition(null);
+          // Ride was cancelled (likely by driver) — clear all ride state.
+          // Only clear once per cancelled ride: re-setting fresh arrays every
+          // poll tick causes needless map re-renders.
+          if (clearedCancelledIdRef.current !== cancelledRide.id) {
+            clearedCancelledIdRef.current = cancelledRide.id;
+            setCurrentRide(null);
+            setRoutePath([]);
+            setRouteInfo(null);
+            setLiveDriverRoute([]);
+            setLiveDriverRouteInfo(null);
+            setDriverPosition(null);
+            setAnimatedDriverPosition(null);
+          }
           return;
         }
 
@@ -615,6 +624,13 @@ export default function RiderDashboard() {
 
         // Handle driver-initiated cancellation from WebSocket
         if (msg.status === "cancelled" || msg.type === "ride_cancelled") {
+          const cancelKey = String(msg.ride_id ?? msg.id ?? "unknown");
+          // The backend broadcasts each update to multiple groups, so the same
+          // cancellation can arrive 2-3 times — only act on the first delivery.
+          if (cancelShownIdsRef.current.has(cancelKey)) {
+            return;
+          }
+          cancelShownIdsRef.current.add(cancelKey);
           setCurrentRide(null);
           setRoutePath([]);
           setRouteInfo(null);
@@ -628,7 +644,8 @@ export default function RiderDashboard() {
             text: t("riderDashboard.cancel.driverCancelledText"),
           });
           // Auto-dismiss after 3 seconds
-          setTimeout(() => {
+          clearTimeout(cancelDismissTimerRef.current);
+          cancelDismissTimerRef.current = setTimeout(() => {
             setLastCancellation((current) =>
               current?.tone === "success" ? null : current
             );
@@ -897,6 +914,10 @@ export default function RiderDashboard() {
         }
       );
 
+      // Mark this ride's cancellation as already shown so the WebSocket
+      // broadcast of the same event does not create a second banner.
+      cancelShownIdsRef.current.add(String(currentRide.id));
+
       setLastCancellation({
         tone: "success",
         title: t("riderDashboard.cancel.cancelledTitle"),
@@ -920,7 +941,8 @@ export default function RiderDashboard() {
       setRequestMessage("");
 
       // Auto-dismiss the cancellation banner after 3 seconds
-      setTimeout(() => {
+      clearTimeout(cancelDismissTimerRef.current);
+      cancelDismissTimerRef.current = setTimeout(() => {
         setLastCancellation((current) =>
           current?.tone === "success" ? null : current
         );
@@ -940,7 +962,8 @@ export default function RiderDashboard() {
       });
 
       // Auto-dismiss error banner after 5 seconds
-      setTimeout(() => {
+      clearTimeout(cancelDismissTimerRef.current);
+      cancelDismissTimerRef.current = setTimeout(() => {
         setLastCancellation((current) =>
           current?.tone === "error" ? null : current
         );
@@ -1675,9 +1698,9 @@ export default function RiderDashboard() {
             style={citySelectStyle}
             aria-label="City"
           >
-            {MARKET.cities.map((item) => (
-              <option key={item.label} value={item.label}>
-                {item.label}
+            {WILAYA_CAPITAL_CITIES.map((label) => (
+              <option key={label} value={label}>
+                {operatingCityDisplayName(label)}
               </option>
             ))}
           </select>

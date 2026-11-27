@@ -1,0 +1,244 @@
+/* Printable certificate sheet — dark modal chrome, white certificate paper. */
+
+.cert-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 9, 18, 0.82);
+  overflow-y: auto;
+}
+
+.cert-sheet {
+  position: relative;
+  width: min(760px, 100%);
+  padding: 40px 48px 28px;
+  background: #fdfcf7;
+  color: #1a2433;
+  border-radius: 8px;
+  border: 1px solid #d9cfae;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.cert-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 2px solid #c9a94f;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.cert-sheet__close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 2;
+  border: none;
+  background: none;
+  font-size: 26px;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.cert-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.cert-sheet__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #d4a94e, #b9852f);
+  color: #0b1220;
+  font-weight: 800;
+  font-size: 26px;
+}
+
+.cert-sheet__brand {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #8a7a45;
+}
+
+.cert-sheet__academy {
+  margin: 2px 0 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: #12203a;
+}
+
+.cert-sheet__seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 3px double #b9852f;
+  color: #8a6a1f;
+}
+
+.cert-sheet__seal-inner {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.cert-sheet__presented {
+  margin: 6px 0;
+  color: #4b5563;
+  font-size: 14px;
+}
+
+.cert-sheet__name {
+  margin: 4px 0 8px;
+  font-size: 30px;
+  font-weight: 800;
+  color: #12203a;
+}
+
+.cert-sheet__course {
+  margin: 4px 0 10px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #8a6a1f;
+}
+
+.cert-sheet__score {
+  margin: 4px 0 18px;
+  color: #374151;
+  font-size: 14px;
+}
+
+.cert-sheet__footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 18px;
+  text-align: center;
+}
+
+.cert-sheet__sigblock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 180px;
+}
+
+.cert-sheet__signature {
+  height: 52px;
+  object-fit: contain;
+}
+
+.cert-sheet__sigline {
+  display: block;
+  width: 180px;
+  height: 52px;
+  border-bottom: 1.5px solid #374151;
+}
+
+.cert-sheet__signame {
+  font-size: 13px;
+  font-weight: 700;
+  color: #12203a;
+}
+
+.cert-sheet__sigtitle {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.cert-sheet__verify {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.cert-sheet__qr {
+  background: #fff;
+  padding: 6px;
+  border: 1px solid #d9cfae;
+  border-radius: 6px;
+}
+
+.cert-sheet__verifyhint {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.cert-sheet__certnum {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #12203a;
+}
+
+.cert-sheet__dates {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #4b5563;
+  min-width: 140px;
+}
+
+.cert-sheet__actions {
+  margin-top: 22px;
+}
+
+.cert-sheet__printbtn {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 8px;
+  background: #12203a;
+  color: #fdfcf7;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .cert-sheet {
+    padding: 28px 20px 20px;
+  }
+  .cert-sheet__footer {
+    flex-direction: column;
+    align-items: center;
+  }
+  .cert-sheet__name {
+    font-size: 24px;
+  }
+}
+
+@media print {
+  .cert-modal {
+    position: static;
+    padding: 0;
+    background: none;
+    overflow: visible;
+  }
+  .cert-sheet {
+    box-shadow: none;
+    width: 100%;
+  }
+  .cert-sheet__close,
+  .cert-sheet__actions {
+    display: none;
+  }
+}

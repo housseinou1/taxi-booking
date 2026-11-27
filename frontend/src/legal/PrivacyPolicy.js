@@ -26,7 +26,7 @@ import "./privacyPolicy.css";
 
 const SUPPORT_EMAIL = "support@yalataxi.live";
 const SUPPORT_SITE = "https://yalataxi.live";
-const ACCOUNT_DELETION_URL = "https://api.yalataxi.live/yala-account-deletion/";
+const ACCOUNT_DELETION_URL = "https://yalataxi.live/account-deletion/";
 const POLICY_UPDATED = "October 2026";
 
 export default function PrivacyPolicy() {

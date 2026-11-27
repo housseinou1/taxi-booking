@@ -335,3 +335,28 @@ export function resolveCardDisplayStatus(card, now = new Date()) {
   }
   return base;
 }
+
+// Employee acknowledgement certificates.
+// Additive exports required by the committed EmployeeRecognitionCenter; no
+// existing dashboard behaviour or endpoint is changed by this block.
+export function fetchEmployeeCertificates() {
+  return authenticatedApi.get(`${BASE}/ack-certificates/`);
+}
+
+export function issueEmployeeCertificate(body = {}) {
+  return authenticatedApi.post(`${BASE}/ack-certificates/`, {
+    employee_number: body.employee_number,
+    category: body.category,
+    citation: body.citation || "",
+  });
+}
+
+export function revokeEmployeeCertificate(certId, reason = "") {
+  return authenticatedApi.post(`${BASE}/ack-certificates/${certId}/revoke/`, { reason });
+}
+
+export function fetchEmployeeCertificatePdf(certId) {
+  return authenticatedApi.get(`${BASE}/ack-certificates/${certId}/pdf/`, {
+    responseType: "blob",
+  });
+}

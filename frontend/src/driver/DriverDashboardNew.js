@@ -29,6 +29,10 @@ import {
   redirectToDriverAgreement,
 } from "./utils/driverLegalGate";
 import { formatAvailabilityApiError } from "./utils/availabilityErrors";
+import {
+  DRIVER_CITY_MISSING_MESSAGE,
+  isDriverCityMissing,
+} from "./driverCityGuidance";
 import { isDeliveryAppInstall, isDriverYalaUI, isNative } from "../native/platform";
 import { unregisterPushNotifications } from "../native/push";
 import {
@@ -68,6 +72,7 @@ import "./driver-tokens.css";
 import "./driver-theme.css";
 
 const DRIVER_SOUND_ENABLED_KEY = "driver_ride_sound_enabled";
+const BG_LOCATION_DISCLOSURE_KEY = "yala_driver_bg_location_disclosure_ack";
 const HEATMAP_REFRESH_INTERVAL = 60000;
 const AVAILABILITY_TOGGLE_TIMEOUT_MS = 5000;
 const AVAILABILITY_TOGGLE_WATCHDOG_MS = 5500;
@@ -276,6 +281,18 @@ function DriverDashboardContentView() {
   const [locationPermissionDenied, setLocationPermissionDenied] = useState(false);
   const [gpsOutsideServiceArea, setGpsOutsideServiceArea] = useState(false);
   const [acceptingRideId, setAcceptingRideId] = useState(null);
+
+  // Google Play prominent-disclosure requirement: before the app ever asks for
+  // background location, the user must see an in-app notice explaining what is
+  // collected and why. Acknowledged once per install; persisted locally.
+  const [bgLocationDisclosureAcked, setBgLocationDisclosureAcked] = useState(() => {
+    try {
+      return window.localStorage.getItem(BG_LOCATION_DISCLOSURE_KEY) === "yes";
+    } catch {
+      return false;
+    }
+  });
+  const [showBgLocationDisclosure, setShowBgLocationDisclosure] = useState(false);
 
   const alertedRideIdsRef = useRef(new Set());
   const suppressedOfferIdsRef = useRef(new Map());
@@ -909,6 +926,14 @@ function DriverDashboardContentView() {
   useEffect(() => {
     if (!activeRide) return undefined;
 
+    // Google Play prominent-disclosure requirement: show the in-app notice
+    // BEFORE the native watcher triggers the background-location permission
+    // request on first use. Acknowledgement is persisted per install.
+    if (isNative() && !bgLocationDisclosureAcked) {
+      setShowBgLocationDisclosure(true);
+      return undefined;
+    }
+
     startBackgroundLocationTracking({
       onLocation: ({ lat, lng }) => updateDriverLocation([lat, lng]),
     }).catch(() => {});
@@ -916,7 +941,15 @@ function DriverDashboardContentView() {
     return () => {
       stopBackgroundLocationTracking().catch(() => {});
     };
-  }, [activeRide, updateDriverLocation]);
+  }, [activeRide, updateDriverLocation, bgLocationDisclosureAcked]);
+
+  const acknowledgeBgLocationDisclosure = useCallback(() => {
+    try {
+      window.localStorage.setItem(BG_LOCATION_DISCLOSURE_KEY, "yes");
+    } catch {}
+    setBgLocationDisclosureAcked(true);
+    setShowBgLocationDisclosure(false);
+  }, []);
 
   // ─── Ride Request Handling ──────────────────────────────────────────────────
 
@@ -969,6 +1002,14 @@ function DriverDashboardContentView() {
       stopRideRequestAlert();
       suppressedOfferIdsRef.current.set(String(rideId), Date.now() + 90000);
       alertedRideIdsRef.current.add(rideId);
+      const errorCode = error.response?.data?.code;
+      if (errorCode === "driver_city_missing") {
+        // Persist the guidance locally too, so the amber banner explains the
+        // situation long after this 6-second toast has gone.
+        setDriverProfile((current) =>
+          current ? { ...current, city_missing: true } : current
+        );
+      }
       setAcceptError(error.response?.data?.detail || error.response?.data?.error || "Could not accept ride. Please try again.");
       fetchDriverRides();
     } finally {
@@ -1640,19 +1681,26 @@ function DriverDashboardContentView() {
         const errorMsg = statusLoadError || toggleError;
         if (errorMsg) banners.push({ msg: errorMsg, bg: "rgba(239,68,68,0.92)", alert: true });
         if (driverNotice && !activeRide) banners.push({ msg: driverNotice, bg: "rgba(30,58,138,0.92)" });
+        if (isDriverCityMissing(driverProfile) && !activeRide) {
+          // Legacy/partially-onboarded accounts: the backend cannot offer them
+          // city-scoped rides (accept would be rejected), so explain it here
+          // instead of letting the driver discover it by tapping Accept.
+          banners.push({
+            msg: DRIVER_CITY_MISSING_MESSAGE,
+            bg: "rgba(245,158,11,0.95)",
+            alert: true,
+          });
+        }
         if (acceptError) banners.push({ msg: acceptError, bg: "rgba(239,68,68,0.92)", alert: true });
-        if (!driverPosition && (gpsUnavailable || locationPermissionDenied)) {
+        // GPS warnings only when idle — during a trip the ride-action
+        // buttons already show the same guidance where it is needed.
+        if (!activeRide && !driverPosition && (gpsUnavailable || locationPermissionDenied)) {
           banners.push({
             msg: locationPermissionDenied
               ? "Location permission denied. Enable GPS in phone settings."
               : "Location unavailable. Enable GPS to navigate.",
             bg: "rgba(239,68,68,0.92)",
             alert: true,
-          });
-        } else if (gpsOutsideServiceArea && activeRide) {
-          banners.push({
-            msg: "GPS is outside Mauritania. Mark Arrived is unlocked — confirm only if you are at pickup.",
-            bg: "rgba(245,158,11,0.95)",
           });
         }
         if (cancellationWarning && !activeRide) banners.push({ msg: cancellationWarning, bg: "rgba(245,158,11,0.95)" });
@@ -1799,6 +1847,71 @@ function DriverDashboardContentView() {
           onDismiss={() => setCompletedRideSummary(null)}
         />
       )}
+
+      {/* ─── Background Location Disclosure (Google Play requirement) ─── */}
+      {showBgLocationDisclosure ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bg-location-disclosure-title"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1200,
+            background: "rgba(0,0,0,.6)",
+            display: "grid",
+            placeItems: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 420,
+              background: "#fff",
+              borderRadius: 12,
+              padding: "20px 18px",
+              color: "#111827",
+              boxShadow: "0 20px 60px rgba(0,0,0,.35)",
+            }}
+          >
+            <h3
+              id="bg-location-disclosure-title"
+              style={{ margin: "0 0 10px", fontSize: 18, fontWeight: 800 }}
+            >
+              Location access while you drive
+            </h3>
+            <p style={{ margin: "0 0 10px", fontSize: 14, lineHeight: 1.5 }}>
+              YALA Driver collects your device's location <strong>in the
+              background</strong> while a trip is active — even when the app is
+              minimized or the screen is off — so riders can follow your
+              arrival and dispatch can assign pickups accurately.
+            </p>
+            <p style={{ margin: "0 0 16px", fontSize: 14, lineHeight: 1.5 }}>
+              Tracking starts when you accept a trip, shows a persistent
+              notification, and stops automatically when the trip ends. Location
+              is not collected in the background outside an active trip.
+            </p>
+            <button
+              type="button"
+              onClick={acknowledgeBgLocationDisclosure}
+              style={{
+                width: "100%",
+                padding: "12px 0",
+                border: 0,
+                borderRadius: 10,
+                background: "#00A651",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 15,
+                cursor: "pointer",
+              }}
+            >
+              I understand — continue
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {/* ─── Driver Cancel Modal ─────────────────────────────── */}
       {driverCancelOpen && activeRide && (

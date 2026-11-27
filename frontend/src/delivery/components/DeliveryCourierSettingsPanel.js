@@ -1,6 +1,8 @@
 import React from "react";
 
 import LegalCenter from "../../legal/LegalCenter";
+import DeliveryCourierCityTransfer from "./DeliveryCourierCityTransfer";
+import DeliveryCourierPhoneVerification from "./DeliveryCourierPhoneVerification";
 
 const SETTINGS = [
   {
@@ -36,7 +38,7 @@ const SETTINGS = [
   {
     title: "Delete account",
     description: "Request deletion of your Yala Delivery account and personal data.",
-    href: "https://api.yalataxi.live/yala-account-deletion/",
+    href: "https://yalataxi.live/account-deletion/",
   },
 ];
 
@@ -47,6 +49,9 @@ export default function DeliveryCourierSettingsPanel() {
         <h2>Yala Delivery settings</h2>
         <p>Manage only your Delivery courier account. Taxi Driver settings are separate.</p>
       </div>
+
+      <DeliveryCourierPhoneVerification />
+      <DeliveryCourierCityTransfer />
 
       <div className="delivery-uber__history-list">
         {SETTINGS.map((item) => (

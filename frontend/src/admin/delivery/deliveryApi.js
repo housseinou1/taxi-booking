@@ -70,15 +70,21 @@ export const DOCUMENT_STATE_TONES = {
   pending_review: "warning",
   missing: "danger",
   rejected: "danger",
+  replacement_required: "warning",
+  information_requested: "info",
   expired: "danger",
+  expiring_soon: "warning",
 };
 
 export const DOCUMENT_STATE_LABELS = {
   approved: "Approved",
-  pending_review: "Pending review",
-  missing: "Missing",
+  pending_review: "Pending Review",
+  missing: "Not Uploaded",
   rejected: "Rejected",
+  replacement_required: "Resubmission Required",
+  information_requested: "Additional Information Requested",
   expired: "Expired",
+  expiring_soon: "Expiring Soon",
 };
 
 export const VEHICLE_TYPE_LABELS = {
@@ -114,6 +120,74 @@ export async function fetchCourierDocumentBlob(courierId, documentId) {
     { responseType: "blob" }
   );
   return response.data;
+}
+
+/**
+ * Independent document decisions — never change courier account status.
+ * POST /deliveries/admin/couriers/<id>/documents/<doc_id>/{approve|reject|request-replacement}/
+ */
+export async function approveCourierDocument(courierId, documentId) {
+  const response = await authenticatedApi.post(
+    `${getCourierDocumentUrl(courierId, documentId)}approve/`
+  );
+  return response.data;
+}
+
+export async function rejectCourierDocument(courierId, documentId, reason) {
+  const response = await authenticatedApi.post(
+    `${getCourierDocumentUrl(courierId, documentId)}reject/`,
+    { reason }
+  );
+  return response.data;
+}
+
+export async function requestCourierDocumentReplacement(courierId, documentId, reason) {
+  const response = await authenticatedApi.post(
+    `${getCourierDocumentUrl(courierId, documentId)}request-replacement/`,
+    { reason }
+  );
+  return response.data;
+}
+
+export async function requestCourierDocumentInfo(courierId, documentId, reason) {
+  const response = await authenticatedApi.post(
+    `${getCourierDocumentUrl(courierId, documentId)}request-info/`,
+    { reason }
+  );
+  return response.data;
+}
+
+/**
+ * GET /admin/documents/<id>/history/ — shared document audit trail.
+ * Courier documents ARE DriverDocument rows, so the driver-namespaced admin
+ * history endpoint serves both modules.
+ */
+export async function getCourierDocumentHistory(documentId) {
+  const response = await authenticatedApi.get(
+    `${API_URL}/admin/documents/${documentId}/history/`
+  );
+  return response.data;
+}
+
+/** Authenticated download (Content-Disposition: attachment via ?download=1). */
+export async function fetchCourierDocumentDownload(courierId, documentId) {
+  const response = await authenticatedApi.get(
+    `${getCourierDocumentUrl(courierId, documentId)}?download=1`,
+    { responseType: "blob" }
+  );
+  return response.data;
+}
+
+/**
+ * GET /deliveries/admin/couriers/<id>/ — the courier detail payload embeds the
+ * full document list (status, label, review metadata) for one courier.
+ * Returns just the documents array.
+ */
+export async function fetchCourierDocuments(courierId) {
+  const response = await authenticatedApi.get(
+    `${BASE}/couriers/${courierId}/`
+  );
+  return response.data?.documents || [];
 }
 
 /**
