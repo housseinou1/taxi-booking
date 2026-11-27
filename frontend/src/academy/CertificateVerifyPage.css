@@ -1,0 +1,186 @@
+/* Public certificate verification page — standalone, no admin shell. */
+
+.acad-verify {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 48px 20px;
+  background: #0b1220;
+  color: #f5f3ea;
+  font-family: inherit;
+}
+
+.acad-verify__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+
+.acad-verify__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #d4a94e, #b9852f);
+  color: #0b1220;
+  font-weight: 800;
+  font-size: 26px;
+}
+
+.acad-verify__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.acad-verify__subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #9aa4b8;
+}
+
+.acad-verify__form {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.acad-verify__label {
+  font-size: 13px;
+  color: #9aa4b8;
+}
+
+.acad-verify__row {
+  display: flex;
+  gap: 10px;
+}
+
+.acad-verify__input {
+  flex: 1;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #2a3550;
+  background: #131a2c;
+  color: #f5f3ea;
+  font-size: 15px;
+  letter-spacing: 0.4px;
+}
+
+.acad-verify__input:focus {
+  outline: 2px solid #d4a94e;
+  outline-offset: 1px;
+}
+
+.acad-verify__btn {
+  padding: 12px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #d4a94e;
+  color: #0b1220;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.acad-verify__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.acad-verify__hint {
+  margin: 0;
+  font-size: 12px;
+  color: #77829a;
+}
+
+.acad-verify__error {
+  width: min(520px, 100%);
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(217, 83, 79, 0.14);
+  border: 1px solid rgba(217, 83, 79, 0.5);
+  color: #f3b8b4;
+  font-size: 13px;
+}
+
+.acad-verify__card {
+  width: min(520px, 100%);
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid #2a3550;
+  background: #131a2c;
+}
+
+.acad-verify__card--valid {
+  border-color: rgba(78, 190, 128, 0.55);
+}
+
+.acad-verify__card--invalid {
+  border-color: rgba(217, 83, 79, 0.55);
+}
+
+.acad-verify__badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.acad-verify__badge--valid {
+  background: rgba(78, 190, 128, 0.16);
+  color: #6fd7a3;
+}
+
+.acad-verify__badge--invalid {
+  background: rgba(217, 83, 79, 0.16);
+  color: #f3a19c;
+}
+
+.acad-verify__details {
+  margin: 16px 0 0;
+  display: grid;
+  gap: 12px;
+}
+
+.acad-verify__details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #222c44;
+  padding-bottom: 10px;
+}
+
+.acad-verify__details dt {
+  color: #9aa4b8;
+  font-size: 13px;
+}
+
+.acad-verify__details dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.acad-verify__missing {
+  margin: 14px 0 0;
+  color: #9aa4b8;
+  font-size: 14px;
+}
+
+@media print {
+  .acad-verify {
+    background: #fff;
+    color: #111;
+  }
+}
