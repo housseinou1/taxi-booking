@@ -6,6 +6,11 @@ on:
       - 'rider-v*'           # e.g. rider-v1.2.0
   workflow_dispatch:
     inputs:
+      version:
+        description: 'App Store marketing version (e.g. 1.0.0)'
+        required: false
+        default: '1.0.0'
+        type: string
       upload_testflight:
         description: 'Upload to TestFlight after build?'
         required: false
@@ -44,9 +49,13 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: npm ci --prefer-offline
 
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --prefer-offline
+
       - name: Build web assets
         working-directory: ${{ env.APP_DIR }}
-        run: npm run build
+        run: bash scripts/build-web.sh
 
       - name: Capacitor sync
         working-directory: ${{ env.APP_DIR }}
@@ -99,6 +108,27 @@ jobs:
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
 
+      - name: Resolve app version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            v="${GITHUB_REF_NAME#rider-v}"
+          else
+            v="${{ inputs.version || '1.0.0' }}"
+          fi
+          if ! echo "$v" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; then
+            echo "Invalid marketing version: $v (expected N.N.N)" >&2
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_15.4.app ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          fi
+          xcodebuild -version
+
       - name: Build & archive
         working-directory: ${{ env.APP_DIR }}
         run: |
@@ -112,7 +142,8 @@ jobs:
             CODE_SIGN_IDENTITY="iPhone Distribution" \
             PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_RIDER_PROFILE_NAME }}" \
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
-            MARKETING_VERSION="${{ github.ref_name }}" \
+            MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive | xcpretty
 
       - name: Prepare ExportOptions.plist
@@ -134,7 +165,7 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Yala-Rider-${{ github.ref_name }}.ipa
+          name: Yala-Rider-${{ steps.ver.outputs.version }}.ipa
           path: ${{ runner.temp }}/Rider-ipa/*.ipa
           retention-days: 14
 
@@ -154,8 +185,7 @@ jobs:
             --type ios \
             --file "$(ls $RUNNER_TEMP/Rider-ipa/*.ipa)" \
             --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
-            --apiIssuer "$APP_STORE_CONNECT_API_ISSUER_ID" \
-            || true
+            --apiIssuer "$APP_STORE_CONNECT_API_ISSUER_ID"
 
       - name: Cleanup keychain
         if: always()
