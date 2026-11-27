@@ -64,10 +64,10 @@ Complete in App Store Connect → App Privacy. Recommended categories based on t
 
 | Item | Status | Action |
 |---|---|---|
-| Target device family | **Verified universal** | `TARGETED_DEVICE_FAMILY = "1,2"` |
-| iPad layout QA | **Open** | No iPad device testing evidence found |
-| iPad screenshots | **Open** | Required if universal; iPad 13" 2064×2752 |
-| Decision | **Required** | Either complete iPad QA or ship iPhone-only for 1.0 (product approval needed) |
+| Target device family | **iPhone-only for 1.0** | `TARGETED_DEVICE_FAMILY = "1"` |
+| iPad layout QA | **Deferred** | Not part of the 1.0 release |
+| iPad screenshots | **Not required for 1.0** | iPhone 6.9" screenshots only |
+| iPad support | **Future release** | Re-enable after iPad QA |
 
 ## 7. French, English and Arabic
 
