@@ -268,9 +268,20 @@ jobs:
             > "${RUNNER_TEMP}/RiderExportOptions.plist"
           grep -q "<string>app-store-connect</string>" "${RUNNER_TEMP}/RiderExportOptions.plist"
 
+      - name: Normalize App Store Connect identifiers
+        env:
+          RAW_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          RAW_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          KEY_ID="$(printf '%s' "${RAW_ASC_KEY_ID}" | tr -d '[:space:]')"
+          ISSUER_ID="$(printf '%s' "${RAW_ASC_ISSUER_ID}" | tr -d '[:space:]')"
+          [ -n "${KEY_ID}" ] && [ -n "${ISSUER_ID}" ] || { echo "::error::ASC identifiers are empty"; exit 1; }
+          echo "ASC_KEY_ID=${KEY_ID}" >> "${GITHUB_ENV}"
+          echo "ASC_ISSUER_ID=${ISSUER_ID}" >> "${GITHUB_ENV}"
+
       - name: Prepare App Store Connect API key for export
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
         run: |
           set -euo pipefail
@@ -278,9 +289,6 @@ jobs:
           echo "${ASC_PRIVATE_KEY_BASE64}" | base64 --decode -o "${RUNNER_TEMP}/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 
       - name: Export IPA
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
           xcodebuild -exportArchive \
@@ -303,8 +311,6 @@ jobs:
       - name: Validate IPA with App Store Connect (authorized manual runs only)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_testflight }}
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
         run: |
           set -euo pipefail
@@ -316,9 +322,6 @@ jobs:
 
       - name: Upload to TestFlight (authorized manual runs only)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_testflight }}
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
           IPA="$(ls "${RUNNER_TEMP}"/Rider-ipa/*.ipa)"
