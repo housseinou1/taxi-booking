@@ -307,7 +307,8 @@ jobs:
           xcodebuild -exportArchive \
             -archivePath "${RUNNER_TEMP}/Rider.xcarchive" \
             -exportPath "${RUNNER_TEMP}/Rider-ipa" \
-            -exportOptionsPlist "${RUNNER_TEMP}/RiderExportOptions.plist"
+            -exportOptionsPlist "${RUNNER_TEMP}/RiderExportOptions.plist" \
+            -allowProvisioningUpdates
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
