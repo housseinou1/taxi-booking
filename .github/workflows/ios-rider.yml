@@ -301,14 +301,18 @@ jobs:
           echo "ASC_KEY_ID=${KEY_ID}" >> "${GITHUB_ENV}"
           echo "ASC_ISSUER_ID=${ISSUER_ID}" >> "${GITHUB_ENV}"
 
-      - name: Export IPA
+      - name: Create IPA from signed archive
         run: |
           set -euo pipefail
-          xcodebuild -exportArchive \
-            -archivePath "${RUNNER_TEMP}/Rider.xcarchive" \
-            -exportPath "${RUNNER_TEMP}/Rider-ipa" \
-            -exportOptionsPlist "${RUNNER_TEMP}/RiderExportOptions.plist" \
-            -allowProvisioningUpdates
+          APP="${RUNNER_TEMP}/Rider.xcarchive/Products/Applications/App.app"
+          [ -d "${APP}" ] || { echo "::error::Signed App.app not found in archive."; exit 1; }
+          mkdir -p "${RUNNER_TEMP}/Rider-ipa/Payload"
+          ditto "${APP}" "${RUNNER_TEMP}/Rider-ipa/Payload/App.app"
+          cd "${RUNNER_TEMP}/Rider-ipa"
+          ditto -c -k --sequesterRsrc --keepParent Payload App.ipa
+          unzip -l App.ipa | grep -q 'Payload/App.app/Info.plist'
+          codesign --verify --strict --verbose=2 "${RUNNER_TEMP}/Rider-ipa/Payload/App.app"
+          codesign -d --entitlements :- "${RUNNER_TEMP}/Rider-ipa/Payload/App.app" 2>/dev/null | grep -q 'aps-environment'
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
