@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { WILAYA_CAPITAL_CITIES, operatingCityDisplayName } from "../data/mauritaniaWilayaCities";
@@ -188,6 +188,10 @@ export default function RiderDashboard() {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelSaving, setCancelSaving] = useState(false);
   const [lastCancellation, setLastCancellation] = useState(null);
+  const pickupRef = useRef(pickup);
+  useEffect(() => {
+    pickupRef.current = pickup;
+  }, [pickup]);
   const cancelShownIdsRef = useRef(new Set());
   const cancelDismissTimerRef = useRef(null);
   const clearedCancelledIdRef = useRef(null);
@@ -668,11 +672,16 @@ export default function RiderDashboard() {
       return;
     }
 
+    const pickupAtRequest = pickupRef.current;
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const gps = [position.coords.latitude, position.coords.longitude];
         setGpsPosition(gps);
         setGpsLoading(false);
+
+        // Keep a manually typed pickup: this fix may arrive seconds after mount,
+        // so a rider's own selection made in the meantime must win.
+        if (pickupRef.current !== pickupAtRequest) return;
 
         // Find nearest known location within 500m
         const allLocations = getLocationsByCity(city);

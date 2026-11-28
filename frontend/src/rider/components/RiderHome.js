@@ -141,6 +141,9 @@ function RiderHome() {
   // Last map focus, retained after the trip state is cleared so the map does
   // not snap back / zoom out abruptly once the rider returns to the home sheet.
   const lastMapCenterRef = useRef(null);
+  // Latest pickup selection: lets a pending geolocation fix detect (and discard
+  // itself) when the rider picked a different pickup after tapping "Use current GPS".
+  const pickupRef = useRef(null);
 
   const {
     city,
@@ -183,6 +186,10 @@ function RiderHome() {
       lastMapCenterRef.current = driverPosition;
     }
   }, [pickup, driverPosition]);
+
+  useEffect(() => {
+    pickupRef.current = pickup;
+  }, [pickup]);
 
   const mapCenter = useMemo(() => {
     if (pickup) return pickup.position;
@@ -719,8 +726,15 @@ function RiderHome() {
       return;
     }
 
+    const pickupAtRequest = pickupRef.current;
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        // A manual pickup chosen while this fix was pending wins — never
+        // overwrite a rider's deliberate selection with a stale GPS result.
+        if (pickupRef.current !== pickupAtRequest) {
+          setLocationMessage('Keeping your selected pickup.');
+          return;
+        }
         dispatch({
           type: 'SET_PICKUP',
           payload: {
