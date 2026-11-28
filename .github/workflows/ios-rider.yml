@@ -261,7 +261,12 @@ jobs:
           APP="${RUNNER_TEMP}/Rider.xcarchive/Products/Applications/App.app"
           if [ -d "${APP}/Frameworks" ]; then
             find "${APP}/Frameworks" -name embedded.mobileprovision -type f -delete
-            echo "Removed embedded framework provisioning profiles (if any)."
+            for framework in "${APP}"/Frameworks/*.framework; do
+              [ -d "${framework}" ] || continue
+              codesign --remove-signature "${framework}" 2>/dev/null || true
+              rm -rf "${framework}/_CodeSignature"
+            done
+            echo "Removed framework provisioning profiles and signatures."
           fi
 
       - name: Prepare ExportOptions.plist
