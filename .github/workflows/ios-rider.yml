@@ -230,7 +230,6 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "${RUNNER_TEMP}/Rider.xcarchive" \
             YALA_PROVISIONING_PROFILE="${IOS_RIDER_PROFILE_NAME}" \
-            PRODUCT_BUNDLE_IDENTIFIER="${BUNDLE_ID}" \
             MARKETING_VERSION="${MARKETING_VERSION}" \
             CURRENT_PROJECT_VERSION="${CURRENT_PROJECT_VERSION}" \
             APS_ENVIRONMENT=production \
