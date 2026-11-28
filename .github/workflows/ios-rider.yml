@@ -144,8 +144,19 @@ jobs:
           security create-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
           security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
           security unlock-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
-          echo "${CERTIFICATE_BASE64}" | base64 --decode -o "${RUNNER_TEMP}/cert.p12"
-          security import "${RUNNER_TEMP}/cert.p12" \
+          P12_PATH="${RUNNER_TEMP}/cert.p12"
+          echo "${CERTIFICATE_BASE64}" | base64 --decode -o "${P12_PATH}"
+          P12_SIZE="$(stat -f%z "${P12_PATH}")"
+          if [ "${P12_SIZE}" -lt 1000 ]; then
+            echo "::error::Decoded certificate is only ${P12_SIZE} bytes; expected a PKCS#12 file."
+            exit 1
+          fi
+          if ! openssl pkcs12 -info -noout -in "${P12_PATH}" -passin "pass:${CERTIFICATE_PASSWORD}" >/dev/null 2>&1; then
+            echo "::error::Decoded certificate is not a readable PKCS#12 file or the password is incorrect."
+            exit 1
+          fi
+          echo "PKCS#12 validation passed (${P12_SIZE} bytes)."
+          security import "${P12_PATH}" \
             -k "${KEYCHAIN_PATH}" \
             -P "${CERTIFICATE_PASSWORD}" \
             -T /usr/bin/codesign
