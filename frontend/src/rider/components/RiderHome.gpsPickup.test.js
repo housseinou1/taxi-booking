@@ -91,8 +91,16 @@ jest.mock('../../marketConfig', () => ({
   calculateFare: () => 175,
   calculateDistanceKm: () => 5,
   formatMoney: (a) => `${a} MRU`,
-  isPointInServiceArea: () => true,
+  isPointInServiceArea: (point) => mockInServiceArea(point),
 }));
+
+// Controllable service-area mock: default true; tests may restrict it to
+// Mauritania-like bounds to exercise the out-of-area rejection path.
+let mockInServiceArea = () => true;
+const MAURITANIA_ONLY = (point) => {
+  const [lat, lng] = point.map(Number);
+  return lat >= 14.4 && lat <= 27.5 && lng >= -17.5 && lng <= -4.5;
+};
 
 jest.mock('../utils/locationFilter', () => ({
   filterLocations: (query, city) => {
@@ -112,6 +120,7 @@ let pendingGps = null;
 
 beforeEach(() => {
   pendingGps = null;
+  mockInServiceArea = () => true;
   localStorage.clear();
   Object.defineProperty(navigator, 'geolocation', {
     configurable: true,
@@ -181,10 +190,40 @@ describe('RiderHome pickup vs pending GPS fix', () => {
     await openLocationStep();
 
     fireEvent.click(screen.getByText('Use current GPS'));
-    resolveGps({ latitude: 40.7128, longitude: -74.006 });
+    resolveGps({ latitude: 18.0735, longitude: -15.9582 });
 
     await waitFor(() => expect(pickupInput()).toHaveValue('Current location'));
     const marker = screen.getByTestId('map-marker-pickup');
-    expect(JSON.parse(marker.dataset.position)).toEqual([40.7128, -74.006]);
+    expect(JSON.parse(marker.dataset.position)).toEqual([18.0735, -15.9582]);
+  });
+
+  test('a GPS fix outside the service area never becomes the pickup', async () => {
+    mockInServiceArea = MAURITANIA_ONLY;
+    await renderRiderHome();
+    await openLocationStep();
+
+    fireEvent.click(screen.getByText('Use current GPS'));
+    resolveGps({ latitude: 40.7128, longitude: -74.006 });
+
+    // US coordinates must not enter pickup state — field stays empty and the
+    // service-area message is shown instead of a phantom 'Current location'.
+    await waitFor(() =>
+      expect(screen.getByText(/operates in Mauritania/i)).toBeInTheDocument()
+    );
+    expect(pickupInput()).toHaveValue('');
+    expect(screen.queryByTestId('map-marker-pickup')).toBeNull();
+  });
+
+  test('an earlier US GPS pickup is blocked from booking and the manual pick stays', async () => {
+    mockInServiceArea = MAURITANIA_ONLY;
+    await renderRiderHome();
+    await openLocationStep();
+
+    // GPS request pending; rider selects a Mauritanian pickup meanwhile.
+    fireEvent.click(screen.getByText('Use current GPS'));
+    await selectPickupViaInput('Arafat');
+    resolveGps({ latitude: 40.7128, longitude: -74.006 });
+
+    await waitFor(() => expect(pickupInput()).toHaveValue('Arafat'));
   });
 });

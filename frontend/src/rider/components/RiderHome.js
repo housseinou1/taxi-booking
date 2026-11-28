@@ -26,7 +26,7 @@ import { fetchLegalStatus, acceptRideLegal } from '../../legal/legalApi';
 import { readStoredPaymentMethod, storePaymentMethod } from '../utils/paymentMethods';
 import { redirectIfLegalResignRequired } from '../../legal/legalVersionGate';
 import { useRiderLegalAcceptance } from '../../legal/components/RiderTermsAcceptance';
-import { MARKET } from '../../marketConfig';
+import { MARKET, isPointInServiceArea } from '../../marketConfig';
 import RouteTimeline, { buildBookingRoutePoints } from '../../components/RouteTimeline';
 import { getNextPendingStop } from '../../driver/components/MultiStopProgress';
 import './RiderHome.css';
@@ -706,6 +706,7 @@ function RiderHome() {
       };
 
       if (target === 'pickup') {
+        pickupRef.current = selectedLocation;
         dispatch({ type: 'SET_PICKUP', payload: selectedLocation });
         dispatch({ type: 'SET_BOOKING_STEP', payload: 'location' });
       } else {
@@ -735,13 +736,26 @@ function RiderHome() {
           setLocationMessage('Keeping your selected pickup.');
           return;
         }
+        const gpsPosition = [coords.latitude, coords.longitude];
+        // Never let the device position become a pickup outside the service
+        // area — a rider abroad keeps their manual choice instead.
+        if (!isPointInServiceArea(gpsPosition)) {
+          setLocationMessage(
+            t(
+              'riderHome.outsideServiceArea',
+              'Yala currently operates in Mauritania. Please select a pickup inside a supported city.'
+            )
+          );
+          return;
+        }
+        pickupRef.current = {
+          label: 'Current location',
+          position: gpsPosition,
+          city,
+        };
         dispatch({
           type: 'SET_PICKUP',
-          payload: {
-            label: 'Current location',
-            position: [coords.latitude, coords.longitude],
-            city,
-          },
+          payload: pickupRef.current,
         });
         setLocationMessage('Current location selected.');
         if (hasValidLocation(destination)) {
@@ -772,12 +786,27 @@ function RiderHome() {
 
   const handlePickupSelect = useCallback(
     (location) => {
+      if (
+        hasValidLocation(location) &&
+        !isPointInServiceArea(location.position)
+      ) {
+        setLocationMessage(
+          t(
+            'riderHome.outsideServiceArea',
+            'Yala currently operates in Mauritania. Please select a pickup inside a supported city.'
+          )
+        );
+        return;
+      }
+      // Update the ref synchronously so a pending GPS fix sees the manual
+      // choice immediately (before the reducer re-render lands).
+      pickupRef.current = location;
       dispatch({ type: 'SET_PICKUP', payload: location });
       if (hasValidLocation(location) && hasValidLocation(destination)) {
         dispatch({ type: 'SET_BOOKING_STEP', payload: 'confirm' });
       }
     },
-    [dispatch, destination]
+    [dispatch, destination, t]
   );
 
   const handleDestinationSelect = useCallback(
@@ -896,6 +925,22 @@ function RiderHome() {
         payload: t(
           'riderHome.invalidLocations',
           'Set a valid pickup and destination before confirming your ride.',
+        ),
+      });
+      return;
+    }
+    // Geographic service rules: never submit an out-of-area booking — device
+    // GPS abroad must not be able to become a ride's pickup or destination.
+    if (
+      !isPointInServiceArea(pickup.position) ||
+      !isPointInServiceArea(destination.position) ||
+      stops.some((s) => s?.position && !isPointInServiceArea(s.position))
+    ) {
+      dispatch({
+        type: 'SET_ERROR',
+        payload: t(
+          'riderHome.outsideServiceArea',
+          'Yala currently operates in Mauritania. Please select a pickup inside a supported city.'
         ),
       });
       return;

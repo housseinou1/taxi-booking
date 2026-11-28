@@ -98,15 +98,18 @@ function LocationInput({ label, value, city, savedPlaces, onSelect, onFocus, var
   const handleBlur = () => {
     setTimeout(() => {
       if (selectingRef.current) return;
-      if (query.trim() && results.length > 0 && onSelect) {
-        const exactMatch = results.find(
+      // Decide against freshly computed matches, not the debounced state —
+      // typing then blurring within the 250 ms window must still select.
+      const fresh = query.trim() ? filterLocations(query, city) : [];
+      if (query.trim() && fresh.length > 0 && onSelect) {
+        const exactMatch = fresh.find(
           (loc) => loc.label.toLowerCase() === query.trim().toLowerCase()
         );
-        if (exactMatch) {
-          handleSelect(exactMatch);
-        } else {
-          handleSelect(results[0]);
-        }
+        handleSelect(exactMatch || fresh[0]);
+      } else if (query.trim() !== (value || '').trim()) {
+        // Nothing committed: the field must not display a phantom selection
+        // while the real pickup still holds a different location.
+        setQuery(value || '');
       }
     }, 200);
   };
