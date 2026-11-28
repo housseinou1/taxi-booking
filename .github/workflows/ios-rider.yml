@@ -255,6 +255,15 @@ jobs:
           [ "${APS_ENV}" = "production" ] || { echo "::error::Signed app must carry aps-environment=production (found '${APS_ENV}')"; exit 1; }
           echo "Verified ${BUNDLE_ID_IN_APP} ${VERSION_IN_APP} (${BUILD_IN_APP}) with aps-environment=${APS_ENV}"
 
+      - name: Remove embedded profiles from frameworks
+        run: |
+          set -euo pipefail
+          APP="${RUNNER_TEMP}/Rider.xcarchive/Products/Applications/App.app"
+          if [ -d "${APP}/Frameworks" ]; then
+            find "${APP}/Frameworks" -name embedded.mobileprovision -type f -delete
+            echo "Removed embedded framework provisioning profiles (if any)."
+          fi
+
       - name: Prepare ExportOptions.plist
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
