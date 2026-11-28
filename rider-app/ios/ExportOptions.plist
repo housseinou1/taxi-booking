@@ -15,14 +15,7 @@
     <key>destination</key>
     <string>export</string>
     <key>signingStyle</key>
-    <string>manual</string>
-    <key>signingCertificate</key>
-    <string>Apple Distribution</string>
-    <key>provisioningProfiles</key>
-    <dict>
-        <key>com.yala.rider.mr</key>
-        <string>$(IOS_RIDER_PROFILE_NAME)</string>
-    </dict>
+    <string>automatic</string>
     <key>stripSwiftSymbols</key>
     <true/>
     <key>thinning</key>
