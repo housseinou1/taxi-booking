@@ -103,7 +103,7 @@ describe("footer CEO block", () => {
     expect(screen.getByText(/Moving Mauritania Forward/i)).toBeInTheDocument();
     expect(container.querySelector('a[href="mailto:sakho@yalataxi.live"]')).toBeTruthy();
     expect(container.querySelector('a[href="https://www.yalataxi.live"]')).toBeTruthy();
-    expect(screen.getByText(/Created by:/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Created by:/i).length).toBeGreaterThan(0);
   });
 });
 
@@ -148,7 +148,7 @@ describe("founder / CEO card", () => {
   test("is not required on the marketing hero (lives on About when needed)", () => {
     const { container } = render(<HomePage t={tFor("en")} />);
     expect(container.querySelector(".ys-founder")).toBeNull();
-    expect(screen.getByText("YALA Technologies")).toBeInTheDocument();
+    expect(screen.getAllByText(/YALA Technologies/).length).toBeGreaterThan(0);
   });
 
   test("renders in French and Arabic", () => {
@@ -175,6 +175,53 @@ describe("Home page", () => {
     fr.unmount();
     const ar = render(<HomePage t={tFor("ar")} />);
     expect(ar.getByText(/لماذا تختار YALA Technologies/)).toBeInTheDocument();
+  });
+
+  test("shows official Google Play and App Store badges for YALA Rider", () => {
+    const { container } = render(<HomePage t={tFor("en")} />);
+
+    const google = container.querySelector('[data-testid="google-play-badge"]');
+    expect(google).toBeTruthy();
+    expect(google.getAttribute("href")).toBe(
+      "https://play.google.com/store/apps/details?id=com.yala.rider.mr"
+    );
+    expect(google.getAttribute("target")).toBe("_blank");
+    expect(google.getAttribute("rel")).toContain("noopener");
+    expect(google.querySelector("img").getAttribute("src")).toBe("/badges/google-play-badge.png");
+
+    const apple = container.querySelector('[data-testid="app-store-badge"]');
+    expect(apple).toBeTruthy();
+    expect(apple.tagName).toBe("SPAN");
+    expect(apple.getAttribute("aria-disabled")).toBe("true");
+    expect(apple.querySelector("img").getAttribute("src")).toBe("/badges/app-store-badge.svg");
+    expect(container.querySelector('a[href*="apps.apple.com"]')).toBeNull();
+    expect(container.querySelector('a[href*="testflight"]')).toBeNull();
+  });
+
+  test("explains that the App Store button is not active before approval", () => {
+    render(<HomePage t={tFor("en")} />);
+    expect(screen.getByText(/The YALA Rider iPhone app is in TestFlight/i)).toBeInTheDocument();
+  });
+
+  test("shows an active Google Play QR and no Apple QR before release", () => {
+    const { container } = render(<HomePage t={tFor("en")} />);
+
+    const googleQr = container.querySelector('[data-testid="google-play-qr"]');
+    expect(googleQr).toBeTruthy();
+    expect(googleQr.getAttribute("href")).toBe(
+      "https://play.google.com/store/apps/details?id=com.yala.rider.mr"
+    );
+    expect(googleQr.querySelector("img").getAttribute("src")).toBe(
+      "/qr/google-play-rider.png"
+    );
+
+    const appleQr = container.querySelector('[data-testid="app-store-qr"]');
+    expect(appleQr).toBeTruthy();
+    expect(appleQr.tagName).toBe("DIV");
+    expect(appleQr.getAttribute("aria-disabled")).toBe("true");
+    expect(appleQr.querySelector("img")).toBeNull();
+    expect(container.querySelector('a[href*="testflight"]')).toBeNull();
+    expect(screen.getAllByText(/Scan to download/i).length).toBeGreaterThan(0);
   });
 });
 

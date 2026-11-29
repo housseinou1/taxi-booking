@@ -6,6 +6,9 @@ describe("website wilaya catalog", () => {
     const regions = new Set(WEBSITE_WILAYAS.map((r) => r.region));
     expect(regions.size).toBe(13);
     expect(WEBSITE_WILAYAS.find((r) => r.city === "Nouakchott")).toBeTruthy();
-    expect(WEBSITE_WILAYAS.find((r) => r.region === "Hodh El Gharbi")?.city).toMatch(/Ayoun/i);
+    const hodhElGharbiCapital = WEBSITE_WILAYAS.find((r) => r.region === "Hodh El Gharbi");
+    // French spelling used by the public website; English sources use "Ayoun el Atrous".
+    expect(hodhElGharbiCapital?.city).toMatch(/Aïoun el-Atrouss/i);
+    expect(hodhElGharbiCapital?.canonical).toBe("Aïoun");
   });
 });
