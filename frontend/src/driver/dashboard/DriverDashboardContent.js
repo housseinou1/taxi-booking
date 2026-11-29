@@ -3,7 +3,6 @@ import {
   Avatar,
   Kpi,
   EarningsCard,
-  PrimaryButton,
   SecondaryButton,
   OnlineStatus,
   QuickActionTile,
@@ -16,6 +15,7 @@ import {
   DriverLoadingState,
   DriverErrorState,
 } from "../ui/DriverAppStates";
+import GoOnlineButton from "../components/GoOnlineButton";
 import { formatMoney } from "../../marketConfig";
 import { navigateInApp } from "../../navigation/inAppNavigation";
 import "./DriverDashboardContent.css";
@@ -272,19 +272,14 @@ export default function DriverDashboardContent({
                 Upload documents
               </SecondaryButton>
             ) : (
-              <PrimaryButton
-                fullWidth
-                onClick={onToggleAvailability}
-                isLoading={toggleLoading}
-                disabled={toggleLoading || (!isOnline && documentsBlockOnline)}
-                aria-label={isOnline ? "Go offline" : "Go online"}
-              >
-                {toggleLoading
-                  ? "Updating..."
-                  : isOnline
-                  ? "Go Offline"
-                  : "Go Online"}
-              </PrimaryButton>
+              <div className="driver-dashboard-content__online-cta">
+                <GoOnlineButton
+                  isOnline={isOnline}
+                  loading={toggleLoading}
+                  disabled={!isOnline && documentsBlockOnline}
+                  onToggle={onToggleAvailability}
+                />
+              </div>
             )}
 
             {toggleError ? (

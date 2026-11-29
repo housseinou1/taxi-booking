@@ -187,6 +187,18 @@
   font-size: var(--yds-text-sm);
 }
 
+/* Hero Go Online CTA — nearly full width with comfortable margins */
+.driver-dashboard-content__online-cta {
+  margin: var(--yds-space-1) auto 0;
+  width: 100%;
+  max-width: 520px;
+}
+
+.driver-dashboard-content__online-cta button:focus-visible {
+  outline: 3px solid var(--yds-color-focus, #f5b70a);
+  outline-offset: 3px;
+}
+
 /* Expanded body */
 .driver-dashboard-content__sheet-body {
   flex: 1;
