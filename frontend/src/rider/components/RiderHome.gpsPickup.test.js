@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import RiderHome from './RiderHome';
 import { RideProvider } from '../context/RideContext';
+import apiService from '../services/apiService';
 
 // ─── Mock react-i18next ──────────────────────────────────────────────────────
 jest.mock('react-i18next', () => ({
@@ -13,7 +14,7 @@ jest.mock('react-i18next', () => ({
 
 // ─── Mock MapView (no leaflet in jsdom) ──────────────────────────────────────
 jest.mock('./MapView', () => {
-  return function MockMapView({ center, markers }) {
+  return function MockMapView({ center, markers, routePath }) {
     return (
       <div data-testid="mapview-container">
         {markers && markers.map((m) => (
@@ -24,6 +25,9 @@ jest.mock('./MapView', () => {
             data-label={m.label}
           />
         ))}
+        {routePath && routePath.length >= 2 && (
+          <div data-testid="map-route" data-path={JSON.stringify(routePath)} />
+        )}
       </div>
     );
   };
@@ -225,5 +229,52 @@ describe('RiderHome pickup vs pending GPS fix', () => {
     resolveGps({ latitude: 40.7128, longitude: -74.006 });
 
     await waitFor(() => expect(pickupInput()).toHaveValue('Arafat'));
+  });
+});
+
+// ─── Null-Island driver position (Build 29 map defect) ──────────────────────
+describe('RiderHome tracking with absent driver coordinates', () => {
+  test('null driver_current_lat/lng never renders a marker at (0,0)', async () => {
+    // Backend serializes no-driver rides with driver_current_* = null.
+    // Number(null) === 0 previously produced a driver marker at Null Island
+    // and a tracking line across the Atlantic.
+    apiService.getActiveRide.mockResolvedValueOnce({
+      id: 42,
+      status: 'searching',
+      pickup_lat: 18.3107,
+      pickup_lng: -15.9697,
+      destination_lat: 18.1194,
+      destination_lng: -16.0019,
+      driver_current_lat: null,
+      driver_current_lng: null,
+    });
+
+    await renderRiderHome();
+
+    // Tracking state reached; no driver marker and no ocean-bound route.
+    await waitFor(() =>
+      expect(screen.queryByTestId('map-marker-driver')).toBeNull()
+    );
+    const route = screen.queryByTestId('map-route');
+    if (route) {
+      expect(route.dataset.path).not.toContain('[0,0]');
+    }
+  });
+
+  test('explicit 0,0 driver sentinel is likewise ignored', async () => {
+    apiService.getActiveRide.mockResolvedValueOnce({
+      id: 43,
+      status: 'searching',
+      pickup_lat: 18.3107,
+      pickup_lng: -15.9697,
+      driver_current_lat: 0,
+      driver_current_lng: 0,
+    });
+
+    await renderRiderHome();
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('map-marker-driver')).toBeNull()
+    );
   });
 });

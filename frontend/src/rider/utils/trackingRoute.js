@@ -1,11 +1,21 @@
 import { getNextPendingStop } from "../../driver/components/MultiStopProgress";
 
 function getCoordinatePair(lat, lng) {
+  // Guard null/undefined BEFORE Number(): Number(null) === 0, so absent
+  // backend coordinates would otherwise render as (0,0) — Null Island in
+  // the Gulf of Guinea — with a phantom tracking line across the ocean.
+  if (lat === null || lat === undefined || lng === null || lng === undefined) {
+    return null;
+  }
   const parsedLat = Number(lat);
   const parsedLng = Number(lng);
-  return Number.isFinite(parsedLat) && Number.isFinite(parsedLng)
-    ? [parsedLat, parsedLng]
-    : null;
+  if (!Number.isFinite(parsedLat) || !Number.isFinite(parsedLng)) {
+    return null;
+  }
+  if (Math.abs(parsedLat) < 0.01 && Math.abs(parsedLng) < 0.01) {
+    return null;
+  }
+  return [parsedLat, parsedLng];
 }
 
 /**

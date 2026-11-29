@@ -20,6 +20,36 @@ describe("trackingRoute", () => {
     expect(target).toEqual([18.1, -15.94]);
   });
 
+  it("returns null when backend coordinates are null (Number(null) === 0)", () => {
+    // A ride with no coordinate fix serializes null — Number(null) is 0 and
+    // would otherwise produce a (0,0) Null-Island target in the ocean.
+    expect(
+      getTrackingTarget({
+        status: "in_progress",
+        destination_lat: null,
+        destination_lng: null,
+        stops: [],
+      })
+    ).toBeNull();
+    expect(
+      getTrackingTarget({ status: "searching", pickup_lat: null, pickup_lng: null })
+    ).toBeNull();
+  });
+
+  it("returns null for explicit 0,0 sentinel coordinates", () => {
+    expect(
+      getTrackingTarget({
+        status: "in_progress",
+        destination_lat: 0,
+        destination_lng: 0,
+        stops: [],
+      })
+    ).toBeNull();
+    expect(
+      getTrackingTarget({ status: "searching", pickup_lat: 0, pickup_lng: 0 })
+    ).toBeNull();
+  });
+
   it("refetches when driver moved enough", () => {
     const shouldRefetch = shouldRefetchTrackingRoute(
       [18.07, -15.95],

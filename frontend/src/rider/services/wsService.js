@@ -147,7 +147,13 @@ function subscribeDriverPosition(rideId, callback) {
       data.lat != null &&
       data.lng != null
     ) {
-      callback([Number(data.lat), Number(data.lng)]);
+      const lat = Number(data.lat);
+      const lng = Number(data.lng);
+      // Drop malformed and Null-Island (0,0) positions — they are backend
+      // "no fix" sentinels, not real driver coordinates.
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      if (Math.abs(lat) < 0.01 && Math.abs(lng) < 0.01) return;
+      callback([lat, lng]);
     }
   };
 

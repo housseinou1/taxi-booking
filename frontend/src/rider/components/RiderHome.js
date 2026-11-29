@@ -79,18 +79,30 @@ function RouteSummary({ pickup, destination, stops, onEdit, onAddStop, canAddSto
   );
 }
 
+// Number(null) is 0, so absent backend coordinates must be checked for
+// null/undefined BEFORE conversion — otherwise a ride with no driver fix
+// silently renders a marker at Null Island (0,0, Gulf of Guinea).
+function isUsableCoordinate(value) {
+  return value !== null && value !== undefined && Number.isFinite(Number(value));
+}
+
+function isNullIsland(lat, lng) {
+  // (0,0) is never a real driver/ride position — it is the backend's
+  // "no coordinate" sentinel leaking through as a finite number.
+  return Math.abs(lat) < 0.01 && Math.abs(lng) < 0.01;
+}
+
 function getDriverPositionFromRide(ride) {
-  const lat = Number(ride?.driver_current_lat);
-  const lng = Number(ride?.driver_current_lng);
-  return Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null;
+  const { driver_current_lat: lat, driver_current_lng: lng } = ride || {};
+  if (!isUsableCoordinate(lat) || !isUsableCoordinate(lng)) return null;
+  const pair = [Number(lat), Number(lng)];
+  return isNullIsland(pair[0], pair[1]) ? null : pair;
 }
 
 function getCoordinatePair(lat, lng) {
-  const parsedLat = Number(lat);
-  const parsedLng = Number(lng);
-  return Number.isFinite(parsedLat) && Number.isFinite(parsedLng)
-    ? [parsedLat, parsedLng]
-    : null;
+  if (!isUsableCoordinate(lat) || !isUsableCoordinate(lng)) return null;
+  const pair = [Number(lat), Number(lng)];
+  return isNullIsland(pair[0], pair[1]) ? null : pair;
 }
 
 /**
