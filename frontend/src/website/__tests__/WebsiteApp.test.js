@@ -220,15 +220,18 @@ describe("Home page", () => {
 
     expect(container.querySelector('a[href*="apps.apple.com"]')).toBeNull();
     expect(container.querySelector('a[href*="testflight"]')).toBeNull();
-    expect(screen.getAllByText(/Scan to download/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Android")).toHaveLength(3);
+    expect(screen.getAllByText("iOS")).toHaveLength(3);
   });
 
-  test("explains each iOS app's availability without inventing a store link", () => {
-    render(<HomePage t={tFor("en")} />);
-    expect(screen.getByText(/YALA Rider iOS is currently in TestFlight/i)).toBeInTheDocument();
-    expect(screen.getByText(/YALA Driver iOS is being prepared for TestFlight/i)).toBeInTheDocument();
-    expect(screen.getByText(/YALA Delivery iOS has not been released yet/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Coming soon/i).length).toBeGreaterThanOrEqual(3);
+  test("keeps the download cards concise and shows Coming Soon once per Apple QR", () => {
+    const { container } = render(<HomePage t={tFor("en")} />);
+
+    expect(screen.getAllByText("Coming soon")).toHaveLength(3);
+    expect(screen.queryByText(/TestFlight|Apple approves|not been released/i)).toBeNull();
+    expect(container.querySelector(".ys-app-panel__desc")).toBeNull();
+    expect(screen.queryByText(/Scan to download/i)).toBeNull();
+    expect(container.querySelectorAll(".ys-qr-card__platform")).toHaveLength(6);
   });
 });
 

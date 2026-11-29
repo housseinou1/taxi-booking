@@ -16,29 +16,23 @@ const APPS = [
     logo: "/yala-rider-logo.png",
     qr: "/qr/google-play-rider.png",
     nameKey: "appRiderName",
-    descKey: "appRiderDesc",
-    appleNoteKey: "appStoreRiderNote",
   },
   {
     key: "driver",
     logo: "/yala-driver-logo.png",
     qr: "/qr/google-play-driver.png",
     nameKey: "appDriverName",
-    descKey: "appDriverDesc",
-    appleNoteKey: "appStoreDriverNote",
   },
   {
     key: "delivery",
     logo: "/yala-delivery-logo.png",
     qr: "/qr/google-play-delivery.png",
     nameKey: "appDeliveryName",
-    descKey: "appDeliveryDesc",
-    appleNoteKey: "appStoreDeliveryNote",
   },
 ];
 
 /**
- * Three equal download panels. Google Play is active for every app; Apple
+ * Three clean download panels. Google Play is active for every app; Apple
  * controls stay inert until each public apps.apple.com listing is approved.
  * No App Store or TestFlight anchor is ever rendered here.
  */
@@ -47,9 +41,7 @@ export default function AppDownloadSections({ t = (key) => key }) {
     <section className="ys-app-download" id="download-apps" aria-labelledby="ys-apps-title">
       <div className="ys-wrap">
         <div className="ys-app-download__head">
-          <span className="ys-app-download__eyebrow">{t("downloadAppEyebrow")}</span>
           <h2 id="ys-apps-title">{t("downloadSectionTitle")}</h2>
-          <p>{t("downloadSectionLead")}</p>
         </div>
 
         <div className="ys-app-download__grid">
@@ -59,7 +51,7 @@ export default function AppDownloadSections({ t = (key) => key }) {
             const id = `app-download-${app.key}`;
 
             return (
-              <section
+              <article
                 key={app.key}
                 className={`ys-app-panel ys-app-panel--${app.key}`}
                 data-testid={id}
@@ -75,17 +67,7 @@ export default function AppDownloadSections({ t = (key) => key }) {
                   <span className="ys-app-panel__logo">
                     <img src={app.logo} alt={`${name} logo`} />
                   </span>
-                  <span className="ys-app-panel__title-wrap">
-                    <span className="ys-app-panel__kicker">{t("downloadAppEyebrow")}</span>
-                    <h3 id={`${id}-title`}>{name}</h3>
-                  </span>
-                </div>
-
-                <p className="ys-app-panel__desc">{t(app.descKey)}</p>
-
-                <div className="ys-app-panel__platform-labels" aria-label={t("downloadPlatformsLabel")}>
-                  <span>{t("androidPlatform")}</span>
-                  <span>{t("iphoneIos")}</span>
+                  <h3 id={`${id}-title`}>{name}</h3>
                 </div>
 
                 <div className="ys-app-panel__badges" aria-label={`${t("downloadBadgesLabel")} — ${name}`}>
@@ -112,8 +94,6 @@ export default function AppDownloadSections({ t = (key) => key }) {
                   </span>
                 </div>
 
-                <p className="ys-app-panel__apple-note">{t(app.appleNoteKey)}</p>
-
                 <div className="ys-app-panel__qr-grid" aria-label={`${t("downloadQrLabel")} — ${name}`}>
                   <div className="ys-qr-card ys-qr-card--google">
                     <a
@@ -131,17 +111,7 @@ export default function AppDownloadSections({ t = (key) => key }) {
                         height="636"
                       />
                     </a>
-                    <strong>Google Play</strong>
                     <span className="ys-qr-card__platform">{t("androidPlatform")}</span>
-                    <span className="ys-qr-card__hint">{t("scanToDownload")}</span>
-                    <a
-                      className="ys-qr-card__link"
-                      href={playUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("openGooglePlay")}
-                    </a>
                   </div>
 
                   <div
@@ -150,22 +120,15 @@ export default function AppDownloadSections({ t = (key) => key }) {
                     role="group"
                     aria-disabled="true"
                     aria-label={`${t("appStoreQrLabel")} — ${name}`}
-                    title={t("appStoreQrComingSoon")}
+                    title={t("appStoreComingSoon")}
                   >
                     <div className="ys-qr-placeholder" aria-hidden="true">
-                      <span>QR</span>
-                      <small>{t("appStoreComingSoon")}</small>
+                      <span>{t("appStoreComingSoon")}</span>
                     </div>
-                    <strong>App Store</strong>
                     <span className="ys-qr-card__platform">{t("iphoneIos")}</span>
-                    <span className="ys-qr-card__hint">{t("appStoreComingSoon")}</span>
                   </div>
                 </div>
-
-                <p className="ys-app-panel__scan-note">
-                  <span aria-hidden="true">▦</span> {t("scanToDownload")}
-                </p>
-              </section>
+              </article>
             );
           })}
         </div>

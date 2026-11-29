@@ -1345,17 +1345,14 @@
   text-transform: uppercase;
 }
 .yala-site .ys-app-panel h3 {
-  margin: 3px 0 0;
+  margin: 0;
   color: #fff;
-  font-size: 1.2rem;
-  line-height: 1.2;
+  font-size: clamp(1.35rem, 2vw, 1.55rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 .yala-site .ys-app-panel__desc {
-  min-height: 3.2em;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.84);
-  font-size: 0.9rem;
-  line-height: 1.5;
+  display: none;
 }
 .yala-site .ys-app-panel__platform-labels {
   display: flex;
@@ -1408,6 +1405,18 @@
 .yala-site .ys-app-panel .ys-qr-card__platform { color: var(--ys-mr-green-dark); }
 .yala-site .ys-app-panel .ys-qr-card--disabled .ys-qr-card__platform { color: var(--ys-mr-gold); }
 .yala-site .ys-app-panel .ys-qr-placeholder { max-width: 150px; }
+.yala-site .ys-app-panel .ys-qr-placeholder span {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+.yala-site .ys-app-panel .ys-qr-card {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.yala-site .ys-app-panel .ys-qr-card__platform {
+  margin-top: 2px;
+  font-size: 0.7rem;
+}
 .yala-site .ys-app-panel__scan-note {
   display: flex;
   align-items: center;
