@@ -46,7 +46,8 @@ const mockHallOfFame = {
 };
 
 beforeEach(() => {
-  jest.spyOn(global, "fetch").mockImplementation(() =>
+  // jsdom provides no global fetch — define it rather than spyOn it.
+  global.fetch = jest.fn(() =>
     Promise.resolve({
       ok: true,
       json: () => Promise.resolve(mockHallOfFame),
@@ -56,7 +57,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  global.fetch.mockRestore();
+  delete global.fetch;
   localStorage.clear();
 });
 

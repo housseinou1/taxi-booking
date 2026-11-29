@@ -8,22 +8,24 @@ import { API_URL } from "../apiConfig";
 import RideStatusButtons from "../RideStatusButtons";
 import { formatMoney } from "../marketConfig";
 import MultiStopProgress, { getNavigationDestination } from "./components/MultiStopProgress";
+import { parseGeoCoord } from "../utils/rideGeo";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const getRidePoint = (ride, target) => {
   if (target && typeof target === "object") {
     const latValue = target.latitude != null ? target.latitude : target.lat;
     const lngValue = target.longitude != null ? target.longitude : target.lng;
-    const lat = Number(latValue);
-    const lng = Number(lngValue);
-    if (Number.isFinite(lat) && Number.isFinite(lng)) {
-      return { lat, lng };
+    // parseGeoCoord guards null before Number(): Number(null) === 0 would
+    // otherwise produce navigation links and map points at Null Island.
+    const geo = parseGeoCoord(latValue, lngValue);
+    if (geo) {
+      return geo;
     }
   }
   const lat = target === "pickup" ? ride.pickup_lat : ride.destination_lat;
   const lng = target === "pickup" ? ride.pickup_lng : ride.destination_lng;
-  if (lat == null || lng == null) return null;
-  return { lat: Number(lat), lng: Number(lng) };
+  const geo = parseGeoCoord(lat, lng);
+  return geo ? { lat: geo.lat, lng: geo.lng } : null;
 };
 
 const getNavigationUrls = (ride, target) => {
@@ -65,9 +67,10 @@ const normalizeRideStops = (ride) => {
             : Array.isArray(stop.position)
               ? stop.position[1]
               : null;
-      const latitude = Number(latitudeSource);
-      const longitude = Number(longitudeSource);
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+      const geo = parseGeoCoord(latitudeSource, longitudeSource);
+      if (!geo) return null;
+      const latitude = geo.lat;
+      const longitude = geo.lng;
 
       return {
         ...stop,

@@ -408,16 +408,13 @@ function DriverDashboardContentView() {
       return;
     }
 
-    const pickupPoint =
-      Number.isFinite(Number(activeRide.pickup_lat)) && Number.isFinite(Number(activeRide.pickup_lng))
-        ? [Number(activeRide.pickup_lat), Number(activeRide.pickup_lng)]
-        : null;
+    // parseGeoCoord rejects null/absent coordinates before Number() —
+    // Number(null) === 0 would otherwise draw a route to Null Island (0,0).
+    const pickupGeo = parseGeoCoord(activeRide.pickup_lat, activeRide.pickup_lng);
+    const pickupPoint = pickupGeo ? [pickupGeo.lat, pickupGeo.lng] : null;
 
-    const destinationPoint =
-      Number.isFinite(Number(activeRide.destination_lat)) &&
-      Number.isFinite(Number(activeRide.destination_lng))
-        ? [Number(activeRide.destination_lat), Number(activeRide.destination_lng)]
-        : null;
+    const destinationGeo = parseGeoCoord(activeRide.destination_lat, activeRide.destination_lng);
+    const destinationPoint = destinationGeo ? [destinationGeo.lat, destinationGeo.lng] : null;
 
     const sortedStops = Array.isArray(activeRide.stops)
       ? [...activeRide.stops].sort(
@@ -427,9 +424,8 @@ function DriverDashboardContentView() {
 
     const stopPoints = sortedStops
       .map((stop) => {
-        const lat = Number(stop.latitude);
-        const lng = Number(stop.longitude);
-        return Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null;
+        const geo = parseGeoCoord(stop.latitude, stop.longitude);
+        return geo ? [geo.lat, geo.lng] : null;
       })
       .filter(Boolean);
 
@@ -439,10 +435,9 @@ function DriverDashboardContentView() {
     if (activeRide.status === "in_progress") {
       const nextStop = getNavigationDestination(sortedStops, "in_progress");
       if (nextStop) {
-        const lat = Number(nextStop.latitude);
-        const lng = Number(nextStop.longitude);
-        if (Number.isFinite(lat) && Number.isFinite(lng)) {
-          points.push([lat, lng]);
+        const geo = parseGeoCoord(nextStop.latitude, nextStop.longitude);
+        if (geo) {
+          points.push([geo.lat, geo.lng]);
         }
       } else if (destinationPoint) {
         points.push(destinationPoint);

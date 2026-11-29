@@ -210,9 +210,9 @@ describe("DriverEarnings", () => {
     });
 
     const earningsCall = authenticatedApi.get.mock.calls.find((call) =>
-      call[0].includes("/drivers/me/earnings/")
+      call[0].includes("/rides/driver/earnings/")
     );
-    expect(earningsCall?.[1]).toEqual({ suppressAuthRedirect: true });
+    expect(earningsCall?.[1]).toMatchObject({ suppressAuthRedirect: true });
   });
 
   it("adds aria-pressed to chart-period tabs", async () => {

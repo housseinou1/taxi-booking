@@ -789,9 +789,13 @@ export default function DriverApp() {
         reason_details: reasonDetails,
       };
       if (isDriverNoShowReason(reason)) {
-        const lat = Number(driverLocation?.current_lat);
-        const lng = Number(driverLocation?.current_lng);
-        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        // Number(null) === 0 — absent driver coords must not submit (0,0)
+        // to the backend as the cancellation location.
+        const rawLat = driverLocation?.current_lat;
+        const rawLng = driverLocation?.current_lng;
+        const lat = rawLat == null ? NaN : Number(rawLat);
+        const lng = rawLng == null ? NaN : Number(rawLng);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && !(Math.abs(lat) < 0.01 && Math.abs(lng) < 0.01)) {
           payload.lat = lat;
           payload.lng = lng;
         }
@@ -1547,10 +1551,11 @@ export default function DriverApp() {
           onClose={() => setShowCancellation(false)}
           onCallRider={logAndCallRider}
           distanceToPickupM={(() => {
-            const lat = Number(driverLocation?.current_lat);
-            const lng = Number(driverLocation?.current_lng);
-            const pLat = Number(activeRide?.pickup_lat);
-            const pLng = Number(activeRide?.pickup_lng);
+            // Guard null before Number() so absent coords can't become (0,0).
+            const lat = driverLocation?.current_lat == null ? NaN : Number(driverLocation.current_lat);
+            const lng = driverLocation?.current_lng == null ? NaN : Number(driverLocation.current_lng);
+            const pLat = activeRide?.pickup_lat == null ? NaN : Number(activeRide.pickup_lat);
+            const pLng = activeRide?.pickup_lng == null ? NaN : Number(activeRide.pickup_lng);
             if (![lat, lng, pLat, pLng].every(Number.isFinite)) return null;
             return haversineKm(lat, lng, pLat, pLng) * 1000;
           })()}

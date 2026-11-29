@@ -5,9 +5,13 @@ import MultiStopProgress, { getNextPendingStop } from "./MultiStopProgress";
 import "./DriverStatusPanel.css";
 
 function openStopNavigation(stop) {
-  const lat = Number(stop?.latitude);
-  const lng = Number(stop?.longitude);
+  // Guard before Number(): Number(null) === 0 would open navigation to
+  // Null Island (0,0) for a stop without coordinates.
+  if (stop?.latitude == null || stop?.longitude == null) return;
+  const lat = Number(stop.latitude);
+  const lng = Number(stop.longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  if (Math.abs(lat) < 0.01 && Math.abs(lng) < 0.01) return;
   window.open(
     `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`,
     "_blank",
@@ -52,7 +56,10 @@ export default function DriverStatusPanel({
     activeRide?.rider?.phone ||
     "";
   const riderCoords =
-    Number.isFinite(Number(activeRide?.rider_lat)) && Number.isFinite(Number(activeRide?.rider_lng))
+    activeRide?.rider_lat != null &&
+    activeRide?.rider_lng != null &&
+    Number.isFinite(Number(activeRide.rider_lat)) &&
+    Number.isFinite(Number(activeRide.rider_lng))
       ? `${Number(activeRide.rider_lat).toFixed(5)}, ${Number(activeRide.rider_lng).toFixed(5)}`
       : "";
   const riderLocation =

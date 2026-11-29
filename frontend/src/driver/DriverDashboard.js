@@ -51,9 +51,14 @@ const HEATMAP_REFRESH_INTERVAL = 60000;
 const RIDE_REQUEST_COUNTDOWN = 30;
 
 // ─── Helper: convert lat/lng to map point ───────────────────────────────────
+// Number(null) === 0, so guard null/absent coords first — (0,0) is the
+// Null-Island sentinel, not a real location.
 const toPoint = (lat, lng) => {
+  if (lat == null || lng == null) return null;
   const point = [Number(lat), Number(lng)];
-  return point.some(Number.isNaN) ? null : point;
+  if (point.some((v) => !Number.isFinite(v))) return null;
+  if (Math.abs(point[0]) < 0.01 && Math.abs(point[1]) < 0.01) return null;
+  return point;
 };
 
 // ─── Main Component ─────────────────────────────────────────────────────────
