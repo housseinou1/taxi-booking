@@ -6,6 +6,11 @@ on:
       - 'driver-v*'        # e.g. driver-v1.2.0
   workflow_dispatch:
     inputs:
+      version:
+        description: 'App Store marketing version (e.g. 1.0.0)'
+        required: false
+        default: '1.0.0'
+        type: string
       upload_testflight:
         description: 'Upload to TestFlight after build?'
         required: false
@@ -19,7 +24,7 @@ concurrency:
 jobs:
   build:
     name: Build & Archive – Yala Driver
-    runs-on: macos-14          # Apple Silicon runner with Xcode 15+
+    runs-on: macos-14
     timeout-minutes: 60
 
     env:
@@ -47,10 +52,14 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: npm ci --prefer-offline
 
-      # ── Build web assets ────────────────────────────────────────────────────
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --prefer-offline
+
+      # ── Build web assets (bash — `npm run build` is PowerShell-only) ─────────
       - name: Build web assets
         working-directory: ${{ env.APP_DIR }}
-        run: npm run build
+        run: bash scripts/build-web.sh
 
       # ── Sync Capacitor → iOS ─────────────────────────────────────────────────
       - name: Capacitor sync
@@ -106,6 +115,28 @@ jobs:
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
 
+      # ── Resolve marketing version (tag or dispatch input) ───────────────────
+      - name: Resolve app version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            v="${GITHUB_REF_NAME#driver-v}"
+          else
+            v="${{ inputs.version || '1.0.0' }}"
+          fi
+          if ! echo "$v" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; then
+            echo "Invalid marketing version: $v (expected N.N.N)" >&2
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_15.4.app ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          fi
+          xcodebuild -version
+
       # ── Archive & export IPA ────────────────────────────────────────────────
       - name: Build & archive
         working-directory: ${{ env.APP_DIR }}
@@ -120,7 +151,8 @@ jobs:
             CODE_SIGN_IDENTITY="iPhone Distribution" \
             PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_DRIVER_PROFILE_NAME }}" \
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
-            MARKETING_VERSION="${{ github.ref_name }}" \
+            MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive | xcpretty
 
       - name: Prepare ExportOptions.plist
@@ -143,11 +175,11 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Yala-Driver-${{ github.ref_name }}.ipa
+          name: Yala-Driver-${{ steps.ver.outputs.version }}.ipa
           path: ${{ runner.temp }}/Driver-ipa/*.ipa
           retention-days: 14
 
-      # ── Upload to TestFlight ─────────────────────────────────────────────────
+      # ── Upload to TestFlight (strict — failures fail the run) ───────────────
       - name: Upload to TestFlight
         if: >
           github.event_name == 'push' ||
@@ -164,15 +196,7 @@ jobs:
             --type ios \
             --file "$(ls $RUNNER_TEMP/Driver-ipa/*.ipa)" \
             --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
-            --apiIssuer "$APP_STORE_CONNECT_API_ISSUER_ID" \
-            || true
-          # Prefer xcrun notarytool / pilot if altool is deprecated on runner
-          xcrun altool --validate-app \
-            --type ios \
-            --file "$(ls $RUNNER_TEMP/Driver-ipa/*.ipa)" \
-            --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
-            --apiIssuer "$APP_STORE_CONNECT_API_ISSUER_ID" \
-            || true
+            --apiIssuer "$APP_STORE_CONNECT_API_ISSUER_ID"
 
       # ── Cleanup keychain ─────────────────────────────────────────────────────
       - name: Cleanup keychain
