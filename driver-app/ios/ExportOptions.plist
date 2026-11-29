@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>method</key>
-    <string>app-store</string>
+    <string>app-store-connect</string>
     <key>teamID</key>
     <string>$(APPLE_TEAM_ID)</string>
     <key>uploadSymbols</key>
@@ -13,11 +13,11 @@
     <key>compileBitcode</key>
     <false/>
     <key>destination</key>
-    <string>upload</string>
+    <string>export</string>
     <key>signingStyle</key>
     <string>manual</string>
     <key>signingCertificate</key>
-    <string>iPhone Distribution</string>
+    <string>Apple Distribution</string>
     <key>provisioningProfiles</key>
     <dict>
         <key>com.yala.driver.mr</key>

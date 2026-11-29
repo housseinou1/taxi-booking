@@ -1,21 +1,25 @@
-name: iOS – Yala Driver
+name: iOS - Yala Driver
 
 on:
   push:
     tags:
-      - 'driver-v*'        # e.g. driver-v1.2.0
+      - 'driver-v*'
+      - 'ios-driver-v*'
   workflow_dispatch:
     inputs:
-      version:
-        description: 'App Store marketing version (e.g. 1.0.0)'
+      marketing_version:
+        description: 'CFBundleShortVersionString (numeric, e.g. 1.0 or 1.0.0)'
         required: false
-        default: '1.0.0'
+        default: '1.0'
         type: string
       upload_testflight:
-        description: 'Upload to TestFlight after build?'
+        description: 'Upload to TestFlight (requires separate written authorization)'
         required: false
-        default: 'true'
+        default: false
         type: boolean
+
+permissions:
+  contents: read
 
 concurrency:
   group: ios-driver-${{ github.ref }}
@@ -23,24 +27,52 @@ concurrency:
 
 jobs:
   build:
-    name: Build & Archive – Yala Driver
-    runs-on: macos-14
-    timeout-minutes: 60
+    name: Build and archive Yala Driver
+    runs-on: macos-26
+    timeout-minutes: 90
 
     env:
       APP_DIR: driver-app
       BUNDLE_ID: com.yala.driver.mr
-      APP_NAME: Yala Driver
       SCHEME: App
       WORKSPACE: ios/App/App.xcworkspace
-      FASTLANE_DONT_STORE_PASSWORD: 1
+      EXPECTED_TEAM_ID: 9W9SYFZ94S
 
     steps:
-      # ── Checkout ────────────────────────────────────────────────────────────
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      # ── Node & npm cache ────────────────────────────────────────────────────
+      - name: Verify clean buildable source snapshot
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Working tree is not clean; release builds must use a committed snapshot."
+            git status --porcelain
+            exit 1
+          fi
+          test -f frontend/src/driver/DriverDashboardNew.js
+          test -f frontend/src/driver/RideDashboard.js
+          test -f driver-app/ios/App/App/PrivacyInfo.xcprivacy
+          git rev-parse HEAD
+
+      - name: Select Xcode 26
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: 'latest-stable'
+
+      - name: Verify Xcode 26 or later
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          XCODE_MAJOR="$(xcodebuild -version | awk 'NR==1 {split($2, v, "."); print v[1]}')"
+          if [ "${XCODE_MAJOR}" -lt 26 ]; then
+            echo "::error::App Store Connect requires Xcode 26 or later (found ${XCODE_MAJOR})."
+            exit 1
+          fi
+          xcrun --sdk iphoneos --show-sdk-version
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -48,158 +80,257 @@ jobs:
           cache: 'npm'
           cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
 
-      - name: Install npm dependencies
+      - name: Install driver-app dependencies
         working-directory: ${{ env.APP_DIR }}
         run: npm ci --prefer-offline
 
-      - name: Install frontend dependencies
+      - name: Install shared frontend dependencies
         working-directory: frontend
         run: npm ci --prefer-offline
 
-      # ── Build web assets (bash — `npm run build` is PowerShell-only) ─────────
-      - name: Build web assets
+      - name: Build driver web assets
         working-directory: ${{ env.APP_DIR }}
         run: bash scripts/build-web.sh
 
-      # ── Sync Capacitor → iOS ─────────────────────────────────────────────────
-      - name: Capacitor sync
+      - name: Capacitor sync iOS
         working-directory: ${{ env.APP_DIR }}
         run: npx cap sync ios
 
-      # ── Ruby & CocoaPods ─────────────────────────────────────────────────────
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
-          bundler-cache: true
-          working-directory: ${{ env.APP_DIR }}
+          ruby-version: '3.3'
+          bundler-cache: false
+
+      - name: Install CocoaPods
+        run: gem install cocoapods --no-document
 
       - name: Cache CocoaPods
         uses: actions/cache@v4
         with:
           path: ${{ env.APP_DIR }}/ios/App/Pods
-          key: pods-driver-${{ hashFiles('driver-app/ios/App/Podfile.lock') }}
+          key: pods-driver-${{ hashFiles('driver-app/ios/App/Podfile', 'driver-app/package-lock.json') }}
           restore-keys: pods-driver-
 
-      - name: Install CocoaPods
+      - name: Install CocoaPods dependencies
         working-directory: ${{ env.APP_DIR }}/ios/App
         run: pod install --repo-update
 
-      # ── Code signing – Apple certificates via Secrets ───────────────────────
+      - name: Validate signing secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          PROFILE_NAME: ${{ secrets.IOS_DRIVER_PROFILE_NAME }}
+          CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERT_BASE64 }}
+        run: |
+          set -euo pipefail
+          [ -n "${APPLE_TEAM_ID}" ] || { echo "::error::APPLE_TEAM_ID is not set"; exit 1; }
+          [ -n "${PROFILE_NAME}" ] || { echo "::error::IOS_DRIVER_PROFILE_NAME is not set"; exit 1; }
+          [ -n "${CERTIFICATE_BASE64}" ] || { echo "::error::IOS_DISTRIBUTION_CERT_BASE64 is not set"; exit 1; }
+          if [ "${APPLE_TEAM_ID}" != "${EXPECTED_TEAM_ID}" ]; then
+            echo "::error::APPLE_TEAM_ID must be ${EXPECTED_TEAM_ID}, got ${APPLE_TEAM_ID}"
+            exit 1
+          fi
+          echo "Signing team: ${APPLE_TEAM_ID}"
+          echo "Provisioning profile: ${PROFILE_NAME}"
+
       - name: Import signing certificate
         env:
           CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERT_BASE64 }}
           CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERT_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
         run: |
-          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          echo "$CERTIFICATE_BASE64" | base64 --decode -o "$RUNNER_TEMP/cert.p12"
-          security import "$RUNNER_TEMP/cert.p12" \
-            -k "$KEYCHAIN_PATH" \
-            -P "$CERTIFICATE_PASSWORD" \
-            -T /usr/bin/codesign
-          security list-keychain -d user -s "$KEYCHAIN_PATH"
-          security set-key-partition-list \
-            -S apple-tool:,apple:,codesign: \
-            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-
-      - name: Install provisioning profile
-        env:
-          PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_DRIVER_PROVISIONING_PROFILE_BASE64 }}
-        run: |
-          PP_PATH=$RUNNER_TEMP/driver.mobileprovision
-          echo "$PROVISIONING_PROFILE_BASE64" | base64 --decode -o "$PP_PATH"
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
-
-      # ── Resolve marketing version (tag or dispatch input) ───────────────────
-      - name: Resolve app version
-        id: ver
-        run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
-            v="${GITHUB_REF_NAME#driver-v}"
-          else
-            v="${{ inputs.version || '1.0.0' }}"
-          fi
-          if ! echo "$v" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; then
-            echo "Invalid marketing version: $v (expected N.N.N)" >&2
+          set -euo pipefail
+          KEYCHAIN_PATH="${RUNNER_TEMP}/app-signing.keychain-db"
+          security create-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
+          security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
+          security unlock-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
+          P12_PATH="${RUNNER_TEMP}/cert.p12"
+          echo "${CERTIFICATE_BASE64}" | base64 --decode -o "${P12_PATH}"
+          P12_SIZE="$(stat -f%z "${P12_PATH}")"
+          if [ "${P12_SIZE}" -lt 1000 ]; then
+            echo "::error::Decoded certificate is only ${P12_SIZE} bytes; expected a PKCS#12 file."
             exit 1
           fi
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-
-      - name: Select Xcode
-        run: |
-          if [ -d /Applications/Xcode_15.4.app ]; then
-            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          if ! openssl pkcs12 -info -noout -in "${P12_PATH}" -passin "pass:${CERTIFICATE_PASSWORD}" >/dev/null 2>&1; then
+            echo "::error::Decoded certificate is not a readable PKCS#12 file or the password is incorrect."
+            exit 1
           fi
-          xcodebuild -version
+          echo "PKCS#12 validation passed (${P12_SIZE} bytes)."
+          security import "${P12_PATH}" \
+            -k "${KEYCHAIN_PATH}" \
+            -P "${CERTIFICATE_PASSWORD}" \
+            -T /usr/bin/codesign
+          security list-keychain -d user -s "${KEYCHAIN_PATH}"
+          security set-key-partition-list \
+            -S apple-tool:,apple:,codesign: \
+            -s -k "${KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
 
-      # ── Archive & export IPA ────────────────────────────────────────────────
-      - name: Build & archive
-        working-directory: ${{ env.APP_DIR }}
+      - name: Install and verify provisioning profile
+        env:
+          PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_DRIVER_PROVISIONING_PROFILE_BASE64 }}
+          PROFILE_NAME: ${{ secrets.IOS_DRIVER_PROFILE_NAME }}
         run: |
+          set -euo pipefail
+          PP_PATH="${RUNNER_TEMP}/driver.mobileprovision"
+          echo "${PROVISIONING_PROFILE_BASE64}" | base64 --decode -o "${PP_PATH}"
+          security cms -D -i "${PP_PATH}" > "${RUNNER_TEMP}/profile.plist"
+          INSTALLED_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "${RUNNER_TEMP}/profile.plist")"
+          if [ "${INSTALLED_NAME}" != "${PROFILE_NAME}" ]; then
+            echo "::error::Provisioning profile name mismatch: expected '${PROFILE_NAME}', found '${INSTALLED_NAME}'"
+            exit 1
+          fi
+          PROFILE_APS="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:aps-environment' "${RUNNER_TEMP}/profile.plist" 2>/dev/null || true)"
+          if [ "${PROFILE_APS}" != "production" ]; then
+            echo "::error::Provisioning profile must include aps-environment=production for App Store distribution."
+            exit 1
+          fi
+          PROFILE_TEAM="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.team-identifier' "${RUNNER_TEMP}/profile.plist" 2>/dev/null || true)"
+          if [ -n "${PROFILE_TEAM}" ] && [ "${PROFILE_TEAM}" != "${EXPECTED_TEAM_ID}" ]; then
+            echo "::error::Provisioning profile team ${PROFILE_TEAM} != expected ${EXPECTED_TEAM_ID}"
+            exit 1
+          fi
+          mkdir -p "${HOME}/Library/MobileDevice/Provisioning Profiles"
+          cp "${PP_PATH}" "${HOME}/Library/MobileDevice/Provisioning Profiles/"
+
+      - name: Resolve marketing version and build number
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.marketing_version }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            RAW_VERSION="${INPUT_VERSION}"
+          else
+            RAW_VERSION="${REF_NAME}"
+          fi
+          if [[ "${RAW_VERSION}" =~ ^(ios-driver-|driver-)v?([0-9]+\.[0-9]+(\.[0-9]+)?)$ ]]; then
+            MARKETING_VERSION="${BASH_REMATCH[2]}"
+          elif [[ "${RAW_VERSION}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            MARKETING_VERSION="${RAW_VERSION}"
+          else
+            echo "::error::Cannot derive a numeric marketing version from '${RAW_VERSION}'. Use a numeric input or tag such as driver-v1.0."
+            exit 1
+          fi
+          CURRENT_PROJECT_VERSION="${RUN_NUMBER}"
+          echo "MARKETING_VERSION=${MARKETING_VERSION}" >> "${GITHUB_ENV}"
+          echo "CURRENT_PROJECT_VERSION=${CURRENT_PROJECT_VERSION}" >> "${GITHUB_ENV}"
+          echo "marketing_version=${MARKETING_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "build_number=${CURRENT_PROJECT_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "Building Yala Driver ${MARKETING_VERSION} (${CURRENT_PROJECT_VERSION})"
+
+      - name: Build and archive
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_DRIVER_PROFILE_NAME: ${{ secrets.IOS_DRIVER_PROFILE_NAME }}
+        run: |
+          set -euo pipefail
           xcodebuild \
-            -workspace "$WORKSPACE" \
-            -scheme "$SCHEME" \
+            -workspace "${WORKSPACE}" \
+            -scheme "${SCHEME}" \
             -configuration Release \
-            -destination generic/platform=iOS \
-            -archivePath "$RUNNER_TEMP/Driver.xcarchive" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="iPhone Distribution" \
-            PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_DRIVER_PROFILE_NAME }}" \
-            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
-            MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            archive | xcpretty
+            -destination 'generic/platform=iOS' \
+            -archivePath "${RUNNER_TEMP}/Driver.xcarchive" \
+            YALA_PROVISIONING_PROFILE="${IOS_DRIVER_PROFILE_NAME}" \
+            MARKETING_VERSION="${MARKETING_VERSION}" \
+            CURRENT_PROJECT_VERSION="${CURRENT_PROJECT_VERSION}" \
+            APS_ENVIRONMENT=production \
+            clean archive
+
+      - name: Verify archive contents and entitlements
+        run: |
+          set -euo pipefail
+          APP="${RUNNER_TEMP}/Driver.xcarchive/Products/Applications/App.app"
+          [ -d "${APP}" ] || { echo "::error::App bundle not found in archive"; exit 1; }
+          BUNDLE_ID_IN_APP="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${APP}/Info.plist")"
+          VERSION_IN_APP="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${APP}/Info.plist")"
+          BUILD_IN_APP="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${APP}/Info.plist")"
+          ENCRYPTION_KEY="$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "${APP}/Info.plist")"
+          [ "${BUNDLE_ID_IN_APP}" = "${BUNDLE_ID}" ] || { echo "::error::Unexpected bundle id ${BUNDLE_ID_IN_APP}"; exit 1; }
+          [ "${VERSION_IN_APP}" = "${MARKETING_VERSION}" ] || { echo "::error::Unexpected marketing version ${VERSION_IN_APP}"; exit 1; }
+          [ "${BUILD_IN_APP}" = "${CURRENT_PROJECT_VERSION}" ] || { echo "::error::Unexpected build number ${BUILD_IN_APP}"; exit 1; }
+          [ "${ENCRYPTION_KEY}" = "false" ] || { echo "::error::ITSAppUsesNonExemptEncryption must be false"; exit 1; }
+          test -f "${APP}/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy is missing from the app bundle"; exit 1; }
+          codesign -d --entitlements :- "${APP}" 2>/dev/null > "${RUNNER_TEMP}/entitlements.plist"
+          APS_ENV="$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "${RUNNER_TEMP}/entitlements.plist")"
+          [ "${APS_ENV}" = "production" ] || { echo "::error::Signed app must carry aps-environment=production (found '${APS_ENV}')"; exit 1; }
+          echo "Verified ${BUNDLE_ID_IN_APP} ${VERSION_IN_APP} (${BUILD_IN_APP}) with aps-environment=${APS_ENV}"
 
       - name: Prepare ExportOptions.plist
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_DRIVER_PROFILE_NAME: ${{ secrets.IOS_DRIVER_PROFILE_NAME }}
         run: |
+          set -euo pipefail
           sed \
-            -e 's/$(APPLE_TEAM_ID)/${{ secrets.APPLE_TEAM_ID }}/g' \
-            -e 's/$(IOS_DRIVER_PROFILE_NAME)/${{ secrets.IOS_DRIVER_PROFILE_NAME }}/g' \
-            "$GITHUB_WORKSPACE/driver-app/ios/ExportOptions.plist" \
-            > "$RUNNER_TEMP/DriverExportOptions.plist"
+            -e "s/\$(APPLE_TEAM_ID)/${APPLE_TEAM_ID}/g" \
+            -e "s/\$(IOS_DRIVER_PROFILE_NAME)/${IOS_DRIVER_PROFILE_NAME}/g" \
+            "${GITHUB_WORKSPACE}/driver-app/ios/ExportOptions.plist" \
+            > "${RUNNER_TEMP}/DriverExportOptions.plist"
+          grep -q "<string>app-store-connect</string>" "${RUNNER_TEMP}/DriverExportOptions.plist"
 
-      - name: Export IPA
+      - name: Normalize App Store Connect identifiers
+        env:
+          RAW_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          RAW_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Driver.xcarchive" \
-            -exportPath "$RUNNER_TEMP/Driver-ipa" \
-            -exportOptionsPlist "$RUNNER_TEMP/DriverExportOptions.plist" \
-            | xcpretty
+          set -euo pipefail
+          KEY_ID="$(printf '%s' "${RAW_ASC_KEY_ID}" | tr -d '[:space:]')"
+          ISSUER_ID="$(printf '%s' "${RAW_ASC_ISSUER_ID}" | tr -d '[:space:]')"
+          if ! printf '%s' "${KEY_ID}" | grep -Eq '^[A-Z0-9]{10}$'; then
+            echo "::error::ASC_KEY_ID must be the 10-character App Store Connect Key ID, not the .p8 key content."
+            exit 1
+          fi
+          if ! printf '%s' "${ISSUER_ID}" | grep -Eq '^[0-9a-fA-F-]{36}$'; then
+            echo "::error::ASC_ISSUER_ID must be the App Store Connect Issuer ID (UUID format)."
+            exit 1
+          fi
+          echo "ASC_KEY_ID=${KEY_ID}" >> "${GITHUB_ENV}"
+          echo "ASC_ISSUER_ID=${ISSUER_ID}" >> "${GITHUB_ENV}"
 
-      # ── Upload artifact ──────────────────────────────────────────────────────
+      - name: Create IPA from signed archive
+        run: |
+          set -euo pipefail
+          APP="${RUNNER_TEMP}/Driver.xcarchive/Products/Applications/App.app"
+          [ -d "${APP}" ] || { echo "::error::Signed App.app not found in archive."; exit 1; }
+          mkdir -p "${RUNNER_TEMP}/Driver-ipa/Payload"
+          ditto "${APP}" "${RUNNER_TEMP}/Driver-ipa/Payload/App.app"
+          cd "${RUNNER_TEMP}/Driver-ipa"
+          ditto -c -k --sequesterRsrc --keepParent Payload App.ipa
+          unzip -l App.ipa | grep -q 'Payload/App.app/Info.plist'
+          codesign --verify --strict --verbose=2 "${RUNNER_TEMP}/Driver-ipa/Payload/App.app"
+          codesign -d --entitlements :- "${RUNNER_TEMP}/Driver-ipa/Payload/App.app" 2>/dev/null | grep -q 'aps-environment'
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Yala-Driver-${{ steps.ver.outputs.version }}.ipa
+          name: Yala-Driver-${{ env.MARKETING_VERSION }}-${{ env.CURRENT_PROJECT_VERSION }}.ipa
           path: ${{ runner.temp }}/Driver-ipa/*.ipa
+          if-no-files-found: error
           retention-days: 14
 
-      # ── Upload to TestFlight (strict — failures fail the run) ───────────────
-      - name: Upload to TestFlight
-        if: >
-          github.event_name == 'push' ||
-          (github.event_name == 'workflow_dispatch' && inputs.upload_testflight == 'true')
+      - name: Validate IPA with App Store Connect (authorized manual runs only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_testflight }}
         env:
-          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
+          ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
         run: |
-          mkdir -p ~/.private_keys
-          echo "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode \
-            -o ~/.private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8
-          xcrun altool --upload-app \
-            --type ios \
-            --file "$(ls $RUNNER_TEMP/Driver-ipa/*.ipa)" \
-            --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
-            --apiIssuer "$APP_STORE_CONNECT_API_ISSUER_ID"
+          set -euo pipefail
+          [ -n "${ASC_KEY_ID}" ] && [ -n "${ASC_ISSUER_ID}" ] && [ -n "${ASC_PRIVATE_KEY_BASE64}" ] || { echo "::error::ASC API key secrets are missing"; exit 1; }
+          mkdir -p "${HOME}/.private_keys"
+          echo "${ASC_PRIVATE_KEY_BASE64}" | base64 --decode -o "${HOME}/.private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          IPA="$(ls "${RUNNER_TEMP}"/Driver-ipa/*.ipa)"
+          xcrun altool --validate-app -f "${IPA}" -t ios --apiKey "${ASC_KEY_ID}" --apiIssuer "${ASC_ISSUER_ID}"
 
-      # ── Cleanup keychain ─────────────────────────────────────────────────────
+      - name: Upload to TestFlight (authorized manual runs only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_testflight }}
+        run: |
+          set -euo pipefail
+          IPA="$(ls "${RUNNER_TEMP}"/Driver-ipa/*.ipa)"
+          xcrun altool --upload-app -f "${IPA}" -t ios --apiKey "${ASC_KEY_ID}" --apiIssuer "${ASC_ISSUER_ID}"
+
       - name: Cleanup keychain
         if: always()
-        run: |
-          security delete-keychain $RUNNER_TEMP/app-signing.keychain-db || true
+        run: security delete-keychain "${RUNNER_TEMP}/app-signing.keychain-db" || true
