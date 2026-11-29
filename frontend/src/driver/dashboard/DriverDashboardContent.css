@@ -108,7 +108,7 @@
   border-radius: 24px 24px 0 0;
   box-shadow: 0 -4px 24px rgba(0,0,0,0.12);
   transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  height: 188px;
+  height: calc(248px + env(safe-area-inset-bottom, 0px));
   max-height: calc(100% - 96px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -382,7 +382,7 @@
 /* Responsive breakpoints */
 @media (min-width: 390px) {
   .driver-dashboard-content__bottom-sheet {
-    height: 196px;
+    height: calc(256px + env(safe-area-inset-bottom, 0px));
   }
 
   .driver-dashboard-content__summary-kpis {
@@ -392,7 +392,7 @@
 
 @media (min-width: 480px) {
   .driver-dashboard-content__bottom-sheet {
-    height: 208px;
+    height: calc(264px + env(safe-area-inset-bottom, 0px));
   }
 
   .driver-dashboard-content__kpi-grid {
@@ -425,7 +425,7 @@
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    height: 216px;
+    height: calc(264px + env(safe-area-inset-bottom, 0px));
   }
 
   .driver-dashboard-content__bottom-sheet.is-expanded {
@@ -468,7 +468,7 @@
 /* Landscape tablets / phones */
 @media (max-height: 480px) and (orientation: landscape) {
   .driver-dashboard-content__bottom-sheet {
-    height: 152px;
+    height: calc(248px + env(safe-area-inset-bottom, 0px));
   }
 
   .driver-dashboard-content__bottom-sheet.is-expanded {
@@ -498,7 +498,7 @@
   }
 
   .driver-dashboard-content__bottom-sheet {
-    height: 176px;
+    height: calc(248px + env(safe-area-inset-bottom, 0px));
   }
 
   .driver-dashboard-content__kpi-grid {
