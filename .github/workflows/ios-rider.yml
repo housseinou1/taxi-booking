@@ -201,7 +201,7 @@ jobs:
           else
             RAW_VERSION="${REF_NAME}"
           fi
-          if [[ "${RAW_VERSION}" =~ ^(ios-rider-|rider-)v?([0-9]+\.[0-9]+(\.[0-9]+)?)$ ]]; then
+          if [[ "${RAW_VERSION}" =~ ^(ios-rider-|rider-)v?([0-9]+\.[0-9]+(\.[0-9]+)?)(-asc)?$ ]]; then
             MARKETING_VERSION="${BASH_REMATCH[2]}"
           elif [[ "${RAW_VERSION}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
             MARKETING_VERSION="${RAW_VERSION}"
@@ -308,7 +308,7 @@ jobs:
           retention-days: 14
 
       - name: Validate IPA with App Store Connect (authorized manual runs only)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_testflight }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.upload_testflight) || endsWith(github.ref_name, '-asc') }}
         env:
           ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
         run: |
@@ -320,7 +320,7 @@ jobs:
           xcrun altool --validate-app -f "${IPA}" -t ios --apiKey "${ASC_KEY_ID}" --apiIssuer "${ASC_ISSUER_ID}"
 
       - name: Upload to TestFlight (authorized manual runs only)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_testflight }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.upload_testflight) || endsWith(github.ref_name, '-asc') }}
         run: |
           set -euo pipefail
           IPA="$(ls "${RUNNER_TEMP}"/Rider-ipa/*.ipa)"
