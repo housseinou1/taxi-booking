@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import "../../i18n";
+import i18n from "../../i18n";
+beforeAll(() => i18n.changeLanguage("en"));
 import PaymentMethodSelector from "./PaymentMethodSelector";
 
 /**

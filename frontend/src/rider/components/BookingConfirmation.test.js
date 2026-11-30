@@ -252,26 +252,27 @@ describe('BookingConfirmation component', () => {
     const paymentGroup = () =>
       within(screen.getByRole('group', { name: /payment method/i }));
 
-    it('renders all five payment options', () => {
+    it('renders the four electronic payment options (no cash)', () => {
       render(<BookingConfirmation {...defaultProps} />);
       const group = paymentGroup();
-      ['Cash', 'Bankily', 'Masravi', 'Sedad', 'Card'].forEach((label) => {
+      ['Bankily', 'Masravi', 'Sedad', 'Card'].forEach((label) => {
         expect(group.getByRole('button', { name: label })).toBeInTheDocument();
       });
+      expect(group.queryByRole('button', { name: 'Cash' })).not.toBeInTheDocument();
     });
 
-    it('marks the selected payment method as pressed (defaults to cash)', () => {
+    it('marks the selected payment method as pressed (defaults to bankily)', () => {
       render(<BookingConfirmation {...defaultProps} />);
       const group = paymentGroup();
-      expect(group.getByRole('button', { name: 'Cash' })).toHaveAttribute('aria-pressed', 'true');
-      expect(group.getByRole('button', { name: 'Bankily' })).toHaveAttribute('aria-pressed', 'false');
+      expect(group.getByRole('button', { name: 'Bankily' })).toHaveAttribute('aria-pressed', 'true');
+      expect(group.getByRole('button', { name: 'Card' })).toHaveAttribute('aria-pressed', 'false');
     });
 
     it('reflects a non-default selected payment method via the paymentMethod prop', () => {
       render(<BookingConfirmation {...defaultProps} paymentMethod="masrvi" />);
       const group = paymentGroup();
       expect(group.getByRole('button', { name: 'Masravi' })).toHaveAttribute('aria-pressed', 'true');
-      expect(group.getByRole('button', { name: 'Cash' })).toHaveAttribute('aria-pressed', 'false');
+      expect(group.getByRole('button', { name: 'Bankily' })).toHaveAttribute('aria-pressed', 'false');
     });
 
     it('calls onPaymentMethodChange with the backend-compatible internal id when a method is clicked', () => {
@@ -279,7 +280,7 @@ describe('BookingConfirmation component', () => {
       render(
         <BookingConfirmation
           {...defaultProps}
-          paymentMethod="cash"
+          paymentMethod="card"
           onPaymentMethodChange={onPaymentMethodChange}
         />
       );

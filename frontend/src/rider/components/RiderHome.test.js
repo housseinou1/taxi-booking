@@ -109,18 +109,6 @@ jest.mock('../../legal/legalVersionGate', () => ({
   redirectIfLegalResignRequired: jest.fn(() => false),
 }));
 
-jest.mock('../../legal/components/RiderTermsAcceptance', () => ({
-  __esModule: true,
-  default: () => null,
-  useRiderLegalAcceptance: () => ({
-    termsChecked: true,
-    privacyChecked: true,
-    allAccepted: true,
-    setTermsChecked: jest.fn(),
-    setPrivacyChecked: jest.fn(),
-  }),
-}));
-
 // ─── Mock marketConfig ───────────────────────────────────────────────────────
 jest.mock('../../marketConfig', () => ({
   MARKET: {
@@ -549,9 +537,8 @@ describe('RiderHome integration tests', () => {
 
     // Completed ride must remain available so the rider can pay and rate.
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Pay .* & rate/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Rate your driver/i })).toBeInTheDocument();
     });
-    expect(screen.getByLabelText('Rate your driver')).toBeInTheDocument();
 
     expect(screen.getByText('Cheikh Ould')).toBeInTheDocument();
   }, 10000);

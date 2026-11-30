@@ -174,7 +174,7 @@ describe('RiderHome pickup vs pending GPS fix', () => {
     await renderRiderHome();
     await openLocationStep();
 
-    fireEvent.click(screen.getByText('Use current GPS'));
+    fireEvent.click(screen.getByText('Use my location'));
     expect(navigator.geolocation.getCurrentPosition).toHaveBeenCalled();
     expect(pendingGps).not.toBeNull();
 
@@ -193,7 +193,7 @@ describe('RiderHome pickup vs pending GPS fix', () => {
     await renderRiderHome();
     await openLocationStep();
 
-    fireEvent.click(screen.getByText('Use current GPS'));
+    fireEvent.click(screen.getByText('Use my location'));
     resolveGps({ latitude: 18.0735, longitude: -15.9582 });
 
     await waitFor(() => expect(pickupInput()).toHaveValue('Current location'));
@@ -206,7 +206,7 @@ describe('RiderHome pickup vs pending GPS fix', () => {
     await renderRiderHome();
     await openLocationStep();
 
-    fireEvent.click(screen.getByText('Use current GPS'));
+    fireEvent.click(screen.getByText('Use my location'));
     resolveGps({ latitude: 40.7128, longitude: -74.006 });
 
     // US coordinates must not enter pickup state — field stays empty and the
@@ -224,7 +224,7 @@ describe('RiderHome pickup vs pending GPS fix', () => {
     await openLocationStep();
 
     // GPS request pending; rider selects a Mauritanian pickup meanwhile.
-    fireEvent.click(screen.getByText('Use current GPS'));
+    fireEvent.click(screen.getByText('Use my location'));
     await selectPickupViaInput('Arafat');
     resolveGps({ latitude: 40.7128, longitude: -74.006 });
 

@@ -17,7 +17,6 @@ const RIDE_TYPE_LABELS = {
 };
 
 const BASE_PAYMENT_OPTIONS = [
-  { id: 'cash', labelKey: 'booking.cash', fallback: 'Cash' },
   { id: 'bankily', label: 'Bankily' },
   { id: 'masrvi', label: 'Masravi' },
   { id: 'seddad', label: 'Sedad' },
@@ -77,7 +76,7 @@ function BookingConfirmation({
   routeInfo,
   promoError,
   promoLoading,
-  paymentMethod = 'cash',
+  paymentMethod = 'bankily',
   onPaymentMethodChange,
   legalCompliant = false,
   termsChecked = false,

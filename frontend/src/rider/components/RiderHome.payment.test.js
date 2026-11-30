@@ -184,18 +184,19 @@ describe('RiderHome — payment selector wiring', () => {
 
     const group = within(screen.getByRole('group', { name: /payment method/i }));
     expect(group.getByRole('button', { name: 'Bankily' })).toHaveAttribute('aria-pressed', 'true');
-    expect(group.getByRole('button', { name: 'Cash' })).toHaveAttribute('aria-pressed', 'false');
+    expect(group.getByRole('button', { name: 'Card' })).toHaveAttribute('aria-pressed', 'false');
+    expect(group.queryByRole('button', { name: 'Cash' })).not.toBeInTheDocument();
   });
 
-  it('defaults to Cash when nothing is stored', async () => {
+  it('defaults to Bankily when nothing is stored', async () => {
     renderRiderHome();
     await navigateToConfirm();
 
     const group = within(screen.getByRole('group', { name: /payment method/i }));
-    expect(group.getByRole('button', { name: 'Cash' })).toHaveAttribute('aria-pressed', 'true');
+    expect(group.getByRole('button', { name: 'Bankily' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('selecting Bankily updates state: Bankily selected, Cash deselected, and persists', async () => {
+  it('selecting Bankily updates state: Bankily selected, Card deselected, and persists', async () => {
     renderRiderHome();
     await navigateToConfirm();
 
@@ -205,7 +206,7 @@ describe('RiderHome — payment selector wiring', () => {
     await waitFor(() => {
       expect(group.getByRole('button', { name: 'Bankily' })).toHaveAttribute('aria-pressed', 'true');
     });
-    expect(group.getByRole('button', { name: 'Cash' })).toHaveAttribute('aria-pressed', 'false');
+    expect(group.getByRole('button', { name: 'Card' })).toHaveAttribute('aria-pressed', 'false');
     expect(localStorage.getItem(PAYMENT_METHOD_STORAGE_KEY)).toBe('bankily');
   });
 
@@ -261,7 +262,7 @@ describe('RiderHome — handleConfirmBooking legal → requestRide sequence', ()
 
     acceptTerms();
 
-    fireEvent.click(screen.getByRole('button', { name: /Confirm booking/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm ride/i }));
 
     await waitFor(() => {
       expect(mockAcceptRideLegal).toHaveBeenCalledTimes(1);
@@ -285,7 +286,7 @@ describe('RiderHome — handleConfirmBooking legal → requestRide sequence', ()
     await navigateToConfirm();
     acceptTerms();
 
-    fireEvent.click(screen.getByRole('button', { name: /Confirm booking/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm ride/i }));
 
     await waitFor(() => {
       expect(
