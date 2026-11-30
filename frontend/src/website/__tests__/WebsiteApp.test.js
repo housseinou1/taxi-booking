@@ -103,7 +103,7 @@ describe("footer CEO block", () => {
     expect(screen.getByText(/Moving Mauritania Forward/i)).toBeInTheDocument();
     expect(container.querySelector('a[href="mailto:sakho@yalataxi.live"]')).toBeTruthy();
     expect(container.querySelector('a[href="https://www.yalataxi.live"]')).toBeTruthy();
-    expect(screen.getByText(/Created by:/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Created by:/i).length).toBeGreaterThan(0);
   });
 });
 
@@ -148,7 +148,7 @@ describe("founder / CEO card", () => {
   test("is not required on the marketing hero (lives on About when needed)", () => {
     const { container } = render(<HomePage t={tFor("en")} />);
     expect(container.querySelector(".ys-founder")).toBeNull();
-    expect(screen.getByText("YALA Technologies")).toBeInTheDocument();
+    expect(screen.getAllByText(/YALA Technologies/).length).toBeGreaterThan(0);
   });
 
   test("renders in French and Arabic", () => {

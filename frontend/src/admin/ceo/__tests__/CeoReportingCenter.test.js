@@ -167,11 +167,11 @@ test("renders the protected-CEO posture card", async () => {
 
   expect(await screen.findByText("CEO access protection")).toBeInTheDocument();
   expect(
-    screen.getByText(/holds protected CEO authority/i)
+    await screen.findByText(/holds protected CEO authority/i)
   ).toBeInTheDocument();
-  expect(screen.getByText(/Enabled/)).toBeInTheDocument();
+  expect(await screen.findByText(/Enabled/)).toBeInTheDocument();
   expect(
-    screen.getByText(/Rider suspend\/reactivate endpoints refuse staff accounts/i)
+    await screen.findByText(/Rider suspend\/reactivate endpoints refuse staff accounts/i)
   ).toBeInTheDocument();
 });
 

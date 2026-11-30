@@ -15,7 +15,6 @@
 jest.mock(
   '@capacitor/app',
   () => ({ App: { addListener: jest.fn() } }),
-  { virtual: true },
 );
 
 // Mock platform detection so we can toggle native vs browser mode per test.
