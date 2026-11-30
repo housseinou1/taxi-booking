@@ -111,11 +111,6 @@ export function DeliveryCourierShell({
       <header className="cce-topbar">
         <button type="button" className="cce-glass-btn cce-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Menu">
           ☰
-          {notifyCount > 0 ? (
-            <span className="cce-menu-btn__badge" aria-label={`${notifyCount} unread notifications`}>
-              {notifyCount > 9 ? "9+" : notifyCount}
-            </span>
-          ) : null}
         </button>
 
         <div className="cce-topbar__notify cce-topbar__notify--menu-anchor">
@@ -153,6 +148,19 @@ export function DeliveryCourierShell({
         </button>
 
         <div className="cce-topbar__actions">
+          <button
+            type="button"
+            className="cce-glass-btn cce-bell-btn"
+            onClick={() => setNotifyOpen(true)}
+            aria-label="Open notifications"
+          >
+            🔔
+            {notifyCount > 0 ? (
+              <span className="cce-menu-btn__badge" aria-label={`${notifyCount} unread notifications`}>
+                {notifyCount > 9 ? "9+" : notifyCount}
+              </span>
+            ) : null}
+          </button>
           <button type="button" className="cce-glass-btn cce-refresh-btn" onClick={onRefresh} aria-label="Refresh delivery dashboard">
             ↻
           </button>

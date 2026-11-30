@@ -4,24 +4,42 @@ import { resetAuthRedirectFlag } from "../auth/authenticatedApi";
 import { useCourierMenuData } from "./useCourierMenuData";
 import "./delivery-courier-profile.css";
 
-const MENU_ITEMS = [
-  { icon: "👤", label: "Courier Profile", path: "/delivery/account" },
-  { icon: "💰", label: "Earnings", path: "/delivery/earnings" },
-  { icon: "📦", label: "Delivery History", path: "/delivery/history" },
+const MENU_SECTIONS = [
   {
-    icon: "📄",
-    label: "Documents",
-    path: "/delivery/documents",
-    badgeKey: "documents",
+    title: "Account",
+    items: [
+      { icon: "👤", label: "Courier Profile", path: "/delivery/account" },
+      { icon: "🪪", label: "Personal Information", path: "/delivery/profile/edit" },
+      {
+        icon: "�",
+        label: "Courier Documents",
+        path: "/delivery/documents",
+        badgeKey: "documents",
+      },
+      { icon: "�", label: "Delivery Vehicle Information", path: "/delivery/vehicle-setup" },
+      { icon: "📍", label: "Working City", path: "/delivery/profile/edit" },
+      { icon: "🔢", label: "Courier Code", path: "/delivery/account#courier-code" },
+      { icon: "🛵", label: "Delivery Type", path: "/delivery/account#delivery-type" },
+    ],
   },
-  { icon: "🔢", label: "Courier Code", path: "/delivery/account#courier-code" },
-  { icon: "🏦", label: "Payment / Withdrawals", path: "/delivery/bank" },
-  { icon: "👛", label: "Wallet", path: "/delivery/wallet" },
-  { icon: "🛵", label: "Delivery Type", path: "/delivery/account#delivery-type" },
-  { icon: "⚙️", label: "Settings", path: "/delivery/settings" },
-  { icon: "💬", label: "Help & Support", path: "/delivery/support" },
-  { icon: "🆘", label: "Safety / SOS", path: "/delivery/support" },
-  { icon: "🔔", label: "Notifications", action: "notifications" },
+  {
+    title: "Work",
+    items: [
+      { icon: "💰", label: "Earnings & Wallet", path: "/delivery/earnings" },
+      { icon: "👛", label: "Wallet", path: "/delivery/wallet" },
+      { icon: "🏦", label: "Payment / Withdrawals", path: "/delivery/bank" },
+      { icon: "📦", label: "Delivery History", path: "/delivery/history" },
+      { icon: "🔔", label: "Notifications", action: "notifications" },
+    ],
+  },
+  {
+    title: "Support & settings",
+    items: [
+      { icon: "💬", label: "Help & Support", path: "/delivery/support" },
+      { icon: "🆘", label: "Safety / SOS", path: "/delivery/support" },
+      { icon: "⚙️", label: "Account Settings", path: "/delivery/settings" },
+    ],
+  },
 ];
 
 function courierLogout() {
@@ -103,8 +121,10 @@ export default function DeliveryCourierMenu({
         ) : null}
 
         <nav className="delivery-uber__menu-nav">
-          <span className="delivery-uber__menu-subtitle">Menu</span>
-          {MENU_ITEMS.map((item) => {
+          {MENU_SECTIONS.map((section) => (
+            <div key={section.title} className="delivery-uber__menu-section">
+              <span className="delivery-uber__menu-subtitle">{section.title}</span>
+              {section.items.map((item) => {
             const badgeCount =
               item.action === "notifications"
                 ? notificationCount
@@ -133,6 +153,8 @@ export default function DeliveryCourierMenu({
               </button>
             );
           })}
+            </div>
+          ))}
         </nav>
 
         <footer className="delivery-uber__menu-footer">

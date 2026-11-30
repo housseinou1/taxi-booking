@@ -1773,6 +1773,10 @@
   position: relative;
 }
 
+.cce-bell-btn {
+  position: relative;
+}
+
 .cce-menu-btn__badge {
   position: absolute;
   top: 4px;
