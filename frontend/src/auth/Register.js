@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
+import { operatingChoicesFromGroupedCities } from "../admin/city/majorOperatingCities";
 import { API_URL, getApiCandidates } from "../apiConfig";
 import { persistAuthTokens } from "./session";
 import {
@@ -232,14 +233,11 @@ function Register() {
         try {
           const { data } = await axios.get(endpoint);
           if (isActive) {
-            const cityGroups = Array.isArray(data) ? data : [];
             setCities(
-              cityGroups.flatMap((region) =>
-                (region.cities || []).map((city) => ({
-                  ...city,
-                  region_name: region.name,
-                })),
-              ),
+              operatingChoicesFromGroupedCities(Array.isArray(data) ? data : []).map((city) => ({
+                ...city,
+                region_name: city.region,
+              })),
             );
             setErrorMessage("");
           }
@@ -396,6 +394,8 @@ function Register() {
 
       const params = new URLSearchParams(window.location.search);
       const nextRoute = params.get("next") || localStorage.getItem("sx_login_redirect") || "";
+      // Delivery couriers must complete the same phone OTP as other accounts.
+      // Skipping this left approved couriers stuck on "Verify phone number — Pending".
       if (
         formData.user_type === "driver" &&
         (isDeliveryCourierApp() || isDeliveryUberUI() || getAppType() === "delivery" || String(nextRoute).includes("/delivery/"))
@@ -403,12 +403,10 @@ function Register() {
         markDeliveryCourierSession();
         localStorage.removeItem("needs_payment_setup");
         localStorage.removeItem("needs_vehicle_setup");
-        window.location.replace("/delivery/profile-setup");
-        return;
       }
 
       const codeResponse = await postWithFallback(
-        "/auth/phone/request-code/",
+        "/auth/email/request-code/",
         {},
         { headers: { Authorization: `Bearer ${loginResponse.data.access}` } },
       );
@@ -527,12 +525,12 @@ function Register() {
     try {
       setLoading(true);
       await axios.post(
-        `${API_URL}/auth/phone/verify/`,
+        `${API_URL}/auth/email/verify-code/`,
         { code: verificationCode },
         { headers: { Authorization: `Bearer ${localStorage.getItem("access")}` } },
       );
       const user = JSON.parse(localStorage.getItem("user") || "{}");
-      localStorage.setItem("user", JSON.stringify({ ...user, phone_verified: true }));
+      localStorage.setItem("user", JSON.stringify({ ...user, email_verified: true }));
       finishRegistration();
     } catch (error) {
       const response = error.response?.data || {};

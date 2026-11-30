@@ -1,0 +1,491 @@
+/* Reference login design for YALA Rider, Driver and Delivery.
+   The decorative flag, crescent and landscape are inline SVG/CSS, not a
+   screenshot. Keep this layer scoped to .yala-login--reference. */
+
+.yala-login.yala-login--reference {
+  --app-login-green: #004b33;
+  --app-login-green-deep: #002e22;
+  --app-login-gold: #f5b700;
+  --app-login-red: #d4002b;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(18px, env(safe-area-inset-top)) clamp(24px, 6vw, 28px) max(190px, calc(170px + env(safe-area-inset-bottom)));
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: radial-gradient(circle at 50% 20%, #075b3d 0%, #003c2a 48%, #00261c 100%);
+  color: #fff;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-overflow-scrolling: touch;
+}
+
+.yala-login.yala-login--reference * {
+  box-sizing: border-box;
+}
+
+.app-login-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(0, 137, 83, 0.25), transparent 36%),
+    radial-gradient(circle at 8% 36%, rgba(0, 0, 0, 0.16), transparent 34%);
+}
+
+.app-login-backdrop__flag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: min(44vh, 370px);
+  min-height: 280px;
+}
+
+.app-login-backdrop__landscape {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 185px;
+  opacity: 0.98;
+}
+
+.app-login__hero {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 430px;
+  margin: 68px auto 20px;
+  text-align: center;
+}
+
+.app-login__logo-frame {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 13px;
+  padding: 5px;
+  border: 2px solid rgba(245, 183, 0, 0.92);
+  border-radius: 24px;
+  background: #fff8e7;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.32),
+    0 0 0 4px rgba(245, 183, 0, 0.12);
+}
+
+.app-login__logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  object-fit: cover;
+}
+
+.app-login__title {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(38px, 9.5vw, 47px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+  white-space: nowrap;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+}
+
+.app-login__title::before,
+.app-login__title::after {
+  content: "";
+  width: 34px;
+  height: 2px;
+  margin-bottom: 7px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--app-login-gold));
+}
+
+.app-login__title::after {
+  background: linear-gradient(90deg, var(--app-login-gold), transparent);
+}
+
+.app-login__title-accent {
+  color: var(--app-login-gold);
+}
+
+.app-login__identity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 11px;
+  padding: 7px 16px;
+  border: 1.5px solid var(--app-login-gold);
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(0, 50, 34, 0.34);
+  font-size: clamp(10px, 2.8vw, 12px);
+  font-weight: 800;
+  letter-spacing: 0.015em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.app-login__subtitle {
+  max-width: 345px;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: clamp(15px, 4.1vw, 18px);
+  font-weight: 500;
+  line-height: 1.38;
+}
+
+.yala-login--reference .yala-login__form {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 28px 24px 24px;
+  border: 0;
+  border-radius: 34px;
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  backdrop-filter: none;
+}
+
+.yala-login--reference .yala-login__error {
+  margin: 0 0 16px;
+  color: #b91c1c;
+}
+
+.yala-login--reference .yala-login__success {
+  margin: 0 0 16px;
+  color: #087a46;
+}
+
+.yala-login--reference .yala-login__label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 17px;
+  color: #121b16;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.yala-login--reference .yala-login__input {
+  width: 100%;
+  height: 58px;
+  min-height: 58px;
+  padding: 0 48px;
+  border: 1.5px solid #e0e8e3;
+  border-radius: 18px;
+  background: #f5f8f6;
+  color: #16241d;
+  font-size: 17px;
+  font-weight: 600;
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(10, 45, 30, 0.04);
+}
+
+.yala-login--reference .yala-login__label[data-field] .yala-login__input {
+  padding-left: 60px;
+}
+
+.yala-login--reference .yala-login__input::placeholder {
+  color: #a3adb7;
+  font-weight: 500;
+}
+
+.yala-login--reference .yala-login__input:focus {
+  border-color: #008f52;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(0, 143, 82, 0.13);
+}
+
+.yala-login--reference .app-login__field-icon {
+  position: absolute;
+  bottom: 16px;
+  left: 18px;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  color: #0b6b48;
+  pointer-events: none;
+}
+
+.yala-login--reference .app-login__field-icon .app-login__icon {
+  width: 25px;
+  height: 25px;
+}
+
+.yala-login--reference .yala-login__label[data-field="email"]::after,
+.yala-login--reference .yala-login__label[data-field="password"]::after {
+  content: "";
+  position: absolute;
+  bottom: 16px;
+  left: 51px;
+  width: 1px;
+  height: 26px;
+  background: #e1e7e3;
+  pointer-events: none;
+}
+
+.yala-login--reference .app-login__password-toggle {
+  position: absolute;
+  right: 10px;
+  bottom: 11px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #7c8792;
+  cursor: pointer;
+}
+
+.yala-login--reference .app-login__password-toggle:hover,
+.yala-login--reference .app-login__password-toggle:focus-visible {
+  color: #0b6b48;
+  background: #edf5f0;
+  outline: none;
+}
+
+.yala-login--reference .app-login__password-toggle .app-login__icon {
+  width: 23px;
+  height: 23px;
+}
+
+.yala-login--reference .yala-login__btn-primary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 58px;
+  min-height: 58px;
+  margin: 4px 0 0;
+  padding: 0 42px;
+  border: 1.5px solid var(--app-login-gold);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #087349 0%, #00412d 100%);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: 0 9px 18px rgba(0, 67, 44, 0.22);
+}
+
+.yala-login--reference .yala-login__btn-primary .app-login__icon--arrow {
+  position: absolute;
+  right: 20px;
+  width: 27px;
+  height: 27px;
+  color: var(--app-login-gold);
+  stroke-width: 2.2;
+}
+
+.yala-login--reference .yala-login__btn-primary:active {
+  background: #003b29;
+  transform: scale(0.985);
+}
+
+.yala-login--reference .yala-login__btn-primary:disabled {
+  opacity: 0.65;
+}
+
+.yala-login--reference .yala-login__forgot-link {
+  width: 100%;
+  margin: 16px 0 12px;
+  padding: 0;
+  color: #006c48;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.yala-login--reference .yala-login__btn-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 56px;
+  min-height: 56px;
+  margin: 0;
+  padding: 0 18px;
+  border: 1.25px solid #b5c8bd;
+  border-radius: 999px;
+  background: #fff;
+  color: #14221a;
+  font-size: 18px;
+  font-weight: 800;
+  box-shadow: none;
+}
+
+.yala-login--reference .yala-login__btn-secondary .app-login__icon {
+  width: 25px;
+  height: 25px;
+  color: #08704a;
+}
+
+.yala-login--reference .yala-login__btn-secondary:active {
+  background: #eef5f1;
+  transform: scale(0.985);
+}
+
+.yala-login--reference .app-login__legal {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 22px 0 0;
+}
+
+.yala-login--reference .app-login__legal button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.yala-login--reference .app-login__legal button:focus-visible {
+  outline: 2px solid var(--app-login-gold);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.yala-login--reference .yala-login__reset-title,
+.yala-login--reference .yala-login__reset-copy {
+  color: #17231d;
+}
+
+.yala-login--reference .yala-login__tagline {
+  color: #4b5a52;
+}
+
+@media (max-width: 480px) {
+  .yala-login.yala-login--reference {
+    padding: max(14px, env(safe-area-inset-top)) 24px max(170px, calc(150px + env(safe-area-inset-bottom)));
+  }
+
+  .app-login__hero {
+    margin-top: 64px;
+    margin-bottom: 16px;
+  }
+
+  .app-login__logo-frame {
+    width: 80px;
+    height: 80px;
+    border-radius: 22px;
+  }
+
+  .app-login__title {
+    font-size: clamp(35px, 10.5vw, 42px);
+  }
+
+  .app-login__title::before,
+  .app-login__title::after {
+    width: 24px;
+  }
+
+  .app-login__subtitle {
+    max-width: 342px;
+    font-size: 16px;
+  }
+
+  .yala-login--reference .yala-login__form {
+    padding: 24px 18px 22px;
+    border-radius: 30px;
+  }
+
+  .yala-login--reference .yala-login__label {
+    font-size: 15px;
+  }
+
+  .yala-login--reference .yala-login__input {
+    height: 56px;
+    min-height: 56px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-login__title {
+    font-size: 34px;
+  }
+
+  .app-login__identity {
+    padding-right: 11px;
+    padding-left: 11px;
+    font-size: 10px;
+  }
+
+  .yala-login--reference .yala-login__form {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+}
+
+/* Arabic keeps the same composition, with field affordances mirrored. */
+html[dir="rtl"] .yala-login--reference .app-login__title {
+  direction: ltr;
+}
+
+html[dir="rtl"] .yala-login--reference .app-login__field-icon {
+  right: 18px;
+  left: auto;
+}
+
+html[dir="rtl"] .yala-login--reference .yala-login__label[data-field] .yala-login__input {
+  padding-right: 60px;
+  padding-left: 48px;
+  text-align: right;
+}
+
+html[dir="rtl"] .yala-login--reference .yala-login__label[data-field="email"]::after,
+html[dir="rtl"] .yala-login--reference .yala-login__label[data-field="password"]::after {
+  right: 51px;
+  left: auto;
+}
+
+html[dir="rtl"] .yala-login--reference .app-login__password-toggle {
+  right: auto;
+  left: 10px;
+}
+
+html[dir="rtl"] .yala-login--reference .yala-login__btn-primary svg {
+  right: auto;
+  left: 20px;
+  transform: rotate(180deg);
+}
+

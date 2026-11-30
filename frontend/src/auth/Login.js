@@ -8,13 +8,212 @@ import { getAppType, isDeliveryCourierPath, isNative } from "../native/platform"
 import { getDeviceName, getStableDeviceId } from "../native/deviceId";
 import { submitIntegrityToken } from "../native/playIntegrity";
 import { postWithNativeFallback } from "../nativeHttp";
+import AppLoginBackdrop from "./AppLoginBackdrop";
 import "../delivery/delivery-uber.css";
+import "./appLogin.css";
 
 const logoSrc = "/yala-logo.png";
 const riderLogoSrc = "/yala-rider-logo.png";
 const driverLogoSrc = "/yala-driver-logo.png";
 const adminLogoSrc = "/yala-admin-logo.png";
-const deliveryLogoSrc = "/yala-delivery-logo.png";
+const deliveryLogoSrc = "/yala-delivery-login-logo.svg";
+
+function AppLoginIcon({ name }) {
+  const common = {
+    className: "app-login__icon",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.8",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": "true",
+    focusable: "false",
+  };
+
+  if (name === "mail") {
+    return (
+      <svg {...common}>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m3 7 9 6 9-6" />
+      </svg>
+    );
+  }
+
+  if (name === "lock") {
+    return (
+      <svg {...common}>
+        <rect x="5" y="10" width="14" height="10" rx="2" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+      </svg>
+    );
+  }
+
+  if (name === "eye") {
+    return (
+      <svg {...common}>
+        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+        <circle cx="12" cy="12" r="2.7" />
+      </svg>
+    );
+  }
+
+  if (name === "eye-off") {
+    return (
+      <svg {...common}>
+        <path d="m3 3 18 18" />
+        <path d="M10.6 6.2A10.7 10.7 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.7" />
+        <path d="M6.2 6.3C3.8 8 2.5 12 2.5 12s3.5 6 9.5 6c1.4 0 2.6-.3 3.7-.8" />
+        <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+      </svg>
+    );
+  }
+
+  if (name === "arrow") {
+    return (
+      <svg {...common} className="app-login__icon app-login__icon--arrow">
+        <path d="M4 12h15" />
+        <path d="m13 6 6 6-6 6" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg {...common}>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 20c.5-4 2.7-6 5.5-6s5 2 5.5 6" />
+      <path d="M18 8v6M15 11h6" />
+    </svg>
+  );
+}
+
+function getReferenceAppName(context) {
+  if (context === "delivery") return ["Yala", "Delivery"];
+  if (context === "driver") return ["Yala", "Driver"];
+  return ["Yala", "Rider"];
+}
+
+const REFERENCE_LOGIN_COPY = {
+  fr: {
+    labels: {
+      rider: "THIS IS RIDER APP",
+      driver: "THIS IS DRIVER APP",
+      delivery: "YALA DELIVERY — COURIER APP",
+    },
+    subtitles: {
+      rider: "Connectez-vous comme client, chauffeur ou admin avec votre session.",
+      driver: "Connectez-vous comme client, chauffeur ou admin avec votre session.",
+      delivery: "Connectez-vous comme coursier Yala Delivery.",
+    },
+    email: "Email",
+    password: "Mot de passe",
+    login: "Connexion",
+    createAccount: "Créer un compte",
+    forgotPassword: "Forgot password?",
+    terms: "Terms & Conditions",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+  },
+  en: {
+    labels: {
+      rider: "THIS IS RIDER APP",
+      driver: "THIS IS DRIVER APP",
+      delivery: "YALA DELIVERY — COURIER APP",
+    },
+    subtitles: {
+      rider: "Sign in as a rider, driver, or admin with your session.",
+      driver: "Sign in as a rider, driver, or admin with your session.",
+      delivery: "Sign in as a Yala Delivery courier.",
+    },
+    email: "Email",
+    password: "Password",
+    login: "Log in",
+    createAccount: "Create account",
+    forgotPassword: "Forgot password?",
+    terms: "Terms & Conditions",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+  },
+  ar: {
+    labels: {
+      rider: "هذا تطبيق يالا رايدر",
+      driver: "هذا تطبيق يالا درايفر",
+      delivery: "يالا ديليفري — تطبيق التوصيل",
+    },
+    subtitles: {
+      rider: "سجّل الدخول كراكب أو سائق أو مسؤول باستخدام جلستك.",
+      driver: "سجّل الدخول كراكب أو سائق أو مسؤول باستخدام جلستك.",
+      delivery: "سجّل الدخول كمندوب توصيل يالا ديليفري.",
+    },
+    email: "البريد الإلكتروني",
+    password: "كلمة المرور",
+    login: "تسجيل الدخول",
+    createAccount: "إنشاء حساب",
+    forgotPassword: "هل نسيت كلمة المرور؟",
+    terms: "الشروط والأحكام",
+    showPassword: "إظهار كلمة المرور",
+    hidePassword: "إخفاء كلمة المرور",
+  },
+};
+
+function getReferenceLanguage(i18n) {
+  const stored =
+    (typeof localStorage !== "undefined" &&
+      (localStorage.getItem("sx_language_code") || localStorage.getItem("sx_language"))) ||
+    "";
+  const query =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("lang") || ""
+      : "";
+  const candidate = String(stored || query || "").toLowerCase();
+
+  if (candidate.startsWith("ar") || candidate === "arabic") return "ar";
+  if (candidate.startsWith("fr") || candidate === "french") return "fr";
+  if (candidate.startsWith("en") || candidate === "english") return "en";
+
+  // The approved reference screens are French. If the user has not made an
+  // explicit language choice, keep that exact default on the sign-in screen.
+  if (String(i18n?.language || "").toLowerCase().startsWith("ar")) return "ar";
+  return "fr";
+}
+
+function getReferenceCopy(i18n) {
+  return REFERENCE_LOGIN_COPY[getReferenceLanguage(i18n)] || REFERENCE_LOGIN_COPY.fr;
+}
+
+function getReferenceAppLabel(context, copy = REFERENCE_LOGIN_COPY.fr) {
+  return copy.labels[context] || copy.labels.rider;
+}
+
+function getReferenceSubtitle(context, copy = REFERENCE_LOGIN_COPY.fr) {
+  return copy.subtitles[context] || copy.subtitles.rider;
+}
+
+function getReferenceTermsPath(context) {
+  return context === "delivery" ? "/delivery/courier/terms" : "/terms";
+}
+
+function isLocalDevHost() {
+  if (typeof window === "undefined") return false;
+  const h = String(window.location.hostname || "").toLowerCase();
+  return h === "localhost" || h === "127.0.0.1";
+}
+
+function isConfiguredProductionApi(url) {
+  const u = String(url || "");
+  return /yalataxi\.live/i.test(u);
+}
+
+function localAdminApiMisconfigHint(apiTarget) {
+  if (!isLocalDevHost()) return "";
+  if (!isConfiguredProductionApi(apiTarget)) return "";
+  if (process.env.NODE_ENV !== "development") return "";
+  return (
+    " Local dev is pointing at production API: remove REACT_APP_API_URL from frontend/.env.local " +
+    "(or copy frontend/.env.admin.example to .env.local) so the app uses http://localhost:8000, " +
+    "then run Django on port 8000 with DEBUG=True."
+  );
+}
 
 function getLoginApiCandidates() {
   return getApiCandidates("/auth/login/");
@@ -47,7 +246,7 @@ function getApiErrorMessage(error, fallback, context = "web") {
   if (error?.request) {
     const apiTarget = API_URL || window.location.origin || "the API server";
     if (context === "admin") {
-      return `Cannot reach Yala Admin API at ${apiTarget}. Check your internet, then hard-refresh (Ctrl+Shift+R).`;
+      return `Cannot reach Yala Admin API at ${apiTarget}. Check your internet, then hard-refresh (Ctrl+Shift+R).${localAdminApiMisconfigHint(apiTarget)}`;
     }
     return `Cannot reach ${apiTarget}. Check your internet connection and try again.`;
   }
@@ -78,6 +277,17 @@ function getLoginErrorMessage(error, t, context = "web") {
     return `${t("auth.loginFailed")} (HTTP ${error.response.status})`;
   }
 
+  const rawMessage = String(error?.message || error?.code || "").toLowerCase();
+  if (
+    rawMessage.includes("chain validation")
+    || rawMessage.includes("certpath")
+    || rawMessage.includes("certificate")
+    || rawMessage.includes("sslhandshake")
+    || rawMessage.includes("trust anchor")
+  ) {
+    return "Secure connection failed. The Yala Delivery website certificate is expired or blocked. Renew HTTPS on yalataxi.live, or disable antivirus HTTPS scanning, then try again.";
+  }
+
   if (error?.request) {
     const apiTarget = API_URL || process.env.REACT_APP_API_URL || "the API server";
     const code = String(error?.code || "");
@@ -85,7 +295,7 @@ function getLoginErrorMessage(error, t, context = "web") {
       return `Request timed out reaching ${apiTarget}. Check your connection and try again.`;
     }
     if (context === "admin") {
-      return `Cannot reach Yala Admin API at ${apiTarget}. Confirm you are on https://yalataxi.live/admin or run npm run start:admin, then retry. If antivirus or firewall blocks HTTPS, allow api.yalataxi.live.`;
+      return `Cannot reach Yala Admin API at ${apiTarget}. Confirm you are on https://yalataxi.live/admin or run npm run start:admin, then retry. If antivirus or firewall blocks HTTPS, allow api.yalataxi.live.${localAdminApiMisconfigHint(apiTarget)}`;
     }
     if (context === "delivery") {
       if (apiTarget.includes("api.yalataxi.live")) {
@@ -143,9 +353,6 @@ function getNextRouteFromSearch() {
 
 function getLoginContext() {
   const builtAppType = getAppType();
-  if (builtAppType === "rider" || builtAppType === "driver" || builtAppType === "delivery" || builtAppType === "admin") {
-    return builtAppType;
-  }
 
   const path = window.location.pathname || "";
   const next = getNextRouteFromSearch();
@@ -158,12 +365,24 @@ function getLoginContext() {
       path
   );
 
-  if (
+  const routeIsAdmin =
     route === "/admin" ||
     route === "/admin-dashboard" ||
-    route.startsWith("/admin/")
-  ) {
+    route.startsWith("/admin/");
+
+  // An explicit admin destination (?next=/admin or an /admin path) wins over the
+  // build-time REACT_APP_TYPE. The login page is shared, so when the user is
+  // being sent to /admin we must show Yala Admin branding even on a dev server
+  // built as rider/driver (REACT_APP_TYPE=rider). Native admin builds still
+  // resolve via builtAppType below. This does NOT affect the rider/driver/
+  // delivery experience: those return their own app type when no admin route is
+  // present.
+  if (routeIsAdmin) {
     return "admin";
+  }
+
+  if (builtAppType === "rider" || builtAppType === "driver" || builtAppType === "delivery" || builtAppType === "admin") {
+    return builtAppType;
   }
 
   if (isDeliveryCourierPath(route)) {
@@ -233,9 +452,10 @@ function getLoginSubtitle() {
 }
 
 export default function Login({ onLogin }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [resetStep, setResetStep] = useState("login");
@@ -268,7 +488,9 @@ export default function Login({ onLogin }) {
     }
 
     if (data?.access) {
-      submitIntegrityToken(data.access).catch(() => {});
+      // Some native/test bridges may not return a promise; never let the
+      // optional integrity check block a successful sign-in.
+      Promise.resolve(submitIntegrityToken(data.access)).catch(() => {});
     }
 
     if (onLogin) {
@@ -571,8 +793,24 @@ export default function Login({ onLogin }) {
   const loginContext = getLoginContext();
   const isAdminLogin = loginContext === "admin";
   const isDeliveryLogin = loginContext === "delivery" || getAppType() === "delivery";
+  const isReferenceLogin = ["rider", "driver", "delivery"].includes(loginContext);
   const useSharedLyftLogin = ["rider", "driver"].includes(loginContext);
+  const referenceTitle = getReferenceAppName(loginContext);
+  const referenceLanguage = isReferenceLogin ? getReferenceLanguage(i18n) : null;
+  const referenceCopy = isReferenceLogin ? getReferenceCopy(i18n) : null;
   const [blockAutofill, setBlockAutofill] = useState(isDeliveryLogin);
+
+  useEffect(() => {
+    if (!isReferenceLogin) return;
+    const direction = referenceLanguage === "ar" ? "rtl" : "ltr";
+    document.documentElement.lang = referenceLanguage;
+    document.documentElement.dir = direction;
+    document.body.dir = direction;
+    document.body.classList.toggle("sx-rtl", direction === "rtl");
+    if (i18n?.changeLanguage && i18n.language !== referenceLanguage) {
+      i18n.changeLanguage(referenceLanguage);
+    }
+  }, [i18n, isReferenceLogin, referenceLanguage]);
 
   useEffect(() => {
     if (!isDeliveryLogin) return undefined;
@@ -584,22 +822,50 @@ export default function Login({ onLogin }) {
 
   return (
     <main
-      className={`yala-login ${useSharedLyftLogin ? "yala-login--lyft" : ""}${
-        isDeliveryLogin ? " yala-login--delivery-uber" : ""
-      }${isAdminLogin ? " yala-login--admin" : ""}`}
+      dir={isReferenceLogin ? (referenceLanguage === "ar" ? "rtl" : "ltr") : undefined}
+      className={`yala-login ${
+        isReferenceLogin
+          ? `yala-login--reference yala-login--${loginContext}`
+          : `${useSharedLyftLogin ? "yala-login--lyft" : ""}${
+              isDeliveryLogin ? " yala-login--delivery-uber" : ""
+            }${isAdminLogin ? " yala-login--admin" : ""}`
+      }`}
     >
       <LoginStyles />
+      {isReferenceLogin ? <AppLoginBackdrop app={loginContext} /> : null}
 
-      <div className="yala-login__logo-area">
-        <img
-          src={getLogoForApp()}
-          alt={getAppLabel()}
-          className="yala-login__logo"
-        />
-        <h1 className="yala-login__brand">{getAppLabel()}</h1>
-        <span className="yala-login__app-hint">{getAppHint()}</span>
-        <p className="yala-login__tagline">{getLoginSubtitle() || t("auth.loginSubtitle")}</p>
-      </div>
+      {isReferenceLogin ? (
+        <div className="app-login__hero">
+          <div className="app-login__logo-frame">
+            <img
+              src={getLogoForApp()}
+              alt={getAppLabel()}
+              className="app-login__logo"
+            />
+          </div>
+          <h1 className="app-login__title">
+            <span>{referenceTitle[0]}</span>{" "}
+            <span className="app-login__title-accent">{referenceTitle[1]}</span>
+          </h1>
+          <span className="app-login__identity">
+            {getReferenceAppLabel(loginContext, referenceCopy)}
+          </span>
+          <p className="app-login__subtitle">
+            {getReferenceSubtitle(loginContext, referenceCopy)}
+          </p>
+        </div>
+      ) : (
+        <div className="yala-login__logo-area">
+          <img
+            src={getLogoForApp()}
+            alt={getAppLabel()}
+            className="yala-login__logo"
+          />
+          <h1 className="yala-login__brand">{getAppLabel()}</h1>
+          <span className="yala-login__app-hint">{getAppHint()}</span>
+          <p className="yala-login__tagline">{getLoginSubtitle() || t("auth.loginSubtitle")}</p>
+        </div>
+      )}
 
       <form
         onSubmit={
@@ -664,12 +930,19 @@ export default function Login({ onLogin }) {
           </>
         ) : resetStep === "login" ? (
           <>
-            <label className="yala-login__label">
-              {t("auth.email")}
+            <label className="yala-login__label" data-field={isReferenceLogin ? "email" : undefined}>
+              {isReferenceLogin ? referenceCopy.email : t("auth.email")}
+              {isReferenceLogin ? (
+                <span className="app-login__field-icon">
+                  <AppLoginIcon name="mail" />
+                </span>
+              ) : null}
               <input
+                id={isReferenceLogin ? "login-email" : undefined}
                 type="email"
                 name={isDeliveryLogin ? "delivery-courier-email" : "email"}
-                placeholder={isDeliveryLogin ? "Enter your email" : "you@example.com"}
+                placeholder={isReferenceLogin || !isDeliveryLogin ? "you@example.com" : "Enter your email"}
+                aria-label={isReferenceLogin ? referenceCopy.email : undefined}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className="yala-login__input"
@@ -687,12 +960,19 @@ export default function Login({ onLogin }) {
               />
             </label>
 
-            <label className="yala-login__label">
-              {t("auth.password")}
+            <label className="yala-login__label" data-field={isReferenceLogin ? "password" : undefined}>
+              {isReferenceLogin ? referenceCopy.password : t("auth.password")}
+              {isReferenceLogin ? (
+                <span className="app-login__field-icon">
+                  <AppLoginIcon name="lock" />
+                </span>
+              ) : null}
               <input
-                type="password"
+                id={isReferenceLogin ? "login-password" : undefined}
+                type={showPassword ? "text" : "password"}
                 name={isDeliveryLogin ? "delivery-courier-password" : "password"}
-                placeholder={isDeliveryLogin ? "Enter your password" : "••••••••"}
+                placeholder={isReferenceLogin || !isDeliveryLogin ? "••••••••" : "Enter your password"}
+                aria-label={isReferenceLogin ? referenceCopy.password : undefined}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 className="yala-login__input"
@@ -705,6 +985,24 @@ export default function Login({ onLogin }) {
                   }
                 }}
               />
+              {isReferenceLogin ? (
+                <button
+                  type="button"
+                  className="app-login__password-toggle"
+                  aria-label={
+                    showPassword ? referenceCopy.hidePassword : referenceCopy.showPassword
+                  }
+                  aria-pressed={showPassword}
+                  aria-controls="login-password"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setShowPassword((visible) => !visible);
+                  }}
+                >
+                  <AppLoginIcon name={showPassword ? "eye-off" : "eye"} />
+                </button>
+              ) : null}
             </label>
 
             <button
@@ -712,7 +1010,14 @@ export default function Login({ onLogin }) {
               disabled={loading}
               className="yala-login__btn-primary"
             >
-              {loading ? t("auth.signingIn") : t("auth.loginTitle")}
+              <span>
+                {loading
+                  ? t("auth.signingIn")
+                  : isReferenceLogin
+                    ? referenceCopy.login
+                    : t("auth.loginTitle")}
+              </span>
+              {isReferenceLogin ? <AppLoginIcon name="arrow" /> : null}
             </button>
 
             <button
@@ -720,7 +1025,7 @@ export default function Login({ onLogin }) {
               onClick={startReset}
               className="yala-login__forgot-link"
             >
-              Forgot password?
+              {isReferenceLogin ? referenceCopy.forgotPassword : "Forgot password?"}
             </button>
 
             <button
@@ -728,7 +1033,10 @@ export default function Login({ onLogin }) {
               onClick={navigateToRegister}
               className="yala-login__btn-secondary"
             >
-              {t("auth.createAccount")}
+              {isReferenceLogin ? <AppLoginIcon name="user-plus" /> : null}
+              <span>
+                {isReferenceLogin ? referenceCopy.createAccount : t("auth.createAccount")}
+              </span>
             </button>
           </>
         ) : (
@@ -822,7 +1130,7 @@ export default function Login({ onLogin }) {
         )}
       </form>
 
-      {!isDeliveryLogin && !isAdminLogin && (
+      {!isReferenceLogin && !isDeliveryLogin && !isAdminLogin && (
         <button
           type="button"
           onClick={navigateToRegister}
@@ -832,10 +1140,19 @@ export default function Login({ onLogin }) {
         </button>
       )}
 
-      {isDeliveryLogin ? (
+      {isReferenceLogin ? (
+        <nav className="app-login__legal" aria-label={referenceCopy.terms}>
+          <button
+            type="button"
+            onClick={() => { window.location.href = getReferenceTermsPath(loginContext); }}
+          >
+            {referenceCopy.terms}
+          </button>
+        </nav>
+      ) : isDeliveryLogin ? (
         <nav className="yala-login__legal-footer" aria-label="Legal">
           <button type="button" onClick={() => { window.location.href = "/delivery/courier/terms"; }}>
-            Terms & Conditions
+            Terms &amp; Conditions
           </button>
         </nav>
       ) : null}
