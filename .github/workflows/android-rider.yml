@@ -95,8 +95,16 @@ jobs:
       - name: Accept Android SDK licenses and ensure required platforms
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "${SDKMANAGER}" ]; then
+            SDKMANAGER="$(find "${ANDROID_HOME}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1 || true)"
+          fi
+          if [ -z "${SDKMANAGER}" ]; then
+            echo "::error::sdkmanager not found under ANDROID_HOME=${ANDROID_HOME}"
+            exit 1
+          fi
+          yes | "${SDKMANAGER}" --licenses >/dev/null || true
+          "${SDKMANAGER}" "platforms;android-36" "build-tools;36.0.0" >/dev/null
 
       - name: Validate signing secrets
         env:
