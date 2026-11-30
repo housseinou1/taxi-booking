@@ -1,4 +1,5 @@
 import React, { useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import PromoCodeInput from './PromoCodeInput';
 import RideTypeSelector from './RideTypeSelector';
 import RouteTimeline, { buildBookingRoutePoints } from '../../components/RouteTimeline';
@@ -16,18 +17,18 @@ const RIDE_TYPE_LABELS = {
 };
 
 const BASE_PAYMENT_OPTIONS = [
-  { id: 'cash', label: 'Cash' },
+  { id: 'cash', labelKey: 'booking.cash', fallback: 'Cash' },
   { id: 'bankily', label: 'Bankily' },
   { id: 'masrvi', label: 'Masravi' },
   { id: 'seddad', label: 'Sedad' },
-  { id: 'card', label: 'Card' },
+  { id: 'card', labelKey: 'booking.card', fallback: 'Card' },
 ];
 
 const PAYMENT_OPTIONS = filterRiderPaymentOptions(BASE_PAYMENT_OPTIONS);
 
-function formatDistance(distanceKm) {
+function formatDistance(distanceKm, fallback = 'Calculating') {
   const distance = Number(distanceKm);
-  return Number.isFinite(distance) && distance > 0 ? `${distance.toFixed(1)} km` : 'Calculating';
+  return Number.isFinite(distance) && distance > 0 ? `${distance.toFixed(1)} km` : fallback;
 }
 
 function formatMinutes(minutes, fallback = 'Calculating') {
@@ -84,6 +85,7 @@ function BookingConfirmation({
   onTermsChange,
   onPrivacyChange,
 }) {
+  const { t } = useTranslation();
   const submittingRef = useRef(false);
 
   const hasDiscount = discountedFare != null && discountedFare < fare;
@@ -91,12 +93,16 @@ function BookingConfirmation({
   const routePoints = buildBookingRoutePoints({ pickup, stops, destination });
   const legalReady = legalCompliant || (termsChecked && privacyChecked);
   const selectedPayment = PAYMENT_OPTIONS.find((option) => option.id === paymentMethod);
+  const selectedPaymentLabel = selectedPayment
+    ? (selectedPayment.labelKey ? t(selectedPayment.labelKey, selectedPayment.fallback) : selectedPayment.label)
+    : t('booking.cash', 'Cash');
+  const estimating = t('booking.calculating', 'Calculating');
   const estimateItems = [
-    ['Estimated arrival', formatMinutes(routeInfo?.etaMinutes)],
-    ['Distance', formatDistance(routeInfo?.distanceKm)],
-    ['Duration', formatMinutes(routeInfo?.durationMinutes ?? routeInfo?.etaMinutes)],
-    ['Vehicle category', RIDE_TYPE_LABELS[rideType] || rideType],
-    ['Payment method', selectedPayment?.label || 'Cash'],
+    [t('booking.estimatedArrival', 'Estimated arrival'), formatMinutes(routeInfo?.etaMinutes, estimating)],
+    [t('booking.distance', 'Distance'), formatDistance(routeInfo?.distanceKm, estimating)],
+    [t('booking.duration', 'Duration'), formatMinutes(routeInfo?.durationMinutes ?? routeInfo?.etaMinutes, estimating)],
+    [t('booking.vehicleCategory', 'Vehicle category'), RIDE_TYPE_LABELS[rideType] || rideType],
+    [t('booking.paymentMethod', 'Payment method'), selectedPaymentLabel],
   ];
 
   const handleConfirm = useCallback(async () => {
@@ -117,10 +123,10 @@ function BookingConfirmation({
   }, [loading, onConfirm, legalReady]);
 
   return (
-    <div className="booking-confirmation" role="region" aria-label="Booking confirmation">
+    <div className="booking-confirmation" role="region" aria-label={t('booking.confirmation', 'Booking confirmation')}>
       {/* Booking Summary */}
       <div className="booking-confirmation__summary">
-        <h2 className="booking-confirmation__title">Confirm Your Ride</h2>
+        <h2 className="booking-confirmation__title">{t('booking.title', 'Confirm Your Ride')}</h2>
 
         <div className="booking-confirmation__route-card">
           <RouteTimeline points={routePoints} compact />
@@ -128,7 +134,7 @@ function BookingConfirmation({
 
         {/* Ride Type */}
         <div className="booking-confirmation__ride-types">
-          <span className="booking-confirmation__detail-label">Choose ride type</span>
+          <span className="booking-confirmation__detail-label">{t('booking.chooseRideType', 'Choose ride type')}</span>
           <RideTypeSelector
             distance={routeInfo?.distanceKm || 1}
             etaMinutes={routeInfo?.etaMinutes}
@@ -140,7 +146,7 @@ function BookingConfirmation({
         <div className="booking-confirmation__row">
           <span className="booking-confirmation__icon" aria-hidden="true">🚗</span>
           <div className="booking-confirmation__detail">
-            <span className="booking-confirmation__detail-label">Ride Type</span>
+            <span className="booking-confirmation__detail-label">{t('booking.rideType', 'Ride Type')}</span>
             <span className="booking-confirmation__detail-value">
               {RIDE_TYPE_LABELS[rideType] || rideType}
             </span>
@@ -148,7 +154,7 @@ function BookingConfirmation({
         </div>
         {/* Fare */}
         <div className="booking-confirmation__fare-section">
-          <span className="booking-confirmation__fare-label">Estimated Fare</span>
+          <span className="booking-confirmation__fare-label">{t('booking.estimatedFare', 'Estimated Fare')}</span>
           <div className="booking-confirmation__fare-value">
             {hasDiscount && (
               <span className="booking-confirmation__fare-original">
@@ -161,7 +167,7 @@ function BookingConfirmation({
           </div>
         </div>
 
-        <dl className="booking-confirmation__estimate-grid" aria-label="Fare estimate details">
+        <dl className="booking-confirmation__estimate-grid" aria-label={t('booking.fareEstimateDetails', 'Fare estimate details')}>
           {estimateItems.map(([label, value]) => (
             <div className="booking-confirmation__estimate-item" key={label}>
               <dt>{label}</dt>
@@ -171,8 +177,8 @@ function BookingConfirmation({
         </dl>
       </div>
 
-      <div className="booking-confirmation__payment-section" role="group" aria-label="Payment method">
-        <span className="booking-confirmation__detail-label">Payment method</span>
+      <div className="booking-confirmation__payment-section" role="group" aria-label={t('booking.paymentMethod', 'Payment method')}>
+        <span className="booking-confirmation__detail-label">{t('booking.paymentMethod', 'Payment method')}</span>
         <div className="booking-confirmation__payment-options">
           {PAYMENT_OPTIONS.map((option) => (
             <button
@@ -184,7 +190,7 @@ function BookingConfirmation({
               aria-pressed={paymentMethod === option.id}
               onClick={() => onPaymentMethodChange?.(option.id)}
             >
-              {option.label}
+              {option.labelKey ? t(option.labelKey, option.fallback) : option.label}
             </button>
           ))}
         </div>
@@ -225,12 +231,12 @@ function BookingConfirmation({
         onClick={handleConfirm}
         disabled={loading || !legalReady}
         aria-busy={loading}
-        aria-label={loading ? 'Requesting ride...' : 'Confirm booking'}
+        aria-label={loading ? t('booking.requesting', 'Requesting...') : t('booking.confirmBooking', 'Confirm ride')}
       >
         {loading ? (
           <span className="booking-confirmation__spinner" aria-hidden="true" />
         ) : null}
-        <span>{loading ? 'Requesting...' : 'Confirm Booking'}</span>
+        <span>{loading ? t('booking.requesting', 'Requesting...') : t('booking.confirmBooking', 'Confirm ride')}</span>
       </button>
     </div>
   );

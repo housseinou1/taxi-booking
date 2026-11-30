@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 /**
  * PromoCodeInput component for entering and applying promotional discount codes.
@@ -10,6 +11,7 @@ import React, { useState } from 'react';
  * - loading: whether promo validation is in progress
  */
 function PromoCodeInput({ onApply, currentCode, error, loading }) {
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
 
   const handleSubmit = (e) => {
@@ -29,14 +31,14 @@ function PromoCodeInput({ onApply, currentCode, error, loading }) {
   return (
     <div className="promo-code-input">
       <label className="promo-code-input__label" htmlFor="promo-code-field">
-        Promo Code
+        {t('booking.promoCode', 'Promo Code')}
       </label>
       <div className="promo-code-input__row">
         <input
           id="promo-code-field"
           className="promo-code-input__field"
           type="text"
-          placeholder="Enter promo code"
+          placeholder={t('booking.promoPlaceholder', 'Enter promo code')}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -49,14 +51,14 @@ function PromoCodeInput({ onApply, currentCode, error, loading }) {
           type="button"
           onClick={handleSubmit}
           disabled={!code.trim() || loading}
-          aria-label="Apply promo code"
+          aria-label={t('booking.promoCode', 'Promo Code')}
         >
-          {loading ? '...' : 'Apply'}
+          {loading ? '...' : t('booking.apply', 'Apply')}
         </button>
       </div>
       {currentCode && !error && (
         <span className="promo-code-input__success" role="status">
-          ✓ Code "{currentCode}" applied
+          ✓ {t('booking.promoApplied', 'Code "{{code}}" applied', { code: currentCode })}
         </span>
       )}
       {error && (

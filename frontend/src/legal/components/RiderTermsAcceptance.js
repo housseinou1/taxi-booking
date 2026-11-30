@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { LEGAL_VERSION, LEGAL_VERSIONS } from "../legalVersions";
 import "../legal-compliance.css";
@@ -16,6 +17,7 @@ export default function RiderTermsAcceptance({
   hideIfCompliant = false,
   compliant = false,
 }) {
+  const { t } = useTranslation();
   if (hideIfCompliant && compliant) {
     return null;
   }
@@ -33,7 +35,7 @@ export default function RiderTermsAcceptance({
           onChange={(event) => onTermsChange?.(event.target.checked)}
         />
         <span>
-          I agree to the{" "}
+          {t('booking.agreeTo', 'I agree to the')}{" "}
           <button
             type="button"
             className="delivery-customer-terms-acceptance__link"
@@ -42,7 +44,7 @@ export default function RiderTermsAcceptance({
               window.location.href = termsUrl;
             }}
           >
-            Yala Ride Terms & Conditions
+            {t('booking.termsLink', 'Yala Ride Terms & Conditions')}
           </button>
         </span>
       </label>
@@ -55,7 +57,7 @@ export default function RiderTermsAcceptance({
           onChange={(event) => onPrivacyChange?.(event.target.checked)}
         />
         <span>
-          I agree to the{" "}
+          {t('booking.agreeTo', 'I agree to the')}{" "}
           <button
             type="button"
             className="delivery-customer-terms-acceptance__link"
@@ -64,7 +66,7 @@ export default function RiderTermsAcceptance({
               window.location.href = privacyUrl;
             }}
           >
-            Privacy Policy
+            {t('booking.privacyLink', 'Privacy Policy')}
           </button>
         </span>
       </label>

@@ -19,7 +19,9 @@ export function normalizeLanguageCode(value) {
   const normalized = String(value || "").toLowerCase();
   if (normalized.startsWith("fr") || normalized === "french") return "fr";
   if (normalized.startsWith("ar") || normalized === "arabic") return "ar";
-  return "en";
+  if (normalized.startsWith("en") || normalized === "english") return "en";
+  // French is the default language for customers who have not selected one.
+  return "fr";
 }
 
 export function applyDocumentLanguage(languageCode) {
@@ -31,11 +33,16 @@ export function applyDocumentLanguage(languageCode) {
 }
 
 const urlLanguage = new URLSearchParams(window.location.search).get("lang");
+// New customers who have not selected a language default to French.
+// An Arabic device locale still starts in Arabic (the other priority
+// language); every other device locale falls back to French.
+const deviceLanguage = String(window.navigator.language || "").toLowerCase();
+const defaultLanguage = deviceLanguage.startsWith("ar") ? "ar" : "fr";
 const initialLanguage = normalizeLanguageCode(
   urlLanguage ||
     localStorage.getItem(LANGUAGE_STORAGE_KEY) ||
     localStorage.getItem("sx_language") ||
-    window.navigator.language
+    defaultLanguage
 );
 
 if (urlLanguage) {

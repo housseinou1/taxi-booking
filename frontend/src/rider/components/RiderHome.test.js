@@ -296,7 +296,7 @@ describe('RiderHome integration tests', () => {
 
     // Step 4: Confirm the booking
     acceptRideTerms();
-    const confirmBtn = screen.getByRole('button', { name: /Confirm booking/i });
+    const confirmBtn = screen.getByRole('button', { name: /Confirm ride/i });
     fireEvent.click(confirmBtn);
 
     // Step 5: After successful API call, should transition to tracking (driver info shown)
@@ -471,7 +471,7 @@ describe('RiderHome integration tests', () => {
     // 5. Confirm booking (should fail)
 
     acceptRideTerms();
-    const confirmBtn = screen.getByRole('button', { name: /Confirm booking/i });
+    const confirmBtn = screen.getByRole('button', { name: /Confirm ride/i });
     fireEvent.click(confirmBtn);
 
     // The error message should be displayed
@@ -543,7 +543,7 @@ describe('RiderHome integration tests', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Add stop/i }));
 
-    const addStopInput = screen.getByPlaceholderText('Search add stop 1 location...');
+    const addStopInput = screen.getByPlaceholderText('Search stop location...');
     fireEvent.change(addStopInput, { target: { value: 'Sebkha' } });
     await waitFor(() => {
       expect(screen.getAllByRole('option').find((el) => el.textContent.includes('Sebkha'))).toBeTruthy();
@@ -564,7 +564,7 @@ describe('RiderHome integration tests', () => {
 
     fireEvent.click(screen.getByLabelText(/Regular/));
     acceptRideTerms();
-    fireEvent.click(screen.getByRole('button', { name: /Confirm booking/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirm ride/i }));
 
     await waitFor(() => {
       expect(mockRequestRide).toHaveBeenCalled();
@@ -591,8 +591,8 @@ describe('RiderHome integration tests', () => {
     expect(screen.queryByText('Stop on map')).not.toBeInTheDocument();
 
     // Single contextual map action + GPS remain
-    expect(screen.getByRole('button', { name: /Select .* on map/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Use current GPS/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select on map' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Use my location/i })).toBeInTheDocument();
 
     // No saved-place shortcut chips on the route screen
     expect(document.querySelector('.location-input__chip')).not.toBeInTheDocument();
@@ -604,18 +604,18 @@ describe('RiderHome integration tests', () => {
 
     openLocationStep();
 
-    // Default target is pickup when nothing is set
-    expect(screen.getByRole('button', { name: 'Select pickup on map' })).toBeInTheDocument();
+    // One contextual action — default target is pickup when nothing is set
+    fireEvent.click(screen.getByRole('button', { name: 'Select on map' }));
+    expect(screen.getByText('Tap the map to select your pickup.')).toBeInTheDocument();
 
     // Focusing destination retargets the single map action
     fireEvent.focus(screen.getByPlaceholderText('Search destination location...'));
-    expect(screen.getByRole('button', { name: 'Select destination on map' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Select destination on map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select on map' }));
     expect(screen.getByText('Tap the map to select your destination.')).toBeInTheDocument();
 
     // Focusing pickup retargets back to pickup
     fireEvent.focus(screen.getByPlaceholderText('Search pickup location...'));
-    fireEvent.click(screen.getByRole('button', { name: 'Select pickup on map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select on map' }));
     expect(screen.getByText('Tap the map to select your pickup.')).toBeInTheDocument();
   });
 });

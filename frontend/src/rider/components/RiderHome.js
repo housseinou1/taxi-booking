@@ -59,20 +59,21 @@ function hasValidLocation(location) {
 }
 
 function RouteSummary({ pickup, destination, stops, onEdit, onAddStop, canAddStop }) {
+  const { t } = useTranslation();
   const routePoints = buildBookingRoutePoints({ pickup, stops, destination });
 
   return (
     <div className="rider-home__route-summary">
       <div className="rider-home__route-summary-header">
-        <span>Your route</span>
+        <span>{t('riderHome.yourRoute', 'Your route')}</span>
         <button type="button" className="rider-home__route-edit" onClick={onEdit}>
-          Edit
+          {t('riderHome.edit', 'Edit')}
         </button>
       </div>
       <RouteTimeline points={routePoints} compact />
       {canAddStop && onAddStop && (
         <button type="button" className="rider-home__add-stop-btn" onClick={onAddStop}>
-          + Add stop
+          + {t('riderHome.addStop', 'Add stop')}
         </button>
       )}
     </div>
@@ -738,9 +739,9 @@ function RiderHome() {
   }, [city, destination, dispatch, pickup]);
 
   const useCurrentLocation = useCallback(() => {
-    setLocationMessage('Finding your current location...');
+    setLocationMessage(t('riderHome.searchingLocation', 'Finding your current location...'));
     if (!navigator.geolocation) {
-      setLocationMessage('Current location is not supported on this device.');
+      setLocationMessage(t('riderHome.locationUnsupported', 'Current location is not supported on this device.'));
       return;
     }
 
@@ -766,7 +767,7 @@ function RiderHome() {
           return;
         }
         pickupRef.current = {
-          label: 'Current location',
+          label: t('riderHome.currentLocation', 'Current location'),
           position: gpsPosition,
           city,
         };
@@ -774,31 +775,29 @@ function RiderHome() {
           type: 'SET_PICKUP',
           payload: pickupRef.current,
         });
-        setLocationMessage('Current location selected.');
+        setLocationMessage(t('riderHome.locationSelected', 'Current location selected.'));
         if (hasValidLocation(destination)) {
           dispatch({ type: 'SET_BOOKING_STEP', payload: 'confirm' });
         }
       },
-      () => setLocationMessage('Location permission is needed to use your current position.'),
+      () => setLocationMessage(t('riderHome.locationDenied', 'Location permission is needed to use your current position.')),
       { enableHighAccuracy: true, timeout: 10000 }
     );
-  }, [city, destination, dispatch]);
+  }, [city, destination, dispatch, t]);
 
   const startMapSelection = useCallback(
     (target) => {
       setMapSelectionTarget(target);
-      const targetLabel =
+      const message =
         target?.type === 'pickup'
-          ? 'pickup'
+          ? t('riderHome.tapMapPickup', 'Tap the map to select your pickup.')
           : target?.type === 'destination'
-          ? 'destination'
-          : target?.type === 'new-stop'
-          ? 'new stop'
-          : 'stop';
-      setLocationMessage(`Tap the map to select your ${targetLabel}.`);
+          ? t('riderHome.tapMapDestination', 'Tap the map to select your destination.')
+          : t('riderHome.tapMapStop', 'Tap the map to select your stop.');
+      setLocationMessage(message);
       dispatch({ type: 'SET_BOOKING_STEP', payload: 'location' });
     },
-    [dispatch]
+    [dispatch, t]
   );
 
   const handlePickupSelect = useCallback(
@@ -888,10 +887,10 @@ function RiderHome() {
       const location = {
         label:
           mapSelectionTarget?.type === 'pickup'
-            ? 'Pickup selected on map'
+            ? t('riderHome.mapSelectedPickup', 'Pickup selected on map')
             : mapSelectionTarget?.type === 'destination'
-            ? 'Destination selected on map'
-            : 'Stop selected on map',
+            ? t('riderHome.mapSelectedDestination', 'Destination selected on map')
+            : t('riderHome.mapSelectedStop', 'Stop selected on map'),
         position,
         city,
       };
@@ -908,7 +907,7 @@ function RiderHome() {
       setMapSelectionTarget(null);
       setLocationMessage('');
     },
-    [city, handleAddStop, handleDestinationSelect, handlePickupSelect, handleUpdateStop, mapSelectionTarget]
+    [city, handleAddStop, handleDestinationSelect, handlePickupSelect, handleUpdateStop, mapSelectionTarget, t]
   );
 
   // Contextual map-selection target: the last-focused location field,
@@ -919,12 +918,36 @@ function RiderHome() {
     return pickup ? { type: 'destination' } : { type: 'pickup' };
   }, [mapFieldTarget, pickup, stops]);
 
-  const mapSelectLabel =
-    mapSelectDescriptor.type === 'pickup' || mapSelectDescriptor.type === 'destination'
-      ? mapSelectDescriptor.type
-      : mapSelectDescriptor.type === 'new-stop'
-        ? `stop ${stops.length + 1}`
-        : `stop ${(mapSelectDescriptor.index ?? 0) + 1}`;
+  // Auto-suggest the pickup via GPS when entering the location step —
+  // only when the customer has already granted location permission,
+  // so this never triggers a permission prompt.
+  const autoSuggestPickupRef = useRef(false);
+  useEffect(() => {
+    if (bookingStep !== 'location' || pickup || autoSuggestPickupRef.current) return;
+    if (!navigator.geolocation || !navigator.permissions?.query) return;
+
+    autoSuggestPickupRef.current = true;
+    navigator.permissions
+      .query({ name: 'geolocation' })
+      .then((result) => {
+        if (result.state !== 'granted') return;
+        navigator.geolocation.getCurrentPosition(
+          ({ coords }) => {
+            dispatch({
+              type: 'SET_PICKUP',
+              payload: {
+                label: t('riderHome.currentLocation', 'Current location'),
+                position: [coords.latitude, coords.longitude],
+                city,
+              },
+            });
+          },
+          () => {},
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      })
+      .catch(() => {});
+  }, [bookingStep, pickup, city, dispatch, t]);
 
   const handleRideTypeSelect = useCallback(
     (type) => {
@@ -1163,69 +1186,25 @@ function RiderHome() {
             <div className="rider-home__location-scroll">
               <div className="rider-home__booking-heading">
                 <button className="yala-btn-secondary" type="button" onClick={() => dispatch({ type: 'SET_BOOKING_STEP', payload: 'idle' })}>
-                  Back
+                  {t('riderHome.back', 'Back')}
                 </button>
                 <div>
-                  <span>Set your route</span>
-                  <h2>Pickup, stops, and drop-off</h2>
+                  <span>{t('riderHome.setRoute', 'Set your route')}</span>
                 </div>
               </div>
               <div className="location-stack">
                 <LocationInput
-                  label={t('riderHome.pickup', 'Pickup')}
+                  label={t('riderHome.whereAreYou', 'Where are you?')}
+                  placeholder={t('riderHome.searchPickup', 'Search pickup location...')}
                   value={pickup?.label || ''}
                   city={city}
                   onSelect={handlePickupSelect}
                   onFocus={() => handleLocationFieldFocus({ type: 'pickup' })}
                   variant="pickup"
                 />
-                {stops.map((stop, index) => (
-                  <div key={`stop-input-${index}`} className="location-stack__stop-row">
-                    <LocationInput
-                      label={`${t('riderHome.stop', 'Stop')} ${index + 1}`}
-                      value={stop?.label || ''}
-                      city={city}
-                      onSelect={(location) => handleUpdateStop(index, location)}
-                      onFocus={() => handleLocationFieldFocus({ type: 'stop', index })}
-                      variant="stop"
-                    />
-                    <button
-                      type="button"
-                      className="location-stack__remove-stop"
-                      onClick={() => handleRemoveStop(index)}
-                      aria-label={`Remove stop ${index + 1}`}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-                {stops.length < MAX_STOPS && (
-                  <div className="location-stack__add-row">
-                    <button
-                      type="button"
-                      className="rider-home__add-stop-btn"
-                      onClick={handleFocusAddStop}
-                    >
-                      + {t('riderHome.addStop', 'Add stop')} ({stops.length}/{MAX_STOPS})
-                    </button>
-                    {showAddStopInput && (
-                      <LocationInput
-                        label={`${t('riderHome.addStop', 'Add stop')} ${stops.length + 1}`}
-                        value=""
-                        city={city}
-                        onSelect={(location) => {
-                          handleAddStop(location);
-                          setShowAddStopInput(false);
-                        }}
-                        onFocus={() => handleLocationFieldFocus({ type: 'new-stop' })}
-                        variant="stop"
-                        inputRef={addStopInputRef}
-                      />
-                    )}
-                  </div>
-                )}
                 <LocationInput
-                  label={t('riderHome.destination', 'Destination')}
+                  label={t('riderHome.whereAreYouGoing', 'Where are you going?')}
+                  placeholder={t('riderHome.searchDestination', 'Search destination location...')}
                   value={destination?.label || ''}
                   city={city}
                   onSelect={handleDestinationSelect}
@@ -1235,11 +1214,63 @@ function RiderHome() {
                   }}
                   variant="destination"
                 />
+                <div className="location-stack__add-row">
+                  <button
+                    type="button"
+                    className="rider-home__add-stop-btn"
+                    onClick={handleFocusAddStop}
+                    disabled={stops.length >= MAX_STOPS}
+                  >
+                    + {t('riderHome.addStops', 'Add stops')} ({stops.length}/{MAX_STOPS})
+                  </button>
+                  {(showAddStopInput || stops.length > 0) && (
+                    <div className="location-stack__stops">
+                      {stops.map((stop, index) => (
+                        <div key={`stop-input-${index}`} className="location-stack__stop-row">
+                          <LocationInput
+                            label={`${t('riderHome.stop', 'Stop')} ${index + 1}`}
+                            placeholder={t('riderHome.searchStop', 'Search stop location...')}
+                            value={stop?.label || ''}
+                            city={city}
+                            onSelect={(location) => handleUpdateStop(index, location)}
+                            onFocus={() => handleLocationFieldFocus({ type: 'stop', index })}
+                            variant="stop"
+                          />
+                          <button
+                            type="button"
+                            className="location-stack__remove-stop"
+                            onClick={() => handleRemoveStop(index)}
+                            aria-label={t('riderHome.removeStop', 'Remove stop {{n}}', { n: index + 1 })}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      {stops.length < MAX_STOPS && (
+                        <LocationInput
+                          label={`${t('riderHome.stop', 'Stop')} ${stops.length + 1}`}
+                          placeholder={t('riderHome.searchStop', 'Search stop location...')}
+                          value=""
+                          city={city}
+                          onSelect={(location) => {
+                            handleAddStop(location);
+                            setShowAddStopInput(false);
+                          }}
+                          onFocus={() => handleLocationFieldFocus({ type: 'new-stop' })}
+                          variant="stop"
+                          inputRef={addStopInputRef}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="rider-home__location-actions">
-                <button type="button" onClick={useCurrentLocation}>Use current GPS</button>
+                <button type="button" onClick={useCurrentLocation}>
+                  {t('riderHome.useMyLocation', 'Use my location')}
+                </button>
                 <button type="button" onClick={() => startMapSelection(mapSelectDescriptor)}>
-                  Select {mapSelectLabel} on map
+                  {t('riderHome.selectOnMap', 'Select on map')}
                 </button>
               </div>
               {locationMessage && <p className="rider-home__location-message">{locationMessage}</p>}
@@ -1252,7 +1283,7 @@ function RiderHome() {
                   disabled={!hasValidLocation(pickup) || !hasValidLocation(destination)}
                   onClick={() => dispatch({ type: 'SET_BOOKING_STEP', payload: 'confirm' })}
                 >
-                  {t('riderHome.requestRide', 'Request Ride →')}
+                  {t('riderHome.continue', 'Continue')}
                 </button>
               </div>
             )}
@@ -1406,10 +1437,10 @@ function RiderHome() {
           </header>
           <button className="rider-home__floating-search" type="button" onClick={handleDestinationFocus}>
             <span aria-hidden="true">⌕</span>
-            <strong>Where to?</strong>
+            <strong>{t('riderHome.whereTo', 'Where to?')}</strong>
           </button>
           <div className="rider-home__map-caption">
-            <strong>You are here</strong>
+            <strong>{t('riderHome.youAreHere', 'You are here')}</strong>
             <span>{pickup?.label || city}</span>
           </div>
         </>
