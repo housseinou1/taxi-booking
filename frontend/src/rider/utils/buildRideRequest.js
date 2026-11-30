@@ -51,7 +51,18 @@ export function resolveBookingDistanceKm({ pickup, destination, stops, routeInfo
 export function buildRideRequest(bookingState) {
   if (!bookingState) return null;
 
-  const { pickup, destination, stops, rideType, fare, routeInfo, promoCode } = bookingState;
+  const {
+    pickup,
+    destination,
+    stops,
+    rideType,
+    fare,
+    routeInfo,
+    promoCode,
+    cityId,
+    citySlug,
+    city_slug: citySlugSnake,
+  } = bookingState;
 
   // Validate required fields
   if (!pickup || !pickup.position || !destination || !destination.position) {
@@ -82,6 +93,16 @@ export function buildRideRequest(bookingState) {
 
   if (promoCode) {
     payload.promo_code = promoCode;
+  }
+
+  // Only forward an authoritative numeric city id or an explicit slug. A
+  // display label such as "Nouakchott" must never be treated as a city id.
+  if (Number.isInteger(cityId) && cityId > 0) {
+    payload.city = cityId;
+  }
+  const resolvedCitySlug = citySlug || citySlugSnake;
+  if (typeof resolvedCitySlug === "string" && resolvedCitySlug.trim()) {
+    payload.city_slug = resolvedCitySlug.trim();
   }
 
   if (bookingState.rideTermsAccepted) {

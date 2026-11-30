@@ -105,7 +105,10 @@ describe('buildRideRequest', () => {
   });
 
   it('falls back to coordinate distance when route distance is too large', () => {
-    const state = { ...validState, routeInfo: { distanceKm: 250, etaMinutes: 1 } };
+    // The transform accepts routed distances up to 500 km (see
+    // resolveBookingDistanceKm / Property 4, which exercises 0–500 km), so the
+    // out-of-range scenario must exceed that cap to be "too large".
+    const state = { ...validState, routeInfo: { distanceKm: 600, etaMinutes: 1 } };
     const payload = buildRideRequest(state);
     expect(payload.distance_km).toBeGreaterThanOrEqual(0.1);
     expect(payload.distance_km).toBeLessThanOrEqual(200);
@@ -126,5 +129,19 @@ describe('buildRideRequest', () => {
     const state = { ...validState, fare: undefined };
     const payload = buildRideRequest(state);
     expect(payload.estimated_fare).toBe(0);
+  });
+
+  it('does not send a display city label as a city id', () => {
+    const state = { ...validState, city: 'Nouakchott' };
+    const payload = buildRideRequest(state);
+    expect(payload.city).toBeUndefined();
+    expect(payload.city_slug).toBeUndefined();
+  });
+
+  it('forwards an authoritative city id and slug when supplied', () => {
+    const state = { ...validState, cityId: 1, citySlug: 'nouakchott' };
+    const payload = buildRideRequest(state);
+    expect(payload.city).toBe(1);
+    expect(payload.city_slug).toBe('nouakchott');
   });
 });

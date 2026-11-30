@@ -8,6 +8,7 @@
  *   // later: unsub();
  */
 import { WS_URL, getWsCandidates } from "./apiConfig";
+import { isJwtUsable, refreshAccessToken } from "./auth/session";
 
 let ws = null;
 let listeners = new Set();
@@ -16,6 +17,19 @@ let reconnectDelay = 1000;
 let pendingMessages = [];
 let joinedRideIds = new Set();
 let wsCandidateIndex = 0;
+let authRefreshAttempts = 0;
+let authRefreshPromise = null;
+
+function refreshSocketToken() {
+  if (!authRefreshPromise) {
+    authRefreshPromise = refreshAccessToken({ clearOnFailure: false })
+      .catch(() => null)
+      .finally(() => {
+        authRefreshPromise = null;
+      });
+  }
+  return authRefreshPromise;
+}
 
 function buildWsUrl(baseUrl) {
   const token = localStorage.getItem("access");
@@ -25,6 +39,13 @@ function buildWsUrl(baseUrl) {
 
 function connect() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+
+  const accessToken = localStorage.getItem("access");
+  if (accessToken && !isJwtUsable(accessToken) && authRefreshAttempts === 0) {
+    authRefreshAttempts += 1;
+    refreshSocketToken().finally(() => connect());
     return;
   }
 
@@ -42,6 +63,7 @@ function connect() {
   ws.onopen = () => {
     reconnectDelay = 1000;
     wsCandidateIndex = 0;
+    authRefreshAttempts = 0;
     joinedRideIds.forEach((rideId) =>
       ws.send(JSON.stringify({ type: "join_ride", ride_id: rideId }))
     );
@@ -57,7 +79,14 @@ function connect() {
     } catch (e) { /* invalid JSON */ }
   };
 
-  ws.onclose = () => {
+  ws.onclose = (event) => {
+    const token = localStorage.getItem("access");
+    const unauthorized = event?.code === 4001 || !isJwtUsable(token);
+    if (unauthorized && authRefreshAttempts < 2) {
+      authRefreshAttempts += 1;
+      refreshSocketToken().finally(() => scheduleReconnect());
+      return;
+    }
     scheduleReconnect();
   };
 

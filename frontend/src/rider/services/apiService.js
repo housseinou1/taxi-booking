@@ -124,6 +124,10 @@ export async function requestRide(params) {
       terms_accepted: Boolean(params.terms_accepted || params.ride_terms_accepted || params.rider_terms_accepted),
       privacy_accepted: Boolean(params.privacy_accepted || params.privacy_policy_accepted),
       privacy_policy_accepted: Boolean(params.privacy_policy_accepted || params.privacy_accepted),
+      // Passed through only when the rider has an authoritative operating-city
+      // id/slug. The backend keeps its existing fallback when absent.
+      city: Number.isInteger(params.city) ? params.city : undefined,
+      city_slug: params.city_slug || params.citySlug || undefined,
     });
 
     return response.data?.ride || response.data;

@@ -51,16 +51,19 @@ export async function setToken(key, value) {
  * @returns {Promise<string|null>} The token value or null if not found
  */
 export async function getToken(key) {
+  const cachedToken = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
   const SecureStoragePlugin = await loadSecureStoragePlugin();
   if (SecureStoragePlugin) {
     try {
       const result = await SecureStoragePlugin.get({ key: TOKEN_KEYS[key] || key });
-      return result.value;
+      // During login the secure write is intentionally asynchronous. Never
+      // suppress a valid session because the secure copy has not landed yet.
+      return result?.value || cachedToken;
     } catch {
-      return null;
+      return cachedToken;
     }
   }
-  return localStorage.getItem(key);
+  return cachedToken;
 }
 
 /**

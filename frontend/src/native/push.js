@@ -15,6 +15,10 @@ import { initDeliveryAlertNotifications } from './deliveryAlerts';
 let PushNotifications = null;
 let latestPushToken = null;
 let initialized = false;
+let currentApiUrl = null;
+let currentOnNotificationTap = null;
+let registrationInFlight = false;
+let appStateListenerAttached = false;
 try {
   const mod = require('@capacitor/push-notifications');
   PushNotifications = mod.PushNotifications;
@@ -22,114 +26,198 @@ try {
   // Push notifications not available in browser
 }
 
+async function getAccessToken() {
+  // localStorage is written synchronously during login/refresh; prefer it so a
+  // stale secure-storage copy cannot overwrite the newly issued access token.
+  const localToken = typeof localStorage !== 'undefined'
+    ? localStorage.getItem('access')
+    : null;
+  if (localToken) return localToken;
+  return getToken('access').catch(() => null);
+}
+
+async function postDeviceToken(token) {
+  if (!token?.value || !currentApiUrl) return false;
+
+  const jwt = await getAccessToken();
+  if (!jwt) return false;
+
+  const response = await fetch(`${currentApiUrl}/notifications/fcm/register/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${jwt}`,
+    },
+    body: JSON.stringify({
+      token: token.value,
+      device_type: getPlatform(),
+      app_type: getAppType(),
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`FCM registration failed with HTTP ${response.status}`);
+  }
+
+  latestPushToken = token.value;
+  return true;
+}
+
+async function registerPushToken() {
+  if (!PushNotifications || registrationInFlight) return false;
+  registrationInFlight = true;
+
+  try {
+    const permission = await PushNotifications.requestPermissions();
+    if (permission.receive !== 'granted') return false;
+
+    // Listener is attached before this call: Capacitor can emit
+    // `registration` immediately, before a listener added afterwards.
+    await PushNotifications.register();
+    return true;
+  } catch (error) {
+    console.warn('Push registration attempt failed:', error);
+    return false;
+  } finally {
+    registrationInFlight = false;
+  }
+}
+
+async function attachRegistrationListeners() {
+  await PushNotifications.addListener('registration', async (token) => {
+    try {
+      const registered = await postDeviceToken(token);
+      if (!registered) {
+        setTimeout(() => registerPushToken().catch(() => {}), 1000);
+      }
+    } catch (error) {
+      console.warn('FCM token registration failed:', error);
+      setTimeout(() => registerPushToken().catch(() => {}), 2000);
+    }
+  });
+
+  await PushNotifications.addListener('registrationError', (error) => {
+    console.warn('FCM registration error:', error);
+  });
+
+  await PushNotifications.addListener('pushNotificationReceived', (notification) => {
+    const payload = notification?.data || notification?.notification?.data || {};
+    const type = payload?.type || notification?.data?.type;
+
+    if (type === 'delivery_new_request') {
+      const title = notification?.title || notification?.notification?.title || 'New Delivery Request';
+      const body =
+        notification?.body ||
+        notification?.notification?.body ||
+        'Pickup nearby — tap to accept or decline';
+      startDeliveryOfferAlertLoop({ title, body }).catch(() => {
+        playDeliveryOfferAlert({ force: true }).catch(() => {});
+      });
+    }
+
+    window.dispatchEvent(new CustomEvent('yala:push-received', {
+      detail: notification,
+    }));
+  });
+
+  await PushNotifications.addListener('pushNotificationActionPerformed', (notification) => {
+    stopDeliveryOfferAlert();
+    const data = notification?.notification?.data || {};
+    if (currentOnNotificationTap) currentOnNotificationTap(data);
+  });
+}
+
+async function attachAppStateRegistrationRetry() {
+  if (appStateListenerAttached || typeof window === 'undefined') return;
+  const capacitorApp = window.Capacitor?.Plugins?.App;
+  if (!capacitorApp?.addListener) return;
+
+  appStateListenerAttached = true;
+  try {
+    await capacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) registerPushToken().catch(() => {});
+    });
+  } catch {
+    appStateListenerAttached = false;
+  }
+}
+
 /**
- * Initializes push notifications: requests permission, registers device token
- * with the backend, and sets up notification tap listener.
+ * Initializes push notifications. Registration listeners are installed before
+ * `register()` so a cold-start token cannot be missed. The token POST falls
+ * back to localStorage while secure storage is being hydrated.
  *
  * @param {Function} onNotificationTap - Callback receiving notification data when tapped
  * @param {string} apiUrl - Backend API base URL for device registration
  */
 export async function initPushNotifications(onNotificationTap, apiUrl) {
-  if (!isNative() || !PushNotifications || initialized) return;
+  currentApiUrl = apiUrl || currentApiUrl;
+  if (typeof onNotificationTap === 'function') {
+    currentOnNotificationTap = onNotificationTap;
+  }
+
+  if (!isNative() || !PushNotifications || initialized) return false;
   initialized = true;
 
   try {
     await initDeliveryAlertNotifications();
 
-    if (getPlatform() === 'android') {
-      // Delete and recreate delivery channel to ensure sound is applied
-      try {
-        await PushNotifications.deleteChannel({ id: 'yala_deliveries' });
-      } catch (_) { /* channel might not exist yet */ }
+    try {
+      if (getPlatform() === 'android') {
+        // Recreate app-owned channels so older installs get the intended sound.
+        try {
+          await PushNotifications.deleteChannel({ id: 'yala_deliveries' });
+        } catch (_) { /* channel might not exist yet */ }
 
-      await PushNotifications.createChannel({
-        id: 'yala_rides',
-        name: 'Yala ride updates',
-        description: 'Ride, message, safety, and payment updates',
-        importance: 5,
-        visibility: 1,
-        vibration: true,
-      });
-      await PushNotifications.createChannel({
-        id: 'yala_deliveries',
-        name: 'Yala delivery offers',
-        description: 'New delivery requests and trip updates',
-        importance: 5,
-        visibility: 1,
-        vibration: true,
-        sound: 'delivery_request',
-      });
-      await PushNotifications.createChannel({
-        id: 'yala_delivery_updates',
-        name: 'Yala delivery updates',
-        description: 'Courier arrival, delivery status, and payment alerts',
-        importance: 5,
-        visibility: 1,
-        vibration: true,
-        sound: 'delivery_request',
-      });
+        await PushNotifications.createChannel({
+          id: 'yala_rides',
+          name: 'Yala ride updates',
+          description: 'Ride, message, safety, and payment updates',
+          importance: 5,
+          visibility: 1,
+          vibration: true,
+        });
+        await PushNotifications.createChannel({
+          id: 'yala_deliveries',
+          name: 'Yala delivery offers',
+          description: 'New delivery requests and trip updates',
+          importance: 5,
+          visibility: 1,
+          vibration: true,
+          sound: 'delivery_request',
+        });
+        await PushNotifications.createChannel({
+          id: 'yala_delivery_updates',
+          name: 'Yala delivery updates',
+          description: 'Courier arrival, delivery status, and payment alerts',
+          importance: 5,
+          visibility: 1,
+          vibration: true,
+          sound: 'delivery_request',
+        });
+      }
+    } catch (error) {
+      // A channel setup failure must not prevent token registration.
+      console.warn('Push channel setup failed:', error);
     }
 
-    const permission = await PushNotifications.requestPermissions();
-    if (permission.receive !== 'granted') return;
-
-    await PushNotifications.register();
-
-    // Listen for device token registration
-    PushNotifications.addListener('registration', async (token) => {
-      try {
-        latestPushToken = token.value;
-        const jwt = await getToken('access');
-        if (!jwt || !apiUrl) return;
-
-        await fetch(`${apiUrl}/notifications/fcm/register/`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${jwt}`,
-          },
-          body: JSON.stringify({
-            token: token.value,
-            device_type: getPlatform(),
-            app_type: getAppType(),
-          }),
-        });
-      } catch {
-        // Registration failed — will retry on next app launch
-      }
-    });
-
-    PushNotifications.addListener('pushNotificationReceived', (notification) => {
-      const payload = notification?.data || notification?.notification?.data || {};
-      const type = payload?.type || notification?.data?.type;
-
-      if (type === 'delivery_new_request') {
-        const title = notification?.title || notification?.notification?.title || 'New Delivery Request';
-        const body =
-          notification?.body ||
-          notification?.notification?.body ||
-          'Pickup nearby — tap to accept or decline';
-        startDeliveryOfferAlertLoop({ title, body }).catch(() => {
-          playDeliveryOfferAlert({ force: true }).catch(() => {});
-        });
-      }
-
-      window.dispatchEvent(new CustomEvent('yala:push-received', {
-        detail: notification,
-      }));
-    });
-
-    // Listen for notification taps
-    PushNotifications.addListener('pushNotificationActionPerformed', (notification) => {
-      stopDeliveryOfferAlert();
-      const data = notification.notification.data;
-      if (onNotificationTap) {
-        onNotificationTap(data);
-      }
-    });
-  } catch {
-    // Push initialization failed — app continues without push
+    await attachRegistrationListeners();
+    await attachAppStateRegistrationRetry();
+    return await registerPushToken();
+  } catch (error) {
+    console.warn('Push initialization failed:', error);
+    // The WebSocket path must remain available if push setup fails.
+    return false;
   }
+}
+
+/**
+ * Retry after the user grants notification permission or returns from Settings.
+ * Safe to call repeatedly.
+ */
+export async function retryPushRegistration() {
+  if (!initialized) return false;
+  return registerPushToken();
 }
 
 export async function unregisterPushNotifications(apiUrl) {
