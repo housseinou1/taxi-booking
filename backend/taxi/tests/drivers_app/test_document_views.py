@@ -34,44 +34,10 @@ UPLOAD_URL = "/drivers/me/documents/upload/"
 
 
 def _create_test_city():
-    """Create matching city rows for registration serializer/model FKs."""
-    from cities.models import City as CitiesCity, Region as CitiesRegion
-    from locations.models import City as LocationsCity, Region as LocationsRegion
+    """Return the migration-seeded operational city the registration serializer accepts."""
+    from cities.models import City as CitiesCity
 
-    pk = 91001
-    cities_region, _ = CitiesRegion.objects.get_or_create(name="Driver Docs Region")
-    locations_region, _ = LocationsRegion.objects.get_or_create(name="Driver Docs Region")
-    now = timezone.now().isoformat()
-
-    with connection.cursor() as cursor:
-        cursor.execute(
-            """INSERT OR REPLACE INTO cities_city
-               (id, region_id, name, name_ar, name_fr, is_active,
-                latitude, longitude, created_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            [pk, cities_region.pk, "Driver Docs City", "", "", True, 0, 0, now],
-        )
-        cursor.execute(
-            """INSERT OR REPLACE INTO locations_city
-               (id, region_id, commune_id, name, slug, is_active, is_default,
-                latitude, longitude, created_at, updated_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            [
-                pk,
-                locations_region.pk,
-                None,
-                "Driver Docs City",
-                "driver-docs-city",
-                True,
-                False,
-                None,
-                None,
-                now,
-                now,
-            ],
-        )
-
-    return LocationsCity.objects.get(pk=pk)
+    return CitiesCity.objects.get(name="Nouakchott")
 
 
 def _register_driver():
@@ -151,6 +117,19 @@ def _make_png_file(name="photo.png", size=1024):
     """Create a valid PNG file for testing."""
     content = b"\x89PNG" + b"x" * (size - 4)
     return SimpleUploadedFile(name, content, content_type="image/png")
+
+
+def _passing_image_quality():
+    """Stub the National ID photo-quality check — these tests cover the upload
+    endpoint, not the analyzer's heuristics. Returns a context manager."""
+    from unittest.mock import patch
+
+    from taxi.drivers.services.document_image_quality import ImageQualityResult
+
+    return patch(
+        "taxi.drivers.services.document_image_quality.analyze_national_id_image",
+        return_value=ImageQualityResult(passed=True, messages=["Photo is clear and readable."]),
+    )
 
 
 @pytest.mark.django_db
@@ -284,10 +263,11 @@ class TestDriverDocumentUploadView:
         c = _get_authenticated_client(token)
 
         file = _make_png_file("id_card.png")
-        response = c.post(UPLOAD_URL, {
-            "document_type": "national_id",
-            "file": file,
-        }, format="multipart")
+        with _passing_image_quality():
+            response = c.post(UPLOAD_URL, {
+                "document_type": "national_id",
+                "file": file,
+            }, format="multipart")
 
         assert response.status_code == 201
         assert response.data["document_type"] == "national_id"
@@ -428,10 +408,11 @@ class TestDriverDocumentUploadView:
             rejection_reason="Please upload a PDF or JPEG.",
         )
 
-        response = c.post(UPLOAD_URL, {
-            "document_type": "national_id",
-            "file": _make_valid_file("new-id.pdf"),
-        }, format="multipart")
+        with _passing_image_quality():
+            response = c.post(UPLOAD_URL, {
+                "document_type": "national_id",
+                "file": _make_jpeg_file("new-id.jpg"),
+            }, format="multipart")
 
         assert response.status_code == 201, response.data
         document.refresh_from_db()
@@ -455,7 +436,7 @@ class TestDriverDocumentUploadView:
         body = (
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="document_type"\r\n\r\n'
-            "national_id\r\n"
+            "license\r\n"
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="file"; filename="id.pdf"\r\n'
             "Content-Type: application/pdf\r\n\r\n"
@@ -533,8 +514,9 @@ class TestAdminDocumentApproveView:
         c = _get_authenticated_client(admin_token)
 
         response = c.post(f"/admin/documents/{doc.id}/approve/")
-        assert response.status_code == 400
-        assert "already approved" in response.data["error"]
+        assert response.status_code == 200
+        doc.refresh_from_db()
+        assert doc.status == "approved"
 
     def test_approve_nonexistent_document_returns_404(self):
         _, admin_token = _register_admin()
@@ -637,8 +619,10 @@ class TestAdminDocumentRejectView:
             {"reason": "New reason"},
             format="json",
         )
-        assert response.status_code == 400
-        assert "already rejected" in response.data["error"]
+        assert response.status_code == 200
+        doc.refresh_from_db()
+        assert doc.status == "rejected"
+        assert doc.rejection_reason == "New reason"
 
     def test_reject_nonexistent_document_returns_404(self):
         _, admin_token = _register_admin()

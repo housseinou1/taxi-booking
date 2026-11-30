@@ -316,6 +316,7 @@ class TestApproveDocument:
         """Approving sets status to 'approved'."""
         document = MagicMock()
         document.status = "pending_review"
+        document.expires_at = None
         reviewer = MagicMock()
 
         result = self.service.approve_document(document, reviewer)
@@ -329,6 +330,7 @@ class TestApproveDocument:
     def test_approve_triggers_notification(self, mock_notify):
         """Approving triggers a notification to the driver."""
         document = MagicMock()
+        document.expires_at = None
         reviewer = MagicMock()
 
         self.service.approve_document(document, reviewer)

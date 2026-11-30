@@ -4,6 +4,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from authapp.models import User
+from cities.models import City as RegistryCity
 from taxi.drivers.models import DriverProfile
 from taxi.rides.models import Ride
 from taxi.rides.views import broadcast_ride_request_to_available_drivers
@@ -31,6 +32,7 @@ class CompleteRideFlowTests(APITestCase):
             phone_verified_at=timezone.now(),
             national_id_number="7654321098",
             user_type="driver",
+            city=RegistryCity.objects.filter(name="Nouakchott").first(),
         )
         DriverProfile.objects.create(
             user=self.driver,

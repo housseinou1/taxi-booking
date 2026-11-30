@@ -32,44 +32,10 @@ AVAILABLE_DRIVERS_URL = "/drivers/available/"
 
 
 def _create_test_city():
-    """Create matching city rows for registration serializer/model FKs."""
-    from cities.models import City as CitiesCity, Region as CitiesRegion
-    from locations.models import City as LocationsCity, Region as LocationsRegion
+    """Return the migration-seeded operational city the registration serializer accepts."""
+    from cities.models import City as CitiesCity
 
-    pk = 91002
-    cities_region, _ = CitiesRegion.objects.get_or_create(name="Driver Tests Region")
-    locations_region, _ = LocationsRegion.objects.get_or_create(name="Driver Tests Region")
-    now = timezone.now().isoformat()
-
-    with connection.cursor() as cursor:
-        cursor.execute(
-            """INSERT OR REPLACE INTO cities_city
-               (id, region_id, name, name_ar, name_fr, is_active,
-                latitude, longitude, created_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            [pk, cities_region.pk, "Driver Tests City", "", "", True, 0, 0, now],
-        )
-        cursor.execute(
-            """INSERT OR REPLACE INTO locations_city
-               (id, region_id, commune_id, name, slug, is_active, is_default,
-                latitude, longitude, created_at, updated_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            [
-                pk,
-                locations_region.pk,
-                None,
-                "Driver Tests City",
-                "driver-tests-city",
-                True,
-                False,
-                None,
-                None,
-                now,
-                now,
-            ],
-        )
-
-    return LocationsCity.objects.get(pk=pk)
+    return CitiesCity.objects.get(name="Nouakchott")
 
 
 def temporary_image():
