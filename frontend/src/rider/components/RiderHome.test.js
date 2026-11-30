@@ -575,4 +575,47 @@ describe('RiderHome integration tests', () => {
     expect(requestPayload.stops[0].location_name).toMatch(/Sebkha/i);
     expect(requestPayload.stops[0].stop_order).toBe(1);
   }, 15000);
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Route-selection cleanup: no saved-place shortcuts, single contextual
+  // "Select on map" action targeting the focused location field.
+  // ─────────────────────────────────────────────────────────────────────────
+  it('shows a clean route-selection screen without shortcut chips or duplicate map buttons', async () => {
+    renderRiderHome();
+
+    openLocationStep();
+
+    // Old three-button map row removed
+    expect(screen.queryByText('Pickup on map')).not.toBeInTheDocument();
+    expect(screen.queryByText('Drop-off on map')).not.toBeInTheDocument();
+    expect(screen.queryByText('Stop on map')).not.toBeInTheDocument();
+
+    // Single contextual map action + GPS remain
+    expect(screen.getByRole('button', { name: /Select .* on map/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Use current GPS/i })).toBeInTheDocument();
+
+    // No saved-place shortcut chips on the route screen
+    expect(document.querySelector('.location-input__chip')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Select saved place/ })).not.toBeInTheDocument();
+  });
+
+  it('targets the focused location field for map selection', async () => {
+    renderRiderHome();
+
+    openLocationStep();
+
+    // Default target is pickup when nothing is set
+    expect(screen.getByRole('button', { name: 'Select pickup on map' })).toBeInTheDocument();
+
+    // Focusing destination retargets the single map action
+    fireEvent.focus(screen.getByPlaceholderText('Search destination location...'));
+    expect(screen.getByRole('button', { name: 'Select destination on map' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Select destination on map' }));
+    expect(screen.getByText('Tap the map to select your destination.')).toBeInTheDocument();
+
+    // Focusing pickup retargets back to pickup
+    fireEvent.focus(screen.getByPlaceholderText('Search pickup location...'));
+    fireEvent.click(screen.getByRole('button', { name: 'Select pickup on map' }));
+    expect(screen.getByText('Tap the map to select your pickup.')).toBeInTheDocument();
+  });
 });

@@ -122,6 +122,7 @@ function RiderHome() {
   const [promoError, setPromoError] = useState(null);
   const [promoLoading, setPromoLoading] = useState(false);
   const [mapSelectionTarget, setMapSelectionTarget] = useState(null);
+  const [mapFieldTarget, setMapFieldTarget] = useState(null);
   const [locationMessage, setLocationMessage] = useState('');
   const [showAddStopInput, setShowAddStopInput] = useState(false);
   const [showChat, setShowChat] = useState(false);
@@ -674,6 +675,10 @@ function RiderHome() {
     dispatch({ type: 'SET_BOOKING_STEP', payload: 'location' });
   }, [dispatch]);
 
+  const handleLocationFieldFocus = useCallback((target) => {
+    setMapFieldTarget(target);
+  }, []);
+
   const handleBookRideFromMenu = useCallback(() => {
     handleDestinationFocus();
   }, [handleDestinationFocus]);
@@ -905,6 +910,21 @@ function RiderHome() {
     },
     [city, handleAddStop, handleDestinationSelect, handlePickupSelect, handleUpdateStop, mapSelectionTarget]
   );
+
+  // Contextual map-selection target: the last-focused location field,
+  // falling back to the first unset primary field.
+  const mapSelectDescriptor = useMemo(() => {
+    const stale = mapFieldTarget?.type === 'stop' && !stops[mapFieldTarget.index];
+    if (mapFieldTarget && !stale) return mapFieldTarget;
+    return pickup ? { type: 'destination' } : { type: 'pickup' };
+  }, [mapFieldTarget, pickup, stops]);
+
+  const mapSelectLabel =
+    mapSelectDescriptor.type === 'pickup' || mapSelectDescriptor.type === 'destination'
+      ? mapSelectDescriptor.type
+      : mapSelectDescriptor.type === 'new-stop'
+        ? `stop ${stops.length + 1}`
+        : `stop ${(mapSelectDescriptor.index ?? 0) + 1}`;
 
   const handleRideTypeSelect = useCallback(
     (type) => {
@@ -1156,6 +1176,7 @@ function RiderHome() {
                   value={pickup?.label || ''}
                   city={city}
                   onSelect={handlePickupSelect}
+                  onFocus={() => handleLocationFieldFocus({ type: 'pickup' })}
                   variant="pickup"
                 />
                 {stops.map((stop, index) => (
@@ -1165,6 +1186,7 @@ function RiderHome() {
                       value={stop?.label || ''}
                       city={city}
                       onSelect={(location) => handleUpdateStop(index, location)}
+                      onFocus={() => handleLocationFieldFocus({ type: 'stop', index })}
                       variant="stop"
                     />
                     <button
@@ -1195,6 +1217,7 @@ function RiderHome() {
                           handleAddStop(location);
                           setShowAddStopInput(false);
                         }}
+                        onFocus={() => handleLocationFieldFocus({ type: 'new-stop' })}
                         variant="stop"
                         inputRef={addStopInputRef}
                       />
@@ -1205,21 +1228,19 @@ function RiderHome() {
                   label={t('riderHome.destination', 'Destination')}
                   value={destination?.label || ''}
                   city={city}
-                  savedPlaces={savedPlaces}
                   onSelect={handleDestinationSelect}
-                  onFocus={handleDestinationFocus}
+                  onFocus={() => {
+                    handleDestinationFocus();
+                    handleLocationFieldFocus({ type: 'destination' });
+                  }}
                   variant="destination"
                 />
               </div>
               <div className="rider-home__location-actions">
                 <button type="button" onClick={useCurrentLocation}>Use current GPS</button>
-                <button type="button" onClick={() => startMapSelection({ type: 'pickup' })}>Pickup on map</button>
-                <button type="button" onClick={() => startMapSelection({ type: 'destination' })}>Drop-off on map</button>
-                {stops.length < MAX_STOPS && (
-                  <button type="button" onClick={() => startMapSelection({ type: 'new-stop' })}>
-                    Stop on map
-                  </button>
-                )}
+                <button type="button" onClick={() => startMapSelection(mapSelectDescriptor)}>
+                  Select {mapSelectLabel} on map
+                </button>
               </div>
               {locationMessage && <p className="rider-home__location-message">{locationMessage}</p>}
             </div>
