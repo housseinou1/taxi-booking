@@ -10,6 +10,15 @@ jest.mock('../services/apiService', () => ({
   estimateFare: jest.fn(),
 }));
 
+jest.mock('../hooks/useFareEstimates', () => ({
+  useFareEstimates: () => ({
+    regular: { ride_type: 'regular', estimated_fare: 300 },
+    xl: { ride_type: 'xl', estimated_fare: 450 },
+    comfort: { ride_type: 'comfort', estimated_fare: 525 },
+    share: { ride_type: 'share', estimated_fare: 225 },
+  }),
+}));
+
 describe('RideTypeSelector component', () => {
   const defaultProps = {
     distance: 5,

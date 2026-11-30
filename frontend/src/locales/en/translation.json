@@ -954,6 +954,7 @@
       "promoPlaceholder": "Enter promo code",
       "promoApplied": "Code \"{{code}}\" applied",
       "apply": "Apply",
+      "applyPromoCode": "Apply promo code",
       "agreeTo": "I agree to the",
       "termsLink": "Yala Ride Terms & Conditions",
       "privacyLink": "Privacy Policy",

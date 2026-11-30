@@ -51,7 +51,7 @@ function PromoCodeInput({ onApply, currentCode, error, loading }) {
           type="button"
           onClick={handleSubmit}
           disabled={!code.trim() || loading}
-          aria-label={t('booking.promoCode', 'Promo Code')}
+          aria-label={t('booking.applyPromoCode', 'Apply promo code')}
         >
           {loading ? '...' : t('booking.apply', 'Apply')}
         </button>

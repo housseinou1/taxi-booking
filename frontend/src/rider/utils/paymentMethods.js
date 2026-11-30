@@ -5,7 +5,6 @@
  */
 
 export const RIDER_PAYMENT_METHODS = [
-  { id: "cash", label: "Cash", icon: "💵", hint: "Pay driver directly" },
   { id: "wallet", label: "Yala Wallet", icon: "👛", hint: "Instant wallet debit" },
   { id: "bankily", label: "Bankily", icon: "📱", hint: "Mobile wallet" },
   { id: "masrvi", label: "Masravi", icon: "👛", hint: "Local wallet" },
@@ -18,14 +17,23 @@ export const RIDER_PAYMENT_METHOD_IDS = new Set(RIDER_PAYMENT_METHODS.map((item)
 export const PAYMENT_METHOD_STORAGE_KEY = "yala_preferred_payment_method";
 export const LAST_PAYMENT_METHOD_STORAGE_KEY = "yala_last_payment_method";
 
+// Labels for methods that are no longer selectable but can appear on
+// historical receipts and completed rides.
+const LEGACY_PAYMENT_LABELS = { cash: "Cash" };
+
 export function getPaymentMethodLabel(methodId) {
-  return RIDER_PAYMENT_METHODS.find((item) => item.id === methodId)?.label || methodId || "Cash";
+  return (
+    RIDER_PAYMENT_METHODS.find((item) => item.id === methodId)?.label ||
+    LEGACY_PAYMENT_LABELS[methodId] ||
+    methodId ||
+    "Bankily"
+  );
 }
 
 export function readStoredPaymentMethod() {
-  if (typeof localStorage === "undefined") return "cash";
+  if (typeof localStorage === "undefined") return "bankily";
   const saved = localStorage.getItem(PAYMENT_METHOD_STORAGE_KEY);
-  return saved && RIDER_PAYMENT_METHOD_IDS.has(saved) ? saved : "cash";
+  return saved && RIDER_PAYMENT_METHOD_IDS.has(saved) ? saved : "bankily";
 }
 
 export function storePaymentMethod(methodId) {
@@ -36,10 +44,10 @@ export function storePaymentMethod(methodId) {
 
 /**
  * Merge admin-saved methods with baseline options.
- * Cash and wallet are always available when wallet is enabled.
+ * Bankily and wallet are always available when wallet is enabled.
  */
 export function resolveAvailablePaymentMethods(savedMethods = [], { walletEnabled = true } = {}) {
-  const enabledIds = new Set(["cash"]);
+  const enabledIds = new Set(["bankily"]);
   if (walletEnabled) enabledIds.add("wallet");
 
   savedMethods.forEach((method) => {

@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { calculateFare } from './fareCalculator';
 import { filterLocations } from './locationFilter';
 import { isProfileComplete, canRequestRide } from './profileCheck';
-import { buildRideRequest } from './buildRideRequest';
+import { buildRideRequest, resolveBookingDistanceKm } from './buildRideRequest';
 import { applyDiscount } from './discountCalculator';
 import { MARKET } from '../../marketConfig';
 
@@ -215,7 +215,7 @@ describe('Property 4: Booking state to API payload transformation', () => {
         expect(payload.ride_type).toBe(bookingState.rideType);
 
         // Verify distance
-        expect(payload.distance_km).toBe(bookingState.routeInfo.distanceKm);
+        expect(payload.distance_km).toBe(resolveBookingDistanceKm(bookingState));
 
         // Verify fare
         expect(payload.estimated_fare).toBe(bookingState.fare);

@@ -9,6 +9,15 @@ const admin = { user_type: "rider", is_staff: true, is_superuser: true };
 const driver = { user_type: "driver", is_driver: true, is_staff: false };
 const rider = { user_type: "rider", is_driver: false, is_staff: false };
 
+// Drivers land on /driver only inside the taxi app context; jsdom defaults to
+// the web context where drivers are routed to the delivery courier dashboard.
+beforeAll(() => {
+  window.__YALA_APP_TYPE__ = "driver";
+});
+afterAll(() => {
+  delete window.__YALA_APP_TYPE__;
+});
+
 test("identifies Admin, Driver, and Rider roles", () => {
   expect(getUserRole(admin)).toBe("admin");
   expect(getUserRole(driver)).toBe("driver");

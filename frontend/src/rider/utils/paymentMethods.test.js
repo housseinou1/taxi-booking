@@ -21,11 +21,12 @@ describe("paymentMethods", () => {
     expect(readStoredPaymentMethod()).toBe("masrvi");
   });
 
-  it("merges saved admin methods with baseline options", () => {
+  it("merges saved admin methods with baseline options and never offers cash", () => {
     const options = resolveAvailablePaymentMethods([
       { payment_type: "bankily", is_default: true },
+      { payment_type: "cash", is_default: false },
     ]);
-    expect(options.some((item) => item.id === "cash")).toBe(true);
+    expect(options.some((item) => item.id === "cash")).toBe(false);
     expect(options.some((item) => item.id === "bankily")).toBe(true);
   });
 

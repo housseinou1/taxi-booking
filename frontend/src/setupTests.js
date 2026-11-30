@@ -54,6 +54,10 @@ jest.mock("react-leaflet", () => {
 
 jest.mock("leaflet", () => ({
   divIcon: jest.fn((options) => options),
+  DivIcon: jest.fn(function DivIcon(options) {
+    Object.assign(this, options);
+  }),
+  Icon: { Default: { prototype: {}, mergeOptions: jest.fn() } },
   latLngBounds: jest.fn(() => ({
     isValid: () => true,
   })),

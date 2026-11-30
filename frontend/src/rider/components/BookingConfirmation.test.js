@@ -3,6 +3,17 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import BookingConfirmation from './BookingConfirmation';
 import PromoCodeInput from './PromoCodeInput';
 
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key, fallback, opts) => {
+      let s = fallback || key;
+      if (opts) Object.keys(opts).forEach((k) => { s = s.replaceAll(`{{${k}}}`, opts[k]); });
+      return s;
+    },
+    i18n: { language: 'en', changeLanguage: jest.fn() },
+  }),
+}));
+
 // -------------------------------------------------------------------
 // PromoCodeInput tests
 // -------------------------------------------------------------------
@@ -174,7 +185,7 @@ describe('BookingConfirmation component', () => {
 
   it('calls onConfirm when confirm button is clicked with complete profile', () => {
     render(<BookingConfirmation {...defaultProps} />);
-    fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirm ride/i }));
     expect(defaultProps.onConfirm).toHaveBeenCalledTimes(1);
   });
 
@@ -185,7 +196,7 @@ describe('BookingConfirmation component', () => {
         profile={{ profile_picture: null, phone_number: '+22212345678' }}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirm ride/i }));
     expect(defaultProps.onConfirm).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/complete your profile/i)).not.toBeInTheDocument();
   });
@@ -197,21 +208,21 @@ describe('BookingConfirmation component', () => {
         profile={{ profile_picture: 'photo.jpg', phone_number: '' }}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirm ride/i }));
     expect(defaultProps.onConfirm).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/complete your profile/i)).not.toBeInTheDocument();
   });
 
   it('shows loading state on confirm button', () => {
     render(<BookingConfirmation {...defaultProps} loading={true} />);
-    const btn = screen.getByRole('button', { name: /requesting ride/i });
+    const btn = screen.getByRole('button', { name: /requesting/i });
     expect(btn).toBeDisabled();
     expect(screen.getByText('Requesting...')).toBeInTheDocument();
   });
 
   it('prevents duplicate submissions when loading', () => {
     render(<BookingConfirmation {...defaultProps} loading={true} />);
-    const btn = screen.getByRole('button', { name: /requesting ride/i });
+    const btn = screen.getByRole('button', { name: /requesting/i });
     fireEvent.click(btn);
     expect(defaultProps.onConfirm).not.toHaveBeenCalled();
   });

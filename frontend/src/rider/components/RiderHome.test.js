@@ -48,11 +48,13 @@ jest.mock('../services/wsService', () => ({
     subscribeDriverPosition: (...args) => mockSubscribeDriverPosition(...args),
     joinRideGroup: (...args) => mockJoinRideGroup(...args),
     leaveRideGroup: (...args) => mockLeaveRideGroup(...args),
+    connect: jest.fn(),
   },
   subscribeRideUpdates: (...args) => mockSubscribeRideUpdates(...args),
   subscribeDriverPosition: (...args) => mockSubscribeDriverPosition(...args),
   joinRideGroup: (...args) => mockJoinRideGroup(...args),
   leaveRideGroup: (...args) => mockLeaveRideGroup(...args),
+  resetWsConnection: jest.fn(),
 }));
 
 // ─── legalApi ────────────────────────────────────────────────────────────────
@@ -101,6 +103,22 @@ jest.mock('../services/apiService', () => ({
   estimateFare: (...args) => mockEstimateFare(...args),
   addRideStop: (...args) => mockAddRideStop(...args),
   getRideById: (...args) => mockGetRideById(...args),
+}));
+
+jest.mock('../../legal/legalVersionGate', () => ({
+  redirectIfLegalResignRequired: jest.fn(() => false),
+}));
+
+jest.mock('../../legal/components/RiderTermsAcceptance', () => ({
+  __esModule: true,
+  default: () => null,
+  useRiderLegalAcceptance: () => ({
+    termsChecked: true,
+    privacyChecked: true,
+    allAccepted: true,
+    setTermsChecked: jest.fn(),
+    setPrivacyChecked: jest.fn(),
+  }),
 }));
 
 // ─── Mock marketConfig ───────────────────────────────────────────────────────
@@ -318,8 +336,9 @@ describe('RiderHome integration tests', () => {
       return jest.fn();
     });
 
-    // Simulate an active ride on mount
-    mockGetActiveRide.mockResolvedValue({
+    // Simulate an active ride on mount; WS updates refetch via getRideById,
+    // so the same mutable ride object must resolve with each new status.
+    const activeRide = {
       id: 99,
       status: 'driver_arriving',
       driver_name: 'Ibrahim Sy',
@@ -332,7 +351,9 @@ describe('RiderHome integration tests', () => {
       fare: 250,
       pin_code: '7788',
       eta_minutes: 4,
-    });
+    };
+    mockGetActiveRide.mockResolvedValue(activeRide);
+    mockGetRideById.mockImplementation(() => Promise.resolve(activeRide));
 
     renderRiderHome();
 
@@ -345,6 +366,7 @@ describe('RiderHome integration tests', () => {
     expect(screen.getByText('Driver Arriving')).toBeInTheDocument();
 
     // Simulate WebSocket status update to 'driver_arrived'
+    activeRide.status = 'driver_arrived';
     act(() => {
       rideUpdateCallbacks.forEach((callback) => callback({ ride_id: 99, status: 'driver_arrived' }));
     });
@@ -355,6 +377,7 @@ describe('RiderHome integration tests', () => {
     });
 
     // Simulate another status update to 'in_progress'
+    activeRide.status = 'in_progress';
     act(() => {
       rideUpdateCallbacks.forEach((callback) => callback({ ride_id: 99, status: 'in_progress' }));
     });
@@ -494,7 +517,7 @@ describe('RiderHome integration tests', () => {
       return jest.fn();
     });
 
-    mockGetActiveRide.mockResolvedValue({
+    const inProgressRide = {
       id: 77,
       status: 'in_progress',
       driver_name: 'Cheikh Ould',
@@ -507,7 +530,10 @@ describe('RiderHome integration tests', () => {
       fare: 280,
       pin_code: '3456',
       eta_minutes: 2,
-    });
+    };
+    mockGetActiveRide.mockResolvedValue(inProgressRide);
+    // Completion is refetched via getRideById after the WS update.
+    mockGetRideById.mockResolvedValue({ ...inProgressRide, status: 'completed' });
 
     renderRiderHome();
 
@@ -523,8 +549,9 @@ describe('RiderHome integration tests', () => {
 
     // Completed ride must remain available so the rider can pay and rate.
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Rate your driver/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Pay .* & rate/i })).toBeInTheDocument();
     });
+    expect(screen.getByLabelText('Rate your driver')).toBeInTheDocument();
 
     expect(screen.getByText('Cheikh Ould')).toBeInTheDocument();
   }, 10000);
