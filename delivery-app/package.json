@@ -30,5 +30,8 @@
     "@capacitor/splash-screen": "^6.0.0",
     "capacitor-native-biometric": "^4.0.0",
     "capacitor-secure-storage-plugin": "^0.10.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
   }
 }
