@@ -34,6 +34,10 @@ import {
   fetchLearningDashboard,
   fetchMyCertificates,
   fetchMyEnrollments,
+  fetchMyPrintOrders,
+  fetchAdminPrintOrders,
+  fetchMyRegistration,
+  fetchAdminStudents,
   fetchTrainingReport,
   updateCourse,
 } from "./academyApi";
@@ -46,6 +50,8 @@ jest.mock("./academyApi", () => {
     fetchMyEnrollments: jest.fn(),
     fetchMyCertificates: jest.fn(),
     fetchAvailableCourses: jest.fn(),
+    fetchMyPrintOrders: jest.fn(),
+    fetchAdminPrintOrders: jest.fn(),
     fetchAdminCourses: jest.fn(),
     fetchAdminEnrollments: jest.fn(),
     fetchAdminCertificates: jest.fn(),
@@ -58,6 +64,20 @@ jest.mock("./academyApi", () => {
     fetchCourseDetail: jest.fn(),
     updateCourse: jest.fn(),
     exportTrainingReportCsv: jest.fn(),
+    fetchMyRegistration: jest.fn(),
+    submitRegistration: jest.fn(),
+    updatePreferredLanguage: jest.fn(),
+    purchaseCertificate: jest.fn(),
+    downloadCertificatePdf: jest.fn(),
+    fetchAdminStudents: jest.fn(),
+    fetchStudentIdentity: jest.fn(),
+    uploadCVFile: jest.fn(),
+    fetchMyCVs: jest.fn(),
+    updateCV: jest.fn(),
+    deleteCV: jest.fn(),
+    fetchCVPreview: jest.fn(),
+    payCV: jest.fn(),
+    downloadCVPdf: jest.fn(),
   };
 });
 
@@ -398,6 +418,8 @@ beforeEach(() => {
   fetchMyEnrollments.mockResolvedValue(MY_ENROLLMENTS);
   fetchMyCertificates.mockResolvedValue(MY_CERTS);
   fetchAvailableCourses.mockResolvedValue(AVAILABLE);
+  fetchMyPrintOrders.mockResolvedValue([]);
+  fetchAdminPrintOrders.mockResolvedValue([]);
 
   // Report staff + academy admin (the CEO case).
   fetchAdminCourses.mockResolvedValue(ADMIN_COURSES);
@@ -416,6 +438,8 @@ beforeEach(() => {
   fetchCourseDetail.mockResolvedValue({ ...ADMIN_COURSES[0], modules: [], questions: [] });
   updateCourse.mockResolvedValue({});
   exportTrainingReportCsv.mockResolvedValue(new Blob(["a,b"]));
+  fetchMyRegistration.mockResolvedValue(null);
+  fetchAdminStudents.mockResolvedValue([]);
   window.URL.createObjectURL = jest.fn(() => "blob:mock");
   window.URL.revokeObjectURL = jest.fn();
 });
@@ -482,11 +506,11 @@ describe("AcademyCenter", () => {
     expect(screen.queryByLabelText("Breadcrumb")).not.toBeInTheDocument();
   });
 
-  it("renders the four navigation tabs with their purpose", async () => {
+  it("renders the academy navigation tabs, including CV Builder", async () => {
     await renderPage();
 
     const nav = screen.getByRole("navigation", { name: "Academy sections" });
-    ["Dashboard", "My Learning", "Admin Portal", "Reports"].forEach((label) => {
+    ["Dashboard", "My Learning", "CV Builder", "Admin Portal", "Reports"].forEach((label) => {
       expect(within(nav).getByRole("button", { name: label })).toBeInTheDocument();
     });
 
@@ -646,6 +670,25 @@ describe("AcademyCenter", () => {
     // Offline is not a permission decision, so the tab stays available.
     const nav = screen.getByRole("navigation", { name: "Academy sections" });
     expect(within(nav).getByRole("button", { name: "Reports" })).toBeInTheDocument();
+  });
+
+  it("degrades to empty states instead of crashing when a list payload is not an array", async () => {
+    // Regression for the production crash "h.forEach is not a function": when the
+    // edge router fell through to the SPA fallback, axios resolved with an HTML
+    // string which flowed straight into state. A non-array must never reach a
+    // .forEach/.map call site again.
+    fetchMyEnrollments.mockResolvedValue("<!doctype html><html></html>");
+    fetchMyCertificates.mockResolvedValue({ unexpected: true });
+    fetchAvailableCourses.mockResolvedValue(null);
+    fetchAdminCourses.mockResolvedValue({ results_wrapped: false });
+    fetchAdminEnrollments.mockResolvedValue(42);
+
+    await renderPage();
+
+    expect(screen.queryByText(/forEach is not a function/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+    // Empty states render instead of fabricated data or a crash.
+    expect(screen.getAllByText(/no .* (yet|found|recorded)|nothing .* yet|0/i).length).toBeGreaterThan(0);
   });
 
   it("does not invent document/certificate approval controls", async () => {

@@ -1,9 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 
 import { AlertBanner, InlineError } from "../components/library";
 import { registerEmployee, uploadPhoto } from "./employeesApi";
-
-const PHOTO_ACCEPT = "image/jpeg,image/png";
+import PassportIdPhotoCapture from "./PassportIdPhotoCapture";
 
 const INITIAL = {
   full_name: "",
@@ -19,8 +18,7 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [idPhotoFile, setIdPhotoFile] = useState(null);
-  const [idPhotoPreview, setIdPhotoPreview] = useState("");
-  const previewRef = useRef(null);
+  const [idPhotoPassed, setIdPhotoPassed] = useState(false);
 
   const setField = (name) => (event) => {
     setValues((prev) => ({ ...prev, [name]: event.target.value }));
@@ -32,29 +30,15 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
     });
   };
 
-  useEffect(() => {
-    if (!idPhotoFile) {
-      setIdPhotoPreview("");
-      return undefined;
-    }
-    const url = URL.createObjectURL(idPhotoFile);
-    previewRef.current = url;
-    setIdPhotoPreview(url);
-    return () => {
-      URL.revokeObjectURL(url);
-      previewRef.current = null;
-    };
-  }, [idPhotoFile]);
-
-  const onPhotoPick = (event) => {
-    const file = event.target.files?.[0];
+  const onPhotoChange = ({ file, passed }) => {
+    setIdPhotoFile(file || null);
+    setIdPhotoPassed(Boolean(passed && file));
     setFieldErrors((prev) => {
       if (!prev.id_photo) return prev;
       const next = { ...prev };
       delete next.id_photo;
       return next;
     });
-    setIdPhotoFile(file || null);
   };
 
   const validate = () => {
@@ -62,10 +46,9 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
     if (!values.full_name.trim()) {
       errors.full_name = "Full name is required.";
     }
-    if (!idPhotoFile) {
-      errors.id_photo = "ID photograph is required.";
-    } else if (!/^image\/(jpeg|png)$/i.test(idPhotoFile.type)) {
-      errors.id_photo = "Use a JPEG or PNG photograph.";
+    if (!idPhotoFile || !idPhotoPassed) {
+      errors.id_photo =
+        "A passport-style ID photograph that passes quality checks is required before registration.";
     }
     return errors;
   };
@@ -105,7 +88,10 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
             detail ||
               "Employee was registered, but the ID photograph could not be uploaded. Upload it from the profile."
           );
-          notify?.("warning", detail || "Register succeeded; photograph upload failed — use the profile to retry.");
+          notify?.(
+            "warning",
+            detail || "Register succeeded; photograph upload failed — use the profile to retry."
+          );
         }
       }
       if (!photoUploadFailed) {
@@ -114,12 +100,13 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
           title: "Employee registered",
           message: employeeNumber
             ? photoUploaded
-              ? `Assigned ${employeeNumber}. ID photograph saved securely.`
+              ? `Assigned ${employeeNumber}. Passport-style ID photograph saved for the Employee ID Card.`
               : `Assigned ${employeeNumber}.`
             : "Employee record created.",
         });
         setValues(INITIAL);
         setIdPhotoFile(null);
+        setIdPhotoPassed(false);
         setFieldErrors({});
       }
       if (employeeNumber) {
@@ -131,6 +118,10 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
       if (status === 403) {
         setFormError("You are not authorized to register employees.");
         notify?.("danger", "You are not authorized to register employees.");
+      } else if (status === 405) {
+        setFormError(
+          "Registration request was rejected (HTTP 405). Confirm the API accepts POST /employees/ with a trailing slash. Do not use PUT/PATCH/DELETE on the employee collection."
+        );
       } else if (status === 400 && payload && typeof payload === "object") {
         const nextErrors = {};
         Object.entries(payload).forEach(([key, value]) => {
@@ -158,7 +149,10 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
         </AlertBanner>
       ) : null}
 
-      <p className="emp-note">Employee number is assigned automatically. ID photograph required.</p>
+      <p className="emp-note">
+        Employee number is assigned automatically. A passport-style ID photograph is required and
+        will appear on the Employee ID Card.
+      </p>
 
       <div className="emp-field-grid">
         <div className={`emp-field ${fieldErrors.full_name ? "emp-field--error" : ""}`.trim()}>
@@ -191,9 +185,7 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
             onChange={setField("date_of_birth")}
             aria-invalid={Boolean(fieldErrors.date_of_birth)}
           />
-          {fieldErrors.date_of_birth ? (
-            <InlineError message={fieldErrors.date_of_birth} />
-          ) : null}
+          {fieldErrors.date_of_birth ? <InlineError message={fieldErrors.date_of_birth} /> : null}
         </div>
 
         <div className={`emp-field ${fieldErrors.department ? "emp-field--error" : ""}`.trim()}>
@@ -206,9 +198,7 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
             onChange={setField("department")}
             aria-invalid={Boolean(fieldErrors.department)}
           />
-          {fieldErrors.department ? (
-            <InlineError message={fieldErrors.department} />
-          ) : null}
+          {fieldErrors.department ? <InlineError message={fieldErrors.department} /> : null}
         </div>
 
         <div className={`emp-field ${fieldErrors.job_title ? "emp-field--error" : ""}`.trim()}>
@@ -221,12 +211,12 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
             onChange={setField("job_title")}
             aria-invalid={Boolean(fieldErrors.job_title)}
           />
-          {fieldErrors.job_title ? (
-            <InlineError message={fieldErrors.job_title} />
-          ) : null}
+          {fieldErrors.job_title ? <InlineError message={fieldErrors.job_title} /> : null}
         </div>
 
-        <div className={`emp-field ${fieldErrors.employment_start_date ? "emp-field--error" : ""}`.trim()}>
+        <div
+          className={`emp-field ${fieldErrors.employment_start_date ? "emp-field--error" : ""}`.trim()}
+        >
           <label htmlFor="emp-start-date">Employment start date</label>
           <input
             id="emp-start-date"
@@ -244,24 +234,12 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
         <div
           className={`emp-field emp-field--photo ${fieldErrors.id_photo ? "emp-field--error" : ""}`.trim()}
         >
-          <label htmlFor="emp-id-photo">Employee ID photograph *</label>
-          <div className="emp-registration-photo">
-            {idPhotoPreview ? (
-              <img className="emp-photo" src={idPhotoPreview} alt="ID photo preview" />
-            ) : (
-              <span className="emp-photo emp-photo__placeholder">No photo selected</span>
-            )}
-            <input
-              id="emp-id-photo"
-              name="id_photo"
-              type="file"
-              accept={PHOTO_ACCEPT}
-              onChange={onPhotoPick}
-              aria-required="true"
-              aria-invalid={Boolean(fieldErrors.id_photo)}
-            />
-          </div>
-          {fieldErrors.id_photo ? <InlineError message={fieldErrors.id_photo} /> : null}
+          <PassportIdPhotoCapture
+            value={idPhotoFile}
+            onChange={onPhotoChange}
+            error={fieldErrors.id_photo || ""}
+            disabled={submitting}
+          />
         </div>
       </div>
 

@@ -499,3 +499,84 @@
   }
 }
 
+
+/* Phase 3 — print-order modal + learner language selector */
+
+.acad-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--admin-text, #f5f3ea);
+}
+
+.acad-lang select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border, #2a3550);
+  background: var(--admin-surface, #131a2c);
+  color: inherit;
+}
+
+.acad-order {
+  width: min(440px, 100%);
+  padding: 24px;
+  border-radius: 14px;
+  border: 1px solid var(--admin-border, #2a3550);
+  background: var(--admin-surface, #131a2c);
+  color: var(--admin-text, #f5f3ea);
+}
+
+.acad-order__title {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.acad-order__text {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--admin-muted, #9aa4b8);
+}
+
+.acad-order__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--admin-muted, #9aa4b8);
+}
+
+.acad-order__select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border, #2a3550);
+  background: #0f1526;
+  color: inherit;
+  margin-bottom: 18px;
+}
+
+.acad-order__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* Phase 3.5 — credential disclaimer + registration form */
+.acad-course__notice {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #b45309;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  border-radius: 0 6px 6px 0;
+}
+
+.acad-reg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 30rem;
+}

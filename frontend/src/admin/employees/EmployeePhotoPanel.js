@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { InlineError } from "../components/library";
 import { fetchPhoto, uploadPhoto } from "./employeesApi";
+import { analyzePassportIdPhotoFile } from "./passportIdPhotoQuality";
 
 const ACCEPT = "image/jpeg,image/png";
 
@@ -17,6 +18,8 @@ const ACCEPT = "image/jpeg,image/png";
 export default function EmployeePhotoPanel({ employeeNumber, notify }) {
   const [objectUrl, setObjectUrl] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [qualityOk, setQualityOk] = useState(false);
   const [error, setError] = useState("");
   const urlRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -116,12 +119,34 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
 
   const submitPhoto = async (file) => {
     setError("");
+    setQualityOk(false);
+    setAnalyzing(true);
+    try {
+      const quality = await analyzePassportIdPhotoFile(file);
+      if (!quality.passed) {
+        setError(
+          quality.messages?.[0] ||
+            "Passport-style photo quality checks failed. Please retake the photo."
+        );
+        return;
+      }
+    } catch {
+      setError("Could not analyze this photograph. Please retake it.");
+      return;
+    } finally {
+      setAnalyzing(false);
+    }
+
     setUploading(true);
     try {
       await uploadPhoto(employeeNumber, file);
       // Revoke the old object URL and refetch the new photo.
       await loadPhoto();
-      notify?.({ tone: "success", message: "Photograph updated." });
+      setQualityOk(true);
+      notify?.({
+        tone: "success",
+        message: "Passport-style ID photograph updated for the Employee ID Card.",
+      });
     } catch (err) {
       const status = err?.response?.status;
       const detail = err?.response?.data?.detail;
@@ -174,17 +199,28 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
   return (
     <div className="emp-photo-panel">
       {objectUrl ? (
-        <img className="emp-photo" src={objectUrl} alt="Employee photograph" />
+        <img className="emp-photo emp-photo--passport" src={objectUrl} alt="Employee ID photograph" />
       ) : (
-        <span className="emp-photo emp-photo__placeholder" aria-label="No photograph">
+        <span
+          className="emp-photo emp-photo--passport emp-photo__placeholder"
+          aria-label="No photograph"
+        >
           No photograph
         </span>
       )}
 
       <div className="emp-photo-panel__controls">
+        <p className="emp-note emp-note--tight">
+          Use a passport-style head-and-shoulders photo. Quality checks do not verify identity.
+        </p>
+        {qualityOk ? (
+          <span className="emp-passport-photo__pass" role="status">
+            ✓ Photo quality checks passed
+          </span>
+        ) : null}
         <label className="admin-field" htmlFor="emp-photo-input">
           <span className="admin-field__label">
-            {objectUrl ? "Replace photograph" : "Upload photograph"}
+            {objectUrl ? "Upload ID Photo (replace)" : "Upload ID Photo"}
           </span>
           <input
             id="emp-photo-input"
@@ -192,9 +228,10 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
             type="file"
             accept={ACCEPT}
             onChange={handleFileChange}
-            disabled={uploading}
+            disabled={uploading || analyzing}
           />
         </label>
+        {analyzing ? <p className="emp-note">Checking photo quality…</p> : null}
         {uploading ? <p className="emp-note">Uploading…</p> : null}
         {error ? <InlineError message={error} /> : null}
 
@@ -206,9 +243,9 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
               type="button"
               className="admin-lib-btn admin-lib-btn--ghost"
               onClick={startCamera}
-              disabled={uploading}
+              disabled={uploading || analyzing}
             >
-              Take photo
+              Take ID Picture
             </button>
           ) : (
             <>
@@ -226,15 +263,15 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
                   type="button"
                   className="admin-lib-btn"
                   onClick={capturePhoto}
-                  disabled={uploading || camera.starting}
+                  disabled={uploading || analyzing || camera.starting}
                 >
-                  {camera.starting ? "Starting…" : "Capture photo"}
+                  {camera.starting ? "Starting…" : "Capture ID Picture"}
                 </button>
                 <button
                   type="button"
                   className="admin-lib-btn admin-lib-btn--ghost"
                   onClick={stopCamera}
-                  disabled={uploading}
+                  disabled={uploading || analyzing}
                 >
                   Cancel
                 </button>
