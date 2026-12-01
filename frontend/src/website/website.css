@@ -1264,6 +1264,14 @@
   color: var(--ys-muted);
   line-height: 1.6;
 }
+.yala-site .ys-app-download__note {
+  margin: 10px auto 0;
+  max-width: 62ch;
+  color: var(--ys-mr-green-dark);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
 .yala-site .ys-app-download__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1511,6 +1519,8 @@
   .yala-site .ys-app-panel__desc { min-height: 0; }
   .yala-site .ys-app-panel__qr-grid { gap: 8px; }
   .yala-site .ys-app-panel__logo { width: 56px; height: 56px; border-radius: 14px; }
+  .yala-site .ys-app-download__note { font-size: 0.8rem; }
+  .yala-site .ys-app-panel__apple-note { font-size: 0.72rem; }
   .yala-site .ys-why__grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 380px) {
