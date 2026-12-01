@@ -9,7 +9,7 @@ export default function CourierTopSummary({
   const earned = todayEarnings?.amount ?? "0";
   const deliveries = todayEarnings?.count ?? 0;
   const ratingLabel = Number(rating || 5).toFixed(1);
-  const arLabel = `${Math.min(100, Math.max(0, Math.round(Number(acceptanceRate ?? 100))))}%`;
+  const arLabel = `${Math.round(Number(acceptanceRate ?? 100))}%`;
 
   return (
     <section
