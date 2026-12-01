@@ -2,14 +2,17 @@ import React from "react";
 
 export default function CourierTopSummary({
   todayEarnings = null,
-  rating = "5.0",
-  acceptanceRate = 100,
+  rating = null,
+  acceptanceRate = null,
   statusOnline = false,
 }) {
   const earned = todayEarnings?.amount ?? "0";
   const deliveries = todayEarnings?.count ?? 0;
-  const ratingLabel = Number(rating || 5).toFixed(1);
-  const arLabel = `${Math.min(100, Math.max(0, Math.round(Number(acceptanceRate ?? 100))))}%`;
+  const ratingLabel = rating != null ? Number(rating).toFixed(1) : "—";
+  const arLabel =
+    acceptanceRate != null
+      ? `${Math.min(100, Math.max(0, Math.round(Number(acceptanceRate))))}%`
+      : "—";
 
   return (
     <section

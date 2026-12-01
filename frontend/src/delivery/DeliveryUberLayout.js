@@ -223,8 +223,8 @@ export function DeliveryCourierShell({
             </div>
           </div>
           <div style={{ display: "flex", gap: 12, fontSize: 11, color: "#d1d5db" }}>
-            <span>★ {Number(courierStats?.rating || 5).toFixed(1)}</span>
-            <span>{Math.min(100, Math.max(0, Math.round(Number(courierStats?.acceptanceRate ?? 100))))}%</span>
+            <span>★ {courierStats?.rating != null ? Number(courierStats.rating).toFixed(1) : "—"}</span>
+            <span>{courierStats?.acceptanceRate != null ? `${Math.min(100, Math.max(0, Math.round(Number(courierStats.acceptanceRate))))}%` : "—"}</span>
           </div>
         </div>
       ) : null}

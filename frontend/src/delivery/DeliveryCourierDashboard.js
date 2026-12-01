@@ -132,7 +132,7 @@ export default function DeliveryCourierDashboard() {
   const [dismissedOfferId, setDismissedOfferId] = useState(null);
   const [highlightedOfferId, setHighlightedOfferId] = useState(null);
   const [todayEarnings, setTodayEarnings] = useState(null);
-  const [courierStats, setCourierStats] = useState({ rating: "5.0", acceptanceRate: 100 });
+  const [courierStats, setCourierStats] = useState({ rating: null, acceptanceRate: null });
   const [chatOpen, setChatOpen] = useState(false);
   const [expiredDocAlerts, setExpiredDocAlerts] = useState([]);
   const [completedDelivery, setCompletedDelivery] = useState(null);
@@ -218,13 +218,16 @@ export default function DeliveryCourierDashboard() {
       .then((data) => {
         setCourierProfile(data);
         setCourierStats({
-          rating: String(data?.rating || data?.lifetime?.rating || "5.0"),
-          acceptanceRate: Number(data?.lifetime?.acceptance_rate ?? 100),
+          rating: data?.rating ?? data?.lifetime?.rating ?? null,
+          acceptanceRate:
+            data?.lifetime?.acceptance_rate != null
+              ? Number(data.lifetime.acceptance_rate)
+              : null,
         });
       })
       .catch(() => {
         setCourierProfile(null);
-        setCourierStats({ rating: "5.0", acceptanceRate: 100 });
+        setCourierStats({ rating: null, acceptanceRate: null });
       });
     apiRequest(`${API_URL}/deliveries/courier/earnings/`)
       .then((data) => {

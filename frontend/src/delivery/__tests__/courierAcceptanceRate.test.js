@@ -19,9 +19,10 @@ describe("courier acceptance-rate display", () => {
     expect(screen.getByText("0%")).toBeInTheDocument();
   });
 
-  it("defaults to 100% when no stats are loaded yet", () => {
-    render(<CourierTopSummary acceptanceRate={undefined} />);
-    expect(screen.getByText("100%")).toBeInTheDocument();
+  it("shows a neutral indicator when no stats are loaded yet", () => {
+    render(<CourierTopSummary acceptanceRate={undefined} rating={null} />);
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("★ —")).toBeInTheDocument();
   });
 
   it("TodayPeek shows the real rate, not a hardcoded 100%", () => {

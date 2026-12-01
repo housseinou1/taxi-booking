@@ -28,8 +28,11 @@ export default function DeliveryCourierHomeSheet({
   onSheetStateChange,
   courierStats = null,
 }) {
-  const ratingLabel = Number(courierStats?.rating || 5).toFixed(1);
-  const arLabel = `${Math.min(100, Math.max(0, Math.round(Number(courierStats?.acceptanceRate ?? 100))))}%`;
+  const ratingLabel = courierStats?.rating != null ? Number(courierStats.rating).toFixed(1) : "—";
+  const arLabel =
+    courierStats?.acceptanceRate != null
+      ? `${Math.min(100, Math.max(0, Math.round(Number(courierStats.acceptanceRate))))}%`
+      : "—";
   return (
     <div className="cce-home">
       <DeliveryCourierTodayPeek

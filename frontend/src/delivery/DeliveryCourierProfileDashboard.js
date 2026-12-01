@@ -162,7 +162,7 @@ export default function DeliveryCourierProfileDashboard() {
   const todayEarnings = today.earnings || today.total_earnings || data?.today_earnings || 0;
   const weeklyEarnings = data?.week?.earnings || data?.weekly_earnings || lifetime.weekly_earnings || 0;
   const completedToday = today.completed_deliveries || today.deliveries || 0;
-  const acceptanceRate = lifetime.acceptance_rate || 0;
+  const acceptanceRate = lifetime.acceptance_rate ?? null;
   const recentActivity = [
     {
       icon: "💸",
@@ -372,7 +372,7 @@ export default function DeliveryCourierProfileDashboard() {
               </article>
               <article className="courier-profile__stat">
                 <span>Acceptance</span>
-                <strong>{lifetime.acceptance_rate || 0}%</strong>
+                <strong>{lifetime.acceptance_rate == null ? "—" : `${lifetime.acceptance_rate}%`}</strong>
               </article>
               <article className="courier-profile__stat">
                 <span>Online Time</span>
@@ -397,10 +397,10 @@ export default function DeliveryCourierProfileDashboard() {
                 </div>
                 <div>
                   <span className="courier-profile__eyebrow">Acceptance</span>
-                  <strong>{acceptanceRate}%</strong>
+                  <strong>{acceptanceRate == null ? "—" : `${acceptanceRate}%`}</strong>
                 </div>
                 <div className="courier-profile__performance-bar" aria-hidden>
-                  <span style={{ width: `${Math.min(100, Number(acceptanceRate || 0))}%` }} />
+                  <span style={{ width: `${Math.min(100, Number(acceptanceRate ?? 0))}%` }} />
                 </div>
                 <p>Keep accepting quality orders to unlock higher courier rewards.</p>
               </article>
