@@ -6,7 +6,11 @@ export default function DeliveryCourierTodayPeek({
   statusOnline,
   sheetState,
   onExpand,
+  rating = "5.0",
+  acceptanceRate = 100,
 }) {
+  const ratingLabel = Number(rating || 5).toFixed(1);
+  const arLabel = `${Math.min(100, Math.max(0, Math.round(Number(acceptanceRate ?? 100))))}%`;
   const handleActivate = () => {
     if (sheetState === "collapsed") {
       onExpand?.("half");
@@ -34,8 +38,8 @@ export default function DeliveryCourierTodayPeek({
           </span>
         </div>
         <div className="cce-today-peek__header-right">
-          <span className="cce-today-peek__rating">★ 5.0</span>
-          <span className="cce-today-peek__ar">AR 100%</span>
+          <span className="cce-today-peek__rating">★ {ratingLabel}</span>
+          <span className="cce-today-peek__ar">AR {arLabel}</span>
         </div>
       </button>
 

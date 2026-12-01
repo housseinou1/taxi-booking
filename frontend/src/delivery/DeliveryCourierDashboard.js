@@ -768,6 +768,7 @@ export default function DeliveryCourierDashboard() {
             onlineTimeLabel={formatOnlineDuration(liveOnlineMs)}
             sheetState={sheetState}
             onSheetStateChange={setSheetState}
+            courierStats={courierStats}
           />
         )}
       </DeliveryCourierShell>

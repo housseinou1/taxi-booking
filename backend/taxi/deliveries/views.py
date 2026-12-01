@@ -1595,10 +1595,27 @@ def courier_account_dashboard(request):
         status="delivered"
     ).count()
     total_count = deliveries_qs.count()
-    offered_count = Delivery.objects.filter(offered_driver=user).count()
-    accepted_count = deliveries_qs.filter(accepted_at__isnull=False).count()
+    # Acceptance rate = accepted / eligible received offers.
+    # offered_driver is cleared on accept/expire, so eligible = currently
+    # pending offers + offers recorded in declined_driver_ids + accepted ones.
+    accepted_ids = set(
+        deliveries_qs.filter(accepted_at__isnull=False).values_list("id", flat=True)
+    )
+    eligible_ids = set(
+        Delivery.objects.filter(offered_driver=user).values_list("id", flat=True)
+    )
+    for row in (
+        Delivery.objects.exclude(declined_driver_ids=[])
+        .only("id", "declined_driver_ids")
+        .iterator()
+    ):
+        if user.id in (row.declined_driver_ids or []):
+            eligible_ids.add(row.id)
+    eligible_ids |= accepted_ids
     acceptance_rate = (
-        round((accepted_count / offered_count) * 100, 1) if offered_count else 100.0
+        round(min(100.0, (len(accepted_ids) / len(eligible_ids)) * 100), 1)
+        if eligible_ids
+        else 100.0
     )
 
     now = timezone.now()

@@ -26,7 +26,10 @@ export default function DeliveryCourierHomeSheet({
   onlineTimeLabel,
   sheetState = "half",
   onSheetStateChange,
+  courierStats = null,
 }) {
+  const ratingLabel = Number(courierStats?.rating || 5).toFixed(1);
+  const arLabel = `${Math.min(100, Math.max(0, Math.round(Number(courierStats?.acceptanceRate ?? 100))))}%`;
   return (
     <div className="cce-home">
       <DeliveryCourierTodayPeek
@@ -35,6 +38,8 @@ export default function DeliveryCourierHomeSheet({
         statusOnline={deliveryMode}
         sheetState={sheetState}
         onExpand={onSheetStateChange}
+        rating={courierStats?.rating}
+        acceptanceRate={courierStats?.acceptanceRate}
       />
 
       <div className="cce-home-body">
@@ -72,11 +77,11 @@ export default function DeliveryCourierHomeSheet({
           <span>Online</span>
         </div>
         <div>
-          <strong>5.0</strong>
+          <strong>{ratingLabel}</strong>
           <span>Rating</span>
         </div>
         <div>
-          <strong>100%</strong>
+          <strong>{arLabel}</strong>
           <span>Accept rate</span>
         </div>
       </section>

@@ -1005,6 +1005,120 @@ class DeliveryCityTests(APITestCase):
 # ── Business Account Tests ────────────────────────────────────────────────────
 
 
+class CourierAcceptanceRateTests(APITestCase):
+    """Acceptance rate = accepted / eligible received offers, clamped 0-100."""
+
+    def setUp(self):
+        region, _ = Region.objects.get_or_create(name="Nouakchott")
+        self.city, _ = City.objects.get_or_create(
+            region=region,
+            name="Nouakchott",
+            defaults={"latitude": 18.0735, "longitude": -15.9582},
+        )
+        self.customer = User.objects.create_user(
+            email="ar-customer@example.com",
+            password="StrongPass123",
+            first_name="AR",
+            last_name="Customer",
+            phone_number="+22222001122",
+            phone_verified_at=timezone.now(),
+            national_id_number="1122003344",
+        )
+        self.courier = User.objects.create_user(
+            email="ar-courier@example.com",
+            password="StrongPass123",
+            first_name="AR",
+            last_name="Courier",
+            phone_number="+22222001133",
+            phone_verified_at=timezone.now(),
+            national_id_number="1122003355",
+            user_type="driver",
+            city=self.city,
+        )
+        DriverProfile.objects.create(
+            user=self.courier,
+            status="approved",
+            vehicle_make="Honda",
+            vehicle_model="CG125",
+            vehicle_color="Red",
+            plate_number="AR-0001",
+            vehicle_plate="AR-0001",
+        )
+        DriverDeliverySettings.objects.create(
+            driver=self.courier,
+            delivery_mode_enabled=True,
+            delivery_vehicle_type="motorcycle",
+        )
+        self.client.force_authenticate(self.courier)
+
+    def _delivery(self, **kwargs):
+        defaults = {
+            "customer": self.customer,
+            "pickup": "A",
+            "destination": "B",
+            "recipient_name": "Test",
+            "recipient_phone": "+22233445566",
+            "recipient_code_hash": "hash",
+            "status": "requested",
+        }
+        defaults.update(kwargs)
+        return Delivery.objects.create(**defaults)
+
+    def _rate(self):
+        response = self.client.get("/deliveries/courier/account/")
+        self.assertEqual(response.status_code, 200)
+        return response.data["lifetime"]["acceptance_rate"]
+
+    def test_zero_requests_defaults_to_100(self):
+        self.assertEqual(self._rate(), 100.0)
+
+    def test_never_exceeds_100_after_offers_cleared(self):
+        """Regression: offered_driver is cleared on accept, so counting only
+        current offers in the denominator previously produced e.g. 1500%."""
+        for _ in range(15):
+            self._delivery(
+                status="delivered",
+                driver=self.courier,
+                accepted_at=timezone.now(),
+            )
+        self._delivery(offered_driver=self.courier, offer_sent_at=timezone.now())
+        rate = self._rate()
+        self.assertLessEqual(rate, 100.0)
+        self.assertAlmostEqual(rate, 93.8, places=1)
+
+    def test_all_accepted_is_100(self):
+        for _ in range(3):
+            self._delivery(
+                status="delivered",
+                driver=self.courier,
+                accepted_at=timezone.now(),
+            )
+        self.assertEqual(self._rate(), 100.0)
+
+    def test_declined_offers_lower_rate(self):
+        self._delivery(
+            status="delivered",
+            driver=self.courier,
+            accepted_at=timezone.now(),
+        )
+        self._delivery(
+            status="requested",
+            declined_driver_ids=[self.courier.id],
+        )
+        self.assertEqual(self._rate(), 50.0)
+
+    def test_only_declined_is_0(self):
+        self._delivery(
+            status="requested",
+            declined_driver_ids=[self.courier.id],
+        )
+        self.assertEqual(self._rate(), 0.0)
+
+    def test_pending_offer_counts_as_received(self):
+        self._delivery(offered_driver=self.courier, offer_sent_at=timezone.now())
+        self.assertEqual(self._rate(), 0.0)
+
+
 class BusinessAccountTests(APITestCase):
     """Test business account daily limit enforcement."""
 

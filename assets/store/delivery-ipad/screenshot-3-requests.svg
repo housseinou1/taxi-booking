@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" width="1200" height="1600">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#FF6B00"/>
+      <stop offset="100%" style="stop-color:#C2410C"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1600" fill="url(#bg)"/>
+  <text x="600" y="100" font-family="Arial, Helvetica, sans-serif" font-size="52" fill="#FFFFFF" text-anchor="middle" font-weight="700">Yala Delivery</text>
+  <text x="600" y="150" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#FFFFFF" text-anchor="middle" opacity="0.92">Demandes de livraison</text>
+  <rect x="90" y="200" width="1020" height="1180" rx="36" fill="#0B1220"/>
+  <rect x="140" y="250" width="920" height="70" rx="35" fill="#1F2937"/>
+  <rect x="150" y="258" width="300" height="54" rx="27" fill="#FF6B00"/>
+  <text x="300" y="295" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#FFFFFF" text-anchor="middle" font-weight="700">Disponibles</text>
+  <text x="640" y="295" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#9CA3AF" text-anchor="middle">Actives</text>
+  <rect x="140" y="360" width="920" height="240" rx="20" fill="#1F2937"/>
+  <text x="170" y="410" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#FF6B00" font-weight="700">Colis · 280 MRU</text>
+  <text x="170" y="460" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#E5E7EB">Collecte : Arafat, Rue 42-116</text>
+  <text x="170" y="505" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#E5E7EB">Livraison : Tevragh Zeïna</text>
+  <text x="170" y="555" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9CA3AF">3,8 km · 12 min estimés</text>
+  <rect x="140" y="630" width="920" height="240" rx="20" fill="#1F2937"/>
+  <text x="170" y="680" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#FF6B00" font-weight="700">Documents · 190 MRU</text>
+  <text x="170" y="730" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#E5E7EB">Collecte : Ksar, Avenue Kennedy</text>
+  <text x="170" y="775" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#E5E7EB">Livraison : Capitale</text>
+  <text x="170" y="825" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#9CA3AF">2,4 km · 9 min estimés</text>
+  <rect x="140" y="900" width="920" height="64" rx="32" fill="#FF6B00"/>
+  <text x="600" y="940" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#FFFFFF" text-anchor="middle" font-weight="700">Voir les détails</text>
+  <text x="600" y="1330" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#9CA3AF" text-anchor="middle">Demandes de livraison en temps réel</text>
+
+</svg>
