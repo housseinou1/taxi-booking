@@ -1,0 +1,110 @@
+name: Android – Yala Rider
+
+on:
+  push:
+    tags:
+      - 'rider-android-v*'   # e.g. rider-android-v1.3.4
+  workflow_dispatch:
+
+concurrency:
+  group: android-rider-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPECTED_CERT_SHA256: '2C246D5FF2FC21A18D439F7FA89347621FF5DE0ABE5046EABE6294246C2856B1'
+
+jobs:
+  build:
+    name: Build signed AAB – Yala Rider
+    # Windows runner: the rider-app "npm run build" script is PowerShell and
+    # builds ../frontend then stamps rider-app/www.
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    env:
+      APP_DIR: rider-app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: ${{ env.APP_DIR }}/package-lock.json
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --prefer-offline
+
+      - name: Install rider-app dependencies
+        working-directory: ${{ env.APP_DIR }}
+        run: npm ci --prefer-offline
+
+      - name: Decode Play upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.YALA_ANDROID_KEYSTORE_BASE64 }}
+        shell: pwsh
+        run: |
+          # build.gradle enforces this exact path: <repo root>/yala-release.keystore
+          [IO.File]::WriteAllBytes(
+            "$env:GITHUB_WORKSPACE\yala-release.keystore",
+            [Convert]::FromBase64String($env:KEYSTORE_BASE64))
+
+      - name: Write rider-signing.properties
+        env:
+          STORE_PASSWORD: ${{ secrets.YALA_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.YALA_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.YALA_ANDROID_KEY_PASSWORD }}
+        shell: pwsh
+        run: |
+          $props = @(
+            "YALA_ANDROID_KEYSTORE=$env:GITHUB_WORKSPACE\yala-release.keystore",
+            "YALA_ANDROID_KEY_ALIAS=$env:KEY_ALIAS",
+            "YALA_ANDROID_STORE_PASSWORD=$env:STORE_PASSWORD",
+            "YALA_ANDROID_KEY_PASSWORD=$env:KEY_PASSWORD"
+          )
+          [IO.File]::WriteAllLines(
+            "$env:GITHUB_WORKSPACE\rider-app\android\rider-signing.properties",
+            $props)
+
+      - name: Build web assets
+        working-directory: ${{ env.APP_DIR }}
+        run: npm run build
+
+      - name: Capacitor sync Android
+        working-directory: ${{ env.APP_DIR }}
+        run: npx cap sync android
+
+      - name: Build signed AAB
+        working-directory: ${{ env.APP_DIR }}/android
+        run: .\gradlew.bat bundleRelease --no-daemon
+
+      - name: Verify signing certificate
+        shell: pwsh
+        run: |
+          $aab = Get-ChildItem "$env:GITHUB_WORKSPACE\rider-app\android\app\build\outputs\bundle\release\*.aab" | Select-Object -First 1
+          if (-not $aab) { throw "AAB not found" }
+          $apksigner = Get-ChildItem "$env:ANDROID_SDK_ROOT\build-tools\*\apksigner.bat" | Sort-Object FullName -Descending | Select-Object -First 1
+          $out = & $apksigner.FullName verify --print-certs $aab.FullName
+          Write-Output $out
+          $sha256 = ($out | Select-String 'SHA-256 digest:\s+([0-9a-f]+)').Matches.Groups[1].Value
+          if ($sha256.ToUpper() -ne $env:EXPECTED_CERT_SHA256) {
+            throw "Signing certificate mismatch: got $sha256, expected $env:EXPECTED_CERT_SHA256"
+          }
+          Write-Output "Certificate verified: $sha256"
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yala-Rider-${{ github.ref_name }}.aab
+          path: rider-app/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30

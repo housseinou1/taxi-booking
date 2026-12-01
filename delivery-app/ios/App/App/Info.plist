@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Yala Driver</string>
+        <string>Yala Delivery</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,15 +23,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Yala Driver uses the camera to upload driver, vehicle, and safety documents.</string>
+	<string>Yala Delivery uses the camera to photograph delivery packages and scan barcodes.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Yala Driver uses your location to receive nearby ride requests and navigate during trips.</string>
+	<string>Yala Delivery uses your location to show nearby delivery tasks and navigate to addresses.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Yala Driver uses background location while you are online or completing a ride so riders can track arrival and trip progress.</string>
+	<string>Yala Delivery uses background location while you are on an active delivery so customers can track progress.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Yala Driver accesses selected photos when you upload driver and vehicle documents.</string>
+	<string>Yala Delivery accesses photos when you upload proof of delivery images.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Yala Driver saves images only when you choose to download or share them.</string>
+	<string>Yala Delivery saves images only when you choose to download or share them.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

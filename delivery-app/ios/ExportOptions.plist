@@ -20,8 +20,8 @@
     <string>iPhone Distribution</string>
     <key>provisioningProfiles</key>
     <dict>
-        <key>com.yala.driver.mr</key>
-        <string>$(IOS_DRIVER_PROFILE_NAME)</string>
+        <key>com.yala.delivery.mr</key>
+        <string>$(IOS_DELIVERY_PROFILE_NAME)</string>
     </dict>
     <key>stripSwiftSymbols</key>
     <true/>
