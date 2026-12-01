@@ -191,3 +191,34 @@ Until that recipe is executed for an app, it keeps rendering "Coming soon on the
 * `scripts/verify-website-store-qr.py` needs `pillow` + `pyzbar` (both present in the local Python 3.15 environment). It exits non-zero on any mismatch, so it can be wired into release checks.
 * Play listing names read "Yala Rider" / "Yala Driver" / "Yala Delivery" under developer **Yala Technologies**; website section titles use the requested "YALA Rider — Passengers / YALA Driver — Drivers / YALA Delivery — Couriers" wording, translated for FR and AR.
 * Pre-existing, unrelated working-tree edits (corporate branding section, SEO files) were left untouched.
+
+---
+
+## 10. Commit record and post-commit verification
+
+**Branch:** `release/website-three-apps`
+
+**Feature commit:** `31ff621750e1558334a0618006b220ebba85331e` — `feat(website): role-labelled three-app downloads with Apple release gate`
+
+* 13 files changed, +738 / −28:
+  * `frontend/src/website/AppDownloadSections.js` (+169 / −28)
+  * `frontend/src/website/__tests__/AppDownloadSections.test.js` (new, 222 lines)
+  * `frontend/src/website/websiteI18n.js` (+15 — the six keys × EN/FR/AR only)
+  * `frontend/src/website/website.css` (+10 — note styling + mobile typography only)
+  * `scripts/verify-website-store-qr.py` (new, 157 lines)
+  * `release/YALA_WEBSITE_THREE_APP_DOWNLOADS_2026-12-01.md` (this report)
+  * `.qa-evidence/yala-download-section/` (7 screenshots)
+* Scope check on the committed blobs: **0** corporate-branding i18n keys and **0** `.ys-corp` CSS rules are present — the pre-existing, unrelated WIP that lived in the same two files was deliberately left unstaged and remains uncommitted.
+* No Admin Dashboard, backend, Rider, Driver or Delivery application file is part of this commit.
+
+**Post-commit verification on a clean checkout of `31ff6217`** (temporary `git worktree` at the commit, nothing copied from the working tree):
+
+| Check | Result |
+|---|---|
+| `npx react-scripts test --watchAll=false --testPathPattern src/website` | **6 suites / 42 tests passed** — includes the new 11-test `AppDownloadSections` suite |
+| `python scripts/verify-website-store-qr.py --live` | **PASS** — QR payloads match the buttons; all three listings `200 OK` |
+
+> Note on counts: the local working tree reports 7 suites / 63 tests because it also contains an unrelated, still-untracked `staticHtmlSeo.test.js` (21 tests). That file is not part of this commit, hence 6 / 42 on the committed state.
+
+**Deployment status: NOT DEPLOYED.** No production publish was performed; publishing `www.yalataxi.live` still requires the CEO's explicit authorization.
+
