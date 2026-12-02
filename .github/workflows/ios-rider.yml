@@ -79,6 +79,25 @@ jobs:
         working-directory: ${{ env.APP_DIR }}/ios/App
         run: pod install --repo-update
 
+      # Manual signing settings are passed at workspace level; Pods (library)
+      # targets cannot carry provisioning profiles and fail the archive under
+      # Xcode 16 unless code signing is disabled for them.
+      - name: Disable signing for Pods targets
+        working-directory: ${{ env.APP_DIR }}/ios/App
+        run: |
+          ruby -e '
+            require "xcodeproj"
+            proj = Xcodeproj::Project.open("Pods/Pods.xcodeproj")
+            proj.targets.each do |t|
+              t.build_configurations.each do |c|
+                c.build_settings["CODE_SIGNING_ALLOWED"] = "NO"
+                c.build_settings["CODE_SIGNING_REQUIRED"] = "NO"
+                c.build_settings["PROVISIONING_PROFILE_SPECIFIER"] = ""
+              end
+            end
+            proj.save
+          '
+
       - name: Import signing certificate
         env:
           CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERT_BASE64 }}
