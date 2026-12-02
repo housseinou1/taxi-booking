@@ -1,3 +1,5 @@
+import axios from "axios";
+
 import { API_URL } from "../../apiConfig";
 import authenticatedApi from "../../auth/authenticatedApi";
 
@@ -189,3 +191,36 @@ export async function probeAcademyAccess(fn) {
   }
 }
 
+
+// A proxy fallback (e.g. an API prefix missing from the edge router) can return
+// the SPA's index.html with HTTP 200. Fail loudly with a readable error instead.
+function requireJsonPayload(response) {
+  const data = response ? response.data : undefined;
+  const contentType = String(
+    (response && response.headers && (response.headers["content-type"] || response.headers["Content-Type"])) || ""
+  );
+  if (contentType.includes("text/html") || (typeof data === "string" && /<(!doctype|html)/i.test(data.trim()))) {
+    throw new Error(
+      "Academy API returned an unexpected non-JSON response. The API route may be unavailable or misconfigured."
+    );
+  }
+  return data;
+}
+
+function toObject(data) {
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    if (data.detail || data.error) return null;
+    return data;
+  }
+  return null;
+}
+
+// PUBLIC certificate verification — intentionally NOT authenticatedApi:
+// anyone scanning a QR code must be able to verify without a session.
+export async function verifyCertificate({ token, number } = {}) {
+  const url = token
+    ? `${BASE}/verify/${encodeURIComponent(token)}/`
+    : `${BASE}/verify/?number=${encodeURIComponent(number || "")}`;
+  const response = await axios.get(url);
+  return toObject(requireJsonPayload(response));
+}

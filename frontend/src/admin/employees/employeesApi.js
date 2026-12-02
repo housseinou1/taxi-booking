@@ -335,3 +335,15 @@ export function resolveCardDisplayStatus(card, now = new Date()) {
   }
   return base;
 }
+
+// Public verification (QR target — NO session)
+export async function verifyEmployeeCertificate({ token, number } = {}) {
+  const axios = (await import("axios")).default;
+  const params = {};
+  if (number) params.number = number;
+  const url = token
+    ? `${BASE}/ack-certificates/verify/${encodeURIComponent(token)}/`
+    : `${BASE}/ack-certificates/verify/`;
+  const response = await axios.get(url, { params });
+  return response.data;
+}
