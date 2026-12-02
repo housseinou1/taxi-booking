@@ -13,6 +13,7 @@
     "run:android": "npx cap run android"
   },
   "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.2.0",
     "@capacitor/android": "^6.0.0",
     "@capacitor/app": "^6.0.0",
     "@capacitor/camera": "^6.0.0",
@@ -24,8 +25,10 @@
     "@capacitor/preferences": "^6.0.0",
     "@capacitor/push-notifications": "^6.0.0",
     "@capacitor/splash-screen": "^6.0.0",
-    "@capacitor-community/background-geolocation": "^1.2.0",
     "capacitor-native-biometric": "^4.0.0",
     "capacitor-secure-storage-plugin": "^0.10.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
   }
 }
