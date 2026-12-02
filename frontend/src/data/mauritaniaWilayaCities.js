@@ -131,6 +131,20 @@ export const WILAYA_CAPITAL_CITIES = MAURITANIA_WILAYAS.flatMap((entry) =>
   entry.cities.filter((city) => city.capital).map((city) => city.label)
 );
 
+/** Visible names for the 13 operating cities. Map keys stay stable for location lookup. */
+const OPERATING_DISPLAY_NAMES = {
+  Kaedi: "Kaédi",
+  Nema: "Néma",
+  Selibaby: "Sélibaby",
+  "Aioun el Atrouss": "Aioun",
+  Aioun: "Aioun",
+  Zouerate: "Zouérat",
+};
+
+export function operatingCityDisplayName(label) {
+  return OPERATING_DISPLAY_NAMES[label] || label;
+}
+
 const CITY_LOOKUP = MAURITANIA_WILAYA_CITIES.reduce((map, city) => {
   map[city.label.toLowerCase()] = city;
   return map;

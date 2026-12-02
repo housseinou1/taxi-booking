@@ -336,7 +336,33 @@ export function resolveCardDisplayStatus(card, now = new Date()) {
   return base;
 }
 
-// Public verification (QR target — NO session)
+// ── Employee acknowledgement certificates (CEO-tier only) ──────────────────
+
+export function fetchEmployeeCertificates() {
+  return authenticatedApi.get(`${BASE}/ack-certificates/`);
+}
+
+export function issueEmployeeCertificate(body = {}) {
+  return authenticatedApi.post(`${BASE}/ack-certificates/`, {
+    employee_number: body.employee_number,
+    category: body.category,
+    citation: body.citation || "",
+  });
+}
+
+export function revokeEmployeeCertificate(certId, reason = "") {
+  return authenticatedApi.post(`${BASE}/ack-certificates/${certId}/revoke/`, { reason });
+}
+
+/** Certificate PDF — server-generated green/gold document (blob). */
+export function fetchEmployeeCertificatePdf(certId) {
+  return authenticatedApi.get(`${BASE}/ack-certificates/${certId}/pdf/`, {
+    responseType: "blob",
+  });
+}
+
+// ── Public verification (QR target — NO session) ───────────────────────────
+
 export async function verifyEmployeeCertificate({ token, number } = {}) {
   const axios = (await import("axios")).default;
   const params = {};
