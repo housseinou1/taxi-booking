@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build:
     name: Build & Archive – Yala Driver
-    runs-on: macos-14          # Apple Silicon runner with Xcode 15+
+    runs-on: macos-15          # Apple Silicon runner with Xcode 15+
     timeout-minutes: 60
 
     env:
@@ -116,6 +116,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             v="${GITHUB_REF_NAME#driver-v}"
+            v="${v%%-*}"
           else
             v="${{ inputs.version || '1.0.0' }}"
           fi

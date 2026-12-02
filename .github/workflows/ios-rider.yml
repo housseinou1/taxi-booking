@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build:
     name: Build & Archive – Yala Rider
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
 
     env:
@@ -113,6 +113,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             v="${GITHUB_REF_NAME#rider-v}"
+            v="${v%%-*}"
           else
             v="${{ inputs.version || '1.0.0' }}"
           fi
