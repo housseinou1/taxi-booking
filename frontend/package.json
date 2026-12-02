@@ -24,6 +24,7 @@
     "capacitor-secure-storage-plugin": "^0.10.0",
     "i18next": "^26.3.0",
     "leaflet": "^1.9.4",
+    "pdfjs-dist": "^4.10.38",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-i18next": "^17.0.8",
