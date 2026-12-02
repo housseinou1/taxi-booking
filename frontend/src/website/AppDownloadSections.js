@@ -21,30 +21,34 @@ export const GOOGLE_PLAY_QR = {
 /**
  * Apple App Store release gate.
  *
- * YALA Delivery Mauritania is publicly live on the App Store and verified:
- * https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720
- * (seller Housseinou Sakho, © YALA Technologies – Mauritania).
+ * Every listing below was verified on 2026-12-02 against Apple's public
+ * storefront (iTunes lookup by app id and by bundle id, plus a live fetch of
+ * each listing page). All three return HTTP 200 with the "Get" button visible,
+ * so all three are publicly downloadable:
  *
- * YALA Rider and YALA Driver have been approved and are now live on the App
- * Store. To activate their download sections, update APP_STORE_URLS with their
- * verified public listings:
- * - Rider: https://apps.apple.com/us/app/yala-rider/id{ID}
- * - Driver: https://apps.apple.com/us/app/yala-driver/id{ID}
- * Drop the matching QR assets into frontend/public/qr and set APP_STORE_QR.
+ * - Yala Rider    id6840065640  bundle com.yala.rider.mr      (seller Housseinou Sakho)
+ * - Yala Driver   id6840620880  bundle com.yala.driver.mr     (seller Housseinou Sakho)
+ * - Yala Delivery id6841044720  bundle com.yala.delivery.mr   (seller Housseinou Sakho)
+ *   https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720
+ *   (© YALA Technologies – Mauritania)
+ *
+ * Do NOT reintroduce ids 6841044721 / 6841044722 from the superseded readiness
+ * report: 6841044721 has no storefront entry, and 6841044722 belongs to a music
+ * track ("Feel Me Dancing Slow On Lonely Nights"). Both URLs return HTTP 404.
  *
  * isApprovedAppStoreUrl() refuses anything that is not an HTTPS apps.apple.com
  * listing, so no TestFlight or dead links can be accidentally published.
  */
 export const APP_STORE_URLS = {
-  rider: null,
-  driver: null,
+  rider: "https://apps.apple.com/us/app/yala-rider/id6840065640",
+  driver: "https://apps.apple.com/us/app/yala-driver/id6840620880",
   delivery: "https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720",
 };
 
 /** Apple QR assets — each encodes the same URL its button opens. */
 export const APP_STORE_QR = {
-  rider: null,
-  driver: null,
+  rider: "/qr/app-store-rider.png",
+  driver: "/qr/app-store-driver.png",
   delivery: "/qr/app-store-delivery.png",
 };
 
@@ -93,10 +97,9 @@ const APPS = [
 
 /**
  * Three clean download sections — Rider (passengers), Driver (drivers) and
- * Delivery (couriers). Google Play is fully active for every app. YALA
- * Delivery has its verified public App Store listing activated. Rider and
- * Driver are approved and ready for activation; once their App Store URLs
- * and QR assets are added, the download buttons will be live.
+ * Delivery (couriers). All three apps are publicly downloadable on Google Play
+ * and on the Apple App Store, so each panel shows both store badges plus the
+ * matching QR pair. Google Play links and QR codes are unchanged.
  */
 export default function AppDownloadSections({ t = (key) => key }) {
   return (
