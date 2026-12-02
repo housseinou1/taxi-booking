@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build:
     name: Build & Archive – Yala Driver
-    runs-on: macos-15          # Apple Silicon runner with Xcode 15+
+    runs-on: macos-26          # Apple Silicon runner; Apple now requires the iOS 26 SDK (Xcode 26)
     timeout-minutes: 60
 
     env:
@@ -149,6 +149,17 @@ jobs:
             exit 1
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Select Xcode
+        run: |
+          # App Store Connect requires apps built with the iOS 26 SDK
+          # (Xcode 26+). Prefer the newest Xcode 26 on the image.
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
 
       # ── Archive & export IPA ────────────────────────────────────────────────
       - name: Build & archive

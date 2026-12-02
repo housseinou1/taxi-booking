@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build:
     name: Build & Archive – Yala Rider
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
 
     env:
@@ -145,7 +145,13 @@ jobs:
 
       - name: Select Xcode
         run: |
-          if [ -d /Applications/Xcode_15.4.app ]; then
+          # App Store Connect requires apps built with the iOS 26 SDK
+          # (Xcode 26+). Prefer the newest Xcode 26 on the image.
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          elif [ -d /Applications/Xcode_15.4.app ]; then
             sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
           fi
           xcodebuild -version
