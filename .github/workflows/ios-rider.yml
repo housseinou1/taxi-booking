@@ -145,7 +145,7 @@ jobs:
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
             MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            archive | xcpretty
+            archive
 
       - name: Prepare ExportOptions.plist
         run: |
@@ -160,8 +160,8 @@ jobs:
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/Rider.xcarchive" \
             -exportPath "$RUNNER_TEMP/Rider-ipa" \
-            -exportOptionsPlist "$RUNNER_TEMP/RiderExportOptions.plist" \
-            | xcpretty
+            -exportOptionsPlist "$RUNNER_TEMP/RiderExportOptions.plist"
+
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
