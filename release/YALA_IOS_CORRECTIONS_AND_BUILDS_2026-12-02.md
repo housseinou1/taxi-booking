@@ -81,9 +81,19 @@ rejection received.)
 
 ---
 
-## 5. Build / TestFlight results
+## 5. Build / TestFlight results — PASSED
 
-_Pending — CI runs #44 and #21 were dispatched at 2026-12-02T03:23Z; results appended below when complete._
+| App | Run | Result | Duration | Artifact (proves version) | Upload to TestFlight |
+|---|---|---|---|---|---|
+| YALA Rider | **#44** (`rider-v1.0.0-b44`) | ✅ success | 03:23:28Z → 03:29:44Z (6m16s) | **`Yala-Rider-1.0.0.ipa`** (8.9 MB) | ✅ success |
+| YALA Driver | **#21** (`driver-v1.0.0-b21`) | ✅ success | 03:23:28Z → 03:28:38Z (5m10s) | **`Yala-Driver-1.0.0-21.ipa`** (12 MB) | ✅ success |
+
+All pipeline steps on both runs: *Resolve app version* → *Build & archive* → *Export IPA* → *Upload IPA artifact* → *Upload to TestFlight* = **success**. Runtime per run ~6 minutes.
+
+**This is the decisive proof that the version regression is fixed:** the previous icon-correct builds produced `Yala-Rider-1.0.ipa` / `Yala-Driver-1.0-20.ipa` (version **1.0**); these produce **`1.0.0`**, so the builds attach to the rejected **1.0.0** version record and its icon will refresh once the build is selected.
+
+Note: the Rider workflow names its artifact without the run number, so Rider's build number is taken from `github.run_number` = **44** (visible in the run list); Driver's artifact name embeds it (`-21`).
+
 
 ### 5.1 Icon verification inside the signed binary — blocked, honestly stated
 Binary-level verification needs the run artifact (`.ipa`), and the Actions artifact endpoint returns **401**
