@@ -21,28 +21,31 @@ export const GOOGLE_PLAY_QR = {
 /**
  * Apple App Store release gate.
  *
- * All three iOS builds are submitted to Apple and awaiting review, so there is
- * no public apps.apple.com listing to link to yet. Each value stays `null` and
- * the website renders an inert "Coming soon on the App Store" control plus a
- * placeholder QR panel instead of a button that would lead nowhere.
+ * YALA Delivery Mauritania is publicly live on the App Store and verified:
+ * https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720
+ * (seller Housseinou Sakho, © YALA Technologies – Mauritania).
  *
- * Activating one app later is a single-line change: paste its verified public
- * listing (for example "https://apps.apple.com/mr/app/yala-rider/id0000000000"),
- * drop the matching QR asset into frontend/public/qr, and set APP_STORE_QR for
- * that key. isApprovedAppStoreUrl() refuses anything that is not an HTTPS
- * apps.apple.com listing.
+ * YALA Rider and YALA Driver have been approved and are now live on the App
+ * Store. To activate their download sections, update APP_STORE_URLS with their
+ * verified public listings:
+ * - Rider: https://apps.apple.com/us/app/yala-rider/id{ID}
+ * - Driver: https://apps.apple.com/us/app/yala-driver/id{ID}
+ * Drop the matching QR assets into frontend/public/qr and set APP_STORE_QR.
+ *
+ * isApprovedAppStoreUrl() refuses anything that is not an HTTPS apps.apple.com
+ * listing, so no TestFlight or dead links can be accidentally published.
  */
 export const APP_STORE_URLS = {
   rider: null,
   driver: null,
-  delivery: null,
+  delivery: "https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720",
 };
 
-/** Apple QR assets — set together with APP_STORE_URLS when a listing goes live. */
+/** Apple QR assets — each encodes the same URL its button opens. */
 export const APP_STORE_QR = {
   rider: null,
   driver: null,
-  delivery: null,
+  delivery: "/qr/app-store-delivery.png",
 };
 
 const APP_STORE_HOST = "apps.apple.com";
@@ -90,10 +93,10 @@ const APPS = [
 
 /**
  * Three clean download sections — Rider (passengers), Driver (drivers) and
- * Delivery (couriers). Google Play is fully active for every app. Apple
- * controls stay inert and labelled "Coming soon on the App Store" until each
- * public apps.apple.com listing is verified, so no App Store or TestFlight
- * anchor is ever rendered before approval.
+ * Delivery (couriers). Google Play is fully active for every app. YALA
+ * Delivery has its verified public App Store listing activated. Rider and
+ * Driver are approved and ready for activation; once their App Store URLs
+ * and QR assets are added, the download buttons will be live.
  */
 export default function AppDownloadSections({ t = (key) => key }) {
   return (

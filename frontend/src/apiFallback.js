@@ -5,6 +5,7 @@ import {
   API_URL,
   getApiCandidates,
   isRemoteApiConfigured,
+  rememberWorkingApiBase,
 } from "./apiConfig";
 import { isNative } from "./native/platform";
 
@@ -109,14 +110,22 @@ export async function axiosWithApiFallback(method, urlOrPath, data, config = {})
   for (let index = 0; index < candidates.length; index += 1) {
     const url = candidates[index];
     try {
+      let response;
       if (useNativeHttp) {
-        return await capacitorRequest(method, url, data, config);
+        response = await capacitorRequest(method, url, data, config);
+      } else if (method === "get") {
+        response = await axios.get(url, config);
+      } else if (method === "delete") {
+        response = await axios.delete(url, config);
+      } else if (method === "patch") {
+        response = await axios.patch(url, data, config);
+      } else if (method === "put") {
+        response = await axios.put(url, data, config);
+      } else {
+        response = await axios.post(url, data, config);
       }
-      if (method === "get") return await axios.get(url, config);
-      if (method === "delete") return await axios.delete(url, config);
-      if (method === "patch") return await axios.patch(url, data, config);
-      if (method === "put") return await axios.put(url, data, config);
-      return await axios.post(url, data, config);
+      rememberWorkingApiBase(url);
+      return response;
     } catch (error) {
       lastError = error;
       const isLastCandidate = index === candidates.length - 1;

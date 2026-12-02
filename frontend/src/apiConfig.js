@@ -131,6 +131,47 @@ function normalizeBaseUrl(url) {
   return String(url || "").replace(/\/$/, "");
 }
 
+const WORKING_API_BASE_KEY = "yala_working_api_base";
+
+function extractBaseUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return normalizeBaseUrl(`${parsed.protocol}//${parsed.host}`);
+  } catch (error) {
+    return "";
+  }
+}
+
+/**
+ * Remembers which production API base last answered. The native apps try the
+ * www/api/apex candidates serially with 10-15s timeouts each; without this,
+ * every call — and every full-page WebView reload — re-probes dead hosts
+ * first, stacking timeouts into the visible startup delay.
+ */
+export function rememberWorkingApiBase(url) {
+  const base = extractBaseUrl(url);
+  if (!base || isLocalNetworkApiUrl(base)) return;
+  try {
+    if (window.localStorage.getItem(WORKING_API_BASE_KEY) !== base) {
+      window.localStorage.setItem(WORKING_API_BASE_KEY, base);
+    }
+  } catch (error) {
+    // Storage unavailable — in-memory ordering still applies for this session.
+  }
+}
+
+function getRememberedApiBase() {
+  try {
+    const stored = window.localStorage.getItem(WORKING_API_BASE_KEY);
+    if (stored && !isLocalNetworkApiUrl(stored)) {
+      return stored;
+    }
+  } catch (error) {
+    // ignore
+  }
+  return "";
+}
+
 export function getProductionApiBases() {
   const bases = [];
   const add = (url) => {
@@ -144,6 +185,13 @@ export function getProductionApiBases() {
   add(configuredApiUrl);
   if (bases.length === 0) {
     add(DEFAULT_PRODUCTION_API_URL);
+  }
+
+  // Put the last-working base first — but only if it is one of the known
+  // candidates, so a stale value can reorder, never inject, an endpoint.
+  const remembered = getRememberedApiBase();
+  if (remembered && bases.includes(remembered)) {
+    return [remembered, ...bases.filter((base) => base !== remembered)];
   }
   return bases;
 }

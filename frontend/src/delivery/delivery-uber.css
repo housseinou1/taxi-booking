@@ -1281,6 +1281,32 @@
   background: #f3f4f6 !important;
 }
 
+/* Base forgot-link is white-on-dark; on the light courier theme it was
+   invisible — users literally could not find password recovery. */
+.yala-login--delivery-uber .yala-login__forgot-link {
+  color: #8a4b0d !important;
+}
+
+.yala-login--delivery-uber .yala-login__forgot-link:active {
+  color: #f58220 !important;
+}
+
+.yala-login--delivery-uber .yala-login__reset-title {
+  color: #111827 !important;
+}
+
+.yala-login--delivery-uber .yala-login__reset-copy {
+  color: #4b5563 !important;
+}
+
+.yala-login--delivery-uber .yala-login__error {
+  color: #b91c1c !important;
+}
+
+.yala-login--delivery-uber .yala-login__success {
+  color: #15803d !important;
+}
+
 .yala-login--delivery-uber .yala-login__footer-link {
   display: none;
   width: 100%;

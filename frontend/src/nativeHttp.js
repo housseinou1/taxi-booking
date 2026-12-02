@@ -1,6 +1,6 @@
 import { CapacitorHttp } from "@capacitor/core";
 
-import { getApiCandidates } from "./apiConfig";
+import { getApiCandidates, rememberWorkingApiBase } from "./apiConfig";
 import { isNative } from "./native/platform";
 
 function normalizeHeaders(headers = {}) {
@@ -83,6 +83,7 @@ export async function postWithNativeFallback(path, payload, headers = {}, timeou
       if (!normalized.ok) {
         throw buildHttpError(normalized, url);
       }
+      rememberWorkingApiBase(url);
       return normalized;
     } catch (error) {
       lastError = error;
