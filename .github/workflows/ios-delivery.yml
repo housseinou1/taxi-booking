@@ -49,6 +49,10 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: npm ci --prefer-offline
 
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --prefer-offline
+
       - name: Build web assets
         working-directory: ${{ env.APP_DIR }}
         run: npm run build
