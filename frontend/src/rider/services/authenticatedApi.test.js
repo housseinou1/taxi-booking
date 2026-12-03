@@ -11,6 +11,7 @@ jest.mock("axios", () => ({
 
 jest.mock("../../apiConfig", () => ({
   API_URL: "http://localhost:8000",
+  rememberWorkingApiBase: jest.fn(),
 }));
 
 describe("authenticatedApi", () => {
