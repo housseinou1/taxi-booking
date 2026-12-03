@@ -99,42 +99,68 @@ describe("three-app download section", () => {
     });
   });
 
-  test("Apple controls stay inert until a public listing is verified", () => {
+  test("every verified App Store listing is a live link with a matching QR card", () => {
     const { container } = render(<AppDownloadSections t={tFor("en")} />);
 
-    /* Release gate: nothing to link to yet, so nothing is rendered as a link. */
-    expect(Object.values(APP_STORE_URLS).every((url) => url === null)).toBe(true);
-    expect(Object.values(APP_STORE_QR).every((qr) => qr === null)).toBe(true);
+    /* All three listings verified live on 2026-12-02 (HTTP 200 + Get button). */
+    expect(Object.values(APP_STORE_URLS).every((url) => isApprovedAppStoreUrl(url))).toBe(true);
+    expect(Object.values(APP_STORE_QR).every((qr) => typeof qr === "string" && qr.length > 0)).toBe(
+      true
+    );
+
+    /* Official ids confirmed through App Store Connect / bundle-id lookup. */
+    const APP_STORE_IDS = {
+      rider: "6840065640",
+      driver: "6840620880",
+      delivery: "6841044720",
+    };
 
     APPS.forEach(({ key }) => {
       const badge = container.querySelector(`[data-testid="app-store-badge-${key}"]`);
-      expect(badge.tagName).toBe("SPAN");
-      expect(badge.getAttribute("href")).toBeNull();
-      expect(badge.getAttribute("aria-disabled")).toBe("true");
+      expect(badge.tagName).toBe("A");
+      expect(badge.getAttribute("href")).toBe(APP_STORE_URLS[key]);
+      expect(badge.getAttribute("href")).toContain(`/id${APP_STORE_IDS[key]}`);
+      expect(badge.getAttribute("target")).toBe("_blank");
+      expect(badge.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(badge.getAttribute("aria-disabled")).toBeNull();
       expect(badge.querySelector("img").getAttribute("src")).toBe("/badges/app-store-badge.svg");
 
       const qr = container.querySelector(`[data-testid="app-store-qr-${key}"]`);
-      expect(qr.tagName).toBe("DIV");
-      expect(qr.getAttribute("aria-disabled")).toBe("true");
-      expect(qr.querySelector("img")).toBeNull();
-      expect(qr.textContent).toContain("Coming soon");
+      expect(qr.getAttribute("aria-disabled")).toBeNull();
+      expect(qr.querySelector(".ys-qr-placeholder")).toBeNull();
+      expect(screen.queryByTestId(`app-store-coming-soon-${key}`)).toBeNull();
+
+      const qrLink = qr.querySelector("a");
+      expect(qrLink).toBeTruthy();
+      expect(qrLink.getAttribute("href")).toBe(APP_STORE_URLS[key]);
+      expect(qrLink.getAttribute("target")).toBe("_blank");
+      expect(qrLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+      const img = qrLink.querySelector("img");
+      expect(img.getAttribute("src")).toBe(APP_STORE_QR[key]);
+      expect(fs.existsSync(publicFile(APP_STORE_QR[key].replace(/^\//, "")))).toBe(true);
     });
 
-    expect(container.querySelector('a[href*="apps.apple.com"]')).toBeNull();
+    expect(screen.queryByText("Coming soon on the App Store")).toBeNull();
     expect(container.querySelector('a[href*="testflight"]')).toBeNull();
-    expect(screen.getAllByText("Coming soon on the App Store")).toHaveLength(3);
+  });
+
+  test("never publishes the superseded Rider/Driver App Store ids", () => {
+    /* 6841044721 has no storefront entry; 6841044722 is a music track. */
+    expect(Object.values(APP_STORE_URLS).join(" ")).not.toMatch(/6841044721|6841044722/);
+    expect(Object.values(APP_STORE_URLS).every((url) => /\/id68\d{8}$/.test(url))).toBe(true);
   });
 
   test("every rendered link is an absolute HTTPS store URL", () => {
     const { container } = render(<AppDownloadSections t={tFor("en")} />);
     const anchors = Array.from(container.querySelectorAll("a[href]"));
 
-    expect(anchors).toHaveLength(6);
+    expect(anchors).toHaveLength(12);
     anchors.forEach((anchor) => {
       const href = anchor.getAttribute("href");
       expect(href.startsWith("https://")).toBe(true);
-      expect(href).not.toMatch(/localhost|example\.com|127\.0\.0\.1|placeholder/);
-      expect(new URL(href).hostname).toBe("play.google.com");
+      expect(href).not.toMatch(/localhost|example\.com|127\.0\.0\.1|placeholder|testflight/);
+      expect(["play.google.com", "apps.apple.com"]).toContain(new URL(href).hostname);
     });
   });
 
@@ -189,7 +215,8 @@ describe("download section translations", () => {
     expect(container.textContent).toContain("YALA Rider — Passagers");
     expect(container.textContent).toContain("YALA Driver — Chauffeurs");
     expect(container.textContent).toContain("YALA Delivery — Coursiers");
-    expect(screen.getAllByText("Bientôt sur l'App Store")).toHaveLength(3);
+    expect(screen.queryByText("Bientôt sur l'App Store")).toBeNull();
+    expect(container.querySelectorAll('img[alt="Télécharger sur l\'App Store"]')).toHaveLength(3);
     expect(container.querySelectorAll('img[alt="Disponible sur Google Play"]')).toHaveLength(3);
     expect(container.textContent).not.toMatch(/appRiderSectionTitle|downloadGlobalNote/);
   });
@@ -200,7 +227,8 @@ describe("download section translations", () => {
     expect(container.textContent).toContain("YALA Rider — الركاب");
     expect(container.textContent).toContain("YALA Driver — السائقون");
     expect(container.textContent).toContain("YALA Delivery — المندوبون");
-    expect(screen.getAllByText("قريباً على App Store")).toHaveLength(3);
+    expect(screen.queryByText("قريباً على App Store")).toBeNull();
+    expect(container.querySelectorAll('img[alt="حمّل من App Store"]')).toHaveLength(3);
     expect(container.textContent).not.toMatch(/appRiderSectionTitle|downloadGlobalNote/);
   });
 

@@ -610,8 +610,6 @@ function RiderHome() {
     handleDestinationFocus();
   }, [handleDestinationFocus]);
 
-  const riderInitial = (profile?.first_name || 'R').slice(0, 1).toUpperCase();
-
   const savedPlaces = useMemo(
     () => [
       { key: 'home', label: 'Home', position: [18.0735, -15.9582] },
@@ -1248,9 +1246,6 @@ function RiderHome() {
           <header className="rider-home__top-bar">
             <button className="rider-home__menu-btn" type="button" onClick={() => setShowMenu(true)} aria-label="Open rider menu">
               <span className="rider-home__menu-icon" aria-hidden="true" />
-            </button>
-            <button className="rider-home__avatar-btn" type="button" onClick={() => handleNavigate('/rider-profile')} aria-label="Open rider profile">
-              {riderInitial}
             </button>
           </header>
           <button className="rider-home__floating-search" type="button" onClick={handleDestinationFocus}>

@@ -1,11 +1,8 @@
 import React, { useMemo, useRef, useState } from "react";
 import {
-  Avatar,
   Kpi,
   EarningsCard,
-  PrimaryButton,
   SecondaryButton,
-  OnlineStatus,
   QuickActionTile,
   Icon,
   IconButton,
@@ -16,21 +13,11 @@ import {
   DriverLoadingState,
   DriverErrorState,
 } from "../ui/DriverAppStates";
+import NotificationCenter from "../../components/NotificationCenter";
+import AvailabilitySwitch from "../components/AvailabilitySwitch";
 import { formatMoney } from "../../marketConfig";
 import { navigateInApp } from "../../navigation/inAppNavigation";
 import "./DriverDashboardContent.css";
-
-function getDriverName(driverProfile) {
-  const first =
-    driverProfile?.user?.first_name ||
-    driverProfile?.first_name ||
-    "";
-  const last =
-    driverProfile?.user?.last_name ||
-    driverProfile?.last_name ||
-    "";
-  return `${first} ${last}`.trim() || "Driver";
-}
 
 function getDocumentAlertProps(documentsAlertLevel, driverProfile) {
   if (!documentsAlertLevel) return null;
@@ -75,17 +62,8 @@ export default function DriverDashboardContent({
   error,
   onRetry,
 }) {
-  const name = useMemo(() => getDriverName(driverProfile), [driverProfile]);
-  const photoUrl = driverProfile?.driver_photo || driverProfile?.profile_picture || "";
-
-  const initials = useMemo(() => {
-    return String(name || "")
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("");
-  }, [name]);
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const [notifyCount, setNotifyCount] = useState(0);
 
   const rating = Number(
     driverPerformance?.average_rating ||
@@ -177,27 +155,39 @@ export default function DriverDashboardContent({
     <ScreenContainer className="driver-dashboard-content">
       <div className="driver-dashboard-content__shell">
         <header className="driver-dashboard-content__topbar" aria-label="Driver top bar">
-          <div className="driver-dashboard-content__topbar-main">
-            <Avatar
-              src={photoUrl}
-              alt={name || "Driver"}
-              initials={initials || "?"}
-              size="md"
-              className="driver-dashboard-content__topbar-avatar"
-            />
-            <span className="driver-dashboard-content__topbar-name">{name}</span>
-          </div>
+          <IconButton
+            aria-label="Open menu"
+            icon={<Icon name="menu" size="md" />}
+            onClick={onOpenMenu}
+          />
           <div className="driver-dashboard-content__topbar-actions">
-            <IconButton
-              aria-label="Open notifications"
-              icon={<Icon name="notifications" size="md" />}
-              onClick={() => navigateInApp("/driver/notifications")}
-            />
-            <IconButton
-              aria-label="Open menu"
-              icon={<Icon name="settings" size="md" />}
-              onClick={onOpenMenu}
-            />
+            <div className="driver-dashboard-content__notify-wrap">
+              <button
+                type="button"
+                className="driver-dashboard-content__notify-btn"
+                aria-label={
+                  notifyCount > 0
+                    ? `Open notifications — ${notifyCount} unread`
+                    : "Open notifications"
+                }
+                onClick={() => setNotifyOpen((value) => !value)}
+              >
+                <Icon name="notifications" size="md" />
+                {notifyCount > 0 ? (
+                  <span className="driver-dashboard-content__notify-badge" aria-hidden="true">
+                    {notifyCount > 9 ? "9+" : notifyCount}
+                  </span>
+                ) : null}
+              </button>
+              <NotificationCenter
+                mode="ride"
+                variant="inline"
+                hideTrigger
+                open={notifyOpen}
+                onOpenChange={setNotifyOpen}
+                onUnreadCountChange={setNotifyCount}
+              />
+            </div>
           </div>
         </header>
 
@@ -256,7 +246,6 @@ export default function DriverDashboardContent({
                     : "Go online to start accepting trips."}
                 </p>
               </div>
-              <OnlineStatus online={isOnline} />
             </div>
 
             <div className="driver-dashboard-content__summary-kpis">
@@ -272,19 +261,12 @@ export default function DriverDashboardContent({
                 Upload documents
               </SecondaryButton>
             ) : (
-              <PrimaryButton
-                fullWidth
-                onClick={onToggleAvailability}
-                isLoading={toggleLoading}
-                disabled={toggleLoading || (!isOnline && documentsBlockOnline)}
-                aria-label={isOnline ? "Go offline" : "Go online"}
-              >
-                {toggleLoading
-                  ? "Updating..."
-                  : isOnline
-                  ? "Go Offline"
-                  : "Go Online"}
-              </PrimaryButton>
+              <AvailabilitySwitch
+                isOnline={isOnline}
+                loading={toggleLoading}
+                disabled={!isOnline && documentsBlockOnline}
+                onToggle={onToggleAvailability}
+              />
             )}
 
             {toggleError ? (

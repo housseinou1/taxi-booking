@@ -69,6 +69,49 @@
   gap: var(--yds-space-2);
 }
 
+/* Notification bell (top right) with unread badge */
+.driver-dashboard-content__notify-wrap {
+  position: relative;
+  display: flex;
+}
+
+.driver-dashboard-content__notify-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 14px;
+  background: var(--yds-color-surface, #ffffff);
+  color: var(--yds-color-text-primary, #0f172a);
+  box-shadow: var(--yds-elevation-1, 0 2px 8px rgba(15, 23, 42, 0.12));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.driver-dashboard-content__notify-btn:active {
+  transform: scale(0.96);
+}
+
+.driver-dashboard-content__notify-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #111827;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
 /* Alert banner */
 .driver-dashboard-content__alert {
   pointer-events: auto;

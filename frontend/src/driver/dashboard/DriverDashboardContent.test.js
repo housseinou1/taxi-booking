@@ -6,6 +6,16 @@ jest.mock("../../navigation/inAppNavigation", () => ({
   navigateInApp: jest.fn(),
 }));
 
+jest.mock("../../components/NotificationCenter", () => {
+  const React = require("react");
+  return function MockNotificationCenter({ onUnreadCountChange }) {
+    React.useEffect(() => {
+      onUnreadCountChange?.(0);
+    }, [onUnreadCountChange]);
+    return null;
+  };
+});
+
 const baseProps = {
   driverProfile: {
     user: { first_name: "Amadou", last_name: "Diallo" },
@@ -65,28 +75,31 @@ describe("DriverDashboardContent", () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
-  it("renders compact top bar with driver name and actions", () => {
+  it("renders a hamburger menu button on the left and a notification bell on the right", () => {
     render(<DriverDashboardContent {...baseProps} />);
-    expect(screen.getByText("Amadou Diallo")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open notifications" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open menu" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /open notifications/i })).toBeInTheDocument();
+    // The settings gear is no longer in the top bar — it lives inside the drawer.
+    expect(screen.queryByRole("button", { name: /settings/i })).not.toBeInTheDocument();
   });
 
-  it("displays offline status and a go-online control", () => {
+  it("displays offline status and a single availability switch", () => {
     render(<DriverDashboardContent {...baseProps} isOnline={false} />);
     expect(screen.getByText(/You are offline/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /go online/i })).toBeInTheDocument();
+    const control = screen.getByRole("switch", { name: /go online/i });
+    expect(control).toHaveAttribute("aria-checked", "false");
   });
 
-  it("displays online status and a go-offline control", () => {
+  it("displays online status and the same availability switch", () => {
     render(<DriverDashboardContent {...baseProps} isOnline />);
     expect(screen.getByText(/You are online/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /go offline/i })).toBeInTheDocument();
+    const control = screen.getByRole("switch", { name: /go offline/i });
+    expect(control).toHaveAttribute("aria-checked", "true");
   });
 
-  it("calls onToggleAvailability when the main action is clicked", () => {
+  it("calls onToggleAvailability when the availability switch is clicked", () => {
     render(<DriverDashboardContent {...baseProps} isOnline={false} />);
-    fireEvent.click(screen.getByRole("button", { name: /go online/i }));
+    fireEvent.click(screen.getByRole("switch", { name: /go online/i }));
     expect(baseProps.onToggleAvailability).toHaveBeenCalled();
   });
 

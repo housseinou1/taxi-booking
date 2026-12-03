@@ -5,17 +5,19 @@ import "./DriverAvatar.css";
 import "./HamburgerMenu.css";
 
 const MENU_ITEMS = [
-  { icon: "👤", label: "Driver Profile", subtitle: "View and edit your profile", path: "/driver/profile" },
-  { icon: "💰", label: "Earnings", subtitle: "Track your income", path: "/driver/earnings" },
-  { icon: "🚕", label: "Ride History", subtitle: "View completed trips", path: "/driver/history" },
-  { icon: "📄", label: "Documents", subtitle: "License, insurance, registration", path: "/driver/documents" },
+  { icon: "👤", label: "My Profile", subtitle: "View your driver profile", path: "/driver/profile" },
+  { icon: "🧾", label: "Account Information", subtitle: "Name, phone and account details", path: "/driver/account" },
+  { icon: "�", label: "Vehicle Information", subtitle: "Car make, model and plate", path: "/driver-vehicle-setup" },
+  { icon: "📄", label: "My Documents", subtitle: "License, insurance, registration", path: "/driver/documents" },
+  { icon: "📍", label: "Working City", subtitle: "Your operating city", path: "/driver/profile/edit" },
+  { icon: "🚕", label: "Trip History", subtitle: "View completed trips", path: "/driver/history" },
+  { icon: "�", label: "Earnings & Payments", subtitle: "Track your income", path: "/driver/earnings" },
+  { icon: "👛", label: "Wallet & Payouts", subtitle: "Balance and withdrawals", path: "/driver/wallet" },
   { icon: "🆔", label: "Driver Code", subtitle: "Your unique driver QR code", path: "/driver/code" },
   { icon: "🏆", label: "Driver Level", subtitle: "Progress and rewards", path: "/driver/achievements" },
-  { icon: "💳", label: "Payment / Withdrawals", subtitle: "Bank and payout settings", path: "/driver/wallet" },
-  { icon: "👛", label: "Wallet", subtitle: "Balance and transactions", path: "/driver/wallet" },
+  { icon: "🔔", label: "Notifications", subtitle: "Alerts and updates", path: "/driver/notifications" },
   { icon: "⚙", label: "Settings", subtitle: "App and account preferences", path: "/settings" },
-  { icon: "❓", label: "Help & Support", subtitle: "Get help from Yala team", path: "/driver/support" },
-  { icon: "🆘", label: "Safety / SOS", subtitle: "Emergency tools and contacts", path: "/driver/support" },
+  { icon: "❓", label: "Help & Support", subtitle: "Get help from the Yala team", path: "/driver/support" },
   { icon: "↪", label: "Logout", subtitle: null, path: null, danger: true },
 ];
 
@@ -64,11 +66,15 @@ export default function HamburgerMenu({
     documents_alert_level || (documents_alert ? "error" : null);
 
   const getItemAlertLevel = (item) => {
-    if (item.label === "Documents") return documentsAlertLevel;
-    if (item.label === "Payment / Withdrawals" || item.label === "Wallet") {
+    if (item.label === "My Documents") return documentsAlertLevel;
+    if (item.label === "Wallet & Payouts" || item.label === "Earnings & Payments") {
       return payment_alert ? "error" : null;
     }
-    if (item.label === "Driver Profile" || item.label === "Settings") {
+    if (
+      item.label === "My Profile" ||
+      item.label === "Account Information" ||
+      item.label === "Settings"
+    ) {
       return account_alert ? "error" : null;
     }
     return null;

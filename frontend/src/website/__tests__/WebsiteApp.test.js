@@ -179,15 +179,33 @@ describe("Home page", () => {
     expect(ar.getByText(/لماذا تختار YALA Technologies/)).toBeInTheDocument();
   });
 
-  test("shows active Google Play badges and inactive App Store controls for all three apps", () => {
+  test("shows active Google Play and App Store controls for all three apps", () => {
     const { container } = render(<HomePage t={tFor("en")} />);
     const apps = [
-      ["rider", "com.yala.rider.mr", "/qr/google-play-rider.png"],
-      ["driver", "com.yala.driver.mr", "/qr/google-play-driver.png"],
-      ["delivery", "com.yala.delivery.mr", "/qr/google-play-delivery.png"],
+      [
+        "rider",
+        "com.yala.rider.mr",
+        "/qr/google-play-rider.png",
+        "/qr/app-store-rider.png",
+        "https://apps.apple.com/us/app/yala-rider/id6840065640",
+      ],
+      [
+        "driver",
+        "com.yala.driver.mr",
+        "/qr/google-play-driver.png",
+        "/qr/app-store-driver.png",
+        "https://apps.apple.com/us/app/yala-driver/id6840620880",
+      ],
+      [
+        "delivery",
+        "com.yala.delivery.mr",
+        "/qr/google-play-delivery.png",
+        "/qr/app-store-delivery.png",
+        "https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720",
+      ],
     ];
 
-    apps.forEach(([key, packageId, qrPath]) => {
+    apps.forEach(([key, packageId, qrPath, appleQrPath, appleUrl]) => {
       const google = container.querySelector(`[data-testid="google-play-badge-${key}"]`);
       expect(google).toBeTruthy();
       expect(google.getAttribute("href")).toBe(
@@ -199,9 +217,11 @@ describe("Home page", () => {
 
       const apple = container.querySelector(`[data-testid="app-store-badge-${key}"]`);
       expect(apple).toBeTruthy();
-      expect(apple.tagName).toBe("SPAN");
-      expect(apple.getAttribute("aria-disabled")).toBe("true");
-      expect(apple.getAttribute("href")).toBeNull();
+      expect(apple.tagName).toBe("A");
+      expect(apple.getAttribute("href")).toBe(appleUrl);
+      expect(apple.getAttribute("target")).toBe("_blank");
+      expect(apple.getAttribute("rel")).toContain("noopener");
+      expect(apple.getAttribute("aria-disabled")).toBeNull();
       expect(apple.querySelector("img").getAttribute("src")).toBe("/badges/app-store-badge.svg");
 
       const googleQr = container.querySelector(`[data-testid="google-play-qr-${key}"]`);
@@ -213,21 +233,25 @@ describe("Home page", () => {
 
       const appleQr = container.querySelector(`[data-testid="app-store-qr-${key}"]`);
       expect(appleQr).toBeTruthy();
-      expect(appleQr.tagName).toBe("DIV");
-      expect(appleQr.getAttribute("aria-disabled")).toBe("true");
-      expect(appleQr.querySelector("img")).toBeNull();
+      expect(appleQr.getAttribute("aria-disabled")).toBeNull();
+      const appleQrLink = appleQr.querySelector("a");
+      expect(appleQrLink).toBeTruthy();
+      expect(appleQrLink.getAttribute("href")).toBe(appleUrl);
+      expect(appleQrLink.querySelector("img").getAttribute("src")).toBe(appleQrPath);
     });
 
-    expect(container.querySelector('a[href*="apps.apple.com"]')).toBeNull();
+    expect(container.querySelectorAll('a[href*="apps.apple.com"]')).toHaveLength(6);
     expect(container.querySelector('a[href*="testflight"]')).toBeNull();
     expect(screen.getAllByText("Android")).toHaveLength(3);
     expect(screen.getAllByText("iOS")).toHaveLength(3);
   });
 
-  test("keeps the download cards concise and shows Coming Soon once per Apple QR", () => {
+  test("keeps the download cards concise with no App Store placeholders left", () => {
     const { container } = render(<HomePage t={tFor("en")} />);
 
-    expect(screen.getAllByText("Coming soon")).toHaveLength(3);
+    expect(screen.queryByText("Coming soon")).toBeNull();
+    expect(container.querySelectorAll(".ys-qr-placeholder")).toHaveLength(0);
+    expect(container.querySelectorAll('a[href*="apps.apple.com"]')).toHaveLength(6);
     expect(screen.queryByText(/TestFlight|Apple approves|not been released/i)).toBeNull();
     expect(container.querySelector(".ys-app-panel__desc")).toBeNull();
     expect(screen.queryByText(/Scan to download/i)).toBeNull();

@@ -6,8 +6,10 @@ Checks performed:
      HTTPS play.google.com listing for the expected package id.
   2. Every QR PNG in frontend/public/qr decodes to exactly that same URL, so a
      scan can never open a different (or broken) destination.
-  3. No Apple App Store URL is wired in before a public listing exists, and any
-     URL that is wired in is an official HTTPS apps.apple.com listing.
+  3. Every Apple App Store URL that is wired in is an official HTTPS
+     apps.apple.com listing whose QR asset decodes to exactly that same URL, so
+     an App Store button and its QR code can never drift apart. An app without a
+     public listing stays on the "Coming soon" gate and must not ship a URL.
 
 Usage:
     python scripts/verify-website-store-qr.py            # offline checks
@@ -103,6 +105,7 @@ def main() -> int:
     play_urls = parse_block(source, "GOOGLE_PLAY_URLS")
     play_qr = parse_block(source, "GOOGLE_PLAY_QR")
     app_store_urls = parse_block(source, "APP_STORE_URLS")
+    app_store_qr = parse_block(source, "APP_STORE_QR")
 
     failures: list[str] = []
     print("Google Play link + QR verification")
@@ -132,16 +135,29 @@ def main() -> int:
     print("-" * 62)
     print("Apple App Store release gate")
     for key, url in app_store_urls.items():
+        qr_asset = app_store_qr.get(key, "")
         if not url:
+            if qr_asset:
+                failures.append(f"{key}: App Store QR {qr_asset} shipped without a public URL")
             print(f"[HOLD] {key:8} no public listing yet -> site shows 'Coming soon on the App Store'")
             continue
         parsed = urlparse(url)
         if parsed.scheme != "https" or parsed.hostname != APP_STORE_HOST or len(parsed.path) <= 1:
             failures.append(f"{key}: App Store URL is not an official HTTPS apps.apple.com listing")
             print(f"[FAIL] {key:8} {url}")
-        else:
-            live = live_check(url) if args.live else "skipped (use --live)"
-            print(f"[OK]   {key:8} {url} live={live}")
+            continue
+        if not qr_asset:
+            failures.append(f"{key}: App Store URL published without a matching QR asset")
+            print(f"[FAIL] {key:8} {url} (no App Store QR asset)")
+            continue
+        scanned = decode_qr(PUBLIC / qr_asset.lstrip("/"))
+        if len(scanned) != 1:
+            failures.append(f"{key}: QR {qr_asset} decoded {len(scanned)} payloads (expected 1)")
+        elif scanned[0] != url:
+            failures.append(f"{key}: App Store QR opens {scanned[0]!r} but the button opens {url!r}")
+        live = live_check(url) if args.live else "skipped (use --live)"
+        status = "OK" if not failures else "FAIL"
+        print(f"[{status}] {key:8} {url} QR={qr_asset} live={live}")
 
     print("-" * 62)
     if failures:

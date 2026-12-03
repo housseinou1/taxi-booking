@@ -458,7 +458,6 @@ export default function DeliveryCourierDashboard() {
   const toggleMode = async () => {
     if (toggleBusy || modeLoading) return;
 
-    const previousValue = deliveryMode;
     const newValue = !deliveryMode;
 
     setToggleBusy(true);
@@ -466,27 +465,30 @@ export default function DeliveryCourierDashboard() {
 
     if (newValue) {
       unlockRideRequestSound().catch(() => {});
-      offersBaselineReadyRef.current = false;
-    } else {
-      stopDeliveryOfferAlert();
-      offersBaselineReadyRef.current = false;
-      seenOfferIdsRef.current.clear();
-      setAvailable([]);
     }
-
-    setDeliveryMode(newValue);
-    setDismissedOfferId(null);
-    setHighlightedOfferId(null);
 
     try {
       await apiRequest(`${API_URL}/deliveries/driver/mode/`, {
         method: "PATCH",
         body: JSON.stringify({ delivery_mode_enabled: newValue }),
       });
+
+      // Only reflect the state the server actually confirmed — the courier
+      // must never appear Online after a failed or partially-applied request.
+      setDeliveryMode(newValue);
+      setDismissedOfferId(null);
+      setHighlightedOfferId(null);
+      if (newValue) {
+        offersBaselineReadyRef.current = false;
+      } else {
+        stopDeliveryOfferAlert();
+        offersBaselineReadyRef.current = false;
+        seenOfferIdsRef.current.clear();
+        setAvailable([]);
+      }
       showNotice(newValue ? "You're online for deliveries" : "You're offline");
       load().catch(() => {});
     } catch (err) {
-      setDeliveryMode(previousValue);
       const msg = err.message || "Could not update online status";
       if (isConnectionError(msg)) {
         setError("Network issue — could not update online status");
