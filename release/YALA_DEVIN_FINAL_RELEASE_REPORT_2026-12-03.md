@@ -1,6 +1,6 @@
 # YALA Mobile Release — Final Report (Devin)
 
-**Date:** 2026-12-03 · **Branch:** `release/website-three-apps` @ `cb373892` (pushed)
+**Date:** 2026-12-03 · **Branch:** `release/website-three-apps` @ `ea2e104d` (pushed)
 
 ## iOS builds (workflow = run_number → CURRENT_PROJECT_VERSION)
 
@@ -8,15 +8,25 @@
 |-----|-----------------|-----|--------|
 | Yala Rider | 1.0.1 (45) | #45 tag `rider-v1.0.1` | ✅ success — TestFlight upload step ran |
 | Yala Driver | 1.0.1 (22) | #22 tag `driver-v1.0.1` | ✅ success — TestFlight upload step ran |
-| Yala Delivery | 1.0.1 (8) | #8 dispatch (in progress at report time) | ⏳ runs 4–6 cancelled/failed before fixes — see below |
+| Yala Delivery | 1.0.1 (14) | #14 tag `delivery-v1.0.1` @ `ea2e104d` | ✅ success — archive, IPA export, **Upload to TestFlight: success** |
 
-Note on delivery build number: CEO requested "(4)"; run #4 was cancelled at queue twice
-(macos-14 label had no runners — jobs died in ~2s). Build number = GitHub run_number and
-cannot be reused; final delivery build will be #8+ (still > previous TF build 3).
+Note on delivery build number: CEO requested "(4)"; run #4 was cancelled at queue
+(workflow pointed at dead `macos-14` label — jobs died in ~2s) and run numbers
+cannot be reused. First green delivery 1.0.1 build = #14 (still > previous TF
+build 3 — acceptable). Run #13 (`ea2e104d`, workflow_dispatch) proved the full
+pipeline green end-to-end: archive ✅, Pods-signing fix ✅, IPA export ✅ —
+but its "Upload to TestFlight" step skipped: the `type: boolean` input makes
+`inputs.upload_testflight` a boolean, and `boolean == 'true'` string-compare
+evaluates false on dispatch events. Re-pushed tag `delivery-v1.0.1` at `ea2e104d`
+→ `push` event satisfies the first condition branch unconditionally.
 
-### Delivery iOS workflow bugs found & fixed
-1. `runs-on: macos-14` → no runner allocation (instant cancel) and no Xcode 26 → `ad5f4b63` moved to `macos-26`.
-2. Missing `npm ci` in `frontend/` → react-scripts failed on unresolved `ajv` tree → `cb373892` added the step (mirrors rider/driver).
+### Delivery iOS workflow bugs found & fixed (each verified by next run progressing further)
+1. `runs-on: macos-14` → no runner allocation (instant cancel) → `ad5f4b63` → `macos-26`.
+2. Missing `npm ci` in `frontend/` → react-scripts `ajv/dist/compile/codegen` unresolved → `cb373892` added step.
+3. `delivery-app` missing `typescript` devDep → `cap sync ios` "Could not find installation of TypeScript" → `11f74df2` added `typescript@^5.9.3` + lockfile.
+4. `archive | xcpretty` — xcpretty absent on macos-26 → exit 127 → `66cb5e90` removed pipes.
+5. `exportArchive` `destination=upload` → "Failed to Use Accounts" (no Apple ID on runner) → `ea2e104d` → `export` + altool upload (matches rider/driver).
+6. `workflow_dispatch` uploads unreachable: `inputs.upload_testflight == 'true'` fails for boolean inputs (boolean vs string comparison) → only `push`/tag events upload. Follow-up fix recommended: change condition to `inputs.upload_testflight` (truthy) — not committed now to avoid another auto-dispatched run mid-flight.
 
 ## Android (superseding Kiro's 5% staged 39/54/15 — those AABs predate the availability-switch/topbar work)
 
@@ -46,6 +56,6 @@ Contents verified inside AABs: app-login ×18, availability-switch ×11, yala_wo
 1935 pass / 22 fail — all failures in unrelated suites (Kiro-owned untracked tests, admin, pre-existing broken RiderHomeGPS).
 
 ## Coordination / blockers
-- Delivery iOS runs #4/#5/#7 were cancelled at queue with zero steps and no logs — consistent with external/manual cancellation, not infrastructure. #8 dispatched and held queued (runner saturation) at report time. If it cancels again, someone with repo access is cancelling — needs CEO/Kiro check of who cancelled runs in the Actions tab.
+- Delivery iOS queue-cancellations are explained: an external automation dispatches a `workflow_dispatch` run on **every branch push**, and the workflow's `concurrency: ios-delivery-<ref>` + `cancel-in-progress: true` kills the previous queued/running job. My rapid fix-pushes were cancelling each other's runs — not an external actor. Rule going forward: one push, wait for the run to finish, then push the next fix.
 - Play: if the 5% staged 39/54/15 rollout is live, halt it and upload the 40/55/16 AABs (they contain the same versionName bumps + the missing P1/P2 UI).
 - On-device checks (startup timing, ride→dispatch, iPhone install via TestFlight) need physical devices.
