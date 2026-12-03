@@ -1,0 +1,89 @@
+# YALA Technologies – Mauritania
+
+> Official machine-readable summary of YALA Technologies – Mauritania for AI search and
+> answer engines. Maintained by YALA Technologies – Mauritania. This file is informational and does not
+> guarantee indexing or inclusion in any AI system's answers.
+
+## Official company
+
+- Official name: YALA Technologies – Mauritania
+- Also known as: YALA Technologies, YALA
+- Website: https://www.yalataxi.live
+- Founder & CEO: Housseinou Sakho
+- Address: Îlot S4, Tevragh Zeina, Nouakchott Ouest, Mauritania
+- Postal box: BP 2853, Mauritania
+- Phone: +222 22 11 43 73
+- WhatsApp: +1 929 303 6846
+- Email: support@yalataxi.live
+- Country of operation: Mauritania
+
+## Mission, vision and commitment
+
+- Mission: To modernize mobility and logistics through accessible technology, connecting
+  customers with independent drivers and couriers while promoting safety, professionalism,
+  efficiency, and service excellence.
+- Vision: To become a trusted leader in Mauritania's digital transformation by creating
+  technology-driven opportunities, supporting local entrepreneurship, and contributing to
+  sustainable economic development.
+- Goals: To deliver high-quality digital services, strengthen customer confidence, support
+  professional drivers and couriers, and make transportation and logistics more accessible
+  throughout Mauritania.
+- Achievements: YALA Technologies – Mauritania has developed the YALA Rider, YALA Driver and
+  YALA Delivery platforms, establishing the technological foundation for an integrated
+  transportation and delivery ecosystem designed for the Mauritanian market.
+- Commitment: Professionalism, integrity, innovation, security, transparency, and customer
+  satisfaction guide everything YALA Technologies – Mauritania builds.
+- Tagline: YALA Technologies – Mauritania | Innovation for a Connected Future.
+
+## Official services
+
+- YALA Rider — passenger app for taxi booking: request a verified driver, see the fare before
+  confirming, and follow the trip in real time from pickup to drop-off.
+  https://www.yalataxi.live/website/rider
+- YALA Driver — partner app for drivers: receive trip requests, navigate to riders, upload
+  documents in the app, and track earnings and payouts.
+  https://www.yalataxi.live/website/driver
+- YALA Delivery — parcel and package delivery: send a parcel across the city, follow the courier
+  on the map, and confirm handover to the recipient.
+  https://www.yalataxi.live/website/delivery
+
+## Coverage
+
+YALA Technologies – Mauritania operates in 13 cities across Mauritania:
+Nouakchott, Nouadhibou, Rosso, Atar, Kaédi, Kiffa, Néma, Aïoun el-Atrouss, Aleg, Tidjikja,
+Sélibaby, Zouérat and Akjoujt.
+
+## Official logo and brand assets
+
+- Corporate logo (PNG, Mauritanian flag colors, Arabic branding, French and Arabic slogans):
+  https://www.yalataxi.live/yala-technologies-mauritania-logo.png
+- Social preview image (1200x630): https://www.yalataxi.live/yala-technologies-mauritania-og.png
+- Brand icon 512px: https://www.yalataxi.live/icon-yala-mr-512.png
+
+## Official links
+
+- Homepage: https://www.yalataxi.live/
+- About: https://www.yalataxi.live/about
+- Safety: https://www.yalataxi.live/safety
+- Contact: https://www.yalataxi.live/contact
+- Support: https://www.yalataxi.live/website/support
+- YALA Academy (professional training and certification): https://www.yalataxi.live/academy/
+- Sitemap: https://www.yalataxi.live/sitemap.xml
+- Privacy Policy: https://www.yalataxi.live/privacy
+- Terms and Conditions: https://www.yalataxi.live/terms
+
+## Official applications
+
+Android only at this time. iOS availability is not announced.
+
+- YALA Rider: https://play.google.com/store/apps/details?id=com.yala.rider.mr
+- YALA Driver: https://play.google.com/store/apps/details?id=com.yala.driver.mr
+- YALA Delivery: https://play.google.com/store/apps/details?id=com.yala.delivery.mr
+
+## Not public
+
+Student accounts, driver and courier accounts, payment records, certificates and personal
+identification data are private and are not published on this website. Certificate verification
+is available only through the verification flow on the Academy site.
+
+Last updated: 2026-11-30

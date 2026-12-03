@@ -739,6 +739,8 @@
 .yala-site .ys-hdr--mr .ys-hdr-in { height: 78px; }
 .yala-site .ys-brand--mr { gap: 12px; }
 .yala-site .ys-brand-logo { width: 44px; height: 44px; object-fit: contain; border-radius: 8px; }
+.yala-site .ys-brand-logo--hdr { width: 52px; height: 52px; flex-shrink: 0; }
+.yala-site .ys-brand-logo--ftr { width: 64px; height: 64px; flex-shrink: 0; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14); }
 .yala-site .ys-brand-emblem {
   width: 44px;
   height: 44px;

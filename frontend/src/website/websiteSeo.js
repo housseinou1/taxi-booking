@@ -184,8 +184,8 @@ function baseStructuredData() {
       legalName: "YALA Technologies",
       description: "Mobility and delivery platform built for Mauritania. YALA Rider, YALA Driver and YALA Delivery across Nouakchott and 13 cities.",
       url: SITE_ORIGIN,
-      logo: `${SITE_ORIGIN}/yala-logo.png`,
-      image: `${SITE_ORIGIN}/yala-logo.png`,
+      logo: `${SITE_ORIGIN}/yala-technologies-mauritania-logo.png`,
+      image: `${SITE_ORIGIN}/yala-technologies-mauritania-og.png`,
       email: "support@yalataxi.live",
       telephone: "+22222114373",
       address: {
@@ -284,7 +284,7 @@ export function applyWebsiteSeo(route, lang = "en") {
   upsertMeta("og:url", canonical, "property");
   upsertMeta("og:title", page.title, "property");
   upsertMeta("og:description", page.description, "property");
-  upsertMeta("og:image", `${SITE_ORIGIN}/yala-logo.png`, "property");
+  upsertMeta("og:image", `${SITE_ORIGIN}/yala-technologies-mauritania-og.png`, "property");
   upsertMeta("og:locale", lang === "fr" ? "fr_MR" : lang === "ar" ? "ar_MR" : "en_US", "property");
   upsertMeta("og:locale:alternate", "fr", "property");
   upsertMeta("og:locale:alternate", "ar", "property");
@@ -292,7 +292,7 @@ export function applyWebsiteSeo(route, lang = "en") {
   upsertMeta("twitter:card", "summary_large_image");
   upsertMeta("twitter:title", page.title);
   upsertMeta("twitter:description", page.description);
-  upsertMeta("twitter:image", `${SITE_ORIGIN}/yala-logo.png`);
+  upsertMeta("twitter:image", `${SITE_ORIGIN}/yala-technologies-mauritania-og.png`);
   upsertMeta("twitter:site", "@yalataxi", "property");
 
   const sd = baseStructuredData();

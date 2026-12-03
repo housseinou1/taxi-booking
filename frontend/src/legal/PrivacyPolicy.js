@@ -57,8 +57,8 @@ export default function PrivacyPolicy() {
           <a className="yala-privacy__brand" href="/">
             <img
               className="yala-privacy__logo"
-              src="/yala-nav-logo.png"
-              alt="Yala Technologies"
+              src="/yala-technologies-mauritania-logo.png"
+              alt="YALA Technologies – Mauritania"
             />
             <span className="yala-privacy__brand-text">
               <span className="yala-privacy__brand-name">Yala Technologies</span>

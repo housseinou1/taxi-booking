@@ -4,25 +4,25 @@
   "description": "Mauritania ride booking platform. Book rides, drive, earn, and manage operations.",
   "icons": [
     {
-      "src": "yala-logo.png",
+      "src": "icon-yala-mr-512.png",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any maskable"
     },
     {
-      "src": "favicon.ico",
-      "sizes": "32x32",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "logo192.png",
+      "src": "icon-yala-mr-192.png",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "logo512.png",
+      "src": "icon-yala-mr-48.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "48x48"
+    },
+    {
+      "src": "favicon.ico",
+      "sizes": "32x32",
+      "type": "image/x-icon"
     }
   ],
   "start_url": "/",

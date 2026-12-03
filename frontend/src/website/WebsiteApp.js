@@ -73,9 +73,11 @@ function SiteHeader({ t, lang, route, onNavigate, onLangChange, onCitySelect }) 
       <header className="ys-hdr ys-hdr--mr">
         <div className="ys-wrap ys-hdr-in">
           <a className="ys-brand ys-brand--mr" href="#/home" onClick={go("home")} aria-label="YALA Technologies — home">
-            <span className="ys-brand-emblem" aria-hidden="true">
-              <MauritaniaFlag className="ys-brand-flag--circle" title="Flag of Mauritania" />
-            </span>
+            <img
+              className="ys-brand-logo ys-brand-logo--hdr"
+              src="/yala-technologies-mauritania-logo.png"
+              alt="YALA Technologies – Mauritania"
+            />
             <span className="ys-brand-txt ys-brand-txt--light">
               <strong>YALA</strong>
               <small>{t("brandTag")}</small>
@@ -254,7 +256,11 @@ function SiteFooter({ t, onNavigate }) {
       <div className="ys-wrap">
         <div className="ys-ftr-top">
           <div className="ys-ftr-brand">
-            <span className="ys-brand-mark" aria-hidden="true">Y</span>
+            <img
+              className="ys-brand-logo ys-brand-logo--ftr"
+              src="/yala-technologies-mauritania-logo.png"
+              alt="YALA Technologies – Mauritania"
+            />
             <span>
               <strong>YALA Technologies</strong>
               <span>{t("ftrBlurb")}</span>

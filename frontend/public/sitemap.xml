@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.yalataxi.live/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://www.yalataxi.live/yala-technologies-mauritania-logo.png</image:loc>
+      <image:title>YALA Technologies – Mauritania — corporate logo</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.yalataxi.live/yala-technologies-mauritania-og.png</image:loc>
+      <image:title>YALA Technologies – Mauritania</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://www.yalataxi.live/about</loc>
