@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build:
     name: Build & Archive – Yala Delivery
-    runs-on: macos-14
+    runs-on: macos-26          # Apple Silicon runner; Apple now requires the iOS 26 SDK (Xcode 26)
     timeout-minutes: 75
 
     env:
