@@ -141,6 +141,26 @@ jobs:
             -S apple-tool:,apple:,codesign: \
             -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
+      # Manual signing settings are passed at workspace level; Pods (library)
+      # targets cannot carry provisioning profiles and fail the archive under
+      # Xcode 16+ unless code signing is disabled for them.
+      - name: Disable signing for Pods targets
+        working-directory: ${{ env.APP_DIR }}/ios/App
+        run: |
+          gem install xcodeproj --no-document
+          ruby -e '
+            require "xcodeproj"
+            proj = Xcodeproj::Project.open("Pods/Pods.xcodeproj")
+            proj.targets.each do |t|
+              t.build_configurations.each do |c|
+                c.build_settings["CODE_SIGNING_ALLOWED"] = "NO"
+                c.build_settings["CODE_SIGNING_REQUIRED"] = "NO"
+                c.build_settings["PROVISIONING_PROFILE_SPECIFIER"] = ""
+              end
+            end
+            proj.save
+          '
+
       - name: Install provisioning profile
         env:
           PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_DELIVERY_PROVISIONING_PROFILE_BASE64 }}
