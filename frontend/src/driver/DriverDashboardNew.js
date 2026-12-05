@@ -10,6 +10,7 @@ import authenticatedApi, { resetAuthRedirectFlag } from "../auth/authenticatedAp
 import {
   clearAuthSession,
   getStoredUser,
+  getVerifiedSession,
   hasRestorableAuthCredentials,
   hasStoredAuthCredentials,
   isDriverAccount,
@@ -149,6 +150,15 @@ export default function DriverDashboardNew() {
 
   useEffect(() => {
     if (authReady) return undefined;
+
+    // The startup gate in App.js just verified this exact access token
+    // (`markSessionVerified`). Reuse that verdict instead of firing a duplicate
+    // `/auth/me/` request before the dashboard can render.
+    if (getVerifiedSession()) {
+      setAuthGateError("");
+      setAuthReady(true);
+      return undefined;
+    }
 
     let cancelled = false;
     let timeoutId = null;

@@ -104,25 +104,42 @@ async function capacitorRequest(method, url, data, config = {}) {
 
 export async function axiosWithApiFallback(method, urlOrPath, data, config = {}) {
   const candidates = getRequestUrlCandidates(urlOrPath);
+  // `totalTimeoutMs` bounds the WHOLE www -> api -> apex chain instead of every
+  // single attempt. Startup used to fan out to three hosts with a 15 s timeout
+  // each, so one stalled DNS entry or captive portal turned a healthy build into
+  // a 45 s "checking session" stall. Callers that need a hard startup budget now
+  // pass one number and every attempt shrinks to what is left of it.
+  const { totalTimeoutMs, ...requestConfig } = config;
+  const deadline = totalTimeoutMs > 0 ? Date.now() + totalTimeoutMs : 0;
   let lastError = null;
   const useNativeHttp = isNative();
 
   for (let index = 0; index < candidates.length; index += 1) {
     const url = candidates[index];
+    let attemptConfig = requestConfig;
+
+    if (deadline) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 0) break;
+      const baseTimeout =
+        typeof requestConfig.timeout === "number" ? requestConfig.timeout : 15000;
+      attemptConfig = { ...requestConfig, timeout: Math.min(baseTimeout, remainingMs) };
+    }
+
     try {
       let response;
       if (useNativeHttp) {
-        response = await capacitorRequest(method, url, data, config);
+        response = await capacitorRequest(method, url, data, attemptConfig);
       } else if (method === "get") {
-        response = await axios.get(url, config);
+        response = await axios.get(url, attemptConfig);
       } else if (method === "delete") {
-        response = await axios.delete(url, config);
+        response = await axios.delete(url, attemptConfig);
       } else if (method === "patch") {
-        response = await axios.patch(url, data, config);
+        response = await axios.patch(url, data, attemptConfig);
       } else if (method === "put") {
-        response = await axios.put(url, data, config);
+        response = await axios.put(url, data, attemptConfig);
       } else {
-        response = await axios.post(url, data, config);
+        response = await axios.post(url, data, attemptConfig);
       }
       rememberWorkingApiBase(url);
       return response;

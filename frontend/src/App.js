@@ -12,6 +12,7 @@ import {
   hasRestorableAuthCredentials,
   hasStoredAuthCredentials,
   isDriverAccount,
+  markSessionVerified,
   restoreAuthSession,
 } from "./auth/session";
 
@@ -169,6 +170,8 @@ import {
   initPushNotifications,
   unregisterPushNotifications,
 } from './native/push';
+import { getSplashBackgroundColor, hideNativeSplash } from './native/splash';
+import { STARTUP_GATE_TIMEOUT_MS, createStartupGate } from './auth/startupGate';
 
 const LOGO_SRC = "/yala-logo.png";
 const DELIVERY_LOGO_SRC = "/yala-delivery-logo.png";
@@ -379,6 +382,10 @@ function App() {
   const [selectedRide, setSelectedRide] = useState(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // Non-null when the session could not be *verified* at startup ("timeout" or
+  // "network"): the app then offers a retry instead of a dashboard, and the
+  // stored session is left untouched so a later retry can restore it.
+  const [sessionCheckIssue, setSessionCheckIssue] = useState(null);
   const [, forceUpdate] = useState(0);
 
   // Listen for pushState-based navigation (SPA tab switches)
@@ -704,27 +711,38 @@ function App() {
   }, [isAuthenticated]);
 
   useEffect(() => {
+    // Startup session verification.
+    //
+    // The gate guarantees exactly one verdict and that a verdict ALWAYS arrives
+    // (see auth/startupGate.js). Meanwhile the approved native splash screen
+    // stays on screen — `launchShowDuration`/`launchAutoHide` in
+    // capacitor.config.ts hold it until this component calls
+    // `hideNativeSplash()`. That is why there is no intermediate
+    // "Checking your secure session..." screen any more: previously the splash
+    // auto-hid after a fixed 2 s and revealed whatever the verification was
+    // doing, which on a real phone was still the React loading card.
+    //
     // NOTE: intentionally no run-once ref guard here. A persistent ref guard
     // combined with the per-run `isMounted` cleanup flag deadlocks under React
     // 18 StrictMode in local dev: the first (immediately unmounted) pass sets
     // the guard and flips isMounted=false in cleanup, then the StrictMode
-    // remount short-circuits on the guard and never re-runs — so
-    // setSessionChecked(true) never fires and the app hangs on the
-    // "Checking your secure session..." screen. Relying on the isMounted
-    // pattern alone lets the remount re-run the check cleanly. In a production
-    // build (no StrictMode double-invoke) the effect still runs exactly once.
+    // remount short-circuits on the guard and never re-runs. Relying on the
+    // isMounted pattern alone lets the remount re-run the check cleanly.
     let isMounted = true;
 
-    const finishSessionCheck = (authenticated) => {
-      if (!isMounted) return;
-      setIsAuthenticated(Boolean(authenticated));
-      setSessionChecked(true);
-    };
-
-    const timeoutId = window.setTimeout(() => {
-      if (!isMounted) return;
-      finishSessionCheck(hasStoredAuthCredentials());
-    }, 12000);
+    const gate = createStartupGate({
+      hasStoredCredentials: hasStoredAuthCredentials,
+      onSettled: (authenticated, meta) => {
+        if (!isMounted) return;
+        const reason = meta && meta.reason;
+        setIsAuthenticated(Boolean(authenticated));
+        setSessionCheckIssue(
+          !authenticated && (reason === "timeout" || reason === "network") ? reason : null
+        );
+        setSessionChecked(true);
+      },
+      timeoutMs: STARTUP_GATE_TIMEOUT_MS,
+    });
 
     const restoreSession = async () => {
       // Hydrate from secure storage (Keychain/Keystore) BEFORE deciding the
@@ -733,17 +751,11 @@ function App() {
       // localStorage alone here previously caused clearAuthSession() to delete
       // the surviving secure tokens and force a re-login on every reopen.
       const restorable = await hasRestorableAuthCredentials();
-      if (!isMounted) return;
+      if (!isMounted || gate.isSettled()) return;
       if (!restorable) {
         clearAuthSession();
-        finishSessionCheck(false);
+        gate.settle(false);
         return;
-      }
-
-      const cachedUser = getStoredUser();
-      if (cachedUser && Object.keys(cachedUser).length > 0) {
-        setIsAuthenticated(true);
-        setSessionChecked(true);
       }
 
       // If the user explicitly opened Admin, don't keep a Driver/Rider session alive.
@@ -759,41 +771,62 @@ function App() {
         const role = getUserRole(getStoredUser());
         if (role !== "admin") {
           clearAuthSession();
-          finishSessionCheck(false);
+          gate.settle(false);
           return;
         }
       }
 
-      try {
-        // The required role must follow the ACTUAL route the user opened, not
-        // the build-time REACT_APP_TYPE. On a rider/driver-built dev server
-        // getRequiredRoleForApp() returns "rider"/"driver", so an admin landing
-        // on /admin would be validated against the wrong role and
-        // restoreAuthSession would clearAuthSession() + fail — bouncing the
-        // admin back to /login?next=/rider-dashboard. When the route is admin,
-        // require the admin role so the admin session restores correctly.
-        // Rider/driver flows (wantsAdmin === false) keep their existing role.
-        const requiredRole = wantsAdmin ? "admin" : getRequiredRoleForApp();
-        const result = await restoreAuthSession({
-          requiredRole,
-        });
-        if (!isMounted) return;
-        finishSessionCheck(result.authenticated);
-      } catch (error) {
-        if (!isMounted) return;
-        finishSessionCheck(hasStoredAuthCredentials());
-      } finally {
-        window.clearTimeout(timeoutId);
+      // The required role must follow the ACTUAL route the user opened, not the
+      // build-time REACT_APP_TYPE. On a rider/driver-built dev server
+      // getRequiredRoleForApp() returns "rider"/"driver", so an admin landing on
+      // /admin would be validated against the wrong role and restoreAuthSession
+      // would clearAuthSession() + fail — bouncing the admin back to
+      // /login?next=/rider-dashboard. When the route is admin, require the
+      // admin role so the admin session restores correctly.
+      const requiredRole = wantsAdmin ? "admin" : getRequiredRoleForApp();
+      const result = await restoreAuthSession({ requiredRole });
+      if (!isMounted) return;
+      if (result.authenticated) {
+        gate.settle(true);
+        return;
       }
+      // "none" is a normal signed-out launch; only call out failures we could
+      // not classify ("unverified" reaches the login screen, as before).
+      gate.settle(false, { reason: result.reason || "unverified" });
     };
 
-    restoreSession();
+    // A rejection must never leave sessionChecked false. This used to be the
+    // permanent "Checking your secure session..." deadlock on real devices.
+    restoreSession().catch((error) => {
+      console.warn("[YALA_STARTUP] session restore failed:", (error && error.message) || error);
+      gate.settle(false, { reason: "network" });
+    });
 
     return () => {
       isMounted = false;
-      window.clearTimeout(timeoutId);
+      gate.dispose();
     };
   }, []);
+
+  // Reveal the app only once the verdict is known AND the destination screen
+  // (dashboard or login) has painted behind the splash. Two frames give React
+  // time to commit + paint, so hiding can never expose a blank or intermediate
+  // screen.
+  useEffect(() => {
+    if (!sessionChecked) return undefined;
+
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        hideNativeSplash();
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [sessionChecked]);
 
   const fetchSelectedRide = async () => {
     try {
@@ -854,6 +887,10 @@ function App() {
   const handleLoginSuccess = (userData) => {
     setIsAuthenticated(true);
     setSessionChecked(true);
+    // The login response already proved this session: record it so the
+    // dashboard that mounts next does not fire a second, redundant
+    // `/auth/me/` request before it can render.
+    markSessionVerified(userData);
 
     // Native apps are role-locked.
     const appType = getRouteAppType();
@@ -961,11 +998,29 @@ function App() {
   }
 
   if (isProtectedPage(page) && !isPublicPage(page)) {
+    // The session could not be verified (API unreachable / budget exhausted):
+    // offer a retry. No protected screen is ever rendered from an unverified or
+    // invalid session, and the stored session is not deleted.
+    if (sessionCheckIssue) {
+      return withInstall(<StartupRetryScreen reason={sessionCheckIssue} />, {
+        showNotifications: false,
+      });
+    }
+
     if (!sessionChecked) {
-      return withInstall(<AuthLoadingScreen />);
+      // The native splash screen is still covering the WebView here.
+      return withInstall(<StartupHold />, { showNotifications: false });
     }
 
     if (!isAuthenticated) {
+      // Native installs render the login screen in place. Bouncing through
+      // /login?next=... costs a full WebView reload — a second app boot on every
+      // signed-out or expired-session launch — which is exactly the slow start
+      // that was reported. The browser keeps the redirect so deep links stay
+      // shareable.
+      if (getAppType() !== "web") {
+        return withInstall(<Login onLogin={handleLoginSuccess} />, { showNotifications: false });
+      }
       return withInstall(<LoginRequiredRedirect path={currentPath} />);
     }
 
@@ -2143,8 +2198,16 @@ function App() {
 
   // Native apps: show login if not authenticated, show appropriate app if authenticated
   if (getAppType() !== 'web') {
+    if (sessionCheckIssue) {
+      return withInstall(<StartupRetryScreen reason={sessionCheckIssue} />, {
+        showNotifications: false,
+      });
+    }
+
     if (!sessionChecked) {
-      return withInstall(<AuthLoadingScreen />);
+      // Verdict pending: the approved native splash is still on screen, so this
+      // only has to paint the splash colour, never a "checking session" card.
+      return withInstall(<StartupHold />, { showNotifications: false });
     }
 
     const nativeMarketplacePages = new Set(["delivery-customer", "merchant", "merchant-register", "merchant-legal-sign"]);
@@ -2258,45 +2321,93 @@ function isProtectedPage(page) {
 }
 
 function LoginRequiredRedirect({ path }) {
-  useEffect(() => {
-    const redirectPath = path && path !== "/login" ? path : getAppHomePath();
-    localStorage.setItem("sx_login_redirect", redirectPath);
-    window.location.replace(`/login?next=${encodeURIComponent(redirectPath)}`);
-  }, [path]);
+  const redirectPath = path && path !== "/login" ? path : getAppHomePath();
+  const loginHref = `/login?next=${encodeURIComponent(redirectPath)}`;
+  const [stalled, setStalled] = useState(false);
 
+  useEffect(() => {
+    localStorage.setItem("sx_login_redirect", redirectPath);
+    window.location.replace(loginHref);
+    // The navigation normally completes before this fires. If the WebView never
+    // follows it, offer an explicit action instead of a silent screen.
+    const timer = window.setTimeout(() => setStalled(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [redirectPath, loginHref]);
+
+  if (stalled) {
+    return <StartupRetryScreen reason="session" actionHref={loginHref} actionLabel="Open login" />;
+  }
+  // Splash-coloured hold: no text flashes between the splash and the login page.
+  return <StartupHold />;
+}
+
+function RoleAccessRedirect({ user }) {
+  const [stalled, setStalled] = useState(false);
+  const dashboardPath = getDashboardPath(user);
+
+  useEffect(() => {
+    window.location.replace(dashboardPath);
+    const timer = window.setTimeout(() => setStalled(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [dashboardPath]);
+
+  if (stalled) {
+    return <StartupRetryScreen reason="session" actionHref={dashboardPath} actionLabel="Open YALA" />;
+  }
+  return <StartupHold />;
+}
+
+/**
+ * What the WebView shows while the secure-session verdict is still pending.
+ *
+ * It is deliberately text-free (and the same colour as the approved native
+ * splash) because the native splash screen is still covering it on Android and
+ * iOS. In a normal launch the user never sees this at all, and it can never be
+ * mistaken for a loading/verification screen.
+ */
+function StartupHold() {
   return (
-    <AuthLoadingScreen
-      message="Your session expired. Opening secure login..."
-      actionHref={`/login?next=${encodeURIComponent(path || getAppHomePath())}`}
-      actionLabel="Open login"
+    <div
+      aria-hidden="true"
+      style={{ minHeight: "100vh", background: getSplashBackgroundColor() }}
     />
   );
 }
 
-function RoleAccessRedirect({ user }) {
-  useEffect(() => {
-    window.location.replace(getDashboardPath(user));
-  }, [user]);
+const STARTUP_RETRY_MESSAGES = {
+  timeout: "The connection is too slow to verify your session right now.",
+  network: "We can't reach YALA right now. Please check your connection.",
+  session: "Your session needs to be confirmed before this screen can open.",
+};
 
-  return <AuthLoadingScreen message="Opening your dashboard..." />;
-}
+/**
+ * Shown only when the session could NOT be verified (API unreachable, or the
+ * verification budget expired). It never opens a protected screen, and the
+ * stored session is kept so a retry can restore it. Nothing here can loop: the
+ * user either retries or opens the login screen.
+ */
+function StartupRetryScreen({ reason, actionHref = "/login", actionLabel = "Open login" }) {
+  const message = STARTUP_RETRY_MESSAGES[reason] || STARTUP_RETRY_MESSAGES.network;
 
-function AuthLoadingScreen({
-  message = "Checking your secure session...",
-  actionHref = "",
-  actionLabel = "",
-}) {
   return (
-    <main style={authLoadingStyle}>
-      <div style={authLoadingCardStyle}>
-        <img src={getBrandLogoSrc()} alt={`${MARKET.brandName} logo`} style={authLoadingLogoStyle} />
-        <h1 style={authLoadingTitleStyle}>{MARKET.brandName}</h1>
-        <p style={authLoadingTextStyle}>{message}</p>
-        {actionHref && (
-          <a href={actionHref} style={authLoadingActionStyle}>
-            {actionLabel}
-          </a>
+    <main style={startupRetryStyle}>
+      <div style={startupRetryCardStyle}>
+        <img src={getBrandLogoSrc()} alt={`${MARKET.brandName} logo`} style={startupRetryLogoStyle} />
+        <h1 style={startupRetryTitleStyle}>{MARKET.brandName}</h1>
+        <p style={startupRetryTextStyle}>{message}</p>
+        {(reason === "timeout" || reason === "network") && (
+          <p style={startupRetryHintStyle}>Your session is still saved on this device.</p>
         )}
+        <button
+          type="button"
+          style={startupRetryPrimaryStyle}
+          onClick={() => window.location.reload()}
+        >
+          Try again
+        </button>
+        <a href={actionHref} style={startupRetrySecondaryStyle}>
+          {actionLabel}
+        </a>
       </div>
     </main>
   );
@@ -4868,7 +4979,7 @@ const emptyPageStyle = {
   padding: "30px",
 };
 
-const authLoadingStyle = {
+const startupRetryStyle = {
   minHeight: "100vh",
   display: "grid",
   placeItems: "center",
@@ -4878,7 +4989,7 @@ const authLoadingStyle = {
   fontFamily: 'Inter, "SF Pro Display", "Segoe UI", sans-serif',
 };
 
-const authLoadingCardStyle = {
+const startupRetryCardStyle = {
   width: "min(360px, 100%)",
   padding: "26px",
   border: "1px solid rgba(255,255,255,0.12)",
@@ -4889,31 +5000,50 @@ const authLoadingCardStyle = {
   boxShadow: "0 24px 70px rgba(0,0,0,0.32)",
 };
 
-const authLoadingLogoStyle = {
+const startupRetryLogoStyle = {
   width: "78px",
   height: "78px",
   borderRadius: "20px",
   objectFit: "cover",
 };
 
-const authLoadingTitleStyle = {
+const startupRetryTitleStyle = {
   margin: "14px 0 6px",
   fontSize: "26px",
 };
 
-const authLoadingTextStyle = {
+const startupRetryTextStyle = {
   margin: 0,
-  color: "rgba(255,255,255,0.7)",
+  color: "rgba(255,255,255,0.78)",
 };
 
-const authLoadingActionStyle = {
+const startupRetryHintStyle = {
+  margin: "8px 0 0",
+  fontSize: "13px",
+  color: "rgba(255,255,255,0.55)",
+};
+
+const startupRetryPrimaryStyle = {
   display: "inline-flex",
+  justifyContent: "center",
+  width: "100%",
   marginTop: "18px",
-  padding: "11px 18px",
-  borderRadius: "10px",
+  padding: "13px 18px",
+  border: 0,
+  borderRadius: "12px",
   background: "#00A651",
   color: "#fff",
+  fontSize: "15px",
   fontWeight: 800,
+  cursor: "pointer",
+};
+
+const startupRetrySecondaryStyle = {
+  display: "inline-flex",
+  marginTop: "10px",
+  padding: "10px 16px",
+  color: "rgba(255,255,255,0.8)",
+  fontWeight: 700,
   textDecoration: "none",
 };
 

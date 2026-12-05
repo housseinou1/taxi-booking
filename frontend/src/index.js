@@ -15,6 +15,11 @@ import {
   isNative,
   isTaxiDriverContext,
 } from "./native/platform";
+import {
+  SPLASH_HARD_CAP_MS,
+  getSplashBackgroundColor,
+  hideNativeSplash,
+} from "./native/splash";
 
 const rootElement = document.getElementById("root");
 const root = ReactDOM.createRoot(rootElement);
@@ -29,16 +34,15 @@ function renderApp() {
   );
 }
 
-function showBootSplash(message) {
-  rootElement.innerHTML = `
-    <main style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B1220;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;padding:24px;text-align:center;">
-      <div>
-        <div style="font-size:28px;font-weight:700;margin-bottom:8px;">Yala</div>
-        <div style="opacity:0.8;font-size:15px;">${message}</div>
-      </div>
-    </main>
-  `;
+function showBootPlaceholder() {
+  // Painted behind the native splash screen while the bundle boots. It is
+  // deliberately text-free and uses the approved splash colour, so it can never
+  // read as an intermediate "loading" screen: the user either sees the native
+  // splash on top of it, or the same brand colour for the few frames before
+  // React paints the destination.
+  rootElement.innerHTML = `<div style="min-height:100vh;background:${getSplashBackgroundColor()};"></div>`;
 }
+
 
 async function loadAppTheme() {
   const appType = getAppType();
@@ -59,10 +63,18 @@ async function loadAppTheme() {
 }
 
 async function bootstrap() {
+  // Hard cap on the native splash screen. App.js hides it as soon as the
+  // secure-session verdict is in (normally well under a second), so this timer
+  // only fires if the web layer itself cannot boot. Without it a broken bundle
+  // would leave the splash on screen forever.
+  window.setTimeout(() => {
+    hideNativeSplash();
+  }, SPLASH_HARD_CAP_MS);
+
   await initFrontendSentry();
 
   if (isNative()) {
-    showBootSplash("Starting Yala...");
+    showBootPlaceholder();
     await initNativeAppType();
   }
 
