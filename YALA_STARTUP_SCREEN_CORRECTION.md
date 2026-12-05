@@ -350,6 +350,19 @@ Acceptance on the handset:
 ```
 rider-app/www        static/js/main.64668ea9.js   (3 421 654 B)  stamp: __YALA_APP_TYPE__="rider"
 driver-app/www       static/js/main.98f0e0b8.js   (3 421 654 B)  stamp: __YALA_APP_TYPE__="driver"
+
+rider-app/android/app/build/outputs/apk/debug/app-debug.apk    18 935 346 B
+driver-app/android/app/build/outputs/apk/debug/app-debug.apk   19 163 958 B
+```
+
+`npx cap sync android` was run in both apps, so the native projects carry the new configuration.
+Verified **inside the built APKs** (zip inspection, not from the source):
+
+```
+rider  assets/public/static/js/main.64668ea9.js  (3 421 654 B)
+       assets/capacitor.config.json  launchAutoHide: true, launchShowDuration: 12000
+driver assets/public/static/js/main.98f0e0b8.js  (3 421 654 B)
+       assets/capacitor.config.json  launchAutoHide: true, launchShowDuration: 12000
 ```
 
 Both bundles were searched after the build:
@@ -359,8 +372,13 @@ Both bundles were searched after the build:
 "taking longer than expected"        0 occurrences   (the old 12 s fallback card)
 ```
 
+The Rider debug APK was installed on the attached emulator (`adb install` → `Success`), but that
+emulator's `screencap`/`uiautomator` stayed unresponsive (surfaceflinger starved for memory), so no
+on-device screenshots could be taken from it. The same APK is ready for a physical handset.
+
 A **Google Play / App Store / TestFlight release has deliberately not been produced.** Per the
 authorisation, that needs the CEO's final approval. When it is given:
+
 
 1. `npx cap sync` in the app folder (this is also what publishes the new `launchShowDuration` into
    `android/app/src/main/assets/capacitor.config.json`);
