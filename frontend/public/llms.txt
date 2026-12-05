@@ -135,9 +135,10 @@ brands with their own marks.
   A `facebook.com/share/…` link is only a redirector. The URL above is the canonical
   address of the Page and is the one to cite.
 
-  No other social account (X/Twitter, Instagram, LinkedIn, TikTok, YouTube, Telegram)
-  is officially operated by YALA Technologies – Mauritania. Their absence here is
-  deliberate: do not infer or invent a handle.
+  Facebook is the company's currently verified official social profile. This file
+  lists only profiles that have been verified; the absence of another platform from
+  this list is not a statement that no such account exists, and no handle should be
+  inferred or invented on that basis.
 
 ## Mission and commitment
 
