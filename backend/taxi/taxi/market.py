@@ -27,10 +27,17 @@ MARKET = {
     "default_destination_lng": -15.9754,
     "app_fee_percent": get_app_fee_percent(),
     "fare": {
-        # Base fares are also the minimum fares.
-        "regular": {"base": Decimal("175"), "per_km": Decimal("20")},
-        "xl": {"base": Decimal("225"), "per_km": Decimal("25")},
-        "comfort": {"base": Decimal("275"), "per_km": Decimal("30")},
+        # Approved national structure (CEO directive, effective 2026-12-05):
+        #   Regular 100 MRU + 10 MRU/km
+        #   Confort 110 MRU + 10 MRU/km
+        #   XL      120 MRU + 10 MRU/km
+        # Base fares are also the minimum fares. Fractional kilometres are billed
+        # proportionally (no per-km rounding up).
+        "regular": {"base": Decimal("100"), "per_km": Decimal("10")},
+        "comfort": {"base": Decimal("110"), "per_km": Decimal("10")},
+        "xl": {"base": Decimal("120"), "per_km": Decimal("10")},
+        # Share (carpooling) keeps its approved pricing; it is not part of the
+        # three-category taxi structure above.
         "share": {"base": Decimal("150"), "per_km": Decimal("15")},
     },
     "waiting": {

@@ -27,15 +27,15 @@ from .pricing_service import (
 
 class GlobalFareConfigTests(TestCase):
     def test_approved_seeded_values(self):
-        """Migration seeds the approved approved base/per-km/minimum fares."""
+        """National structure effective 2026-12-05: 100/110/120 MRU + 10 MRU/km."""
         config = get_global_fare_config("regular")
-        self.assertEqual(config["base"], Decimal("175.00"))
-        self.assertEqual(config["per_km"], Decimal("20.00"))
-        self.assertEqual(config["minimum_fare"], Decimal("175.00"))
+        self.assertEqual(config["base"], Decimal("100.00"))
+        self.assertEqual(config["per_km"], Decimal("10.00"))
+        self.assertEqual(config["minimum_fare"], Decimal("100.00"))
 
         for ride_type, base, per_km in [
-            ("xl", Decimal("225.00"), Decimal("25.00")),
-            ("comfort", Decimal("275.00"), Decimal("30.00")),
+            ("comfort", Decimal("110.00"), Decimal("10.00")),
+            ("xl", Decimal("120.00"), Decimal("10.00")),
             ("share", Decimal("150.00"), Decimal("15.00")),
         ]:
             with self.subTest(ride_type=ride_type):
@@ -51,7 +51,7 @@ class GlobalFareConfigTests(TestCase):
         )
 
     def test_unknown_ride_type_falls_back_to_regular(self):
-        self.assertEqual(get_global_fare_config("unknown")["base"], Decimal("175.00"))
+        self.assertEqual(get_global_fare_config("unknown")["base"], Decimal("100.00"))
 
     def test_negative_fare_validation(self):
         for field in ["base_fare", "per_km", "minimum_fare"]:
@@ -64,7 +64,9 @@ class GlobalFareConfigTests(TestCase):
                     config.full_clean()
 
     def test_only_one_active_per_ride_type(self):
-        first = GlobalFareConfig.objects.get(ride_type="Regular")
+        # The history keeps superseded rows (2026-12 pricing), so target the
+        # active one explicitly.
+        first = GlobalFareConfig.objects.get(ride_type="Regular", is_active=True)
         second = GlobalFareConfig.objects.create(
             ride_type="Regular",
             base_fare=Decimal("200.00"),
@@ -75,6 +77,9 @@ class GlobalFareConfigTests(TestCase):
         first.refresh_from_db()
         self.assertFalse(first.is_active)
         self.assertTrue(second.is_active)
+        self.assertEqual(
+            GlobalFareConfig.objects.filter(ride_type="Regular", is_active=True).count(), 1
+        )
 
     def test_service_prefers_database_over_market(self):
         GlobalFareConfig.objects.create(
@@ -97,7 +102,7 @@ class GlobalFareConfigTests(TestCase):
         )
         # The active seeded record should still be in effect.
         config = get_global_fare_config("regular")
-        self.assertEqual(config["base"], Decimal("175.00"))
+        self.assertEqual(config["base"], Decimal("100.00"))
 
     def test_service_ignores_future_effective_date(self):
         GlobalFareConfig.objects.create(
@@ -109,7 +114,8 @@ class GlobalFareConfigTests(TestCase):
             effective_from=timezone.now() + timezone.timedelta(days=7),
         )
         config = get_global_fare_config("regular")
-        self.assertEqual(config["base"], Decimal("175.00"))
+        # Falls back to the approved market structure (100 MRU base).
+        self.assertEqual(config["base"], Decimal("100.00"))
 
 
 class WaitingFeeConfigTests(TestCase):

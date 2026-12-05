@@ -218,9 +218,14 @@ export const MARKET = {
     { city: "Toulel", label: "Toulel Road Stop", position: [15.4870, -12.8160] },
   ],
   fare: {
-    regular: { label: "Regular", base: 175, perKm: 20 },
-    xl: { label: "XL", base: 225, perKm: 25 },
-    comfort: { label: "Comfort", base: 275, perKm: 30 },
+    // Approved national structure (CEO directive, effective 2026-12-05):
+    //   Regular 100 MRU + 10 MRU/km · Confort 110 + 10 · XL 120 + 10.
+    // These values are a DISPLAY / offline fallback only. The authoritative
+    // price always comes from the backend (`/rides/fare-estimate/`), which owns
+    // the single pricing configuration — never price a real trip from here.
+    regular: { label: "Regular", base: 100, perKm: 10 },
+    comfort: { label: "Comfort", base: 110, perKm: 10 },
+    xl: { label: "XL", base: 120, perKm: 10 },
     share: { label: "Share", base: 150, perKm: 15 },
   },
   waiting: {
