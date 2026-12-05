@@ -71,9 +71,13 @@ if (graph) {
   check("graph · exactly one Organization", orgs.length === 1, `found ${orgs.length}`);
   check("graph · organization name", org.name === COMPANY.company.name);
   check("graph · organization @id", org["@id"] === "https://www.yalataxi.live/#organization");
+  // CEO privacy requirement: the corporate office represents the executive, and no
+  // individual is promoted through public structured data.
+  check("graph · no founder reference on the Organization", !org.founder);
+  check("graph · no Person node published", !nodes.some((n) => n["@type"] === "Person"));
   check(
-    "graph · founder linked",
-    Boolean(org.founder && org.founder["@id"] === "https://www.yalataxi.live/#founder")
+    "graph · no personal founder name anywhere in the graph",
+    !/housseinou|sakho/i.test(JSON.stringify(nodes))
   );
   check(
     "graph · official HQ address complete (no unconfirmed postal box)",
@@ -192,6 +196,7 @@ const noscript = (index.match(/<noscript>([\s\S]*?)<\/noscript>/) || [])[1] || "
 ].forEach((needle) => check(`noscript · contains "${needle}"`, noscript.includes(needle)));
 // Approved scope: neither the Zawaj mailbox nor the Zawaj domain may appear.
 check("noscript · no YALA Zawaj support email", !/support@yala-zawaj\.live/i.test(noscript));
+check("noscript · no personal founder name", !/housseinou|sakho/i.test(noscript));
 check("noscript · no YALA Zawaj website reference", !/yala-zawaj\.live/i.test(noscript));
 check(
   "noscript · names exactly the three applications",
@@ -238,6 +243,10 @@ check(
   llms.includes("https://www.facebook.com/people/Yala-Technologies-Mauritania/61596905354905/")
 );
 check("llms.txt · brand assets listed", llms.includes("yala-technologies-mauritania-logo.png"));
+// CEO privacy requirement: no personal name or personal mailbox in public AI text.
+check("llms.txt · no personal founder name", !/housseinou|sakho/i.test(llms));
+check("llms.txt · no personal executive email", !/sakho@/i.test(llms));
+check("llms.txt · corporate office stated", /office of the ceo/i.test(llms));
 check("llms.txt · 13 approved operating cities stated", /13 approved operating cities/i.test(llms));
 check(
   "llms.txt · official contact block complete",
