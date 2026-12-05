@@ -1,0 +1,45 @@
+/* Candidate minimal fix — CANDIDATE ONLY, not applied to website.css.
+ *
+ * Root cause (measured): `.ys-skip { position: absolute; left: -9999px }` parks the
+ * accessibility skip-link 9999px off-canvas. In LTR, overflow to the left is not
+ * scrollable, so scrollWidth stays equal to the viewport. Under `dir="rtl"` the
+ * scroll origin flips and that same -9999px becomes a scrollable region:
+ *   measured scrollWidth == 9999 + viewport  (10389 @390, 10319 @320, 11279 @1280)
+ *
+ * Fix: hide the skip-link with the clip technique instead of a large negative
+ * offset, so it can never extend the scroll canvas in either direction. The link
+ * is still focusable and still appears on :focus (rule unchanged).
+ */
+.yala-site .ys-skip {
+  left: 0;
+  top: 0;
+  transform: translateY(-200%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.yala-site .ys-skip:focus {
+  left: 0;
+  transform: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+
+/* The second hidden helper (line 514) uses !important, so the override must too.
+   It already has width/height 1px + overflow hidden, which is enough to hide it
+   once the off-canvas offset is removed. */
+.yala-site .ys-hp {
+  left: auto !important;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}

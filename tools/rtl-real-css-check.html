@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTL check against the real website.css</title>
+<!--
+  Loads the ACTUAL frontend/src/website/website.css so the Phase 3 correction is
+  verified against the shipped stylesheet rather than a transcription of it.
+  Only the two hidden helpers and a heading are needed to measure the defect.
+-->
+<link rel="stylesheet" href="../frontend/src/website/website.css">
+<style>body { margin: 0; }</style>
+</head>
+<body>
+<div class="yala-site" dir="rtl">
+  <a class="ys-skip" href="#main">Skip to main content</a>
+  <div class="ys-hp">hidden helper text that must never be visible</div>
+  <h1>يالا تكنولوجيز – موريتانيا</h1>
+  <p id="main">
+    يالا تكنولوجيز – موريتانيا شركة تقنية موريتانية تعمل على تطوير برمجيات النقل والتنقل والتوصيل:
+    تطبيقات يالا رايدر ويالا درايفر ويالا ديليفري، المتاحة بالإنجليزية والفرنسية والعربية، في جميع
+    المدن الثلاث عشرة المعتمدة للعمل في موريتانيا.
+  </p>
+</div>
+</body>
+</html>

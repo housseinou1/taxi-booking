@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTL overflow reproduction — YALA website hidden-helper rules</title>
+<!--
+  Minimal reproduction of the Arabic (RTL) horizontal-overflow defect found on
+  https://www.yalataxi.live/?lang=ar
+
+  The two rules below are copied verbatim from
+  frontend/src/website/website.css (lines 60 and 514). They are visually-hidden
+  helpers that park an element 9999px off-canvas.
+
+  In LTR, overflow to the left is not scrollable, so scrollWidth stays equal to
+  the viewport and nothing is wrong. Under dir="rtl" the scroll origin flips and
+  that same -9999px becomes a scrollable region, so
+      scrollWidth == 9999 + viewportWidth
+  which is exactly what production measured: 10389 @390, 10319 @320, 11279 @1280.
+
+  Run with tools/candidate-fix-rtl-skip-link.css to confirm the fix.
+-->
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+
+  /* line 60 of website.css */
+  .yala-site .ys-skip {
+    position: absolute; left: -9999px; top: 0; z-index: 99;
+    background: #034f2f; color: #fff; padding: 12px 20px; border-radius: 0 0 12px 0;
+  }
+
+  /* line 514 of website.css */
+  .yala-site .ys-hp {
+    position: absolute !important; left: -9999px !important;
+    width: 1px; height: 1px; overflow: hidden;
+  }
+
+  .yala-site { background: #034f2f; color: #fff; min-height: 100vh; padding: 24px; }
+  h1 { font-size: 26px; margin: 0 0 16px; }
+  p { line-height: 1.6; margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<div class="yala-site" dir="rtl">
+  <a class="ys-skip" href="#main">Skip to main content</a>
+  <div class="ys-hp">hidden helper text that must never be visible</div>
+  <h1>يالا تكنولوجيز – موريتانيا</h1>
+  <p id="main">
+    يالا تكنولوجيز – موريتانيا شركة تقنية موريتانية تعمل على تطوير برمجيات النقل والتنقل والتوصيل:
+    تطبيقات يالا رايدر ويالا درايفر ويالا ديليفري، المتاحة بالإنجليزية والفرنسية والعربية، في جميع
+    المدن الثلاث عشرة المعتمدة للعمل في موريتانيا.
+  </p>
+</div>
+</body>
+</html>
