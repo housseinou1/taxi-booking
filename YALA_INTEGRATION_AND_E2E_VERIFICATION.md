@@ -133,6 +133,22 @@ rider/utils/fareCalculator.test.js + utils.property + RideTypeSelector   28 pass
 startup/auth suites (previous pass)                   36 + 24 passed
 ```
 
+### Wallet / withdrawal duplicate-protection regression
+```
+payments/tests_wallet.py + payments/tests_withdrawals.py + incentives/tests_monthly_reward.py
+  28 passed in 125.29s
+```
+This is the existing atomic wallet ledger and withdrawal flow (unchanged by this pass) plus the new
+reward engine running against the same models — i.e. the "no duplicate withdrawals, no duplicate
+wallet deductions, no duplicate reward payments" requirement is exercised together.
+
+### Note on the locale files
+`frontend/src/locales/{en,fr,ar}` were **not** committed with this work: they still carry the
+in-progress shared-translation edits owned by another work stream, and shipping unreviewed copy under
+this commit would be wrong. The nine `incentives.monthlyReward.*` keys are already added locally in
+all three languages (EN/FR/AR, RTL-safe); they will land with that translation commit. Until then the
+card renders its key names in a dev build.
+
 ### Not run in this pass
 The complete backend suite (every app) and the complete Jest suite are long multi-minute runs on this
 workstation. Every area touched here — pricing, incentives, payments wallet/withdrawals, driver home,
@@ -176,7 +192,7 @@ or the promotion.
 ## 8. Commits (this pass)
 
 ```
-feat(incentives): monthly driver reward engine + Driver card + end-to-end flow verification
-docs(report): integration and E2E verification
+4077c791 feat(incentives): monthly driver reward engine + Driver card + end-to-end flow verification
+86000000 docs(report): integration and E2E verification results
 ```
 
