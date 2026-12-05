@@ -192,6 +192,9 @@ function organizationNode(lang) {
     name: COMPANY.name,
     alternateName: COMPANY.alternativeNames,
     url: `${SITE}/`,
+    // Verified official profiles only. Kept identical to websiteSeo.js so the
+    // static shells and the React runtime never disagree about sameAs.
+    sameAs: [COMPANY.social && COMPANY.social.facebook].filter(Boolean),
     logo: {
       "@type": "ImageObject",
       url: `${SITE}${COMPANY.assets.logo}`,

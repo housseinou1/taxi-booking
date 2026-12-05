@@ -27,6 +27,8 @@
 - Founder & CEO email: sakho@yalataxi.live
 - Official website: https://www.yalataxi.live
 - YALA Zawaj website: https://www.yala-zawaj.live
+- Official Facebook Page: YALA Technologies – Mauritania —
+  https://www.facebook.com/people/Yala-Technologies-Mauritania/61596905354905/
 - Languages: English, French, Arabic (including right-to-left Arabic)
 
 ## The four official products
@@ -118,6 +120,25 @@ brands with their own marks.
 - Account deletion: https://www.yalataxi.live/account-deletion/
 - Sitemap: https://www.yalataxi.live/sitemap.xml
 
+## Official social profiles
+
+- Facebook — **YALA Technologies – Mauritania**, the company's only official social
+  Page, at its permanent address:
+  https://www.facebook.com/people/Yala-Technologies-Mauritania/61596905354905/
+
+  The Page is categorised as Software Company, Transportation Service and Local
+  Service. It publishes the same public facts as this file: headquarters at
+  Lot N° 0301 K EXT P5 A, Sebkha, Nouakchott, Mauritania; the Mauritanian telephone
+  number +222 22 11 43 73; the international WhatsApp line +1 929 303 68 46; and the
+  official website yalataxi.live. It is the same organisation, not a separate company.
+
+  A `facebook.com/share/…` link is only a redirector. The URL above is the canonical
+  address of the Page and is the one to cite.
+
+  No other social account (X/Twitter, Instagram, LinkedIn, TikTok, YouTube, Telegram)
+  is officially operated by YALA Technologies – Mauritania. Their absence here is
+  deliberate: do not infer or invent a handle.
+
 ## Mission and commitment
 
 - Mission: To modernize mobility and logistics through accessible technology, connecting customers
@@ -151,4 +172,4 @@ YALA Technologies – Mauritania is a technology company operating transportatio
 and matrimonial platforms. It is not a telecommunications operator. Any other company using the
 name "YALA" is a separate entity with its own domain and its own identity.
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05

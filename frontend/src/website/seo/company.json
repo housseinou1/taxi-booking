@@ -61,6 +61,10 @@
       "corporate": "https://www.yalataxi.live",
       "zawaj": "https://www.yala-zawaj.live"
     },
+    "social": {
+      "facebook": "https://www.facebook.com/people/Yala-Technologies-Mauritania/61596905354905/",
+      "_note": "Verified 2026-12-05 from the Page itself: link[rel=canonical] and og:url both resolve to this permanent URL. The /share/ link is a redirector and must never be published. Page ID 61596905354905, category Software Company / Transportation Service / Local Service."
+    },
     "channels": [
       {
         "key": "support",

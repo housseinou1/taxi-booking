@@ -42,6 +42,8 @@ const CONTACT = {
   waHref: "https://wa.me/19293036846",
   waDisplay: "+1 929 303 68 46",
   supportEmail: "support@yalataxi.live",
+  /* Official Facebook Page — verified permanent URL (not the /share/ redirect). */
+  facebook: "https://www.facebook.com/people/Yala-Technologies-Mauritania/61596905354905/",
   ceoEmail: "sakho@yalataxi.live",
   site: "https://www.yalataxi.live",
 };
@@ -350,6 +352,25 @@ function SiteFooter({ t, onNavigate }) {
               <span className="ys-ftr-ceo__link-ico" aria-hidden="true">🌐</span>
               <span>
                 <b>{t("ftrCeoWebsite")}</b> {CEO_CONTACT.siteLabel}
+              </span>
+            </a>
+            <a
+              className="ys-ftr-ceo__link"
+              href={CONTACT.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="YALA Technologies – Mauritania on Facebook"
+            >
+              <span className="ys-ftr-ceo__link-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+                  <path
+                    fill="currentColor"
+                    d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.49-3.92 3.77-3.92 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.9h2.78l-.45 2.9h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94Z"
+                  />
+                </svg>
+              </span>
+              <span>
+                <b>{t("ftrFacebook")}</b> YALA Technologies – Mauritania
               </span>
             </a>
           </div>

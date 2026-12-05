@@ -172,13 +172,25 @@ export function contactPointNodes(lang) {
   });
 }
 
+/**
+ * Verified official profiles of the company, for Organization.sameAs.
+ * Only the Facebook Page has been confirmed (its permanent URL was read from the
+ * Page's own canonical/og:url). No other social handle is known, so none is
+ * invented here — sameAs must never contain a guessed or unverified profile.
+ */
+export function officialProfiles() {
+  return [COMPANY.social && COMPANY.social.facebook].filter(Boolean);
+}
+
 export function organizationNode(lang) {
   const l = normLang(lang);
+  const profiles = officialProfiles();
   return {
     "@type": "Organization",
     "@id": ORG_ID,
     name: COMPANY.name,
     alternateName: COMPANY.alternativeNames,
+    sameAs: profiles,
     url: `${SITE}/`,
     logo: {
       "@type": "ImageObject",
