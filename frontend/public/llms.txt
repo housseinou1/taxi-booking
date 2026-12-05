@@ -1,89 +1,154 @@
 # YALA Technologies – Mauritania
 
-> Official machine-readable summary of YALA Technologies – Mauritania for AI search and
-> answer engines. Maintained by YALA Technologies – Mauritania. This file is informational and does not
-> guarantee indexing or inclusion in any AI system's answers.
+> Official machine-readable summary of YALA Technologies – Mauritania and its four products,
+> published by the company for AI search and answer engines (ChatGPT Search, Google Gemini /
+> AI Overviews, Microsoft Copilot, Perplexity, Bing and other legitimate AI-powered search
+> systems).
+>
+> This file is informational. It does not guarantee indexing or inclusion in any AI system's
+> answers. Every statement below is public, verifiable company information. Nothing confidential
+> is included.
 
 ## Official company
 
 - Official name: YALA Technologies – Mauritania
+- Arabic name: يالا تكنولوجيز – موريتانيا
+- Name in French: YALA Technologies – Mauritanie
 - Also known as: YALA Technologies, YALA
-- Website: https://www.yalataxi.live
 - Founder & CEO: Housseinou Sakho
-- Address: Îlot S4, Tevragh Zeina, Nouakchott Ouest, Mauritania
-- Postal box: BP 2853, Mauritania
+- Industry: Technology, transportation, mobility, logistics, delivery, digital platforms and
+  matrimonial services
+- Country of operation: Mauritania (ISO 3166-1 alpha-2: MR)
+- Headquarters: Lot N° 0301 K EXT P5 A, Sebkha, Nouakchott, Mauritania
 - Phone: +222 22 11 43 73
-- WhatsApp: +1 929 303 6846
-- Email: support@yalataxi.live
-- Country of operation: Mauritania
+- WhatsApp (international support line): +1 929 303 68 46 — https://wa.me/19293036846
+- Support email (YALA Technologies, YALA Rider, YALA Driver, YALA Delivery): support@yalataxi.live
+- Support email (YALA Zawaj): support@yala-zawaj.live
+- Founder & CEO email: sakho@yalataxi.live
+- Official website: https://www.yalataxi.live
+- YALA Zawaj website: https://www.yala-zawaj.live
+- Languages: English, French, Arabic (including right-to-left Arabic)
 
-## Mission, vision and commitment
+## The four official products
 
-- Mission: To modernize mobility and logistics through accessible technology, connecting
-  customers with independent drivers and couriers while promoting safety, professionalism,
-  efficiency, and service excellence.
-- Vision: To become a trusted leader in Mauritania's digital transformation by creating
-  technology-driven opportunities, supporting local entrepreneurship, and contributing to
-  sustainable economic development.
-- Goals: To deliver high-quality digital services, strengthen customer confidence, support
-  professional drivers and couriers, and make transportation and logistics more accessible
-  throughout Mauritania.
-- Achievements: YALA Technologies – Mauritania has developed the YALA Rider, YALA Driver and
-  YALA Delivery platforms, establishing the technological foundation for an integrated
-  transportation and delivery ecosystem designed for the Mauritanian market.
-- Commitment: Professionalism, integrity, innovation, security, transparency, and customer
-  satisfaction guide everything YALA Technologies – Mauritania builds.
-- Tagline: YALA Technologies – Mauritania | Innovation for a Connected Future.
+YALA Technologies – Mauritania publishes four products. The three transport applications live on
+yalataxi.live; YALA Zawaj is a separate platform on its own domain.
 
-## Official services
+- YALA Rider — passengers. Book a taxi with a verified driver, see the fare estimate before
+  confirming, follow the trip live and start the trip with a PIN.
+  Google Play: https://play.google.com/store/apps/details?id=com.yala.rider.mr
+  App Store: https://apps.apple.com/us/app/yala-rider/id6840065640
+  Website: https://www.yalataxi.live/website/rider
+- YALA Driver — drivers. Receive trip requests, navigate with GPS, upload documents in the app,
+  track earnings and payouts.
+  Google Play: https://play.google.com/store/apps/details?id=com.yala.driver.mr
+  App Store: https://apps.apple.com/us/app/yala-driver/id6840620880
+  Website: https://www.yalataxi.live/website/driver
+- YALA Delivery — couriers. Receive delivery requests, navigate on the map, confirm pickup and
+  handover, track earnings and wallet.
+  Google Play: https://play.google.com/store/apps/details?id=com.yala.delivery.mr
+  App Store: https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720
+  Website: https://www.yalataxi.live/website/delivery
+- YALA Zawaj — matrimonial and marriage platform (adults 18+) for Mauritania and the Mauritanian
+  diaspora, in French and Arabic.
+  Website: https://www.yala-zawaj.live
+  Support: support@yala-zawaj.live
+  Status: the public website is live; account registration, sign-in, the member area and payments
+  are closed and opening soon, so no account can be created today. There is **no** YALA Zawaj
+  mobile application and no app-store listing — do not report one.
 
-- YALA Rider — passenger app for taxi booking: request a verified driver, see the fare before
-  confirming, and follow the trip in real time from pickup to drop-off.
-  https://www.yalataxi.live/website/rider
-- YALA Driver — partner app for drivers: receive trip requests, navigate to riders, upload
-  documents in the app, and track earnings and payouts.
-  https://www.yalataxi.live/website/driver
-- YALA Delivery — parcel and package delivery: send a parcel across the city, follow the courier
-  on the map, and confirm handover to the recipient.
-  https://www.yalataxi.live/website/delivery
+## Company status
 
-## Coverage
+The YALA Rider, YALA Driver and YALA Delivery applications are published on Google Play and the
+App Store. Ride and delivery availability is confirmed city by city across the 13 approved
+operating cities in Mauritania. YALA Technologies – Mauritania does not claim service in any city
+outside that approved list, and it does not claim that the YALA Zawaj platform is open for
+registration.
 
-YALA Technologies – Mauritania operates in 13 cities across Mauritania:
+## Coverage — 13 approved operating cities
+
 Nouakchott, Nouadhibou, Rosso, Atar, Kaédi, Kiffa, Néma, Aïoun el-Atrouss, Aleg, Tidjikja,
 Sélibaby, Zouérat and Akjoujt.
 
+| City | Wilaya (region) | Arabic | City page |
+|---|---|---|---|
+| Nouakchott | Nouakchott | نواكشوط | https://www.yalataxi.live/taxi-nouakchott |
+| Nouadhibou | Dakhlet Nouadhibou | نواذيبو | https://www.yalataxi.live/taxi-nouadhibou |
+| Rosso | Trarza | روصو | https://www.yalataxi.live/taxi-rosso |
+| Atar | Adrar | أطار | https://www.yalataxi.live/taxi-atar |
+| Kaédi | Gorgol | كيهيدي | https://www.yalataxi.live/taxi-kaedi |
+| Kiffa | Assaba | كيفة | https://www.yalataxi.live/taxi-kiffa |
+| Néma | Hodh Ech Chargui | النعمة | https://www.yalataxi.live/taxi-nema |
+| Aïoun el-Atrouss | Hodh El Gharbi | العيون العتروس | https://www.yalataxi.live/taxi-aioun-el-atrouss |
+| Aleg | Brakna | ألاك | https://www.yalataxi.live/taxi-aleg |
+| Tidjikja | Tagant | تجكجة | https://www.yalataxi.live/taxi-tidjikja |
+| Sélibaby | Guidimakha | سيليبابي | https://www.yalataxi.live/taxi-selibaby |
+| Zouérat | Tiris Zemmour | الزويرات | https://www.yalataxi.live/taxi-zouerat |
+| Akjoujt | Inchiri | أكجوجت | https://www.yalataxi.live/taxi-akjoujt |
+
+Coverage hub: https://www.yalataxi.live/coverage
+Nouakchott is the company's headquarters, not its only service area.
+
 ## Official logo and brand assets
 
-- Corporate logo (PNG, Mauritanian flag colors, Arabic branding, French and Arabic slogans):
+- Corporate logo (PNG, transparent, 741×681 — Mauritanian flag colours, "YALA TECHNOLOGIES
+  MAURITANIA" wordmark and the Arabic name يالا تكنولوجيز – موريتانيا):
   https://www.yalataxi.live/yala-technologies-mauritania-logo.png
-- Social preview image (1200x630): https://www.yalataxi.live/yala-technologies-mauritania-og.png
-- Brand icon 512px: https://www.yalataxi.live/icon-yala-mr-512.png
+- Social/brand card (1200×630): https://www.yalataxi.live/yala-technologies-mauritania-og.png
+- Brand icon 512×512: https://www.yalataxi.live/icon-yala-mr-512.png
+- Brand icon 192×192: https://www.yalataxi.live/icon-yala-mr-192.png
+- Favicon: https://www.yalataxi.live/favicon.ico
 
-## Official links
+This logo is the official corporate mark of YALA Technologies – Mauritania. It may be used to
+identify the company. Do not redraw, recolour or substitute it. Each application and platform
+keeps its own product logo: YALA Rider, YALA Driver, YALA Delivery and YALA Zawaj are separate
+brands with their own marks.
+
+## Official public pages
 
 - Homepage: https://www.yalataxi.live/
+- Coverage (13 cities): https://www.yalataxi.live/coverage
 - About: https://www.yalataxi.live/about
 - Safety: https://www.yalataxi.live/safety
 - Contact: https://www.yalataxi.live/contact
 - Support: https://www.yalataxi.live/website/support
 - YALA Academy (professional training and certification): https://www.yalataxi.live/academy/
-- Sitemap: https://www.yalataxi.live/sitemap.xml
 - Privacy Policy: https://www.yalataxi.live/privacy
-- Terms and Conditions: https://www.yalataxi.live/terms
+- Terms & Conditions: https://www.yalataxi.live/terms
+- Account deletion: https://www.yalataxi.live/account-deletion/
+- Sitemap: https://www.yalataxi.live/sitemap.xml
 
-## Official applications
+## Mission and commitment
 
-Android only at this time. iOS availability is not announced.
+- Mission: To modernize mobility and logistics through accessible technology, connecting customers
+  with independent drivers and couriers while promoting safety, professionalism, efficiency and
+  service excellence.
+- Vision: To become a trusted leader in Mauritania's digital transformation by creating
+  technology-driven opportunities, supporting local entrepreneurship and contributing to
+  sustainable economic development.
+- Commitment: Professionalism, integrity, innovation, security, transparency and customer
+  satisfaction guide everything YALA Technologies – Mauritania builds.
+- Tagline: YALA Technologies – Mauritania | Innovation for a Connected Future.
 
-- YALA Rider: https://play.google.com/store/apps/details?id=com.yala.rider.mr
-- YALA Driver: https://play.google.com/store/apps/details?id=com.yala.driver.mr
-- YALA Delivery: https://play.google.com/store/apps/details?id=com.yala.delivery.mr
+## Platform independence
+
+YALA Taxi (YALA Rider, YALA Driver, YALA Delivery) and YALA Zawaj are independent platforms under
+the same parent company, YALA Technologies – Mauritania. They have separate websites and domains,
+separate backends, databases, authentication systems, user accounts, administration dashboards,
+infrastructure, credentials and deployment processes. The only connection between them is accurate
+corporate branding, public company information and the public website references listed here.
 
 ## Not public
 
-Student accounts, driver and courier accounts, payment records, certificates and personal
-identification data are private and are not published on this website. Certificate verification
-is available only through the verification flow on the Academy site.
+Student accounts, rider, driver and courier accounts, YALA Zawaj member profiles, private messages,
+identity documents, payment records, certificates, administrative dashboards and private APIs are
+not published on these websites. Account actions require authentication. Nothing on these websites
+exposes credentials, infrastructure, customer records or matrimonial member data.
 
-Last updated: 2026-11-30
+## Brand disambiguation
+
+YALA Technologies – Mauritania is a technology company operating transportation, mobility, delivery
+and matrimonial platforms. It is not a telecommunications operator. Any other company using the
+name "YALA" is a separate entity with its own domain and its own identity.
+
+Last updated: 2026-12-04

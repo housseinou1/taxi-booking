@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 
 import { WEBSITE_I18N, WEBSITE_LANGS, normalizeWebsiteLang } from "./websiteI18n";
 import HomePage from "./HomePage";
+import { CityPage, CoveragePage } from "./CityPage";
+import { getCityPageBySlug } from "./websiteCities";
 import {
   RiderPage, DriverPage, DeliveryPage,
   AboutPage, SafetyPage, ContactPage, SupportPage,
@@ -27,13 +29,18 @@ const LOGIN_LINKS_MOBILE = [
    Additional pages are registered in ROUTES as later slices land.
    -------------------------------------------------------------------------- */
 
-export const WEBSITE_ROUTES = ["home", "rider", "driver", "delivery", "about", "safety", "contact", "support"];
+export const WEBSITE_ROUTES = ["home", "rider", "driver", "delivery", "about", "safety", "contact", "support", "coverage"];
+
+/** Route key for a city page — `/taxi-<slug>`. */
+export function cityRouteKey(slug) {
+  return `city:${slug}`;
+}
 
 const CONTACT = {
   phoneDisplay: "+222 22 11 43 73",
   phoneHref: "tel:+22222114373",
   waHref: "https://wa.me/19293036846",
-  waDisplay: "+1 929 303 6846",
+  waDisplay: "+1 929 303 68 46",
   supportEmail: "support@yalataxi.live",
   ceoEmail: "sakho@yalataxi.live",
   site: "https://www.yalataxi.live",
@@ -294,9 +301,13 @@ function SiteFooter({ t, onNavigate }) {
 
             <div className="ys-ftr-col">
               <h4>{t("ftrCompany")}</h4>
+              <a href="/coverage" onClick={go("coverage")}>{t("navCities")}</a>
               <a href="#/about" onClick={go("about")}>{t("navAbout")}</a>
               <a href="#/safety" onClick={go("safety")}>{t("navSafety")}</a>
               <a href="#/contact" onClick={go("contact")}>{t("navContact")}</a>
+              <a href="https://www.yala-zawaj.live" target="_blank" rel="noopener noreferrer">
+                YALA Zawaj
+              </a>
               <a href="/academy">{t("navAcademy")}</a>
             </div>
 
@@ -365,7 +376,7 @@ function SiteFooter({ t, onNavigate }) {
  * @param {string}   route      current website route (home | rider | ...)
  * @param {function} onNavigate called with the target route
  */
-export default function WebsiteApp({ route = "home", onNavigate = () => {} }) {
+export default function WebsiteApp({ route = "home", citySlug = null, onNavigate = () => {} }) {
   const { i18n } = useTranslation();
   const lang = normalizeWebsiteLang(i18n?.language);
   const dict = WEBSITE_I18N[lang] || WEBSITE_I18N.en;
@@ -376,11 +387,12 @@ export default function WebsiteApp({ route = "home", onNavigate = () => {} }) {
     [dict]
   );
 
-  const active = WEBSITE_ROUTES.includes(route) ? route : "home";
+  const city = citySlug ? getCityPageBySlug(citySlug) : null;
+  const active = city ? "city" : WEBSITE_ROUTES.includes(route) ? route : "home";
 
   useEffect(() => {
-    applyWebsiteSeo(active, lang);
-  }, [active, lang]);
+    applyWebsiteSeo(active, lang, { citySlug: city ? city.slug : undefined });
+  }, [active, lang, city]);
 
   const handleCitySelect = useCallback(
     (city) => {
@@ -396,6 +408,9 @@ export default function WebsiteApp({ route = "home", onNavigate = () => {} }) {
   );
 
   const page = useMemo(() => {
+    if (city) {
+      return <CityPage t={t} city={city} lang={lang} onNavigate={onNavigate} />;
+    }
     switch (active) {
       case "rider":    return <RiderPage t={t} />;
       case "driver":   return <DriverPage t={t} />;
@@ -404,6 +419,7 @@ export default function WebsiteApp({ route = "home", onNavigate = () => {} }) {
       case "safety":   return <SafetyPage t={t} />;
       case "contact":  return <ContactPage t={t} />;
       case "support":  return <SupportPage t={t} />;
+      case "coverage": return <CoveragePage t={t} lang={lang} onNavigate={onNavigate} />;
       case "home":
       default:
         return (
@@ -415,7 +431,7 @@ export default function WebsiteApp({ route = "home", onNavigate = () => {} }) {
           />
         );
     }
-  }, [active, t, onNavigate, selectedCity]);
+  }, [active, city, lang, t, onNavigate, selectedCity]);
 
   return (
     <div className="yala-site" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>

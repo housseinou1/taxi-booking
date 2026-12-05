@@ -13,12 +13,12 @@ export const SUPPORT = {
   phoneDisplay: "+222 22 11 43 73",
   phoneHref: "tel:+22222114373",
   waHref: "https://wa.me/19293036846",
-  waDisplay: "+1 929 303 6846",
+  waDisplay: "+1 929 303 68 46",
   email: "support@yalataxi.live",
 };
 
 /* ------------------------------------------------------------- primitives */
-function PageHero({ t, crumb, icon, tone = "", title, lead, cta1, cta2, aside }) {
+export function PageHero({ t, crumb, icon, tone = "", title, lead, cta1, cta2, aside }) {
   return (
     <section className={`ys-phero ${tone}`.trim()}>
       <div className="ys-wrap ys-phero-grid">
@@ -42,7 +42,7 @@ function PageHero({ t, crumb, icon, tone = "", title, lead, cta1, cta2, aside })
   );
 }
 
-function FeatureGrid({ eyebrow, title, items, icons }) {
+export function FeatureGrid({ eyebrow, title, items, icons }) {
   return (
     <section className="ys-sec">
       <div className="ys-wrap">
@@ -64,7 +64,7 @@ function FeatureGrid({ eyebrow, title, items, icons }) {
   );
 }
 
-function Checklist({ items }) {
+export function Checklist({ items }) {
   return (
     <ul className="ys-check">
       {items.map((x) => (
@@ -74,7 +74,7 @@ function Checklist({ items }) {
   );
 }
 
-function CtaBand({ title, text, primary, secondary }) {
+export function CtaBand({ title, text, primary, secondary }) {
   return (
     <section className="ys-sec">
       <div className="ys-wrap">

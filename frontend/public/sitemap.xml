@@ -4,60 +4,270 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.yalataxi.live/</loc>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://www.yalataxi.live/yala-technologies-mauritania-logo.png</image:loc>
-      <image:title>YALA Technologies – Mauritania — corporate logo</image:title>
+      <image:title>YALA Technologies – Mauritania — official corporate logo</image:title>
+      <image:caption>YALA Technologies – Mauritania corporate logo (Mauritanian flag colours, Arabic branding)</image:caption>
     </image:image>
     <image:image>
       <image:loc>https://www.yalataxi.live/yala-technologies-mauritania-og.png</image:loc>
-      <image:title>YALA Technologies – Mauritania</image:title>
+      <image:title>YALA Technologies – Mauritania — official brand card</image:title>
+      <image:caption>YALA Technologies – Mauritania — taxi, mobility and delivery technology in Mauritania</image:caption>
     </image:image>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/" />
   </url>
   <url>
-    <loc>https://www.yalataxi.live/about</loc>
+    <loc>https://www.yalataxi.live/coverage</loc>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.yalataxi.live/safety</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.yalataxi.live/contact</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/coverage?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/coverage?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/coverage?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/coverage" />
   </url>
   <url>
     <loc>https://www.yalataxi.live/website/rider</loc>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/website/rider?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/website/rider?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/website/rider?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/website/rider" />
   </url>
   <url>
     <loc>https://www.yalataxi.live/website/driver</loc>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/website/driver?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/website/driver?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/website/driver?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/website/driver" />
   </url>
   <url>
     <loc>https://www.yalataxi.live/website/delivery</loc>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/website/delivery?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/website/delivery?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/website/delivery?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/website/delivery" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/about</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/about?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/about?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/about?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/about" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/safety</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/safety?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/safety?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/safety?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/safety" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/contact</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/contact?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/contact?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/contact?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/contact" />
   </url>
   <url>
     <loc>https://www.yalataxi.live/website/support</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/website/support?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/website/support?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/website/support?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/website/support" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/privacy</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/privacy?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/privacy?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/privacy" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/terms</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/terms?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/terms?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/terms?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/terms" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-nouakchott</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-nouakchott?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-nouakchott?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-nouakchott?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-nouakchott" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-nouadhibou</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-nouadhibou?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-nouadhibou?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-nouadhibou?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-nouadhibou" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-rosso</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-rosso?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-rosso?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-rosso?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-rosso" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-atar</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-atar?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-atar?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-atar?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-atar" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-kaedi</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-kaedi?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-kaedi?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-kaedi?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-kaedi" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-kiffa</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-kiffa?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-kiffa?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-kiffa?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-kiffa" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-nema</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-nema?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-nema?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-nema?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-nema" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-aioun-el-atrouss</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-aioun-el-atrouss?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-aioun-el-atrouss?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-aioun-el-atrouss?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-aioun-el-atrouss" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-aleg</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-aleg?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-aleg?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-aleg?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-aleg" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-tidjikja</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-tidjikja?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-tidjikja?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-tidjikja?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-tidjikja" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-selibaby</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-selibaby?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-selibaby?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-selibaby?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-selibaby" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-zouerat</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-zouerat?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-zouerat?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-zouerat?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-zouerat" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/taxi-akjoujt</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.yalataxi.live/taxi-akjoujt?lang=en" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.yalataxi.live/taxi-akjoujt?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.yalataxi.live/taxi-akjoujt?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.yalataxi.live/taxi-akjoujt" />
+  </url>
+  <url>
+    <loc>https://www.yalataxi.live/academy/</loc>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.yalataxi.live/privacy</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
+    <loc>https://www.yalataxi.live/academy/portal/courses/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.yalataxi.live/terms</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
+    <loc>https://www.yalataxi.live/account-deletion/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

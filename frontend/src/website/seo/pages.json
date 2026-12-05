@@ -1,0 +1,215 @@
+{
+  "_comment": "Per-URL <title>, meta description and H1 for the public marketing site, in English, French and Arabic. Used by frontend/src/website/websiteSeo.js at runtime AND by frontend/scripts/generate-seo-shells.js to write the crawler-visible static shells. Every title carries the full official name 'YALA Technologies – Mauritania' so search and AI engines never see a truncated brand.",
+  "version": "2026-12-04",
+  "pages": [
+    {
+      "key": "home",
+      "path": "/",
+      "title": {
+        "en": "YALA Technologies – Mauritania | Taxi, Mobility & Delivery",
+        "fr": "YALA Technologies – Mauritanie | Taxi, mobilité et livraison",
+        "ar": "يالا تكنولوجيز – موريتانيا | تاكسي وتنقل وتوصيل"
+      },
+      "description": {
+        "en": "YALA Technologies – Mauritania is a technology, transportation and delivery company in Mauritania. YALA Rider, YALA Driver and YALA Delivery across 13 operating cities.",
+        "fr": "YALA Technologies – Mauritanie est une entreprise de technologie, de transport et de livraison en Mauritanie. YALA Rider, YALA Driver et YALA Delivery dans 13 villes.",
+        "ar": "يالا تكنولوجيز – موريتانيا شركة تقنية ونقل وتوصيل في موريتانيا. تطبيقات يالا رايدر ويالا درايفر ويالا ديليفري في 13 مدينة."
+      },
+      "h1": {
+        "en": "YALA Technologies – Mauritania",
+        "fr": "YALA Technologies – Mauritanie",
+        "ar": "يالا تكنولوجيز – موريتانيا"
+      }
+    },
+    {
+      "key": "rider",
+      "path": "/website/rider",
+      "title": {
+        "en": "YALA Rider – Taxi App in Mauritania | YALA Technologies – Mauritania",
+        "fr": "YALA Rider – Application taxi en Mauritanie | YALA Technologies – Mauritanie",
+        "ar": "يالا رايدر – تطبيق التاكسي في موريتانيا | يالا تكنولوجيز – موريتانيا"
+      },
+      "description": {
+        "en": "YALA Rider is the passenger taxi application from YALA Technologies – Mauritania: fare estimate before you confirm, verified drivers, live trip tracking and secure payment.",
+        "fr": "YALA Rider est l'application taxi de YALA Technologies – Mauritanie : estimation du tarif avant confirmation, chauffeurs vérifiés, suivi en direct.",
+        "ar": "يالا رايدر تطبيق التاكسي للركاب من يالا تكنولوجيز – موريتانيا: تقدير السعر قبل التأكيد وسائقون موثّقون وتتبع مباشر."
+      },
+      "h1": {
+        "en": "YALA Rider — taxi rides in Mauritania",
+        "fr": "YALA Rider — courses de taxi en Mauritanie",
+        "ar": "يالا رايدر — رحلات التاكسي في موريتانيا"
+      }
+    },
+    {
+      "key": "driver",
+      "path": "/website/driver",
+      "title": {
+        "en": "YALA Driver – Drive & Earn in Mauritania | YALA Technologies – Mauritania",
+        "fr": "YALA Driver – Chauffeur en Mauritanie | YALA Technologies – Mauritanie",
+        "ar": "يالا درايفر – تطبيق السائقين في موريتانيا | يالا تكنولوجيز – موريتانيا"
+      },
+      "description": {
+        "en": "YALA Driver is the partner application for independent drivers from YALA Technologies – Mauritania: trip requests, GPS navigation, document upload, earnings and payouts.",
+        "fr": "YALA Driver est l'application des chauffeurs indépendants de YALA Technologies – Mauritanie : demandes de course, navigation GPS, revenus et versements.",
+        "ar": "يالا درايفر تطبيق شركاء السائقين المستقلين من يالا تكنولوجيز – موريتانيا: طلبات الرحلات والملاحة والأرباح والتحويلات."
+      },
+      "h1": {
+        "en": "YALA Driver — drive and earn in Mauritania",
+        "fr": "YALA Driver — conduisez et gagnez en Mauritanie",
+        "ar": "يالا درايفر — اعمل واربح في موريتانيا"
+      }
+    },
+    {
+      "key": "delivery",
+      "path": "/website/delivery",
+      "title": {
+        "en": "YALA Delivery – Courier & Parcels in Mauritania | YALA Technologies – Mauritania",
+        "fr": "YALA Delivery – Livraison de colis en Mauritanie | YALA Technologies – Mauritanie",
+        "ar": "يالا ديليفري – توصيل الطرود في موريتانيا | يالا تكنولوجيز – موريتانيا"
+      },
+      "description": {
+        "en": "YALA Delivery is the courier application from YALA Technologies – Mauritania: parcel delivery requests, map navigation, handover confirmation and courier earnings.",
+        "fr": "YALA Delivery est l'application coursier de YALA Technologies – Mauritanie : demandes de livraison, navigation sur carte, confirmation de remise et revenus.",
+        "ar": "يالا ديليفري تطبيق التوصيل من يالا تكنولوجيز – موريتانيا: طلبات توصيل الطرود والملاحة وتأكيد التسليم والأرباح."
+      },
+      "h1": {
+        "en": "YALA Delivery — parcel delivery in Mauritania",
+        "fr": "YALA Delivery — livraison de colis en Mauritanie",
+        "ar": "يالا ديليفري — توصيل الطرود في موريتانيا"
+      }
+    },
+    {
+      "key": "about",
+      "path": "/about",
+      "title": {
+        "en": "About YALA Technologies – Mauritania | Company, Mission & Founder",
+        "fr": "À propos de YALA Technologies – Mauritanie | Entreprise, mission et fondateur",
+        "ar": "عن يالا تكنولوجيز – موريتانيا | الشركة والرسالة والمؤسس"
+      },
+      "description": {
+        "en": "Company profile of YALA Technologies – Mauritania: a Mauritanian technology company for transportation, mobility and delivery, founded and led by Housseinou Sakho.",
+        "fr": "Profil de YALA Technologies – Mauritanie : entreprise technologique mauritanienne de transport, mobilité et livraison, fondée et dirigée par Housseinou Sakho.",
+        "ar": "نبذة عن يالا تكنولوجيز – موريتانيا: شركة تقنية موريتانية في النقل والتنقل والتوصيل، أسسها ويديرها حسين صاغو."
+      },
+      "h1": {
+        "en": "About YALA Technologies – Mauritania",
+        "fr": "À propos de YALA Technologies – Mauritanie",
+        "ar": "عن يالا تكنولوجيز – موريتانيا"
+      }
+    },
+    {
+      "key": "safety",
+      "path": "/safety",
+      "title": {
+        "en": "Safety at YALA Technologies – Mauritania | Verified Drivers & Live Tracking",
+        "fr": "Sécurité chez YALA Technologies – Mauritanie | Chauffeurs vérifiés et suivi en direct",
+        "ar": "السلامة في يالا تكنولوجيز – موريتانيا | سائقون موثّقون وتتبع مباشر"
+      },
+      "description": {
+        "en": "How YALA Technologies – Mauritania builds safety into every ride and delivery: verified drivers and couriers, PIN trip start, live tracking, trip sharing and support.",
+        "fr": "Comment YALA Technologies – Mauritanie intègre la sécurité : chauffeurs et coursiers vérifiés, code PIN, suivi en direct, partage du trajet et assistance.",
+        "ar": "كيف تعزز يالا تكنولوجيز – موريتانيا السلامة: سائقون وشركاء موثّقون ورمز PIN وتتبع مباشر ومشاركة الرحلة ودعم."
+      },
+      "h1": {
+        "en": "Safety and trust at YALA Technologies – Mauritania",
+        "fr": "Sécurité et confiance chez YALA Technologies – Mauritanie",
+        "ar": "السلامة والثقة في يالا تكنولوجيز – موريتانيا"
+      }
+    },
+    {
+      "key": "contact",
+      "path": "/contact",
+      "title": {
+        "en": "Contact YALA Technologies – Mauritania | Phone, Support & Address",
+        "fr": "Contact YALA Technologies – Mauritanie | Téléphone, assistance et adresse",
+        "ar": "اتصل بيالا تكنولوجيز – موريتانيا | الهاتف والدعم والعنوان"
+      },
+      "description": {
+        "en": "Official contact details for YALA Technologies – Mauritania: +222 22 11 43 73, support@yalataxi.live, WhatsApp support and the Nouakchott head office address.",
+        "fr": "Coordonnées officielles de YALA Technologies – Mauritanie : +222 22 11 43 73, support@yalataxi.live, assistance WhatsApp et adresse du siège à Nouakchott.",
+        "ar": "بيانات الاتصال الرسمية بيالا تكنولوجيز – موريتانيا: ‎+222 22 11 43 73 وsupport@yalataxi.live ودعم واتساب وعنوان المقر في نواكشوط."
+      },
+      "h1": {
+        "en": "Contact YALA Technologies – Mauritania",
+        "fr": "Contacter YALA Technologies – Mauritanie",
+        "ar": "تواصل مع يالا تكنولوجيز – موريتانيا"
+      }
+    },
+    {
+      "key": "support",
+      "path": "/website/support",
+      "title": {
+        "en": "YALA Support Center | YALA Technologies – Mauritania",
+        "fr": "Centre d'aide YALA | YALA Technologies – Mauritanie",
+        "ar": "مركز دعم يالا | يالا تكنولوجيز – موريتانيا"
+      },
+      "description": {
+        "en": "Help for YALA Rider, YALA Driver, YALA Delivery and account questions, in English, French and Arabic, from YALA Technologies – Mauritania.",
+        "fr": "Aide pour YALA Rider, YALA Driver, YALA Delivery et les questions de compte, en anglais, en français et en arabe, par YALA Technologies – Mauritanie.",
+        "ar": "مساعدة لتطبيقات يالا رايدر ويالا درايفر ويالا ديليفري وأسئلة الحساب، بالإنجليزية والفرنسية والعربية، من يالا تكنولوجيز – موريتانيا."
+      },
+      "h1": {
+        "en": "YALA Support Center",
+        "fr": "Centre d'aide YALA",
+        "ar": "مركز دعم يالا"
+      }
+    },
+    {
+      "key": "privacy",
+      "path": "/privacy",
+      "title": {
+        "en": "Privacy Policy | YALA Technologies – Mauritania",
+        "fr": "Politique de confidentialité | YALA Technologies – Mauritanie",
+        "ar": "سياسة الخصوصية | يالا تكنولوجيز – موريتانيا"
+      },
+      "description": {
+        "en": "How YALA Technologies – Mauritania collects, uses and protects personal data across the YALA Rider, YALA Driver and YALA Delivery applications.",
+        "fr": "Comment YALA Technologies – Mauritanie collecte, utilise et protège les données personnelles dans les applications YALA Rider, YALA Driver et YALA Delivery.",
+        "ar": "كيف تجمع يالا تكنولوجيز – موريتانيا البيانات الشخصية وتستخدمها وتحميها في تطبيقات يالا رايدر ويالا درايفر ويالا ديليفري."
+      },
+      "h1": {
+        "en": "Privacy Policy",
+        "fr": "Politique de confidentialité",
+        "ar": "سياسة الخصوصية"
+      }
+    },
+    {
+      "key": "terms",
+      "path": "/terms",
+      "title": {
+        "en": "Terms & Conditions | YALA Technologies – Mauritania",
+        "fr": "Conditions générales | YALA Technologies – Mauritanie",
+        "ar": "الشروط والأحكام | يالا تكنولوجيز – موريتانيا"
+      },
+      "description": {
+        "en": "Terms governing the use of YALA Rider, YALA Driver and YALA Delivery operated by YALA Technologies – Mauritania.",
+        "fr": "Conditions régissant l'utilisation de YALA Rider, YALA Driver et YALA Delivery, exploitées par YALA Technologies – Mauritanie.",
+        "ar": "الشروط التي تحكم استخدام يالا رايدر ويالا درايفر ويالا ديليفري التي تديرها يالا تكنولوجيز – موريتانيا."
+      },
+      "h1": {
+        "en": "Terms & Conditions",
+        "fr": "Conditions générales",
+        "ar": "الشروط والأحكام"
+      }
+    },
+    {
+      "key": "coverage",
+      "path": "/coverage",
+      "title": {
+        "en": "Coverage in Mauritania — 13 Operating Cities | YALA Technologies – Mauritania",
+        "fr": "Couverture en Mauritanie — 13 villes d'exploitation | YALA Technologies – Mauritanie",
+        "ar": "التغطية في موريتانيا — 13 مدينة معتمدة | يالا تكنولوجيز – موريتانيا"
+      },
+      "description": {
+        "en": "The 13 approved YALA operating cities in Mauritania — Nouakchott, Nouadhibou, Rosso, Atar, Kaédi, Kiffa, Néma, Aïoun el-Atrouss, Aleg, Tidjikja, Sélibaby, Zouérat and Akjoujt.",
+        "fr": "Les 13 villes d'exploitation approuvées de YALA en Mauritanie — Nouakchott, Nouadhibou, Rosso, Atar, Kaédi, Kiffa, Néma, Aïoun el-Atrouss, Aleg, Tidjikja, Sélibaby, Zouérat et Akjoujt.",
+        "ar": "المدن الثلاث عشرة المعتمدة للعمل في موريتانيا — نواكشوط، نواذيبو، روصو، أطار، كيهيدي، كيفة، النعمة، العيون العتروس، ألاك، تجكجة، سيليبابي، الزويرات، أكجوجت."
+      },
+      "h1": {
+        "en": "Coverage in Mauritania — 13 operating cities",
+        "fr": "Couverture en Mauritanie — 13 villes d'exploitation",
+        "ar": "التغطية في موريتانيا — 13 مدينة معتمدة"
+      }
+    }
+  ]
+}

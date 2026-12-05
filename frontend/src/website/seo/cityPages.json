@@ -1,0 +1,236 @@
+{
+  "_comment": "Public city-page copy for the 13 approved YALA operating cities in Mauritania. The authoritative list of approved cities is frontend/src/admin/city/majorOperatingCities.js (MAJOR_OPERATING_CITIES); every entry here must match it exactly — verified by frontend/src/website/__tests__/websiteCities.test.js. Only factual, publicly verifiable information: no office addresses, branches, phone numbers or service promises are invented per city. Each city page URL is /taxi-<slug> (the /cities/ namespace belongs to the backend API and is proxied to Django by nginx).",
+  "version": "2026-12-04",
+  "pathPrefix": "/taxi-",
+  "cities": [
+    {
+      "slug": "nouakchott",
+      "city": "Nouakchott",
+      "names": { "en": "Nouakchott", "fr": "Nouakchott", "ar": "نواكشوط" },
+      "region": { "en": "Nouakchott", "fr": "Nouakchott", "ar": "نواكشوط" },
+      "aliases": ["Nouakchott Ouest", "Nouakchott Nord", "Nouakchott Sud", "Tevragh Zeina"],
+      "role": {
+        "en": "the capital and largest city of Mauritania",
+        "fr": "la capitale et la plus grande ville de Mauritanie",
+        "ar": "عاصمة موريتانيا وأكبر مدنها"
+      },
+      "note": {
+        "en": "YALA Technologies – Mauritania is headquartered in Tevragh Zeina, Nouakchott Ouest, which makes Nouakchott both the company's home city and one of its 13 approved operating cities.",
+        "fr": "YALA Technologies – Mauritanie a son siège à Tevragh Zeina, Nouakchott Ouest : Nouakchott est donc à la fois la ville d'origine de l'entreprise et l'une de ses 13 villes d'exploitation approuvées.",
+        "ar": "يقع مقر يالا تكنولوجيز – موريتانيا في تفرغ زينة، نواكشوط الغربية، ما يجعل نواكشوط مدينة الشركة الأم وإحدى المدن الثلاث عشرة المعتمدة للعمل."
+      }
+    },
+    {
+      "slug": "nouadhibou",
+      "city": "Nouadhibou",
+      "names": { "en": "Nouadhibou", "fr": "Nouadhibou", "ar": "نواذيبو" },
+      "region": { "en": "Dakhlet Nouadhibou", "fr": "Dakhlet Nouadhibou", "ar": "داخلة نواذيبو" },
+      "aliases": ["Nouadhibou Port", "Port de Nouadhibou"],
+      "role": {
+        "en": "the economic capital and main port city of Mauritania",
+        "fr": "la capitale économique et le principal port de Mauritanie",
+        "ar": "العاصمة الاقتصادية والميناء الرئيسي لموريتانيا"
+      },
+      "note": {
+        "en": "Nouadhibou is the capital of the Dakhlet Nouadhibou wilaya, on the Ras Nouadhibou peninsula in northern Mauritania.",
+        "fr": "Nouadhibou est la capitale de la wilaya de Dakhlet Nouadhibou, sur la presqu'île du Ras Nouadhibou, dans le nord de la Mauritanie.",
+        "ar": "نواذيبو هي عاصمة ولاية داخلة نواذيبو، على شبه جزيرة رأس نواذيبو في شمال موريتانيا."
+      }
+    },
+    {
+      "slug": "rosso",
+      "city": "Rosso",
+      "names": { "en": "Rosso", "fr": "Rosso", "ar": "روصو" },
+      "region": { "en": "Trarza", "fr": "Trarza", "ar": "ترارزة" },
+      "aliases": ["Rosso Trarza"],
+      "role": {
+        "en": "the administrative capital of the Trarza wilaya",
+        "fr": "la capitale administrative de la wilaya du Trarza",
+        "ar": "العاصمة الإدارية لولاية ترارزة"
+      },
+      "note": {
+        "en": "Rosso sits on the Senegal River in southern Mauritania and is the main town of the Trarza wilaya.",
+        "fr": "Rosso se situe sur le fleuve Sénégal, dans le sud de la Mauritanie, et constitue la principale ville de la wilaya du Trarza.",
+        "ar": "تقع روصو على نهر السنغال في جنوب موريتانيا، وهي المدينة الرئيسية في ولاية ترارزة."
+      }
+    },
+    {
+      "slug": "atar",
+      "city": "Atar",
+      "names": { "en": "Atar", "fr": "Atar", "ar": "أطار" },
+      "region": { "en": "Adrar", "fr": "Adrar", "ar": "آدرار" },
+      "aliases": ["Atar Adrar"],
+      "role": {
+        "en": "the capital of the Adrar wilaya in north-central Mauritania",
+        "fr": "la capitale de la wilaya de l'Adrar, au centre-nord de la Mauritanie",
+        "ar": "عاصمة ولاية آدرار في وسط شمال موريتانيا"
+      },
+      "note": {
+        "en": "Atar is the main town of the Adrar plateau and the regional capital for the Adrar wilaya.",
+        "fr": "Atar est la principale ville du plateau de l'Adrar et la capitale régionale de la wilaya de l'Adrar.",
+        "ar": "أطار هي المدينة الرئيسية في هضبة آدرار وعاصمة ولاية آدرار."
+      }
+    },
+    {
+      "slug": "kaedi",
+      "city": "Kaédi",
+      "names": { "en": "Kaédi", "fr": "Kaédi", "ar": "كيهيدي" },
+      "region": { "en": "Gorgol", "fr": "Gorgol", "ar": "لكوركول" },
+      "aliases": ["Kaedi", "Kaédi Gorgol"],
+      "role": {
+        "en": "the capital of the Gorgol wilaya",
+        "fr": "la capitale de la wilaya du Gorgol",
+        "ar": "عاصمة ولاية لكوركول"
+      },
+      "note": {
+        "en": "Kaédi lies on the Senegal River in southern Mauritania and is the administrative centre of the Gorgol wilaya.",
+        "fr": "Kaédi se trouve sur le fleuve Sénégal, dans le sud de la Mauritanie, et constitue le centre administratif de la wilaya du Gorgol.",
+        "ar": "تقع كيهيدي على نهر السنغال في جنوب موريتانيا، وهي المركز الإداري لولاية لكوركول."
+      }
+    },
+    {
+      "slug": "kiffa",
+      "city": "Kiffa",
+      "names": { "en": "Kiffa", "fr": "Kiffa", "ar": "كيفة" },
+      "region": { "en": "Assaba", "fr": "Assaba", "ar": "العصابة" },
+      "aliases": ["Kiffa Assaba"],
+      "role": {
+        "en": "the capital of the Assaba wilaya",
+        "fr": "la capitale de la wilaya de l'Assaba",
+        "ar": "عاصمة ولاية العصابة"
+      },
+      "note": {
+        "en": "Kiffa is the main town of the Assaba wilaya in south-central Mauritania.",
+        "fr": "Kiffa est la principale ville de la wilaya de l'Assaba, au centre-sud de la Mauritanie.",
+        "ar": "كيفة هي المدينة الرئيسية في ولاية العصابة وسط جنوب موريتانيا."
+      }
+    },
+    {
+      "slug": "nema",
+      "city": "Néma",
+      "names": { "en": "Néma", "fr": "Néma", "ar": "النعمة" },
+      "region": { "en": "Hodh Ech Chargui", "fr": "Hodh Ech Chargui", "ar": "الحوض الشرقي" },
+      "aliases": ["Nema", "Néma Hodh Ech Chargui"],
+      "role": {
+        "en": "the capital of the Hodh Ech Chargui wilaya",
+        "fr": "la capitale de la wilaya du Hodh Ech Chargui",
+        "ar": "عاصمة ولاية الحوض الشرقي"
+      },
+      "note": {
+        "en": "Néma is the administrative capital of the Hodh Ech Chargui wilaya in eastern Mauritania.",
+        "fr": "Néma est la capitale administrative de la wilaya du Hodh Ech Chargui, dans l'est de la Mauritanie.",
+        "ar": "النعمة هي العاصمة الإدارية لولاية الحوض الشرقي في شرق موريتانيا."
+      }
+    },
+    {
+      "slug": "aioun-el-atrouss",
+      "city": "Aioun",
+      "names": {
+        "en": "Aïoun el-Atrouss",
+        "fr": "Aïoun el-Atrouss",
+        "ar": "العيون العتروس"
+      },
+      "region": {
+        "en": "Hodh El Gharbi",
+        "fr": "Hodh El Gharbi",
+        "ar": "الحوض الغربي"
+      },
+      "aliases": ["Aioun", "Aïoun", "Aioun el Atrouss", "Ayoun el Atrous", "Aïoun el-Atrouss"],
+      "role": {
+        "en": "the capital of the Hodh El Gharbi wilaya",
+        "fr": "la capitale de la wilaya du Hodh El Gharbi",
+        "ar": "عاصمة ولاية الحوض الغربي"
+      },
+      "note": {
+        "en": "Also written Aioun or Ayoun el Atrous, Aïoun el-Atrouss is the administrative capital of the Hodh El Gharbi wilaya in southern Mauritania.",
+        "fr": "Aussi orthographiée Aioun ou Ayoun el Atrous, Aïoun el-Atrouss est la capitale administrative de la wilaya du Hodh El Gharbi, dans le sud de la Mauritanie.",
+        "ar": "تُكتب أيضًا العيون أو العيون العتروس، وهي العاصمة الإدارية لولاية الحوض الغربي في جنوب موريتانيا."
+      }
+    },
+    {
+      "slug": "aleg",
+      "city": "Aleg",
+      "names": { "en": "Aleg", "fr": "Aleg", "ar": "ألاك" },
+      "region": { "en": "Brakna", "fr": "Brakna", "ar": "البراكنة" },
+      "aliases": ["Aleg Brakna"],
+      "role": {
+        "en": "the capital of the Brakna wilaya",
+        "fr": "la capitale de la wilaya du Brakna",
+        "ar": "عاصمة ولاية البراكنة"
+      },
+      "note": {
+        "en": "Aleg is the administrative capital of the Brakna wilaya in southern Mauritania.",
+        "fr": "Aleg est la capitale administrative de la wilaya du Brakna, dans le sud de la Mauritanie.",
+        "ar": "ألاك هي العاصمة الإدارية لولاية البراكنة في جنوب موريتانيا."
+      }
+    },
+    {
+      "slug": "tidjikja",
+      "city": "Tidjikja",
+      "names": { "en": "Tidjikja", "fr": "Tidjikja", "ar": "تجكجة" },
+      "region": { "en": "Tagant", "fr": "Tagant", "ar": "تكانت" },
+      "aliases": ["Tidjikja Tagant", "Tidjikdja"],
+      "role": {
+        "en": "the capital of the Tagant wilaya",
+        "fr": "la capitale de la wilaya du Tagant",
+        "ar": "عاصمة ولاية تكانت"
+      },
+      "note": {
+        "en": "Tidjikja is the administrative capital of the Tagant wilaya, on the Tagant plateau in central Mauritania.",
+        "fr": "Tidjikja est la capitale administrative de la wilaya du Tagant, sur le plateau du Tagant, au centre de la Mauritanie.",
+        "ar": "تجكجة هي العاصمة الإدارية لولاية تكانت، على هضبة تكانت في وسط موريتانيا."
+      }
+    },
+    {
+      "slug": "selibaby",
+      "city": "Sélibaby",
+      "names": { "en": "Sélibaby", "fr": "Sélibaby", "ar": "سيليبابي" },
+      "region": { "en": "Guidimakha", "fr": "Guidimakha", "ar": "لكصيبة" },
+      "aliases": ["Selibaby", "Sélibaby Guidimakha"],
+      "role": {
+        "en": "the capital of the Guidimakha wilaya",
+        "fr": "la capitale de la wilaya du Guidimakha",
+        "ar": "عاصمة ولاية لكصيبة"
+      },
+      "note": {
+        "en": "Sélibaby is the administrative capital of the Guidimakha wilaya in the far south of Mauritania.",
+        "fr": "Sélibaby est la capitale administrative de la wilaya du Guidimakha, à l'extrême sud de la Mauritanie.",
+        "ar": "سيليبابي هي العاصمة الإدارية لولاية لكصيبة في أقصى جنوب موريتانيا."
+      }
+    },
+    {
+      "slug": "zouerat",
+      "city": "Zouérat",
+      "names": { "en": "Zouérat", "fr": "Zouérat", "ar": "الزويرات" },
+      "region": { "en": "Tiris Zemmour", "fr": "Tiris Zemmour", "ar": "تيرس زمور" },
+      "aliases": ["Zouerate", "Zouérat Tiris Zemmour"],
+      "role": {
+        "en": "the main mining town of the Tiris Zemmour wilaya",
+        "fr": "la principale ville minière de la wilaya du Tiris Zemmour",
+        "ar": "المدينة التعدينية الرئيسية في ولاية تيرس زمور"
+      },
+      "note": {
+        "en": "Zouérat is the iron-ore mining centre of northern Mauritania and the main town of the Tiris Zemmour wilaya.",
+        "fr": "Zouérat est le centre minier du minerai de fer du nord de la Mauritanie et la principale ville de la wilaya du Tiris Zemmour.",
+        "ar": "الزويرات هي مركز تعدين الحديد في شمال موريتانيا والمدينة الرئيسية في ولاية تيرس زمور."
+      }
+    },
+    {
+      "slug": "akjoujt",
+      "city": "Akjoujt",
+      "names": { "en": "Akjoujt", "fr": "Akjoujt", "ar": "أكجوجت" },
+      "region": { "en": "Inchiri", "fr": "Inchiri", "ar": "إنشيري" },
+      "aliases": ["Akjoujt Inchiri"],
+      "role": {
+        "en": "the capital of the Inchiri wilaya",
+        "fr": "la capitale de la wilaya de l'Inchiri",
+        "ar": "عاصمة ولاية إنشيري"
+      },
+      "note": {
+        "en": "Akjoujt is the administrative capital of the Inchiri wilaya, in the mining region north-east of Nouakchott.",
+        "fr": "Akjoujt est la capitale administrative de la wilaya de l'Inchiri, dans la région minière au nord-est de Nouakchott.",
+        "ar": "أكجوجت هي العاصمة الإدارية لولاية إنشيري، في المنطقة التعدينية شمال شرق نواكشوط."
+      }
+    }
+  ]
+}

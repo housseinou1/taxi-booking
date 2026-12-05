@@ -44,6 +44,9 @@
     "build:web": "node scripts/set-web-build-env.js && node scripts/patch-react-scripts-webpack.js && node scripts/build-production.js",
     "build:production": "node -e \"require('fs').copyFileSync('.env.production.example','.env.production')\" && react-scripts build",
     "test": "react-scripts test",
+    "seo:head": "node scripts/generate-seo-shells.js --home --sitemap",
+    "seo:shells": "node scripts/generate-seo-shells.js",
+    "seo:verify": "node scripts/verify-seo-output.js --dir build",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {

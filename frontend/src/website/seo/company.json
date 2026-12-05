@@ -1,0 +1,328 @@
+{
+  "_comment": "Single source of truth for the public corporate identity of YALA Technologies – Mauritania. Read by frontend/src/website/websiteSeo.js (runtime head) and frontend/scripts/generate-seo-shells.js (static crawler shells + sitemap). Every value is public, verified information. Never add a legal name, registration number, social profile, rating or launch date that the Founder & CEO has not confirmed.",
+  "site": {
+    "origin": "https://www.yalataxi.live",
+    "host": "www.yalataxi.live"
+  },
+  "company": {
+    "name": "YALA Technologies – Mauritania",
+    "nameByLang": {
+      "en": "YALA Technologies – Mauritania",
+      "fr": "YALA Technologies – Mauritanie",
+      "ar": "يالا تكنولوجيز – موريتانيا"
+    },
+    "shortName": "YALA Technologies",
+    "alternativeNames": ["YALA Technologies", "YALA"],
+    "arabicName": "يالا تكنولوجيز – موريتانيا",
+    "founder": "Housseinou Sakho",
+    "founderJobTitle": {
+      "en": "Founder & Chief Executive Officer",
+      "fr": "Fondateur et Directeur Général",
+      "ar": "المؤسس والرئيس التنفيذي"
+    },
+    "country": {
+      "en": "Mauritania",
+      "fr": "Mauritanie",
+      "ar": "موريتانيا"
+    },
+    "countryCode": "MR",
+    "headquarters": {
+      "en": "Nouakchott, Mauritania",
+      "fr": "Nouakchott, Mauritanie",
+      "ar": "نواكشوط، موريتانيا"
+    },
+    "address": {
+      "streetAddress": "Lot N° 0301 K EXT P5 A",
+      "addressLocality": "Sebkha",
+      "addressRegion": "Nouakchott",
+      "addressCountry": "MR",
+      "display": {
+        "en": "Lot N° 0301 K EXT P5 A, Sebkha, Nouakchott, Mauritania",
+        "fr": "Lot N° 0301 K EXT P5 A, Sebkha, Nouakchott, Mauritanie",
+        "ar": "قطعة رقم 0301 ك إكست ب5 أ، السبخة، نواكشوط، موريتانيا"
+      }
+    },
+    "phone": {
+      "display": "+222 22 11 43 73",
+      "e164": "+22222114373"
+    },
+    "whatsapp": {
+      "display": "+1 929 303 68 46",
+      "e164": "+19293036846",
+      "url": "https://wa.me/19293036846",
+      "note": "International support line (Mauritania is served by the local number)."
+    },
+    "email": {
+      "support": "support@yalataxi.live",
+      "ceo": "sakho@yalataxi.live",
+      "zawaj": "support@yala-zawaj.live"
+    },
+    "sites": {
+      "corporate": "https://www.yalataxi.live",
+      "zawaj": "https://www.yala-zawaj.live"
+    },
+    "channels": [
+      {
+        "key": "support",
+        "contactType": "customer support",
+        "telephone": "+22222114373",
+        "email": "support@yalataxi.live",
+        "availableLanguage": ["en", "fr", "ar"],
+        "areaServedCountry": "Mauritania",
+        "name": {
+          "en": "Customer support telephone and email, Mauritania",
+          "fr": "Assistance téléphonique et e-mail, Mauritanie",
+          "ar": "الدعم الهاتفي والبريد الإلكتروني، موريتانيا"
+        }
+      },
+      {
+        "key": "whatsapp",
+        "contactType": "customer support",
+        "telephone": "+19293036846",
+        "url": "https://wa.me/19293036846",
+        "availableLanguage": ["en", "fr", "ar"],
+        "areaServedText": "International",
+        "name": {
+          "en": "International support line (WhatsApp)",
+          "fr": "Ligne d'assistance internationale (WhatsApp)",
+          "ar": "خط الدعم الدولي (واتساب)"
+        }
+      },
+      {
+        "key": "zawaj-support",
+        "contactType": "customer support",
+        "email": "support@yala-zawaj.live",
+        "url": "https://www.yala-zawaj.live/contact",
+        "availableLanguage": ["fr", "ar"],
+        "areaServedCountry": "Mauritania",
+        "name": {
+          "en": "YALA Zawaj support (separate platform)",
+          "fr": "Assistance YALA Zawaj (plateforme distincte)",
+          "ar": "دعم يالا زواج (منصة مستقلة)"
+        }
+      }
+    ],
+    "industry": {
+      "en": "Technology, transportation, mobility, logistics, delivery and digital services",
+      "fr": "Technologie, transport, mobilité, logistique, livraison et services numériques",
+      "ar": "التكنولوجيا والنقل والتنقل والخدمات اللوجستية والتوصيل والخدمات الرقمية"
+    },
+    "description": {
+      "en": "YALA Technologies – Mauritania is a Mauritanian technology company building transportation, mobility and delivery software: the YALA Rider, YALA Driver and YALA Delivery applications, available in English, French and Arabic.",
+      "fr": "YALA Technologies – Mauritanie est une entreprise technologique mauritanienne qui développe des logiciels de transport, de mobilité et de livraison : les applications YALA Rider, YALA Driver et YALA Delivery, disponibles en anglais, en français et en arabe.",
+      "ar": "يالا تكنولوجيز – موريتانيا شركة تقنية موريتانية تعمل على تطوير برمجيات النقل والتنقل والتوصيل: تطبيقات يالا رايدر ويالا درايفر ويالا ديليفري، المتاحة بالإنجليزية والفرنسية والعربية."
+    },
+    "status": {
+      "en": "The YALA Rider, YALA Driver and YALA Delivery applications are published on Google Play and the App Store. Ride and delivery availability is confirmed city by city across the 13 approved operating cities in Mauritania.",
+      "fr": "Les applications YALA Rider, YALA Driver et YALA Delivery sont publiées sur Google Play et l'App Store. La disponibilité des courses et des livraisons est confirmée ville par ville parmi les 13 villes d'exploitation approuvées en Mauritanie.",
+      "ar": "تطبيقات يالا رايدر ويالا درايفر ويالا ديليفري منشورة على Google Play وApp Store. ويتم تأكيد توفر الرحلات والتوصيل مدينةً بمدينة ضمن المدن الثلاث عشرة المعتمدة للعمل في موريتانيا."
+    },
+    "languages": ["en", "fr", "ar"],
+    "assets": {
+      "logo": "/yala-technologies-mauritania-logo.png",
+      "logoWidth": 741,
+      "logoHeight": 681,
+      "ogImage": "/yala-technologies-mauritania-og.png",
+      "ogImageWidth": 1200,
+      "ogImageHeight": 630,
+      "icon512": "/icon-yala-mr-512.png",
+      "icon192": "/icon-yala-mr-192.png",
+      "icon48": "/icon-yala-mr-48.png",
+      "appleTouchIcon": "/yala-mr-apple-touch-icon.png",
+      "favicon": "/favicon.ico"
+    },
+    "apps": [
+      {
+        "key": "rider",
+        "name": "YALA Rider",
+        "audience": { "en": "Passengers", "fr": "Passagers", "ar": "الركاب" },
+        "bundleId": "com.yala.rider.mr",
+        "iosId": "6840065640",
+        "playUrl": "https://play.google.com/store/apps/details?id=com.yala.rider.mr",
+        "appStoreUrl": "https://apps.apple.com/us/app/yala-rider/id6840065640",
+        "qrPlay": "/qr/google-play-rider.png",
+        "qrAppStore": "/qr/app-store-rider.png",
+        "applicationCategory": "TravelApplication",
+        "path": "/website/rider",
+        "published": true,
+        "verifiedOn": "2026-12-04"
+      },
+      {
+        "key": "driver",
+        "name": "YALA Driver",
+        "audience": { "en": "Drivers", "fr": "Chauffeurs", "ar": "السائقون" },
+        "bundleId": "com.yala.driver.mr",
+        "iosId": "6840620880",
+        "playUrl": "https://play.google.com/store/apps/details?id=com.yala.driver.mr",
+        "appStoreUrl": "https://apps.apple.com/us/app/yala-driver/id6840620880",
+        "qrPlay": "/qr/google-play-driver.png",
+        "qrAppStore": "/qr/app-store-driver.png",
+        "applicationCategory": "BusinessApplication",
+        "path": "/website/driver",
+        "published": true,
+        "verifiedOn": "2026-12-04"
+      },
+      {
+        "key": "delivery",
+        "name": "YALA Delivery",
+        "audience": { "en": "Couriers", "fr": "Coursiers", "ar": "شركاء التوصيل" },
+        "bundleId": "com.yala.delivery.mr",
+        "iosId": "6841044720",
+        "playUrl": "https://play.google.com/store/apps/details?id=com.yala.delivery.mr",
+        "appStoreUrl": "https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720",
+        "qrPlay": "/qr/google-play-delivery.png",
+        "qrAppStore": "/qr/app-store-delivery.png",
+        "applicationCategory": "BusinessApplication",
+        "path": "/website/delivery",
+        "published": true,
+        "verifiedOn": "2026-12-04"
+      }
+    ]
+  },
+  "services": {
+    "rider": {
+      "name": "YALA Rider",
+      "path": "/website/rider",
+      "serviceType": "Taxi and passenger ride-hailing",
+      "description": {
+        "en": "Passenger application for booking a taxi with a verified driver: fare estimate before confirmation, live trip tracking and PIN-based trip start.",
+        "fr": "Application passager pour réserver un taxi avec un chauffeur vérifié : estimation du tarif avant confirmation, suivi en direct du trajet et démarrage sécurisé par code PIN.",
+        "ar": "تطبيق للركاب لحجز سيارة أجرة مع سائق موثّق: تقدير السعر قبل التأكيد وتتبع مباشر للرحلة وبدء الرحلة برمز PIN."
+      }
+    },
+    "driver": {
+      "name": "YALA Driver",
+      "path": "/website/driver",
+      "serviceType": "Driver partner application",
+      "description": {
+        "en": "Partner application for independent drivers: trip requests, GPS navigation, in-app document upload, earnings and payout history.",
+        "fr": "Application partenaire pour chauffeurs indépendants : demandes de course, navigation GPS, envoi des documents depuis l'application, revenus et historique des versements.",
+        "ar": "تطبيق شركاء للسائقين المستقلين: طلبات الرحلات والملاحة بالـ GPS وإرسال الوثائق من التطبيق والأرباح وسجل التحويلات."
+      }
+    },
+    "delivery": {
+      "name": "YALA Delivery",
+      "path": "/website/delivery",
+      "serviceType": "Courier and parcel delivery",
+      "description": {
+        "en": "Courier application for parcels and packages: delivery requests, map navigation, pickup and handover confirmation, earnings and wallet.",
+        "fr": "Application coursier pour colis et paquets : demandes de livraison, navigation sur carte, confirmation de prise en charge et de remise, revenus et portefeuille.",
+        "ar": "تطبيق للشركاء لتوصيل الطرود: طلبات التوصيل والملاحة على الخريطة وتأكيد الاستلام والتسليم والأرباح والمحفظة."
+      }
+    }
+  },
+  "platforms": [
+    {
+      "key": "zawaj",
+      "name": "YALA Zawaj",
+      "arabicName": "يالا زواج",
+      "url": "https://www.yala-zawaj.live/",
+      "kind": "independent-web-platform",
+      "serviceType": "Matrimonial and marriage platform",
+      "inLanguage": ["fr", "ar"],
+      "path": "https://www.yala-zawaj.live/",
+      "email": "support@yala-zawaj.live",
+      "contactPath": "https://www.yala-zawaj.live/contact",
+      "description": {
+        "en": "YALA Zawaj is the matrimonial platform of YALA Technologies – Mauritania: a public website for adults (18+) living in Mauritania and for Mauritanians living abroad who are looking for a serious relationship or marriage.",
+        "fr": "YALA Zawaj est la plateforme matrimoniale de YALA Technologies – Mauritanie : un site public destiné aux adultes (18 ans et plus) vivant en Mauritanie et aux Mauritaniens de l'étranger qui recherchent une relation sérieuse ou le mariage.",
+        "ar": "يالا زواج هي منصة الزواج التابعة ليالا تكنولوجيز – موريتانيا: موقع عام للبالغين (18 عامًا وأكثر) المقيمين في موريتانيا وللموريتانيين في الخارج الباحثين عن علاقة جدية أو الزواج."
+      },
+      "status": {
+        "en": "The public website is live. Account registration, sign-in, the member area and payments are closed and opening soon — no account can be created today.",
+        "fr": "Le site public est en ligne. L'inscription, la connexion, l'espace membre et les paiements sont fermés et ouvriront prochainement — aucun compte ne peut être créé aujourd'hui.",
+        "ar": "الموقع العام متاح. التسجيل وتسجيل الدخول ومنطقة الأعضاء والمدفوعات مغلقة وستُفتح قريبًا — لا يمكن إنشاء حساب اليوم."
+      },
+      "independence": {
+        "en": "YALA Zawaj runs on its own website, backend, database, authentication and deployment. Only corporate branding, public company information and this public website reference are shared with YALA Technologies – Mauritania.",
+        "fr": "YALA Zawaj dispose de son propre site, backend, base de données, authentification et déploiement. Seule l'identité de marque, les informations publiques sur l'entreprise et cette référence de site public sont partagées avec YALA Technologies – Mauritania.",
+        "ar": "تعمل يالا زواج بموقع وخادم وقاعدة بيانات ونظام مصادقة ونشر مستقل. ولا يُشترك مع يالا تكنولوجيز – موريتانيا سوى الهوية المؤسسية والمعلومات العامة عن الشركة وهذا المرجع للموقع العام."
+      }
+    }
+  ],
+  "coverage": {
+    "count": 13,
+    "hubPath": "/coverage",
+    "statusNote": {
+      "en": "Each city listed is one of the 13 approved YALA operating cities. Live service status is confirmed city by city and is never assumed.",
+      "fr": "Chaque ville listée fait partie des 13 villes d'exploitation approuvées de YALA. Le statut de service est confirmé ville par ville et n'est jamais supposé.",
+      "ar": "كل مدينة مدرجة ضمن المدن الثلاث عشرة المعتمدة للعمل. ويتم تأكيد حالة الخدمة مدينةً بمدينة ولا تُفترض أبدًا."
+    }
+  },
+  "trust": {
+    "items": [
+      {
+        "en": "Verified drivers and couriers, with document checks before activation",
+        "fr": "Chauffeurs et coursiers vérifiés, avec contrôle des documents avant activation",
+        "ar": "سائقون وشركاء توصيل موثّقون، مع التحقق من الوثائق قبل التفعيل"
+      },
+      {
+        "en": "Fare estimate shown before you confirm a ride",
+        "fr": "Estimation du tarif affichée avant de confirmer la course",
+        "ar": "تقدير السعر يظهر قبل تأكيد الرحلة"
+      },
+      {
+        "en": "Live trip and delivery tracking, with trip sharing",
+        "fr": "Suivi en direct des courses et des livraisons, avec partage du trajet",
+        "ar": "تتبع مباشر للرحلات والتوصيل، مع إمكانية مشاركة الرحلة"
+      },
+      {
+        "en": "Support in English, French and Arabic",
+        "fr": "Assistance en anglais, en français et en arabe",
+        "ar": "دعم بالإنجليزية والفرنسية والعربية"
+      }
+    ]
+  },
+  "howItWorks": {
+    "en": [
+      "Download YALA Rider or YALA Delivery from Google Play or the App Store.",
+      "Create an account with your phone number.",
+      "Set your pickup point and destination, then confirm the estimated fare.",
+      "Follow the trip or delivery live and confirm the handover."
+    ],
+    "fr": [
+      "Téléchargez YALA Rider ou YALA Delivery sur Google Play ou l'App Store.",
+      "Créez un compte avec votre numéro de téléphone.",
+      "Indiquez le point de départ et la destination, puis confirmez le tarif estimé.",
+      "Suivez la course ou la livraison en direct et confirmez la remise."
+    ],
+    "ar": [
+      "حمّل يالا رايدر أو يالا ديليفري من Google Play أو App Store.",
+      "أنشئ حسابًا برقم هاتفك.",
+      "حدّد نقطة الانطلاق والوجهة ثم أكّد السعر التقديري.",
+      "تابع الرحلة أو التوصيل مباشرةً وأكّد التسليم."
+    ]
+  },
+  "labels": {
+    "coverageTitle": {
+      "en": "Coverage — 13 operating cities",
+      "fr": "Couverture — 13 villes d'exploitation",
+      "ar": "التغطية — 13 مدينة"
+    },
+    "coverageShort": {
+      "en": "Coverage",
+      "fr": "Couverture",
+      "ar": "التغطية"
+    },
+    "otherCities": {
+      "en": "Other YALA operating cities",
+      "fr": "Autres villes d'exploitation YALA",
+      "ar": "مدن أخرى تعمل فيها يالا"
+    },
+    "servicesIn": {
+      "en": "Services in",
+      "fr": "Services à",
+      "ar": "الخدمات في"
+    },
+    "howItWorksTitle": {
+      "en": "How YALA works",
+      "fr": "Comment fonctionne YALA",
+      "ar": "كيف تعمل يالا"
+    },
+    "statusTitle": {
+      "en": "Service status",
+      "fr": "Statut du service",
+      "ar": "حالة الخدمة"
+    }
+  }
+}

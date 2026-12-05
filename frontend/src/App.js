@@ -115,6 +115,7 @@ import { DriverProfilePage, RiderProfilePage } from "./profile/ProfilePages";
 import SupportCenter from "./support/SupportCenter";
 import LandingPage from "./landing/LandingPage";
 import WebsiteApp from "./website/WebsiteApp";
+import { cityPath, getCityPageByPath, COVERAGE_HUB_PATH } from "./website/websiteCities";
 import RiderRideHistory from "./rider/components/RideHistory";
 import RiderShell from "./rider/components/RiderShell";
 import DriverShell from "./driver/components/DriverShell";
@@ -196,6 +197,7 @@ const WEBSITE_SIMPLE_PATHS = {
   "/about": "about",
   "/safety": "safety",
   "/contact": "contact",
+  "/coverage": "coverage",
 };
 
 const WEBSITE_PREFIX_PATHS = {
@@ -209,12 +211,17 @@ function getWebsiteRoute(pathname) {
   const p = (pathname || "/").replace(/\/+$/, "") || "/";
   if (WEBSITE_SIMPLE_PATHS[p]) return WEBSITE_SIMPLE_PATHS[p];
   if (WEBSITE_PREFIX_PATHS[p]) return WEBSITE_PREFIX_PATHS[p];
+  if (getCityPageByPath(p)) return "city";
   if (p === "/" && USE_NEW_WEBSITE_HOME) return "home";
   return null;
 }
 
 function websitePath(route) {
   if (route === "home") return "/";
+  if (route === "coverage") return COVERAGE_HUB_PATH;
+  if (typeof route === "string" && route.startsWith("city:")) {
+    return cityPath(route.slice("city:".length));
+  }
   const simple = Object.keys(WEBSITE_SIMPLE_PATHS).find((k) => WEBSITE_SIMPLE_PATHS[k] === route);
   if (simple) return simple;
   const prefixed = Object.keys(WEBSITE_PREFIX_PATHS).find((k) => WEBSITE_PREFIX_PATHS[k] === route);
@@ -933,9 +940,11 @@ function App() {
   // matched here, so the operational apps keep their routes untouched.
   const websiteRoute = getWebsiteRoute(currentPath);
   if (websiteRoute) {
+    const websiteCity = getCityPageByPath(currentPath);
     return withInstall(
       <WebsiteApp
         route={websiteRoute}
+        citySlug={websiteCity ? websiteCity.slug : null}
         onNavigate={(next) => {
           window.history.pushState({}, "", websitePath(next));
           setNavCounter((n) => n + 1);

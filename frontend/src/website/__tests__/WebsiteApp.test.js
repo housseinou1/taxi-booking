@@ -53,7 +53,22 @@ describe("WebsiteApp shell", () => {
     expect(nav.textContent).toMatch(/Partners/);
     expect(nav.textContent).toMatch(/About Us/);
     expect(nav.textContent).toMatch(/Support/);
-    expect(WEBSITE_ROUTES).toHaveLength(8);
+    expect(WEBSITE_ROUTES).toHaveLength(9);
+    expect(WEBSITE_ROUTES).toContain("coverage");
+  });
+
+  test("renders the coverage hub and a city page", () => {
+    const { unmount } = render(<WebsiteApp route="coverage" />);
+    expect(screen.getByRole("main").textContent).toMatch(/13/);
+    unmount();
+
+    render(<WebsiteApp route="city" citySlug="nouadhibou" />);
+    const main = screen.getByRole("main");
+    expect(main.textContent).toMatch(/Nouadhibou/);
+    expect(main.textContent).toMatch(/Dakhlet Nouadhibou/);
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
+      "https://www.yalataxi.live/taxi-nouadhibou"
+    );
   });
 
   test("marks the active route with aria-current", () => {

@@ -1,6 +1,100 @@
-# https://www.robotstxt.org/robotstxt.html
+# YALA Technologies – Mauritania — https://www.yalataxi.live
+# Public crawl policy for search engines and AI answer engines.
+# Public marketing pages, city pages, robots.txt, sitemap.xml and llms.txt are open
+# to every legitimate crawler. Authenticated app surfaces, private APIs, payment
+# screens and administrative pages are excluded. Rules are declared per crawler so
+# the policy stays auditable when it changes.
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /login
+Disallow: /register
+Disallow: /rider-dashboard
+Disallow: /driver
+Disallow: /delivery/courier
+Disallow: /wallet
+Disallow: /payment-setup
+Disallow: /academy/portal/dashboard/
+
+# Google Images — the corporate logo, brand card and app screenshots are public.
+User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /login
+Disallow: /register
+Disallow: /rider-dashboard
+Disallow: /driver
+Disallow: /delivery/courier
+Disallow: /wallet
+Disallow: /payment-setup
+Disallow: /academy/portal/dashboard/
+
+# OAI-SearchBot powers ChatGPT Search citations; GPTBot is the training crawler.
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /login
+Disallow: /register
+Disallow: /wallet
+Disallow: /payment-setup
+Disallow: /academy/portal/dashboard/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /login
+Disallow: /register
+Disallow: /wallet
+Disallow: /payment-setup
+Disallow: /academy/portal/dashboard/
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /login
+Disallow: /register
+Disallow: /wallet
+Disallow: /payment-setup
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /login
+Disallow: /register
+Disallow: /wallet
+Disallow: /payment-setup
+
+# Meta AI and link previews (Microsoft Copilot reads the Bingbot rules above).
+User-agent: meta-externalagent
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
 User-agent: *
 Allow: /
-Disallow: /admin
+Disallow: /admin/
 Disallow: /api/
+Disallow: /login
+Disallow: /register
+Disallow: /rider-dashboard
+Disallow: /driver
+Disallow: /delivery/courier
+Disallow: /wallet
+Disallow: /payment-setup
+Disallow: /academy/portal/dashboard/
+
 Sitemap: https://www.yalataxi.live/sitemap.xml
