@@ -307,9 +307,6 @@ function SiteFooter({ t, onNavigate }) {
               <a href="#/about" onClick={go("about")}>{t("navAbout")}</a>
               <a href="#/safety" onClick={go("safety")}>{t("navSafety")}</a>
               <a href="#/contact" onClick={go("contact")}>{t("navContact")}</a>
-              <a href="https://www.yala-zawaj.live" target="_blank" rel="noopener noreferrer">
-                YALA Zawaj
-              </a>
               <a href="/academy">{t("navAcademy")}</a>
             </div>
 

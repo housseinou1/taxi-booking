@@ -91,30 +91,47 @@ if (graph) {
     (org.areaServed || []).filter((a) => a["@type"] === "City").length === 13
   );
   check("graph · WebSite node", nodes.some((n) => n["@type"] === "WebSite"));
+  const serviceNodes = nodes.filter((n) => n["@type"] === "Service");
   check(
-    "graph · 3 transport Service nodes + YALA Zawaj",
-    nodes.filter((n) => n["@type"] === "Service").length === 4,
-    `found ${nodes.filter((n) => n["@type"] === "Service").length}`
-  );
-  check("graph · 4 product brands", (org.brand || []).length === 4, `found ${(org.brand || []).length}`);
-  const zawajSite = nodes.find(
-    (n) => n["@type"] === "WebSite" && n["@id"] === "https://www.yala-zawaj.live/#website"
-  );
-  check("graph · YALA Zawaj declared as its own WebSite", Boolean(zawajSite));
-  check(
-    "graph · YALA Zawaj published by the parent company",
-    Boolean(zawajSite && zawajSite.publisher && zawajSite.publisher["@id"] === "https://www.yalataxi.live/#organization")
+    "graph · 3 transport and delivery Service nodes",
+    serviceNodes.length === 3,
+    `found ${serviceNodes.length}`
   );
   check(
-    "graph · YALA Zawaj service declared without prices",
-    nodes.some(
-      (n) => n["@type"] === "Service" && n["@id"] === "https://www.yala-zawaj.live/#service-zawaj" && !n.offers
+    "graph · services are exactly Rider, Driver and Delivery",
+    ["rider", "driver", "delivery"].every((key) =>
+      serviceNodes.some((n) => n["@id"] === `https://www.yalataxi.live/#service-${key}`)
     )
   );
   check(
-    "graph · no invented mobile app for YALA Zawaj",
+    "graph · 3 product brands",
+    (org.brand || []).length === 3,
+    `found ${(org.brand || []).length}`
+  );
+  check(
+    "graph · brands are exactly the three applications",
+    JSON.stringify((org.brand || []).map((b) => b.name).sort()) ===
+      JSON.stringify(["YALA Delivery", "YALA Driver", "YALA Rider"])
+  );
+  check(
+    "graph · Organization sameAs carries the official Facebook Page",
+    (org.sameAs || []).includes(
+      "https://www.facebook.com/people/Yala-Technologies-Mauritania/61596905354905/"
+    )
+  );
+  check(
+    "graph · exactly one WebSite node (single public site)",
+    nodes.filter((n) => n["@type"] === "WebSite").length === 1
+  );
+  // Approved scope: YALA Zawaj is excluded from current public SEO output.
+  check(
+    "graph · no YALA Zawaj reference anywhere in the graph",
+    !/zawaj/i.test(JSON.stringify(nodes))
+  );
+  check(
+    "graph · no app node for any unpublished product",
     !nodes.some(
-      (n) => n["@type"] === "SoftwareApplication" && /zawaj/i.test(JSON.stringify(n))
+      (n) => n["@type"] === "SoftwareApplication" && /zawaj|matrimon/i.test(JSON.stringify(n))
     )
   );
 
@@ -136,8 +153,8 @@ if (graph) {
     channels.some((c) => c.email === "support@yalataxi.live")
   );
   check(
-    "contact · support@yala-zawaj.live declared",
-    channels.some((c) => c.email === "support@yala-zawaj.live")
+    "contact · no YALA Zawaj support mailbox published",
+    !channels.some((c) => /zawaj/i.test(String(c.email || "")))
   );
   check(
     "contact · channels cover English, French and Arabic",
@@ -170,11 +187,16 @@ const noscript = (index.match(/<noscript>([\s\S]*?)<\/noscript>/) || [])[1] || "
   "+222 22 11 43 73",
   "support@yalataxi.live",
   "https://wa.me/19293036846",
-  "support@yala-zawaj.live",
-  "www.yala-zawaj.live",
   "Nouadhibou",
   "Zouérat",
 ].forEach((needle) => check(`noscript · contains "${needle}"`, noscript.includes(needle)));
+// Approved scope: neither the Zawaj mailbox nor the Zawaj domain may appear.
+check("noscript · no YALA Zawaj support email", !/support@yala-zawaj\.live/i.test(noscript));
+check("noscript · no YALA Zawaj website reference", !/yala-zawaj\.live/i.test(noscript));
+check(
+  "noscript · names exactly the three applications",
+  ["YALA Rider", "YALA Driver", "YALA Delivery"].every((n) => noscript.includes(n))
+);
 
 /* ----------------------------------------------------------------- robots */
 const robots = read(path.join(PUBLIC_DIR, "robots.txt"));
@@ -200,22 +222,32 @@ check(
 
 /* ---------------------------------------------------------------- llms.txt */
 const llms = read(path.join(PUBLIC_DIR, "llms.txt"));
-check("llms.txt · names the four products", ["YALA Rider", "YALA Driver", "YALA Delivery", "YALA Zawaj"].every((name) => llms.includes(name)));
 check(
-  "llms.txt · YALA Zawaj status is pre-launch",
-  /opening soon/.test(llms) && /no\s+YALA Zawaj\s+mobile application/is.test(llms.replace(/\*/g, ""))
+  "llms.txt · names the three official applications",
+  ["YALA Rider", "YALA Driver", "YALA Delivery"].every((name) => llms.includes(name))
 );
-check("llms.txt · platform independence stated", llms.includes("Platform independence"));
+check("llms.txt · states three official products", /three official products/i.test(llms));
+// Approved scope: YALA Zawaj is excluded from current public AI/SEO summaries.
+check("llms.txt · no YALA Zawaj reference", !/zawaj/i.test(llms));
+check(
+  "llms.txt · no YALA Zawaj mailbox or domain",
+  !/support@yala-zawaj\.live/i.test(llms) && !/yala-zawaj\.live/i.test(llms)
+);
+check(
+  "llms.txt · official Facebook Page published",
+  llms.includes("https://www.facebook.com/people/Yala-Technologies-Mauritania/61596905354905/")
+);
 check("llms.txt · brand assets listed", llms.includes("yala-technologies-mauritania-logo.png"));
+check("llms.txt · 13 approved operating cities stated", /13 approved operating cities/i.test(llms));
 check(
   "llms.txt · official contact block complete",
   llms.includes("+222 22 11 43 73") &&
     llms.includes("+1 929 303 68 46") &&
     llms.includes("https://wa.me/19293036846") &&
     llms.includes("support@yalataxi.live") &&
-    llms.includes("support@yala-zawaj.live") &&
     llms.includes("https://www.yalataxi.live") &&
-    llms.includes("https://www.yala-zawaj.live")
+    llms.includes("Lot N° 0301 K EXT P5 A") &&
+    llms.includes("Sebkha")
 );
 
 /* ---------------------------------------------------------------- sitemap */
