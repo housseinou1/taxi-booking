@@ -113,6 +113,57 @@ describe("DriverDashboardContent", () => {
     expect(baseProps.onToggleAvailability).toHaveBeenCalled();
   });
 
+  it("transitions offline -> online when the server confirms availability", () => {
+    const { container, rerender } = render(
+      <DriverDashboardContent {...baseProps} isOnline={false} />
+    );
+    expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeNull();
+    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
+
+    rerender(<DriverDashboardContent {...baseProps} isOnline />);
+    expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
+    expect(screen.getByText(/You are online/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /tap to go offline/i })).toBeInTheDocument();
+  });
+
+  it("transitions online -> offline when the server reports the driver unavailable", () => {
+    const { container, rerender } = render(<DriverDashboardContent {...baseProps} isOnline />);
+    expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
+
+    rerender(<DriverDashboardContent {...baseProps} isOnline={false} />);
+    expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeNull();
+    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /go online/i })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows ONLINE pill after remount only when the server state says online (restart)", () => {
+    const { container, unmount } = render(<DriverDashboardContent {...baseProps} isOnline />);
+    unmount();
+    const offline = render(<DriverDashboardContent {...baseProps} isOnline={false} />);
+    expect(offline.container.querySelector(".driver-dashboard-content__online-pill")).toBeNull();
+    offline.unmount();
+    const online = render(<DriverDashboardContent {...baseProps} isOnline />);
+    expect(online.container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
+  });
+
+  it("disables the button and shows connecting state while the backend toggle is in flight", () => {
+    render(<DriverDashboardContent {...baseProps} toggleLoading />);
+    const btn = screen.getByRole("button", { name: /go online/i });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveTextContent(/connecting/i);
+  });
+
+  it("shows the Upload documents action instead of the button when documents block going online", () => {
+    render(<DriverDashboardContent {...baseProps} documentsBlockOnline />);
+    expect(screen.queryByRole("button", { name: /go online/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /upload documents/i })).toBeInTheDocument();
+  });
+
+  it("surfaces the backend toggle error when a request is rejected", () => {
+    render(<DriverDashboardContent {...baseProps} toggleError="Availability update rejected" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Availability update rejected");
+  });
+
   it("shows a document alert with a documents action", () => {
     render(
       <DriverDashboardContent
