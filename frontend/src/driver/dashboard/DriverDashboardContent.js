@@ -16,6 +16,7 @@ import {
 } from "../ui/DriverAppStates";
 import NotificationCenter from "../../components/NotificationCenter";
 import GoOnlineButton from "../components/GoOnlineButton";
+import MonthlyRewardCard from "../components/MonthlyRewardCard";
 import { formatMoney } from "../../marketConfig";
 import { navigateInApp } from "../../navigation/inAppNavigation";
 import "./DriverDashboardContent.css";
@@ -333,6 +334,11 @@ export default function DriverDashboardContent({
                 {t("driverHome.openWallet")}
               </SecondaryButton>
             </Section>
+
+            {/* Approved monthly promotion (75 trips -> 2 000 MRU). The card hides
+                itself when the promotion is not configured or unreachable, so the
+                approved home layout is unchanged for drivers without the offer. */}
+            <MonthlyRewardCard />
 
             <Section className="driver-dashboard-content__section" aria-label={t("driverHome.quickActions")}>
               <h3 className="yds-section-title">{t("driverHome.quickActions")}</h3>

@@ -108,6 +108,48 @@ def my_bonus_history(request):
     } for p in payments[:20]])
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def my_monthly_reward(request):
+    """Driver: monthly promotion progress, eligibility and reward history.
+
+    Read-only and side-effect free apart from recording this month's derived
+    progress (idempotent). It never pays anything: payouts require an authorised
+    wallet transaction (see ``mark_reward_paid``).
+    """
+    from .services.monthly_reward import (
+        build_reward_payload,
+        claim_milestones,
+        refresh_monthly_reward,
+    )
+
+    year = request.query_params.get("year")
+    month = request.query_params.get("month")
+    try:
+        year = int(year) if year not in (None, "") else None
+        month = int(month) if month not in (None, "") else None
+    except (TypeError, ValueError):
+        return Response(
+            {"error": "year and month must be integers."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if (year is None) != (month is None):
+        return Response(
+            {"error": "Provide both year and month, or neither."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if year is not None and (year < 2020 or not 1 <= month <= 12):
+        return Response(
+            {"error": "Invalid period."}, status=status.HTTP_400_BAD_REQUEST
+        )
+
+    record, _created = refresh_monthly_reward(request.user, year, month)
+    payload = build_reward_payload(request.user, year, month, record=record)
+    # Claiming is what guarantees a milestone notification is sent at most once.
+    payload["new_milestones"] = claim_milestones(request.user, record)
+    return Response(payload)
+
+
 # ─── Admin endpoints ───────────────────────────────────────────────────────────
 
 @api_view(["GET", "POST"])
