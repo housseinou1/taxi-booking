@@ -1,0 +1,124 @@
+/* Large Lyft-style availability button — YALA green */
+.driver-go-online {
+  width: 100%;
+  min-height: 62px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--yds-space-3);
+  padding: var(--yds-space-3) var(--yds-space-5);
+  background: linear-gradient(160deg, #02b85c 0%, var(--yds-primary) 45%, var(--yds-primary-strong) 100%);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 12px 28px rgba(0, 166, 81, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.driver-go-online:active {
+  transform: translateY(1px) scale(0.99);
+  box-shadow:
+    0 6px 16px rgba(0, 166, 81, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.driver-go-online:focus-visible {
+  outline: 3px solid var(--yds-focus-ring, rgba(0, 166, 81, 0.45));
+  outline-offset: 2px;
+}
+
+.driver-go-online:disabled {
+  filter: saturate(0.6);
+  cursor: default;
+  opacity: 0.85;
+}
+
+/* Online state — light surface with green ring + pulsing dot */
+.driver-go-online--online {
+  background: #fff;
+  color: var(--yds-color-text-primary);
+  border: 2px solid var(--yds-primary);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+.driver-go-online--online:active {
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16);
+}
+
+.driver-go-online__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.driver-go-online__live-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--yds-primary);
+  box-shadow: 0 0 0 0 rgba(0, 166, 81, 0.5);
+  animation: driver-go-online-pulse 1.8s ease-out infinite;
+}
+
+.driver-go-online__spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: driver-go-online-spin 0.8s linear infinite;
+}
+
+.driver-go-online--online .driver-go-online__spinner {
+  border-color: rgba(0, 166, 81, 0.25);
+  border-top-color: var(--yds-primary);
+}
+
+.driver-go-online__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.driver-go-online__hint {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--yds-color-text-secondary);
+}
+
+@keyframes driver-go-online-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 166, 81, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgba(0, 166, 81, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 166, 81, 0);
+  }
+}
+
+@keyframes driver-go-online-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .driver-go-online__live-dot {
+    animation: none;
+  }
+  .driver-go-online__spinner {
+    animation-duration: 1.6s;
+  }
+}

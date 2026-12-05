@@ -1,76 +1,46 @@
-import React, { useState } from "react";
+import React from "react";
+import { useTranslation } from "react-i18next";
+import Icon from "../../design-system/components/Icon";
+import "./GoOnlineButton.css";
 
 /**
- * GoOnlineButton - Toggle button for driver online/offline status.
+ * Single Lyft-style availability control.
  *
- * Props:
- * - isOnline: boolean - current online status
- * - loading: boolean - whether toggle is in progress
- * - onToggle: function - called when button is pressed
+ * The label/state are driven ONLY by the server-confirmed `isOnline` prop —
+ * the button never shows "Online" optimistically. While `loading` is true the
+ * button is disabled and shows a spinner until the backend confirms the state
+ * change. All eligibility/document checks happen in the parent before
+ * `onToggle` is invoked.
  */
-export default function GoOnlineButton({ isOnline, loading, onToggle }) {
-  const [pressed, setPressed] = useState(false);
-
-  const label = loading
-    ? "Updating..."
-    : isOnline
-      ? "Go Offline"
-      : "Go Online";
-
-  const backgroundColor = isOnline
-    ? "var(--driver-red, #EF4444)"
-    : "var(--driver-green, #00A651)";
+export default function GoOnlineButton({ isOnline, loading, disabled, onToggle }) {
+  const { t } = useTranslation();
 
   return (
     <button
       type="button"
+      className={`driver-go-online${isOnline ? " driver-go-online--online" : ""}`}
       onClick={onToggle}
-      disabled={loading}
-      onTouchStart={() => setPressed(true)}
-      onTouchEnd={() => setPressed(false)}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      onMouseLeave={() => setPressed(false)}
-      style={{
-        ...styles.button,
-        background: backgroundColor,
-        opacity: loading ? 0.7 : 1,
-        transform: pressed && !loading ? "scale(0.97)" : "scale(1)",
-      }}
-      aria-label={label}
+      disabled={disabled || loading}
+      aria-pressed={isOnline}
+      aria-label={isOnline ? t("driverHome.goOfflineAria") : t("driverHome.goOnlineAria")}
     >
-      {loading && <span style={styles.spinner} aria-hidden="true" />}
-      <span style={styles.label}>{label}</span>
+      {loading ? (
+        <span className="driver-go-online__spinner" aria-hidden="true" />
+      ) : isOnline ? (
+        <span className="driver-go-online__live-dot" aria-hidden="true" />
+      ) : (
+        <span className="driver-go-online__icon" aria-hidden="true">
+          <Icon name="navigation" size={22} />
+        </span>
+      )}
+      <span className="driver-go-online__text">
+        <span className="driver-go-online__label">
+          {loading ? t("driverHome.connecting") : isOnline ? t("driverHome.online") : t("driverHome.goOnline")}
+        </span>
+        {isOnline && !loading && (
+          <span className="driver-go-online__hint">{t("driverHome.tapToGoOffline")}</span>
+        )}
+      </span>
     </button>
   );
 }
-
-const styles = {
-  button: {
-    width: "100%",
-    height: 56,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    border: "none",
-    borderRadius: "var(--button-radius, 14px)",
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: 700,
-    cursor: "pointer",
-    WebkitTapHighlightColor: "transparent",
-    transition: "background 150ms ease, transform 100ms ease",
-  },
-  label: {
-    letterSpacing: -0.3,
-  },
-  spinner: {
-    width: 20,
-    height: 20,
-    border: "3px solid rgba(255,255,255,0.3)",
-    borderTopColor: "#fff",
-    borderRadius: "50%",
-    animation: "spin 0.6s linear infinite",
-  },
-};

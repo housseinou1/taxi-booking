@@ -1,5 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
+import "../../i18n";
 import DriverDashboardContent from "./DriverDashboardContent";
 
 jest.mock("../../navigation/inAppNavigation", () => ({
@@ -83,23 +84,32 @@ describe("DriverDashboardContent", () => {
     expect(screen.queryByRole("button", { name: /settings/i })).not.toBeInTheDocument();
   });
 
-  it("displays offline status and a single availability switch", () => {
+  it("displays offline status and a single Go Online button", () => {
     render(<DriverDashboardContent {...baseProps} isOnline={false} />);
     expect(screen.getByText(/You are offline/)).toBeInTheDocument();
-    const control = screen.getByRole("switch", { name: /go online/i });
-    expect(control).toHaveAttribute("aria-checked", "false");
+    const control = screen.getByRole("button", { name: /go online/i });
+    expect(control).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("displays online status and the same availability switch", () => {
-    render(<DriverDashboardContent {...baseProps} isOnline />);
+  it("displays online status, ONLINE pill and the same button in online mode", () => {
+    const { container } = render(<DriverDashboardContent {...baseProps} isOnline />);
     expect(screen.getByText(/You are online/)).toBeInTheDocument();
-    const control = screen.getByRole("switch", { name: /go offline/i });
-    expect(control).toHaveAttribute("aria-checked", "true");
+    const control = screen.getByRole("button", { name: /tap to go offline/i });
+    expect(control).toHaveAttribute("aria-pressed", "true");
+    expect(control).toHaveTextContent("Online");
+    expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
   });
 
-  it("calls onToggleAvailability when the availability switch is clicked", () => {
+  it("calls onToggleAvailability when the Go Online button is clicked", () => {
     render(<DriverDashboardContent {...baseProps} isOnline={false} />);
-    fireEvent.click(screen.getByRole("switch", { name: /go online/i }));
+    fireEvent.click(screen.getByRole("button", { name: /go online/i }));
+    expect(baseProps.onToggleAvailability).toHaveBeenCalled();
+  });
+
+  it("calls onToggleAvailability when pressing the button while online", () => {
+    render(<DriverDashboardContent {...baseProps} isOnline />);
+    fireEvent.click(screen.getByRole("button", { name: /tap to go offline/i }));
     expect(baseProps.onToggleAvailability).toHaveBeenCalled();
   });
 

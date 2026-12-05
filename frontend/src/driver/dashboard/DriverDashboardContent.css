@@ -69,31 +69,76 @@
   gap: var(--yds-space-2);
 }
 
+/* Center slot — hosts the ONLINE indicator pill */
+.driver-dashboard-content__topbar-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.driver-dashboard-content__online-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #02b85c 0%, var(--yds-primary, #00a651) 50%, var(--yds-primary-strong, #009248) 100%);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 6px 18px rgba(0, 166, 81, 0.42);
+  white-space: nowrap;
+}
+
+.driver-dashboard-content__online-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: driver-dashboard-online-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes driver-dashboard-online-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Larger circular icon buttons (hamburger + bell) */
+.driver-dashboard-content__topbar .driver-dashboard-content__menu-btn,
+.driver-dashboard-content__topbar .driver-dashboard-content__notify-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  min-height: 50px;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 50%;
+  background: var(--yds-color-surface, #ffffff);
+  color: var(--yds-color-text-primary, #0f172a);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.driver-dashboard-content__topbar .driver-dashboard-content__menu-btn:active,
+.driver-dashboard-content__topbar .driver-dashboard-content__notify-btn:active {
+  transform: scale(0.96);
+}
+
 /* Notification bell (top right) with unread badge */
 .driver-dashboard-content__notify-wrap {
   position: relative;
   display: flex;
 }
 
-.driver-dashboard-content__notify-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: none;
-  border-radius: 14px;
-  background: var(--yds-color-surface, #ffffff);
-  color: var(--yds-color-text-primary, #0f172a);
-  box-shadow: var(--yds-elevation-1, 0 2px 8px rgba(15, 23, 42, 0.12));
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.driver-dashboard-content__notify-btn:active {
-  transform: scale(0.96);
-}
+.driver-dashboard-content__notify-badge
 
 .driver-dashboard-content__notify-badge {
   position: absolute;
@@ -151,7 +196,7 @@
   border-radius: 24px 24px 0 0;
   box-shadow: 0 -4px 24px rgba(0,0,0,0.12);
   transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  height: 188px;
+  height: 248px;
   max-height: calc(100% - 96px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -401,6 +446,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .driver-dashboard-content__online-dot {
+    animation: none;
+  }
   .driver-dashboard-content__bottom-sheet,
   .driver-dashboard-content__kpi,
   .driver-dashboard-content__quick-actions .yds-quick-tile,
@@ -413,7 +461,7 @@
 /* Responsive breakpoints */
 @media (min-width: 390px) {
   .driver-dashboard-content__bottom-sheet {
-    height: 196px;
+    height: 256px;
   }
 
   .driver-dashboard-content__summary-kpis {
@@ -423,7 +471,7 @@
 
 @media (min-width: 480px) {
   .driver-dashboard-content__bottom-sheet {
-    height: 208px;
+    height: 268px;
   }
 
   .driver-dashboard-content__kpi-grid {
@@ -456,7 +504,7 @@
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    height: 216px;
+    height: 276px;
   }
 
   .driver-dashboard-content__bottom-sheet.is-expanded {
@@ -499,7 +547,11 @@
 /* Landscape tablets / phones */
 @media (max-height: 480px) and (orientation: landscape) {
   .driver-dashboard-content__bottom-sheet {
-    height: 152px;
+    height: 212px;
+  }
+
+  .driver-dashboard-content__bottom-sheet.is-collapsed .driver-dashboard-content__summary-kpis {
+    display: none;
   }
 
   .driver-dashboard-content__bottom-sheet.is-expanded {
@@ -529,7 +581,7 @@
   }
 
   .driver-dashboard-content__bottom-sheet {
-    height: 176px;
+    height: 236px;
   }
 
   .driver-dashboard-content__kpi-grid {
@@ -538,6 +590,12 @@
 
   .driver-dashboard-content__status-title {
     font-size: 1rem;
+  }
+
+  .driver-dashboard-content__online-pill {
+    padding: 7px 12px;
+    font-size: 0.75rem;
+    gap: 6px;
   }
 }
 

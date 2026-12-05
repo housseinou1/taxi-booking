@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Kpi,
   EarningsCard,
@@ -14,16 +15,16 @@ import {
   DriverErrorState,
 } from "../ui/DriverAppStates";
 import NotificationCenter from "../../components/NotificationCenter";
-import AvailabilitySwitch from "../components/AvailabilitySwitch";
+import GoOnlineButton from "../components/GoOnlineButton";
 import { formatMoney } from "../../marketConfig";
 import { navigateInApp } from "../../navigation/inAppNavigation";
 import "./DriverDashboardContent.css";
 
-function getDocumentAlertProps(documentsAlertLevel, driverProfile) {
+function getDocumentAlertProps(documentsAlertLevel, driverProfile, t) {
   if (!documentsAlertLevel) return null;
   if (documentsAlertLevel === "error" || documentsAlertLevel === "danger") {
     return {
-      message: "A required document is expired or rejected. Upload a renewed document before going online.",
+      message: t("driverHome.docsExpired"),
       intent: "danger",
     };
   }
@@ -31,19 +32,19 @@ function getDocumentAlertProps(documentsAlertLevel, driverProfile) {
   const days = soon?.days_remaining;
   if (days !== undefined && days !== null) {
     return {
-      message: `A required document expires in ${days} day${days === 1 ? "" : "s"}. Renew it soon.`,
+      message: t("driverHome.docsExpiresIn", { count: days }),
       intent: "warning",
     };
   }
   return {
-    message: "A required document needs attention. Review your documents.",
+    message: t("driverHome.docsAttention"),
     intent: "warning",
   };
 }
 
 export default function DriverDashboardContent({
   driverProfile,
-  isOnline,
+  isOnline = false,
   toggleLoading,
   toggleError,
   documentsBlockOnline,
@@ -62,6 +63,7 @@ export default function DriverDashboardContent({
   error,
   onRetry,
 }) {
+  const { t } = useTranslation();
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [notifyCount, setNotifyCount] = useState(0);
 
@@ -84,8 +86,8 @@ export default function DriverDashboardContent({
     "";
 
   const documentAlert = useMemo(
-    () => getDocumentAlertProps(documentsAlertLevel, driverProfile),
-    [documentsAlertLevel, driverProfile]
+    () => getDocumentAlertProps(documentsAlertLevel, driverProfile, t),
+    [documentsAlertLevel, driverProfile, t]
   );
 
   const todayEarningsFormatted = formatMoney(todayEarnings ?? 0);
@@ -154,12 +156,21 @@ export default function DriverDashboardContent({
   return (
     <ScreenContainer className="driver-dashboard-content">
       <div className="driver-dashboard-content__shell">
-        <header className="driver-dashboard-content__topbar" aria-label="Driver top bar">
+        <header className="driver-dashboard-content__topbar" aria-label={t("driverHome.topbar")}>
           <IconButton
-            aria-label="Open menu"
-            icon={<Icon name="menu" size="md" />}
+            className="driver-dashboard-content__menu-btn"
+            aria-label={t("driverHome.openMenu")}
+            icon={<Icon name="menu" size={26} />}
             onClick={onOpenMenu}
           />
+          <div className="driver-dashboard-content__topbar-center">
+            {isOnline ? (
+              <span className="driver-dashboard-content__online-pill" role="status">
+                <span className="driver-dashboard-content__online-dot" aria-hidden="true" />
+                {t("driverHome.onlineIndicator")}
+              </span>
+            ) : null}
+          </div>
           <div className="driver-dashboard-content__topbar-actions">
             <div className="driver-dashboard-content__notify-wrap">
               <button
@@ -167,12 +178,12 @@ export default function DriverDashboardContent({
                 className="driver-dashboard-content__notify-btn"
                 aria-label={
                   notifyCount > 0
-                    ? `Open notifications — ${notifyCount} unread`
-                    : "Open notifications"
+                    ? t("driverHome.openNotificationsWithCount", { count: notifyCount })
+                    : t("driverHome.openNotifications")
                 }
                 onClick={() => setNotifyOpen((value) => !value)}
               >
-                <Icon name="notifications" size="md" />
+                <Icon name="notifications" size={24} />
                 {notifyCount > 0 ? (
                   <span className="driver-dashboard-content__notify-badge" aria-hidden="true">
                     {notifyCount > 9 ? "9+" : notifyCount}
@@ -203,7 +214,7 @@ export default function DriverDashboardContent({
               variant="outlined"
               onClick={() => navigateInApp("/driver/documents")}
             >
-              Review documents
+              {t("driverHome.reviewDocuments")}
             </SecondaryButton>
           </div>
         ) : null}
@@ -213,13 +224,13 @@ export default function DriverDashboardContent({
             "driver-dashboard-content__bottom-sheet",
             sheetExpanded ? "is-expanded" : "is-collapsed",
           ].join(" ")}
-          aria-label="Driver dashboard sheet"
+          aria-label={t("driverHome.dashboardSheet")}
         >
           <div
             className="driver-dashboard-content__sheet-grip"
             role="button"
             tabIndex={0}
-            aria-label={sheetExpanded ? "Collapse dashboard" : "Expand dashboard"}
+            aria-label={sheetExpanded ? t("driverHome.collapseDashboard") : t("driverHome.expandDashboard")}
             aria-pressed={sheetExpanded}
             onClick={toggleSheet}
             onPointerDown={handlePointerDown}
@@ -238,19 +249,19 @@ export default function DriverDashboardContent({
             <div className="driver-dashboard-content__summary-status">
               <div>
                 <h2 className="driver-dashboard-content__status-title">
-                  {isOnline ? "You are online" : "You are offline"}
+                  {isOnline ? t("driverHome.youAreOnline") : t("driverHome.youAreOffline")}
                 </h2>
                 <p className="driver-dashboard-content__status-caption">
                   {isOnline
-                    ? "Receiving ride requests near you."
-                    : "Go online to start accepting trips."}
+                    ? t("driverHome.receivingRequests")
+                    : t("driverHome.goOnlineToAcceptTrips")}
                 </p>
               </div>
             </div>
 
             <div className="driver-dashboard-content__summary-kpis">
-              <Kpi icon="🚗" value={todayTripsCount} label="Trips" />
-              <Kpi icon="💰" value={todayEarningsFormatted} label="Earnings" />
+              <Kpi icon="🚗" value={todayTripsCount} label={t("driverHome.trips")} />
+              <Kpi icon="💰" value={todayEarningsFormatted} label={t("driverHome.earnings")} />
             </div>
 
             {documentsBlockOnline && !isOnline ? (
@@ -258,13 +269,12 @@ export default function DriverDashboardContent({
                 fullWidth
                 onClick={() => navigateInApp("/driver/documents")}
               >
-                Upload documents
+                {t("driverHome.uploadDocuments")}
               </SecondaryButton>
             ) : (
-              <AvailabilitySwitch
+              <GoOnlineButton
                 isOnline={isOnline}
                 loading={toggleLoading}
-                disabled={!isOnline && documentsBlockOnline}
                 onToggle={onToggleAvailability}
               />
             )}
@@ -277,41 +287,41 @@ export default function DriverDashboardContent({
           </div>
 
           <div className="driver-dashboard-content__sheet-body">
-            <Section className="driver-dashboard-content__section" aria-label="Today's performance">
-              <h3 className="yds-section-title">Today's performance</h3>
+            <Section className="driver-dashboard-content__section" aria-label={t("driverHome.todaysPerformance")}>
+              <h3 className="yds-section-title">{t("driverHome.todaysPerformance")}</h3>
               <div className="driver-dashboard-content__kpi-grid">
-                <Kpi icon="🚗" value={todayTripsCount} label="Trips" />
-                <Kpi icon="💰" value={todayEarningsFormatted} label="Earnings" />
-                <Kpi icon="✅" value={`${acceptanceRate}%`} label="Acceptance" />
-                {rating > 0 ? <Kpi icon="⭐" value={rating.toFixed(1)} label="Rating" /> : null}
-                {completion > 0 ? <Kpi icon="🎯" value={`${Math.round(completion)}%`} label="Completion" /> : null}
-                {onlineHours > 0 ? <Kpi icon="🕒" value={`${onlineHours}h`} label="Online" /> : null}
-                {missedRides > 0 ? <Kpi icon="🔔" value={missedRides} label="Missed" /> : null}
+                <Kpi icon="🚗" value={todayTripsCount} label={t("driverHome.trips")} />
+                <Kpi icon="💰" value={todayEarningsFormatted} label={t("driverHome.earnings")} />
+                <Kpi icon="✅" value={`${acceptanceRate}%`} label={t("driverHome.acceptance")} />
+                {rating > 0 ? <Kpi icon="⭐" value={rating.toFixed(1)} label={t("driverHome.rating")} /> : null}
+                {completion > 0 ? <Kpi icon="🎯" value={`${Math.round(completion)}%`} label={t("driverHome.completion")} /> : null}
+                {onlineHours > 0 ? <Kpi icon="🕒" value={`${onlineHours}h`} label={t("driverHome.onlineHours")} /> : null}
+                {missedRides > 0 ? <Kpi icon="🔔" value={missedRides} label={t("driverHome.missed")} /> : null}
               </div>
             </Section>
 
             {driverScore > 0 && driverScoreLabel ? (
-              <Section className="driver-dashboard-content__section" aria-label="Driver score">
-                <h3 className="yds-section-title">Driver score</h3>
+              <Section className="driver-dashboard-content__section" aria-label={t("driverHome.driverScore")}>
+                <h3 className="yds-section-title">{t("driverHome.driverScore")}</h3>
                 <p className="driver-dashboard-content__sheet-score">
                   {driverScore}/100 · {driverScoreLabel}
                 </p>
               </Section>
             ) : null}
 
-            <Section className="driver-dashboard-content__section" aria-label="Earnings summary">
-              <h3 className="yds-section-title">Earnings</h3>
+            <Section className="driver-dashboard-content__section" aria-label={t("driverHome.earnings")}>
+              <h3 className="yds-section-title">{t("driverHome.earnings")}</h3>
               <div className="driver-dashboard-content__earnings-grid">
                 <EarningsCard
-                  title="Today"
+                  title={t("driverHome.today")}
                   amount={todayEarningsFormatted}
-                  period="Today's earnings"
+                  period={t("driverHome.todaysEarnings")}
                 />
                 {weeklyEarnings > 0 ? (
                   <EarningsCard
-                    title="This week"
+                    title={t("driverHome.thisWeek")}
                     amount={weeklyEarningsFormatted}
-                    period="Weekly earnings"
+                    period={t("driverHome.weeklyEarnings")}
                   />
                 ) : null}
               </div>
@@ -320,47 +330,47 @@ export default function DriverDashboardContent({
                 fullWidth
                 onClick={() => navigateInApp("/driver/wallet")}
               >
-                Open wallet
+                {t("driverHome.openWallet")}
               </SecondaryButton>
             </Section>
 
-            <Section className="driver-dashboard-content__section" aria-label="Quick actions">
-              <h3 className="yds-section-title">Quick actions</h3>
+            <Section className="driver-dashboard-content__section" aria-label={t("driverHome.quickActions")}>
+              <h3 className="yds-section-title">{t("driverHome.quickActions")}</h3>
               <div className="driver-dashboard-content__quick-actions">
                 <QuickActionTile
-                  title="Earnings"
+                  title={t("driverHome.earnings")}
                   icon={<Icon name="earnings" size="lg" />}
                   onClick={() => navigateInApp("/driver/earnings")}
-                  aria-label="Open earnings"
+                  aria-label={t("driverHome.openEarnings")}
                 />
                 <QuickActionTile
-                  title="History"
+                  title={t("driverHome.rideHistory")}
                   icon={<Icon name="history" size="lg" />}
                   onClick={() => navigateInApp("/driver/history")}
-                  aria-label="Open ride history"
+                  aria-label={t("driverHome.openRideHistory")}
                 />
                 <QuickActionTile
-                  title="Documents"
+                  title={t("driverHome.documents")}
                   icon={<Icon name="documents" size="lg" />}
                   onClick={() => navigateInApp("/driver/documents")}
-                  aria-label="Open documents"
+                  aria-label={t("driverHome.openDocuments")}
                 />
                 <QuickActionTile
-                  title="Support"
+                  title={t("driverHome.support")}
                   icon={<Icon name="support" size="lg" />}
                   onClick={() => navigateInApp("/driver/support")}
-                  aria-label="Open support"
+                  aria-label={t("driverHome.openSupport")}
                 />
               </div>
             </Section>
 
             {recentTrips.length > 0 ? (
-              <Section className="driver-dashboard-content__section" aria-label="Recent activity">
-                <h3 className="yds-section-title">Recent trips</h3>
+              <Section className="driver-dashboard-content__section" aria-label={t("driverHome.recentActivity")}>
+                <h3 className="yds-section-title">{t("driverHome.recentTrips")}</h3>
                 <ul className="driver-dashboard-content__recent-list">
                   {recentTrips.map((ride) => (
                     <li key={ride.id} className="driver-dashboard-content__recent-item">
-                      <span className="yds-type-body">{ride.destination || "Trip"}</span>
+                      <span className="yds-type-body">{ride.destination || t("driverHome.trip")}</span>
                       <span className="yds-type-caption">
                         {ride.completed_at
                           ? new Date(ride.completed_at).toLocaleDateString()
@@ -378,7 +388,7 @@ export default function DriverDashboardContent({
                   fullWidth
                   onClick={() => navigateInApp("/driver/history")}
                 >
-                  View all trips
+                  {t("driverHome.viewAllTrips")}
                 </SecondaryButton>
               </Section>
             ) : null}
