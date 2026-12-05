@@ -24,6 +24,18 @@ const FOUNDER_ID = `${SITE}/#founder`;
 const WEBSITE_ID = `${SITE}/#website`;
 const LANGS = ["en", "fr", "ar"];
 
+/**
+ * Public SEO scope.
+ * YALA Zawaj is currently EXCLUDED from public SEO and AI-search output by CEO
+ * instruction. Its full definition stays in company.json so no work is lost; it
+ * is re-enabled by removing `"includeInPublicSeo": false` from that platform and
+ * from its contact channel. Nothing is deleted.
+ */
+const publicPlatforms = () =>
+  (companyData.platforms || []).filter((platform) => platform.includeInPublicSeo !== false);
+const publicChannels = () =>
+  (COMPANY.channels || []).filter((channel) => channel.includeInPublicSeo !== false);
+
 export const GRAPH_SCRIPT_ID = "yala-jsonld-graph";
 export const SITE_ORIGIN = SITE;
 
@@ -110,7 +122,7 @@ export function brandNodes() {
   const apps = COMPANY.apps
     .filter((app) => app.published)
     .map((app) => ({ "@type": "Brand", name: app.name, url: `${SITE}${app.path}` }));
-  const platforms = (companyData.platforms || []).map((platform) => ({
+  const platforms = publicPlatforms().map((platform) => ({
     "@type": "Brand",
     name: platform.name,
     url: platform.url,
@@ -121,7 +133,7 @@ export function brandNodes() {
 /** YALA Zawaj is a separate website: its own WebSite node, published by this company. */
 export function platformWebSiteNodes(lang) {
   const l = normLang(lang);
-  return (companyData.platforms || []).map((platform) => ({
+  return publicPlatforms().map((platform) => ({
     "@type": "WebSite",
     "@id": `${platform.url}#website`,
     url: platform.url,
@@ -136,7 +148,7 @@ export function platformWebSiteNodes(lang) {
 /** The matrimonial service: no prices and no app link, because neither is public. */
 export function platformServiceNodes(lang) {
   const l = normLang(lang);
-  return (companyData.platforms || []).map((platform) => ({
+  return publicPlatforms().map((platform) => ({
     "@type": "Service",
     "@id": `${platform.url}#service-${platform.key}`,
     name: platform.name,
@@ -156,7 +168,7 @@ export function platformServiceNodes(lang) {
  */
 export function contactPointNodes(lang) {
   const l = normLang(lang);
-  return (COMPANY.channels || []).map((channel) => {
+  return publicChannels().map((channel) => {
     const node = { "@type": "ContactPoint", contactType: channel.contactType };
     if (channel.telephone) node.telephone = channel.telephone;
     if (channel.email) node.email = channel.email;

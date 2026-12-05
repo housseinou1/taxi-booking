@@ -42,6 +42,17 @@ const COMPANY = companyData.company;
 const SITE = companyData.site.origin;
 const LANGS = ["en", "fr", "ar"];
 const ORG_ID = `${SITE}/#organization`;
+
+/**
+ * Public SEO scope. YALA Zawaj is currently EXCLUDED from public SEO/AI output by
+ * CEO instruction. Its definition is preserved in company.json and re-enabled by
+ * removing `"includeInPublicSeo": false`. Kept identical to websiteSeo.js so the
+ * static shells and the React runtime never disagree.
+ */
+const publicPlatforms = () =>
+  (companyData.platforms || []).filter((platform) => platform.includeInPublicSeo !== false);
+const publicChannels = () =>
+  (COMPANY.channels || []).filter((channel) => channel.includeInPublicSeo !== false);
 const FOUNDER_ID = `${SITE}/#founder`;
 const WEBSITE_ID = `${SITE}/#website`;
 const LAST_MOD = pagesData.version;
@@ -169,7 +180,7 @@ function postalAddress() {
 
 /** Official contact channels (ContactPoint) — mirrors src/website/websiteSeo.js. */
 function contactPointNodes(lang) {
-  return (COMPANY.channels || []).map((channel) => {
+  return publicChannels().map((channel) => {
     const node = { "@type": "ContactPoint", contactType: channel.contactType };
     if (channel.telephone) node.telephone = channel.telephone;
     if (channel.email) node.email = channel.email;
@@ -215,12 +226,12 @@ function organizationNode(lang) {
   };
 }
 
-/** The four products as Brand nodes (three apps + the independent YALA Zawaj platform). */
+/** The published applications as Brand nodes. */
 function brandNodes() {
   const apps = COMPANY.apps
     .filter((app) => app.published)
     .map((app) => ({ "@type": "Brand", name: app.name, url: `${SITE}${app.path}` }));
-  const platforms = (companyData.platforms || []).map((platform) => ({
+  const platforms = publicPlatforms().map((platform) => ({
     "@type": "Brand",
     name: platform.name,
     url: platform.url,
@@ -229,7 +240,7 @@ function brandNodes() {
 }
 
 function platformWebSiteNodes(lang) {
-  return (companyData.platforms || []).map((platform) => ({
+  return publicPlatforms().map((platform) => ({
     "@type": "WebSite",
     "@id": `${platform.url}#website`,
     url: platform.url,
@@ -242,7 +253,7 @@ function platformWebSiteNodes(lang) {
 }
 
 function platformServiceNodes(lang) {
-  return (companyData.platforms || []).map((platform) => ({
+  return publicPlatforms().map((platform) => ({
     "@type": "Service",
     "@id": `${platform.url}#service-${platform.key}`,
     name: platform.name,
@@ -470,10 +481,7 @@ function noscriptBlock(route, options = {}) {
       <li>Telephone (Mauritania): <a href="tel:${COMPANY.phone.e164}">${esc(COMPANY.phone.display)}</a></li>
       <li>WhatsApp (international): <a href="${COMPANY.whatsapp.url}">${esc(COMPANY.whatsapp.display)}</a></li>
       <li>Support email: <a href="mailto:${COMPANY.email.support}">${esc(COMPANY.email.support)}</a></li>
-      <li>YALA Zawaj support: <a href="mailto:${COMPANY.email.zawaj}">${esc(COMPANY.email.zawaj)}</a></li>
-      <li>Websites: <a href="${SITE}/">${esc(SITE.replace("https://", ""))}</a> · <a href="${COMPANY.sites.zawaj}/">${esc(
-        COMPANY.sites.zawaj.replace("https://", "")
-      )}</a></li>
+      <li>Website: <a href="${SITE}/">${esc(SITE.replace("https://", ""))}</a></li>
       <li>Languages: English, French, Arabic</li>
     </ul>
     <h2>Coverage — 13 cities in Mauritania</h2>

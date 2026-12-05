@@ -94,6 +94,7 @@
       },
       {
         "key": "zawaj-support",
+        "includeInPublicSeo": false,
         "contactType": "customer support",
         "email": "support@yala-zawaj.live",
         "url": "https://www.yala-zawaj.live/contact",
@@ -218,6 +219,7 @@
   "platforms": [
     {
       "key": "zawaj",
+      "includeInPublicSeo": false,
       "name": "YALA Zawaj",
       "arabicName": "يالا زواج",
       "url": "https://www.yala-zawaj.live/",
