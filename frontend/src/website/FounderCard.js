@@ -8,7 +8,7 @@ import React from "react";
  * and the two must never be interchanged.
  */
 export const CEO_CONTACT = {
-  email: "sakho@yalataxi.live",
+  email: "support@yalataxi.live",
   site: "https://www.yalataxi.live",
   siteLabel: "www.yalataxi.live",
 };

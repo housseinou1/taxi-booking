@@ -217,7 +217,7 @@ function organizationNode(lang) {
     description: langOf(COMPANY.description, lang),
     email: COMPANY.email.support,
     telephone: COMPANY.phone.e164,
-    founder: { "@id": FOUNDER_ID },
+    // No founder/Person reference: the corporate office represents the executive.
     brand: brandNodes(),
     address: postalAddress(),
     knowsLanguage: COMPANY.languages,
@@ -266,14 +266,12 @@ function platformServiceNodes(lang) {
   }));
 }
 
+/**
+ * No Person node is published: executive references use the corporate office so
+ * no individual is promoted through structured data (CEO privacy requirement).
+ */
 function founderNode() {
-  return {
-    "@type": "Person",
-    "@id": FOUNDER_ID,
-    name: COMPANY.founder,
-    jobTitle: COMPANY.founderJobTitle.en,
-    worksFor: { "@id": ORG_ID },
-  };
+  return null;
 }
 
 function websiteNode() {
@@ -330,7 +328,7 @@ function appNodes() {
 function baseNodes(lang) {
   return [
     organizationNode(lang),
-    founderNode(),
+    ...[founderNode()].filter(Boolean),
     websiteNode(),
     ...platformWebSiteNodes(lang),
     ...serviceNodes(),

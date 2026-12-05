@@ -55,7 +55,7 @@ const en = {
   cityPanelDistricts: "Nouakchott districts",
 
   heroBrand: "YALA Technologies – Mauritania",
-  heroCredit: "Created by: Housseinou Sakho CEO",
+  heroCredit: "Office of the CEO",
   heroKicker: "Ride • Delivery • On-Demand Services",
   heroLead: "A fast, safe and reliable transportation and delivery platform across Mauritania.",
   hf1: "Book a Ride in Minutes",
@@ -157,7 +157,7 @@ const en = {
 
   bandTitle: "Ready when you are", bandText: "Create your YALA account and get moving today.",
 
-  fdEyebrow: "Created by", fdName: "Housseinou Sakho",
+  fdEyebrow: "", fdName: "Office of the CEO",
   fdRole: "Chief Executive Officer (CEO)", fdOrg: "YALA Technologies",
   fdTagline: "Moving Mauritania Forward",
 
@@ -335,7 +335,7 @@ const fr = {
   cityPanelDistricts: "Arrondissements de Nouakchott",
 
   heroBrand: "YALA Technologies – Mauritania",
-  heroCredit: "Créé par : Housseinou Sakho PDG",
+  heroCredit: "Direction Générale",
   heroKicker: "Course · Livraison · Services à la demande",
   heroLead: "Une plateforme de transport et de livraison rapide, sûre et fiable en Mauritanie.",
   hf1: "Réservez en quelques minutes",
@@ -437,7 +437,7 @@ const fr = {
 
   bandTitle: "Prêt quand vous l'êtes", bandText: "Créez votre compte YALA et commencez dès aujourd'hui.",
 
-  fdEyebrow: "Créé par", fdName: "Housseinou Sakho",
+  fdEyebrow: "", fdName: "Direction Générale",
   fdRole: "Directeur Général (CEO)", fdOrg: "YALA Technologies",
   fdTagline: "Faire avancer la Mauritanie",
 
@@ -709,7 +709,7 @@ const ar = {
 
   bandTitle: "جاهزون عندما تكون جاهزًا", bandText: "أنشئ حسابك في YALA وابدأ اليوم.",
 
-  fdEyebrow: "أنشأها", fdName: "Housseinou Sakho",
+  fdEyebrow: "", fdName: "الإدارة العامة",
   fdRole: "الرئيس التنفيذي (CEO)", fdOrg: "YALA Technologies",
   fdTagline: "نمضي بموريتانيا إلى الأمام",
 

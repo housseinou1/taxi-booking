@@ -215,7 +215,7 @@ export function organizationNode(lang) {
     description: COMPANY.description[l],
     email: COMPANY.email.support,
     telephone: COMPANY.phone.e164,
-    founder: { "@id": FOUNDER_ID },
+    // No founder/Person reference: the corporate office represents the executive.
     brand: brandNodes(),
     address: postalAddress(),
     knowsLanguage: COMPANY.languages,
@@ -224,14 +224,13 @@ export function organizationNode(lang) {
   };
 }
 
+/**
+ * No Person node is published. Executive references use the corporate office
+ * ("Office of the CEO" / "Direction Générale" / "الإدارة العامة") per the CEO
+ * privacy requirement, so no individual is promoted through structured data.
+ */
 export function founderNode() {
-  return {
-    "@type": "Person",
-    "@id": FOUNDER_ID,
-    name: COMPANY.founder,
-    jobTitle: COMPANY.founderJobTitle.en,
-    worksFor: { "@id": ORG_ID },
-  };
+  return null;
 }
 
 export function websiteNode() {
@@ -446,7 +445,7 @@ function faqNode(lang) {
 export function buildPageGraph(page, lang) {
   const nodes = [
     organizationNode(lang),
-    founderNode(),
+    ...[founderNode()].filter(Boolean),
     websiteNode(),
     ...platformWebSiteNodes(lang),
     ...serviceNodes(),

@@ -14,7 +14,7 @@
     "shortName": "YALA Technologies",
     "alternativeNames": ["YALA Technologies", "YALA"],
     "arabicName": "يالا تكنولوجيز – موريتانيا",
-    "founder": "Housseinou Sakho",
+    "founder": null,
     "founderJobTitle": {
       "en": "Founder & Chief Executive Officer",
       "fr": "Fondateur et Directeur Général",
@@ -54,7 +54,7 @@
     },
     "email": {
       "support": "support@yalataxi.live",
-      "ceo": "sakho@yalataxi.live",
+      "ceo": "support@yalataxi.live",
       "zawaj": "support@yala-zawaj.live"
     },
     "sites": {

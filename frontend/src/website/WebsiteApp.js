@@ -44,7 +44,7 @@ const CONTACT = {
   supportEmail: "support@yalataxi.live",
   /* Official Facebook Page — verified permanent URL (not the /share/ redirect). */
   facebook: "https://www.facebook.com/people/Yala-Technologies-Mauritania/61596905354905/",
-  ceoEmail: "sakho@yalataxi.live",
+  ceoEmail: "support@yalataxi.live",
   site: "https://www.yalataxi.live",
 };
 
