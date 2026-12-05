@@ -267,6 +267,9 @@ adjustment stays **disabled** until a two-person control is approved.
 | Artificial trip creation | only `status="completed"` **and** `Payment.status="paid"` rides count |
 | Counter manipulation | counters are derived, never stored as an editable number |
 | Unauthorised manual adjustment | no admin write path until approved |
+| Commission deduction | the reward is its own record, outside `app_fee`/`driver_earning` |
+| Audit | `computed_at` / `qualified_at` / `paid_at` history |
+| Sandbox only | payout behind a feature flag that stays off in this environment |
 
 ---
 
@@ -314,8 +317,4 @@ in this pass. The pricing migration has **not** been applied to any production d
    one reviewed pass.
 3. **Confirm the Share (carpooling) fare** stays at 150 MRU + 15 MRU/km, since the directive covers
    only Regular / Confort / XL.
-
-| Commission deduction | the reward is its own record, outside `app_fee`/`driver_earning` |
-| Audit | `computed_at` / `qualified_at` / `paid_at` history |
-| Sandbox only | payout behind a feature flag that stays off in this environment |
 
