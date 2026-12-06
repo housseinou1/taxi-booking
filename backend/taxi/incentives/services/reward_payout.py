@@ -84,12 +84,19 @@ def validate_wallet_transaction(record, wallet_transaction):
     return True
 
 
+def _require_staff(user, code="unauthorized"):
+    """Only designated staff may move money. Enforced here, not only in the UI."""
+    if user is None or not getattr(user, "is_staff", False) or not user.is_active:
+        raise RewardPayoutError(code, "A staff officer is required.")
+
+
 def approve_reward(record, approved_by, note=""):
-    """Qualified -> approved (pending payment). Auditable and idempotent."""
+    """Stage 1 of the two-person control: qualified -> approved (no money moves)."""
     if record is None:
         raise RewardPayoutError("missing_record")
     if approved_by is None:
         raise RewardPayoutError("missing_approver", "An explicit approver is required.")
+    _require_staff(approved_by)
     if not record.program.payouts_enabled:
         raise RewardPayoutError("payouts_disabled")
     if record.status == "paid":
@@ -119,6 +126,49 @@ def approve_reward(record, approved_by, note=""):
     return locked, "approved"
 
 
+def authorize_reward_payment(record, authorized_by, note=""):
+    """Stage 2 of the two-person control: an INDEPENDENT officer authorises payment.
+
+    Refuses when the same user performed stage 1 — the two-person rule is enforced
+    in code, not by convention.
+    """
+    if record is None:
+        raise RewardPayoutError("missing_record")
+    if authorized_by is None:
+        raise RewardPayoutError("missing_authorizer")
+    _require_staff(authorized_by)
+    if not record.program.payouts_enabled:
+        raise RewardPayoutError("payouts_disabled")
+
+    with transaction.atomic():
+        locked = _lock(record.pk)
+
+        if locked.status == "paid":
+            raise RewardPayoutError("already_paid")
+        if locked.status != "approved":
+            raise RewardPayoutError("not_approved", f"status={locked.status}")
+        if locked.approved_by_id and locked.approved_by_id == authorized_by.pk:
+            # Same individual cannot authorise their own approval.
+            raise RewardPayoutError("same_officer")
+        if locked.payment_authorized_by_id is not None:
+            if locked.payment_authorized_by_id == authorized_by.pk:
+                return locked, "already_authorized"
+            raise RewardPayoutError("already_authorized_by_another")
+
+        locked.payment_authorized_by = authorized_by
+        locked.payment_authorized_at = timezone.now()
+        locked.payment_authorization_note = (note or "")[:300]
+        locked.save(
+            update_fields=[
+                "payment_authorized_by",
+                "payment_authorized_at",
+                "payment_authorization_note",
+                "updated_at",
+            ]
+        )
+    return locked, "authorized"
+
+
 def reject_reward(record, rejected_by=None, reason=""):
     """Qualified/approved -> rejected. No money moves."""
     if record is None:
@@ -146,9 +196,15 @@ def reject_reward(record, rejected_by=None, reason=""):
 
 
 def credit_reward(record, actor=None):
-    """Approved -> paid: credit the wallet exactly once through the atomic ledger."""
+    """Approved + payment-authorised -> paid: credit the wallet exactly once.
+
+    Requires the two-person control to be satisfied: a different officer must have
+    authorised the payment, and the actor performing the credit must be staff.
+    """
     if record is None:
         raise RewardPayoutError("missing_record")
+    if actor is not None:
+        _require_staff(actor)
     if not record.program.payouts_enabled:
         raise RewardPayoutError("payouts_disabled")
     if record.reward_amount is None or Decimal(record.reward_amount) <= 0:
@@ -164,6 +220,11 @@ def credit_reward(record, actor=None):
             raise RewardPayoutError("rejected")
         if locked.status not in PAYABLE_STATUSES:
             raise RewardPayoutError("not_approved", f"status={locked.status}")
+        # Two-person control: stage 2 must exist and differ from stage 1.
+        if locked.payment_authorized_by_id is None:
+            raise RewardPayoutError("not_authorized", "Second-officer authorisation missing.")
+        if locked.approved_by_id and locked.approved_by_id == locked.payment_authorized_by_id:
+            raise RewardPayoutError("same_officer")
 
         existing = (
             WalletTransaction.objects.filter(

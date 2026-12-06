@@ -50,7 +50,7 @@ class DriverMonthlyRewardAdmin(admin.ModelAdmin):
     search_fields = ("driver__email", "driver__first_name", "driver__last_name")
     date_hierarchy = "created_at"
     ordering = ("-period_year", "-period_month")
-    actions = ("action_approve", "action_credit", "action_reject")
+    actions = ("action_approve", "action_authorize_payment", "action_credit", "action_reject")
 
     def has_add_permission(self, request):
         # Derived records only — never created by hand.
@@ -70,7 +70,7 @@ class DriverMonthlyRewardAdmin(admin.ModelAdmin):
         for record in queryset:
             try:
                 _record, outcome = fn(record, request.user)
-                if outcome in ("approved", "paid", "recovered", "rejected"):
+                if outcome in ("approved", "authorized", "paid", "recovered", "rejected"):
                     done += 1
                 else:
                     skipped.append(f"#{record.pk}:{outcome}")
@@ -84,13 +84,23 @@ class DriverMonthlyRewardAdmin(admin.ModelAdmin):
             + (f" Skipped: {', '.join(skipped)}" if skipped else ""),
         )
 
-    @admin.action(description="Approve selected rewards (no money moves)")
+    @admin.action(description="Stage 1 — approve selected rewards (no money moves)")
     def action_approve(self, request, queryset):
         from incentives.services.reward_payout import approve_reward
 
         self._run(request, queryset, lambda r, u: approve_reward(r, u, note="admin approval"))
 
-    @admin.action(description="Credit selected rewards to the Driver Wallet (sandbox)")
+    @admin.action(description="Stage 2 — independently authorise payment (second officer)")
+    def action_authorize_payment(self, request, queryset):
+        from incentives.services.reward_payout import authorize_reward_payment
+
+        self._run(
+            request,
+            queryset,
+            lambda r, u: authorize_reward_payment(r, u, note="payment authorisation"),
+        )
+
+    @admin.action(description="Credit authorised rewards to the Driver Wallet (sandbox)")
     def action_credit(self, request, queryset):
         from incentives.services.reward_payout import credit_reward
 

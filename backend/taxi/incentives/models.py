@@ -328,6 +328,18 @@ class DriverMonthlyReward(models.Model):
     rejected_reason = models.CharField(max_length=300, blank=True, default="")
     approval_note = models.CharField(max_length=300, blank=True, default="")
 
+    # Two-person control: a SECOND officer must authorise the payment, and the
+    # same person may never fill both roles.
+    payment_authorized_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="authorized_monthly_reward_payments",
+    )
+    payment_authorized_at = models.DateTimeField(null=True, blank=True)
+    payment_authorization_note = models.CharField(max_length=300, blank=True, default="")
+
     class Meta:
         ordering = ["-period_year", "-period_month"]
         constraints = [
