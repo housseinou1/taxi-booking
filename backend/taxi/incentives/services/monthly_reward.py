@@ -141,7 +141,7 @@ def count_qualifying_trips(driver, year: int, month: int, ride_types=None) -> in
 
 def _resolve_status(record, qualified: bool) -> str:
     """Never downgrade a reward that already moved past "qualified"."""
-    if record.status in ("paid", "pending_payout", "void"):
+    if record.status in ("approved", "pending_payout", "paid", "rejected", "void"):
         return record.status
     return "qualified" if qualified else "in_progress"
 
@@ -237,8 +237,11 @@ def build_reward_payload(driver, year: int = None, month: int = None, record=Non
 
     payment_status = {
         "paid": "paid",
+        "approved": "pending",
         "pending_payout": "pending",
         "qualified": "pending",
+        "rejected": "not_eligible",
+        "void": "not_eligible",
     }.get(record.status, "not_eligible")
 
     history = (

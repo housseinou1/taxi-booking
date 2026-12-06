@@ -266,9 +266,11 @@ class DriverMonthlyReward(models.Model):
 
     STATUS_CHOICES = [
         ("in_progress", "In Progress"),
-        ("qualified", "Qualified"),
-        ("pending_payout", "Pending Payout"),
+        ("qualified", "Qualified (awaiting approval)"),
+        ("approved", "Approved (awaiting payment)"),
+        ("pending_payout", "Pending Payout"),  # legacy alias of approved
         ("paid", "Paid"),
+        ("rejected", "Rejected"),
         ("void", "Void"),
     ]
 
@@ -313,6 +315,18 @@ class DriverMonthlyReward(models.Model):
     paid_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # ── Approval workflow (auditable) ────────────────────────────────────────
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_monthly_rewards",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    rejected_reason = models.CharField(max_length=300, blank=True, default="")
+    approval_note = models.CharField(max_length=300, blank=True, default="")
 
     class Meta:
         ordering = ["-period_year", "-period_month"]

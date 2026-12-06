@@ -41,13 +41,16 @@ class DriverMonthlyRewardAdmin(admin.ModelAdmin):
         "target_trips",
         "reward_amount",
         "status",
+        "approved_by",
         "qualified_at",
         "paid_at",
+        "wallet_transaction",
     )
     list_filter = ("status", "period_year", "period_month")
     search_fields = ("driver__email", "driver__first_name", "driver__last_name")
     date_hierarchy = "created_at"
     ordering = ("-period_year", "-period_month")
+    actions = ("action_approve", "action_credit", "action_reject")
 
     def has_add_permission(self, request):
         # Derived records only — never created by hand.
@@ -58,6 +61,50 @@ class DriverMonthlyRewardAdmin(admin.ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         return [field.name for field in self.model._meta.fields]
+
+    # ── Approval workflow (auditable: actor + timestamp + note) ──────────────
+    def _run(self, request, queryset, fn):
+        from incentives.services.reward_payout import RewardPayoutError
+
+        done, skipped = 0, []
+        for record in queryset:
+            try:
+                _record, outcome = fn(record, request.user)
+                if outcome in ("approved", "paid", "recovered", "rejected"):
+                    done += 1
+                else:
+                    skipped.append(f"#{record.pk}:{outcome}")
+            except RewardPayoutError as error:
+                skipped.append(f"#{record.pk}:{error.code}")
+            except Exception as error:  # never break the admin page
+                skipped.append(f"#{record.pk}:{error}")
+        self.message_user(
+            request,
+            f"{done} reward(s) updated."
+            + (f" Skipped: {', '.join(skipped)}" if skipped else ""),
+        )
+
+    @admin.action(description="Approve selected rewards (no money moves)")
+    def action_approve(self, request, queryset):
+        from incentives.services.reward_payout import approve_reward
+
+        self._run(request, queryset, lambda r, u: approve_reward(r, u, note="admin approval"))
+
+    @admin.action(description="Credit selected rewards to the Driver Wallet (sandbox)")
+    def action_credit(self, request, queryset):
+        from incentives.services.reward_payout import credit_reward
+
+        self._run(request, queryset, lambda r, u: credit_reward(r, actor=u))
+
+    @admin.action(description="Reject selected rewards")
+    def action_reject(self, request, queryset):
+        from incentives.services.reward_payout import reject_reward
+
+        self._run(
+            request,
+            queryset,
+            lambda r, u: reject_reward(r, rejected_by=u, reason="admin rejection"),
+        )
 
 
 @admin.register(DriverMonthlyRewardMilestone)
