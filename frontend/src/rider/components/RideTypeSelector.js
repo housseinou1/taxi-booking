@@ -1,5 +1,6 @@
 import React from 'react';
 import FareCard from './FareCard';
+import FareBreakdown from './FareBreakdown';
 import { useFareEstimates } from '../hooks/useFareEstimates';
 import { MARKET } from '../../marketConfig';
 import './RideTypeSelector.css';
@@ -71,6 +72,16 @@ function RideTypeSelector({ distance, etaMinutes, selectedType, onSelect }) {
           );
         })}
       </div>
+
+      {/* Approved price transparency (CEO directive §2): the selected category's
+          base fare, distance, per-km rate, distance charge, extra fees and total,
+          all taken from the backend estimate — never computed here. */}
+      <FareBreakdown
+        rideType={selectedType}
+        estimate={estimates[selectedType]}
+        distanceKm={distance}
+        additionalFees={0}
+      />
     </div>
   );
 }

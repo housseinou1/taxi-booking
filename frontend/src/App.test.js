@@ -58,14 +58,26 @@ test("privacy policy renders no application navigation", async () => {
 });
 
 /**
- * The homepage footer must publish the official support address, not a personal one.
+ * The homepage footer must publish the official support address only.
+ *
+ * Approved privacy requirement (CEO directive): no personal executive name and no
+ * personal mailbox may appear in public company branding. The footer used to be
+ * asserted with `findByText`, which broke once the same support address started
+ * appearing in more than one place (footer + contact block) — that is a content
+ * change, not a regression, so the guard is now explicit about what matters:
+ * the official address is present and no personal address is rendered anywhere.
  */
-test("homepage footer uses the official support email", async () => {
+test("homepage footer uses the official support email and no personal mailbox", async () => {
   window.history.pushState({}, "", "/");
-  render(<App />);
+  const { container } = render(<App />);
 
-  expect(await screen.findByText("support@yalataxi.live")).toBeInTheDocument();
-  expect(screen.queryByText(/sakhohousseinou@gmail\.com/)).toBeNull();
+  const support = await screen.findAllByText("support@yalataxi.live");
+  expect(support.length).toBeGreaterThan(0);
+
+  const html = container.innerHTML;
+  expect(html).not.toMatch(/sakhohousseinou@gmail\.com/i);
+  expect(html).not.toMatch(/sakho@/i);
+  expect(html).not.toMatch(/Housseinou\s+Sakho/i);
 });
 
 afterEach(() => {

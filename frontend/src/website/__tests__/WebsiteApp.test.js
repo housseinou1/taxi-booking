@@ -110,13 +110,19 @@ describe("WebsiteApp shell", () => {
   });
 });
 
-describe("footer CEO block", () => {
-  test("shows CEO name, role, mailto and slogan", () => {
+describe("footer CEO block (privacy-compliant corporate identity)", () => {
+  test("shows the Office of the CEO, role, slogan and the official support mailbox", () => {
     const { container } = render(<WebsiteApp route="home" />);
-    expect(screen.getByText("Housseinou Sakho")).toBeInTheDocument();
-    expect(screen.getByText(/Chief Executive Officer \(CEO\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Moving Mauritania Forward/i)).toBeInTheDocument();
-    expect(container.querySelector('a[href="mailto:sakho@yalataxi.live"]')).toBeTruthy();
+    // The corporate block appears in the footer (and the About page when mounted),
+    // so assert presence rather than a single node.
+    expect(screen.getAllByText("Office of the CEO").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Chief Executive Officer \(CEO\)/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Moving Mauritania Forward/i).length).toBeGreaterThan(0);
+    // Approved privacy rule: the public block carries the official mailbox, never a
+    // personal executive address.
+    expect(container.querySelector('a[href="mailto:support@yalataxi.live"]')).toBeTruthy();
+    expect(container.querySelector('a[href="mailto:sakho@yalataxi.live"]')).toBeNull();
+    expect(container.innerHTML).not.toMatch(/Housseinou\s+Sakho/i);
     expect(container.querySelector('a[href="https://www.yalataxi.live"]')).toBeTruthy();
     expect(screen.getAllByText(/Created by:/i).length).toBeGreaterThan(0);
   });
@@ -139,25 +145,33 @@ describe("customer support contact", () => {
   });
 });
 
-describe("founder / CEO card", () => {
-  test("shows name, role, company and tagline", () => {
+describe("founder / CEO card (corporate, no personal identity)", () => {
+  test("shows the office, role, company and tagline", () => {
     render(<FounderCard t={tFor("en")} />);
-    expect(screen.getByText("Housseinou Sakho")).toBeInTheDocument();
+    expect(screen.getByText("Office of the CEO")).toBeInTheDocument();
     expect(screen.getByText("Chief Executive Officer (CEO)")).toBeInTheDocument();
     expect(screen.getByText("YALA Technologies")).toBeInTheDocument();
     // tagline shares its element with the company name, so match loosely
     expect(screen.getByText(/Moving Mauritania Forward/)).toBeInTheDocument();
   });
 
-  test("email and website are clickable", () => {
+  test("never renders a personal executive name or mailbox", () => {
     const { container } = render(<FounderCard t={tFor("en")} />);
-    expect(container.querySelector('a[href="mailto:sakho@yalataxi.live"]')).toBeTruthy();
+    expect(container.innerHTML).not.toMatch(/Housseinou\s+Sakho/i);
+    expect(container.querySelector('a[href^="mailto:sakho"]')).toBeNull();
+  });
+
+  test("email and website are clickable and use the official mailbox", () => {
+    const { container } = render(<FounderCard t={tFor("en")} />);
+    expect(container.querySelector('a[href="mailto:support@yalataxi.live"]')).toBeTruthy();
     expect(container.querySelector('a[href="https://www.yalataxi.live"]')).toBeTruthy();
   });
 
-  test("CEO email is separate from the support email", () => {
-    expect(CEO_CONTACT.email).toBe("sakho@yalataxi.live");
-    expect(CEO_CONTACT.email).not.toBe("support@yalataxi.live");
+  test("the public contact address is the official support mailbox", () => {
+    // Privacy directive: the corporate contact published in public output is the
+    // shared company mailbox, not a personal executive address.
+    expect(CEO_CONTACT.email).toBe("support@yalataxi.live");
+    expect(CEO_CONTACT.email).not.toMatch(/sakho/i);
   });
 
   test("is not required on the marketing hero (lives on About when needed)", () => {
@@ -169,9 +183,11 @@ describe("founder / CEO card", () => {
   test("renders in French and Arabic", () => {
     const fr = render(<FounderCard t={tFor("fr")} />);
     expect(fr.getByText("Directeur Général (CEO)")).toBeInTheDocument();
+    expect(fr.getByText("Direction Générale")).toBeInTheDocument();
     fr.unmount();
     const ar = render(<FounderCard t={tFor("ar")} />);
     expect(ar.getByText("الرئيس التنفيذي (CEO)")).toBeInTheDocument();
+    expect(ar.getByText("الإدارة العامة")).toBeInTheDocument();
   });
 });
 

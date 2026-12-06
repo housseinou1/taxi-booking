@@ -329,10 +329,30 @@
       "completedText": "Pay, tip, and rate your trip."
     },
     "rideTypes": {
-      "regular": { "name": "Yala Economy", "description": "Fast everyday rides", "seats": "1-4 seats", "eta": "3 min" },
-      "comfort": { "name": "Yala Comfort", "description": "Newer cars, extra room", "seats": "1-4 seats", "eta": "5 min" },
-      "xl": { "name": "Yala XL", "description": "Groups and luggage", "seats": "1-6 seats", "eta": "7 min" },
-      "share": { "name": "Yala Share", "description": "Lower fare, shared route", "seats": "Shared seats", "eta": "6 min" }
+      "regular": {
+        "name": "Yala Economy",
+        "description": "Fast everyday rides",
+        "seats": "1-4 seats",
+        "eta": "3 min"
+      },
+      "comfort": {
+        "name": "Yala Comfort",
+        "description": "Newer cars, extra room",
+        "seats": "1-4 seats",
+        "eta": "5 min"
+      },
+      "xl": {
+        "name": "Yala XL",
+        "description": "Groups and luggage",
+        "seats": "1-6 seats",
+        "eta": "7 min"
+      },
+      "share": {
+        "name": "Yala Share",
+        "description": "Lower fare, shared route",
+        "seats": "Shared seats",
+        "eta": "6 min"
+      }
     },
     "cancel": {
       "title": "Why are you cancelling?",
@@ -708,7 +728,7 @@
     "tripStatusLine": "Trip #{{id}} · {{pickup}} to {{destination}} · {{status}}",
     "defaults": {
       "familyContact": "Family contact",
-      "sakhoSupport": "Sakho support"
+      "customerSupport": "Customer Support"
     },
     "tips": {
       "riderCheckDriver": "Check the driver photo, vehicle, and plate before entering.",
@@ -781,7 +801,7 @@
   },
   "newLanding": {
     "badge": "Proudly Serving Mauritania",
-    "heroTitle": "Yala Technologies Rides Across Mauritania created by Housseinou Sakho",
+    "heroTitle": "Yala Technologies Rides Across Mauritania ",
     "heroSubtitle": "Yala connects riders and drivers with secure payments, real-time tracking, and reliable transportation services across Mauritania.",
     "downloadRider": "Download Rider App",
     "downloadDriver": "Download Driver App",
@@ -804,14 +824,38 @@
     "featuresTitle": "Everything you need for safe, reliable rides",
     "featuresSubtitle": "Yala provides a complete ride-hailing experience for riders and drivers in Mauritania.",
     "features": {
-      "instantBooking": { "title": "Instant Ride Booking", "text": "Request a ride in seconds. Get matched with a nearby verified driver." },
-      "liveTracking": { "title": "Live Driver Tracking", "text": "Watch your driver approach in real time on the map." },
-      "securePayments": { "title": "Secure Payments", "text": "Pay with Bankily, Masravi, Seddad, cash, or card." },
-      "driverVerification": { "title": "Driver Verification", "text": "Every driver is verified with license, insurance, and ID." },
-      "ratingsReviews": { "title": "Ratings & Reviews", "text": "Rate your trips and help maintain quality service." },
-      "earningsDashboard": { "title": "Earnings Dashboard", "text": "Drivers track daily, weekly, and monthly earnings." },
-      "rideHistory": { "title": "Ride History", "text": "Access complete trip history, receipts, and payment records." },
-      "safetyTools": { "title": "24/7 Safety Tools", "text": "Emergency contacts, trip sharing, and support at any time." }
+      "instantBooking": {
+        "title": "Instant Ride Booking",
+        "text": "Request a ride in seconds. Get matched with a nearby verified driver."
+      },
+      "liveTracking": {
+        "title": "Live Driver Tracking",
+        "text": "Watch your driver approach in real time on the map."
+      },
+      "securePayments": {
+        "title": "Secure Payments",
+        "text": "Pay with Bankily, Masravi, Seddad, cash, or card."
+      },
+      "driverVerification": {
+        "title": "Driver Verification",
+        "text": "Every driver is verified with license, insurance, and ID."
+      },
+      "ratingsReviews": {
+        "title": "Ratings & Reviews",
+        "text": "Rate your trips and help maintain quality service."
+      },
+      "earningsDashboard": {
+        "title": "Earnings Dashboard",
+        "text": "Drivers track daily, weekly, and monthly earnings."
+      },
+      "rideHistory": {
+        "title": "Ride History",
+        "text": "Access complete trip history, receipts, and payment records."
+      },
+      "safetyTools": {
+        "title": "24/7 Safety Tools",
+        "text": "Emergency contacts, trip sharing, and support at any time."
+      }
     },
     "forRiders": "For riders",
     "riderTitle": "Your ride, planned your way.",
@@ -843,12 +887,30 @@
     "safetyTitle": "Your safety is built into every trip.",
     "safetySubtitle": "Yala uses account verification, encrypted data, and trip safety tools to protect riders and drivers.",
     "safety": {
-      "verifiedDrivers": { "title": "Verified Drivers", "text": "License, insurance, National ID, and vehicle documents checked before approval." },
-      "securePayments": { "title": "Secure Payments", "text": "Multiple local payment methods with encrypted transactions." },
-      "realTimeTracking": { "title": "Real-Time Tracking", "text": "Live GPS tracking for every trip. Share your ride with family." },
-      "support247": { "title": "24/7 Support", "text": "Access support, report issues, and get help anytime." },
-      "riderSafety": { "title": "Rider Safety", "text": "One-tap emergency access to police, ambulance, and fire services." },
-      "communityTrust": { "title": "Community Trust", "text": "Ratings and reviews keep the platform safe and accountable." }
+      "verifiedDrivers": {
+        "title": "Verified Drivers",
+        "text": "License, insurance, National ID, and vehicle documents checked before approval."
+      },
+      "securePayments": {
+        "title": "Secure Payments",
+        "text": "Multiple local payment methods with encrypted transactions."
+      },
+      "realTimeTracking": {
+        "title": "Real-Time Tracking",
+        "text": "Live GPS tracking for every trip. Share your ride with family."
+      },
+      "support247": {
+        "title": "24/7 Support",
+        "text": "Access support, report issues, and get help anytime."
+      },
+      "riderSafety": {
+        "title": "Rider Safety",
+        "text": "One-tap emergency access to police, ambulance, and fire services."
+      },
+      "communityTrust": {
+        "title": "Community Trust",
+        "text": "Ratings and reviews keep the platform safe and accountable."
+      }
     },
     "howEyebrow": "How Yala Works",
     "howTitle": "Simple from request to arrival.",
@@ -933,7 +995,7 @@
     "ftrRights": "All rights reserved.",
     "ftrNote": "YALA Technologies — Mauritania is a registered mobile platform for ride-hailing, delivery, and driver earnings.",
     "ftrCeoCreated": "Created by",
-    "fdName": "Housseinou Sakho",
+    "fdName": "Office of the CEO",
     "fdRole": "Founder & CEO",
     "fdOrg": "YALA Technologies — Mauritania",
     "ftrCeoEmail": "Email:",
@@ -950,6 +1012,31 @@
     "appDeliveryDesc": "Food, packages, and pharmacy delivery",
     "cityServices": "City services",
     "heroTagline": "Your trusted mobility platform",
-    "heroCredit": "Created by: Housseinou Sakho CEO"
+    "heroCredit": "Office of the CEO"
+  },
+  "incentives": {
+    "monthlyReward": {
+      "title": "YALA Monthly Driver Reward",
+      "progressText": "{{done}}/{{target}} completed trips",
+      "completedLabel": "completed trips",
+      "rewardLabel": "monthly reward",
+      "progressLabel": "Monthly reward progress",
+      "remaining": "{{count}} trips remaining",
+      "qualified": "Congratulations! You have qualified for your {{amount}} monthly reward.",
+      "paidNote": "Reward credited to your YALA wallet.",
+      "historyItem": "{{trips}} trips · {{amount}}"
+    }
+  },
+  "rider": {
+    "fareBreakdown": {
+      "category": "Vehicle category",
+      "baseFare": "Base fare",
+      "distance": "Estimated distance",
+      "perKm": "Price per km",
+      "distanceCharge": "Distance charge",
+      "additionalFees": "Additional fees",
+      "total": "Estimated total",
+      "note": "Final fare is calculated by YALA from the completed trip ({{currency}})."
+    }
   }
 }

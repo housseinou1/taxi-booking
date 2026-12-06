@@ -48,11 +48,14 @@ describe('RideTypeSelector component', () => {
     render(<RideTypeSelector {...defaultProps} />);
 
     await waitFor(() => {
-      expect(screen.getByText('300 MRU')).toBeInTheDocument();
+      // The selected category's fare appears twice: once on its card and once in
+      // the itemised breakdown, which is exactly the approved transparency (§2).
+      expect(screen.getAllByText('300 MRU').length).toBeGreaterThan(0);
     });
-    expect(screen.getByText('450 MRU')).toBeInTheDocument();
-    expect(screen.getByText('525 MRU')).toBeInTheDocument();
-    expect(screen.getByText('225 MRU')).toBeInTheDocument();
+    expect(screen.getAllByText('450 MRU').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('525 MRU').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('225 MRU').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('fare-breakdown')).toBeInTheDocument();
   });
 
   it('shows — MRU rather than inventing a fare when pricing is unavailable', async () => {

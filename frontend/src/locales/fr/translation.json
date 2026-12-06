@@ -329,10 +329,30 @@
       "completedText": "Payez, laissez un pourboire et notez la course."
     },
     "rideTypes": {
-      "regular": { "name": "Yala Economy", "description": "Courses rapides du quotidien", "seats": "1-4 places", "eta": "3 min" },
-      "comfort": { "name": "Yala Comfort", "description": "Voitures recentes, plus d'espace", "seats": "1-4 places", "eta": "5 min" },
-      "xl": { "name": "Yala XL", "description": "Groupes et bagages", "seats": "1-6 places", "eta": "7 min" },
-      "share": { "name": "Yala Share", "description": "Prix plus bas, trajet partage", "seats": "Places partagees", "eta": "6 min" }
+      "regular": {
+        "name": "Yala Economy",
+        "description": "Courses rapides du quotidien",
+        "seats": "1-4 places",
+        "eta": "3 min"
+      },
+      "comfort": {
+        "name": "Yala Comfort",
+        "description": "Voitures recentes, plus d'espace",
+        "seats": "1-4 places",
+        "eta": "5 min"
+      },
+      "xl": {
+        "name": "Yala XL",
+        "description": "Groupes et bagages",
+        "seats": "1-6 places",
+        "eta": "7 min"
+      },
+      "share": {
+        "name": "Yala Share",
+        "description": "Prix plus bas, trajet partage",
+        "seats": "Places partagees",
+        "eta": "6 min"
+      }
     },
     "cancel": {
       "title": "Pourquoi annulez-vous ?",
@@ -708,7 +728,7 @@
     "tripStatusLine": "Course #{{id}} · {{pickup}} vers {{destination}} · {{status}}",
     "defaults": {
       "familyContact": "Contact famille",
-      "sakhoSupport": "Support Sakho"
+      "customerSupport": "Assistance clientèle"
     },
     "tips": {
       "riderCheckDriver": "Verifiez la photo, le vehicule et la plaque avant d'entrer.",
@@ -781,7 +801,7 @@
   },
   "newLanding": {
     "badge": "Fièrement au service de la Mauritanie",
-    "heroTitle": "Yala Technologies Rides Across Mauritania created by Housseinou Sakho",
+    "heroTitle": "Yala Technologies Rides Across Mauritania ",
     "heroSubtitle": "Yala connecte passagers et chauffeurs avec des paiements sécurisés, un suivi en temps réel et des services de transport fiables à travers la Mauritanie.",
     "downloadRider": "Télécharger l'app Passager",
     "downloadDriver": "Télécharger l'app Chauffeur",
@@ -804,14 +824,38 @@
     "featuresTitle": "Tout ce dont vous avez besoin pour des courses sûres et fiables",
     "featuresSubtitle": "Yala offre une expérience complète de VTC pour les passagers et chauffeurs en Mauritanie.",
     "features": {
-      "instantBooking": { "title": "Réservation instantanée", "text": "Demandez une course en quelques secondes. Trouvez un chauffeur vérifié à proximité." },
-      "liveTracking": { "title": "Suivi en direct", "text": "Suivez l'approche de votre chauffeur en temps réel sur la carte." },
-      "securePayments": { "title": "Paiements sécurisés", "text": "Payez avec Bankily, Masravi, Seddad, espèces ou carte." },
-      "driverVerification": { "title": "Vérification des chauffeurs", "text": "Chaque chauffeur est vérifié avec permis, assurance et pièce d'identité." },
-      "ratingsReviews": { "title": "Notes et avis", "text": "Notez vos courses et contribuez à maintenir un service de qualité." },
-      "earningsDashboard": { "title": "Tableau des gains", "text": "Les chauffeurs suivent leurs gains quotidiens, hebdomadaires et mensuels." },
-      "rideHistory": { "title": "Historique des courses", "text": "Accédez à l'historique complet des courses, reçus et paiements." },
-      "safetyTools": { "title": "Outils de sécurité 24/7", "text": "Contacts d'urgence, partage de course et support à tout moment." }
+      "instantBooking": {
+        "title": "Réservation instantanée",
+        "text": "Demandez une course en quelques secondes. Trouvez un chauffeur vérifié à proximité."
+      },
+      "liveTracking": {
+        "title": "Suivi en direct",
+        "text": "Suivez l'approche de votre chauffeur en temps réel sur la carte."
+      },
+      "securePayments": {
+        "title": "Paiements sécurisés",
+        "text": "Payez avec Bankily, Masravi, Seddad, espèces ou carte."
+      },
+      "driverVerification": {
+        "title": "Vérification des chauffeurs",
+        "text": "Chaque chauffeur est vérifié avec permis, assurance et pièce d'identité."
+      },
+      "ratingsReviews": {
+        "title": "Notes et avis",
+        "text": "Notez vos courses et contribuez à maintenir un service de qualité."
+      },
+      "earningsDashboard": {
+        "title": "Tableau des gains",
+        "text": "Les chauffeurs suivent leurs gains quotidiens, hebdomadaires et mensuels."
+      },
+      "rideHistory": {
+        "title": "Historique des courses",
+        "text": "Accédez à l'historique complet des courses, reçus et paiements."
+      },
+      "safetyTools": {
+        "title": "Outils de sécurité 24/7",
+        "text": "Contacts d'urgence, partage de course et support à tout moment."
+      }
     },
     "forRiders": "Pour les passagers",
     "riderTitle": "Votre course, à votre façon.",
@@ -843,12 +887,30 @@
     "safetyTitle": "Votre sécurité est intégrée à chaque course.",
     "safetySubtitle": "Yala utilise la vérification des comptes, le chiffrement des données et des outils de sécurité pour protéger passagers et chauffeurs.",
     "safety": {
-      "verifiedDrivers": { "title": "Chauffeurs vérifiés", "text": "Permis, assurance, CNI et documents du véhicule vérifiés avant approbation." },
-      "securePayments": { "title": "Paiements sécurisés", "text": "Plusieurs méthodes de paiement locales avec transactions chiffrées." },
-      "realTimeTracking": { "title": "Suivi en temps réel", "text": "Suivi GPS en direct pour chaque course. Partagez votre trajet avec votre famille." },
-      "support247": { "title": "Support 24/7", "text": "Accédez au support, signalez des problèmes et obtenez de l'aide à tout moment." },
-      "riderSafety": { "title": "Sécurité passager", "text": "Accès d'urgence en un clic à la police, ambulance et pompiers." },
-      "communityTrust": { "title": "Confiance communautaire", "text": "Les notes et avis maintiennent la plateforme sûre et responsable." }
+      "verifiedDrivers": {
+        "title": "Chauffeurs vérifiés",
+        "text": "Permis, assurance, CNI et documents du véhicule vérifiés avant approbation."
+      },
+      "securePayments": {
+        "title": "Paiements sécurisés",
+        "text": "Plusieurs méthodes de paiement locales avec transactions chiffrées."
+      },
+      "realTimeTracking": {
+        "title": "Suivi en temps réel",
+        "text": "Suivi GPS en direct pour chaque course. Partagez votre trajet avec votre famille."
+      },
+      "support247": {
+        "title": "Support 24/7",
+        "text": "Accédez au support, signalez des problèmes et obtenez de l'aide à tout moment."
+      },
+      "riderSafety": {
+        "title": "Sécurité passager",
+        "text": "Accès d'urgence en un clic à la police, ambulance et pompiers."
+      },
+      "communityTrust": {
+        "title": "Confiance communautaire",
+        "text": "Les notes et avis maintiennent la plateforme sûre et responsable."
+      }
     },
     "howEyebrow": "Comment fonctionne Yala",
     "howTitle": "Simple de la demande à l'arrivée.",
@@ -866,7 +928,13 @@
     "supportTitle": "Besoin d'aide avec votre compte ou course ?",
     "supportSubtitle": "Visitez le Centre de Support Yala pour l'aide passagers, chauffeurs, paiements, sécurité et comptes.",
     "openSupport": "Ouvrir le Centre de Support",
-    "readTerms": "Lire les Conditions"
+    "readTerms": "Lire les Conditions",
+    "contactSectionTitle": "Contactez YALA Technologies",
+    "contactSectionSubtitle": "Nous sommes là pour vous aider avec YALA Rider, YALA Driver et YALA Delivery",
+    "btnCall": "Appelez-nous",
+    "btnEmail": "Écrire au support",
+    "btnWhatsApp": "Support WhatsApp",
+    "companyAddress": "Nouakchott Ouest, Tevragh Zeina, Mauritanie"
   },
   "website": {
     "brandTag": "Technologies — Mauritanie",
@@ -927,7 +995,7 @@
     "ftrRights": "Tous droits réservés.",
     "ftrNote": "YALA Technologies — Mauritanie est une plateforme mobile enregistrée pour le covoiturage, la livraison et les revenus des chauffeurs.",
     "ftrCeoCreated": "Créé par",
-    "fdName": "Housseinou Sakho",
+    "fdName": "Direction Générale",
     "fdRole": "Fondateur & PDG",
     "fdOrg": "YALA Technologies — Mauritanie",
     "ftrCeoEmail": "Email :",
@@ -944,6 +1012,31 @@
     "appDeliveryDesc": "Livraison de nourriture, colis et pharmacie",
     "cityServices": "Services en ville",
     "heroTagline": "Votre plateforme de mobilité de confiance",
-    "heroCredit": "Créé par : Housseinou Sakho PDG"
+    "heroCredit": "Direction Générale"
+  },
+  "incentives": {
+    "monthlyReward": {
+      "title": "Prime mensuelle des chauffeurs YALA",
+      "progressText": "{{done}}/{{target}} courses effectuées",
+      "completedLabel": "courses effectuées",
+      "rewardLabel": "prime mensuelle",
+      "progressLabel": "Progression de la prime mensuelle",
+      "remaining": "{{count}} courses restantes",
+      "qualified": "Félicitations ! Vous avez obtenu votre prime mensuelle de {{amount}}.",
+      "paidNote": "Prime créditée sur votre portefeuille YALA.",
+      "historyItem": "{{trips}} courses · {{amount}}"
+    }
+  },
+  "rider": {
+    "fareBreakdown": {
+      "category": "Catégorie de véhicule",
+      "baseFare": "Tarif de base",
+      "distance": "Distance estimée",
+      "perKm": "Prix au km",
+      "distanceCharge": "Frais de distance",
+      "additionalFees": "Frais supplémentaires",
+      "total": "Total estimé",
+      "note": "Le tarif final est calculé par YALA à partir du trajet effectué ({{currency}})."
+    }
   }
 }
