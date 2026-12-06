@@ -1028,7 +1028,43 @@
   color: var(--ys-mr-gold);
 }
 .yala-site .ys-hero-mr__feats svg { flex-shrink: 0; color: var(--ys-mr-gold); }
-.yala-site .ys-hero-mr__visual { position: relative; min-height: 280px; }
+.yala-site .ys-hero-mr__visual { position: relative; min-height: 280px; display: grid; place-items: center; }
+
+/* Official corporate logo in the hero (replaces the old "Fast. Safe. Local." card).
+   The frame crops the artwork's white margin via a slight overscan, so the logo
+   blends into the green/gold section with no white band, while `object-fit: cover`
+   keeps the original proportions (no stretching, no distortion). */
+.yala-site .ys-hero-mr__logo-frame {
+  margin: 0;
+  padding: 0;
+  width: min(100%, 420px);
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: clamp(20px, 4.6vw, 40px);
+  background: #0b2318;              /* only visible if a hairline edge shows */
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.38);
+  display: grid;
+  place-items: center;
+}
+.yala-site .ys-hero-mr__logo {
+  width: 112%;                       /* crops the white margin, keeps proportions */
+  height: 112%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+@media (max-width: 900px) {
+  .yala-site .ys-hero-mr__logo-frame { width: min(100%, 340px); }
+}
+@media (max-width: 520px) {
+  .yala-site .ys-hero-mr__logo-frame {
+    width: min(88%, 300px);
+    border-radius: 22px;
+  }
+}
+
 .yala-site .ys-hero-mr__photo {
   width: 100%;
   max-height: 420px;

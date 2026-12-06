@@ -66,8 +66,23 @@ export default function HomePage({ t, selectedCity, onClearCity }) {
             </a>
           </div>
 
-          <div className="ys-hero-mr__visual" aria-hidden="true">
-            <img src="/splash-screen.png" alt="" className="ys-hero-mr__photo" />
+          <div className="ys-hero-mr__visual">
+            {/* Approved corporate identity (CEO directive, 2026-12-05): the old
+                "Fast. Safe. Local. / Ride Anywhere" graphic was removed and replaced
+                with the official YALA Technologies – Mauritania logo. The frame crops
+                the artwork's white margin and keeps the original proportions. */}
+            <figure className="ys-hero-mr__logo-frame">
+              <img
+                src="/yala-technologies-mauritania-logo.png"
+                alt="YALA Technologies – Mauritania"
+                className="ys-hero-mr__logo"
+                width="1024"
+                height="1024"
+                loading="eager"
+                decoding="async"
+                fetchpriority="high"
+              />
+            </figure>
           </div>
         </div>
       </section>
