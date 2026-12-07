@@ -361,7 +361,13 @@ def calculate_dynamic_fare(
     time_fare = duration * Decimal(str(rules.get("time_fare_per_minute") or 0))
     free_wait = Decimal(str(MARKET.get("waiting", {}).get("free_minutes", 3)))
     billable_wait = max(waiting - free_wait, Decimal("0"))
-    waiting_fee = billable_wait * Decimal(str(rules["waiting_fee_per_minute"]))
+    # Approved policy: a single fixed waiting charge once the free window is
+    # exceeded — never per minute. waiting_fee_per_minute holds that amount.
+    waiting_fee = (
+        Decimal(str(rules["waiting_fee_per_minute"]))
+        if billable_wait > 0
+        else Decimal("0")
+    )
 
     subtotal = base + distance_fare + time_fare + waiting_fee
     surcharges = {}

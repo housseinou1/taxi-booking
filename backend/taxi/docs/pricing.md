@@ -29,6 +29,7 @@ The resolver also reads the active `WaitingFeeConfig`, `CancellationFeeConfig`, 
 - `rides/views.estimate_fare` now returns `pricing_source` and `city_override` in addition to the estimate.
 - `rides/views.request_ride` and `rides/views.schedule_ride` create a `RidePricingSnapshot` inside the same transaction that creates the ride.
 - `rides/services/waiting_service.calculate_waiting_fee` and `no_show_service` helpers accept an optional `ride` argument and use the snapshot's policies when available.
+- The waiting fee is a single fixed charge (`WaitingFeeConfig.flat_fee`, default 50 MRU) applied once after `free_minutes` — never per minute and capped at `flat_fee` per trip.
 - `rides/views.cancel_ride` uses `get_ride_cancellation_policy(ride)`, `get_ride_waiting_policy(ride)` and the ride's no-show policy.
 - `payments/services.calculate_payment_amounts` and `authorize_ride_payment` use the ride's snapshot commission percent via `get_ride_commission_percent(ride)`.
 - `rides/views.calculate_money` uses `calculate_ride_app_fee` with the ride's commission.

@@ -46,12 +46,14 @@ def _login(email, password="Pass1234!"):
         (0, Decimal("0.00")),
         (3 * 60, Decimal("0.00")),
         (3 * 60 + 1, Decimal("50.00")),
-        (4 * 60 + 30, Decimal("100.00")),
-        (8 * 60 + 1, Decimal("300.00")),
-        (10 * 60, Decimal("350.00")),
+        (4 * 60 + 30, Decimal("50.00")),
+        (8 * 60 + 1, Decimal("50.00")),
+        (10 * 60, Decimal("50.00")),
+        (60 * 60, Decimal("50.00")),
     ],
 )
-def test_calculate_waiting_fee(waited_seconds, expected_fee):
+def test_calculate_waiting_fee_is_flat_and_capped(waited_seconds, expected_fee):
+    """Approved rule: a single fixed 50 MRU charge after the free window."""
     assert calculate_waiting_fee(waited_seconds) == expected_fee
 
 
@@ -75,11 +77,13 @@ def test_waiting_status_during_driver_arrived():
     assert status_payload["active"] is True
     assert status_payload["billing_started"] is True
     assert status_payload["chargeable_minutes"] == 2
-    assert status_payload["estimated_fee"] == "100.00"
+    assert status_payload["estimated_fee"] == "50.00"
+    assert status_payload["flat_fee"] == "50.00"
+    assert status_payload["max_fee"] == "50.00"
 
 
 @pytest.mark.django_db
-def test_start_ride_applies_waiting_fee_without_cap():
+def test_start_ride_applies_waiting_fee_capped_at_flat_fee():
     driver = _create_driver("driver-fee@test.com")
     rider = _create_rider("rider-fee@test.com")
     arrived_at = timezone.now() - timedelta(minutes=10)
@@ -113,8 +117,46 @@ def test_start_ride_applies_waiting_fee_without_cap():
 
     assert response.status_code == 200
     assert response.data["status"] == "in_progress"
-    assert Decimal(response.data["waiting_fee"]) == Decimal("350.00")
-    assert Decimal(response.data["fare"]) == Decimal("650.00")
+    assert Decimal(response.data["waiting_fee"]) == Decimal("50.00")
+    assert Decimal(response.data["fare"]) == Decimal("350.00")
+    client.credentials()
+
+
+@pytest.mark.django_db
+def test_start_ride_never_charges_waiting_fee_twice():
+    """A duplicate /rides/start/ call must not re-apply or accumulate the fee."""
+    driver = _create_driver("driver-once@test.com")
+    rider = _create_rider("rider-once@test.com")
+    arrived_at = timezone.now() - timedelta(minutes=10)
+    ride = Ride.objects.create(
+        rider=rider,
+        driver=driver,
+        pickup="A",
+        destination="B",
+        status="driver_arrived",
+        fare=Decimal("300.00"),
+        driver_arrived_at=arrived_at,
+    )
+
+    token = _login(driver.email)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    verify = client.post(
+        f"/rides/verify-pin/{ride.id}/",
+        {"pickup_pin": ride.pickup_pin},
+        format="json",
+    )
+    assert verify.status_code == 200
+
+    start_at = arrived_at + timedelta(minutes=10)
+    with patch("taxi.rides.views.now", return_value=start_at):
+        first = client.post(f"/rides/start/{ride.id}/", {}, format="json")
+        second = client.post(f"/rides/start/{ride.id}/", {}, format="json")
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    ride.refresh_from_db()
+    assert ride.waiting_fee == Decimal("50.00")
+    assert ride.fare == Decimal("350.00")
     client.credentials()
 
 

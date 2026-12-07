@@ -193,6 +193,7 @@ class PricingPreviewView(View):
                 "commission_percent": fare.commission_percent,
                 "app_fee": fare.app_fee,
                 "driver_earning": fare.driver_earning,
+                "waiting_flat_fee": waiting.get("flat_fee") if waiting else None,
                 "waiting_per_minute": waiting.get("per_minute_fee") if waiting else None,
             }
 
@@ -242,6 +243,7 @@ class PricingExportView(View):
             "waiting_fees": list(
                 WaitingFeeConfig.objects.values(
                     "free_minutes",
+                    "flat_fee",
                     "per_minute_fee",
                     "max_wait_minutes",
                     "arrive_max_distance_m",

@@ -67,9 +67,13 @@ def get_waiting_policy():
     ).order_by("-effective_from", "-created_at").first()
 
     if config:
+        flat_fee = getattr(config, "flat_fee", None)
         return {
             "free_minutes": int(config.free_minutes),
             "per_minute_fee": Decimal(config.per_minute_fee),
+            "flat_fee": Decimal(
+                flat_fee if flat_fee is not None else config.per_minute_fee
+            ),
             "max_wait_minutes": int(config.max_wait_minutes),
             "arrive_max_distance_m": int(config.arrive_max_distance_m),
             "no_show_max_distance_m": int(config.no_show_max_distance_m),
@@ -79,6 +83,7 @@ def get_waiting_policy():
     return {
         "free_minutes": int(waiting["free_minutes"]),
         "per_minute_fee": Decimal(waiting["per_minute_fee"]),
+        "flat_fee": Decimal(waiting.get("flat_fee", waiting["per_minute_fee"])),
         "max_wait_minutes": int(waiting["max_wait_minutes"]),
         "arrive_max_distance_m": int(waiting["arrive_max_distance_m"]),
         "no_show_max_distance_m": int(waiting["no_show_max_distance_m"]),
@@ -333,9 +338,13 @@ def get_ride_waiting_policy(ride):
     snapshot = _snapshot_for_ride(ride)
     if snapshot and snapshot.waiting_policy:
         cfg = snapshot.waiting_policy
+        flat_fee = getattr(cfg, "flat_fee", None)
         return {
             "free_minutes": int(cfg.free_minutes),
             "per_minute_fee": Decimal(cfg.per_minute_fee),
+            "flat_fee": Decimal(
+                flat_fee if flat_fee is not None else cfg.per_minute_fee
+            ),
             "max_wait_minutes": int(cfg.max_wait_minutes),
             "arrive_max_distance_m": int(cfg.arrive_max_distance_m),
             "no_show_max_distance_m": int(cfg.no_show_max_distance_m),

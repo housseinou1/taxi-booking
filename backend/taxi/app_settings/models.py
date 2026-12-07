@@ -143,6 +143,13 @@ class WaitingFeeConfig(BaseConfigModel):
         max_digits=10,
         decimal_places=2,
         default=Decimal("0.00"),
+        help_text="Legacy field — kept for audit. Billing uses flat_fee.",
+    )
+    flat_fee = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("50.00"),
+        help_text="Single fixed waiting charge applied once after the free window.",
     )
     max_wait_minutes = models.PositiveSmallIntegerField(
         default=5,
@@ -176,13 +183,15 @@ class WaitingFeeConfig(BaseConfigModel):
         super().clean()
         if self.per_minute_fee < Decimal("0.00"):
             raise ValidationError({"per_minute_fee": "Must be non-negative."})
+        if self.flat_fee < Decimal("0.00"):
+            raise ValidationError({"flat_fee": "Must be non-negative."})
         if self.max_wait_minutes < self.free_minutes:
             raise ValidationError(
                 {"max_wait_minutes": "Must be greater than or equal to free_minutes."}
             )
 
     def __str__(self):
-        return f"Waiting: {self.free_minutes}m free @ {self.per_minute_fee}/min (max {self.max_wait_minutes}m)"
+        return f"Waiting: {self.free_minutes}m free then {self.flat_fee} flat (max {self.max_wait_minutes}m)"
 
 
 class CancellationFeeConfig(BaseConfigModel):

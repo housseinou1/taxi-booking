@@ -17,9 +17,13 @@ def _waiting_policy_for_ride(ride=None):
         snapshot = getattr(ride, "pricing_snapshot", None)
         if snapshot and snapshot.waiting_policy:
             policy = snapshot.waiting_policy
+            flat_fee = getattr(policy, "flat_fee", None)
             return {
                 "free_minutes": int(policy.free_minutes),
                 "per_minute_fee": Decimal(policy.per_minute_fee),
+                "flat_fee": Decimal(
+                    flat_fee if flat_fee is not None else policy.per_minute_fee
+                ),
                 "max_wait_minutes": int(policy.max_wait_minutes),
                 "arrive_max_distance_m": int(policy.arrive_max_distance_m),
                 "no_show_max_distance_m": int(policy.no_show_max_distance_m),
@@ -28,17 +32,20 @@ def _waiting_policy_for_ride(ride=None):
 
 
 def calculate_waiting_fee(waited_seconds, ride=None):
+    """Single fixed waiting charge.
+
+    Approved policy (CEO directive 2026-12-06): the first ``free_minutes`` are
+    free, then one fixed ``flat_fee`` charge — never per minute, never more
+    than once per trip, never more than ``flat_fee`` total.
+    """
     policy = _waiting_policy_for_ride(ride)
     free_seconds = int(policy["free_minutes"]) * 60
-    per_minute_fee = Decimal(str(policy["per_minute_fee"]))
 
     if waited_seconds <= free_seconds:
         return Decimal("0.00")
 
-    chargeable_seconds = waited_seconds - free_seconds
-    chargeable_minutes = math.ceil(chargeable_seconds / 60)
-    fee = Decimal(chargeable_minutes) * per_minute_fee
-    return fee.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    flat_fee = Decimal(str(policy["flat_fee"]))
+    return flat_fee.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def get_waiting_status(ride, at=None):
@@ -48,6 +55,7 @@ def get_waiting_status(ride, at=None):
     max_wait_minutes = int(policy.get("max_wait_minutes", free_minutes))
     max_wait_seconds = max_wait_minutes * 60
     per_minute_fee = Decimal(str(policy["per_minute_fee"]))
+    flat_fee = Decimal(str(policy["flat_fee"]))
 
     active = ride.status == "driver_arrived" and bool(ride.driver_arrived_at)
     if not ride.driver_arrived_at:
@@ -64,6 +72,8 @@ def get_waiting_status(ride, at=None):
             "billing_started": False,
             "chargeable_minutes": 0,
             "per_minute_fee": str(per_minute_fee),
+            "flat_fee": str(flat_fee),
+            "max_fee": str(flat_fee),
             "estimated_fee": "0.00",
             "applied_fee": str(ride.waiting_fee or Decimal("0.00")),
             "currency": "MRU",
@@ -79,7 +89,7 @@ def get_waiting_status(ride, at=None):
     max_wait_seconds_remaining = max(0, max_wait_seconds - waited_seconds)
     chargeable_seconds = max(0, waited_seconds - free_seconds) if billing_started else 0
     chargeable_minutes = math.ceil(chargeable_seconds / 60) if billing_started else 0
-    estimated_fee = calculate_waiting_fee(waited_seconds)
+    estimated_fee = calculate_waiting_fee(waited_seconds, ride=ride)
 
     return {
         "active": active,
@@ -94,6 +104,8 @@ def get_waiting_status(ride, at=None):
         "billing_started": billing_started,
         "chargeable_minutes": chargeable_minutes,
         "per_minute_fee": str(per_minute_fee),
+        "flat_fee": str(flat_fee),
+        "max_fee": str(flat_fee),
         "estimated_fee": str(estimated_fee),
         "applied_fee": str(ride.waiting_fee or Decimal("0.00")),
         "currency": "MRU",

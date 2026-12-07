@@ -183,6 +183,7 @@ class GlobalFareConfigAdmin(BasePricingConfigAdmin):
 class WaitingFeeConfigAdmin(BasePricingConfigAdmin):
     list_display = (
         "free_minutes",
+        "flat_fee",
         "per_minute_fee",
         "max_wait_minutes",
         "arrive_max_distance_m",
@@ -195,6 +196,7 @@ class WaitingFeeConfigAdmin(BasePricingConfigAdmin):
         (None, {
             "fields": (
                 "free_minutes",
+                "flat_fee",
                 "per_minute_fee",
                 "max_wait_minutes",
                 "arrive_max_distance_m",

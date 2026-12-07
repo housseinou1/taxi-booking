@@ -42,6 +42,8 @@ MARKET = {
     },
     "waiting": {
         "free_minutes": 3,
+        # Single fixed charge applied once after the free window — never per minute.
+        "flat_fee": Decimal("50"),
         "per_minute_fee": Decimal("50"),
         # Total wait from driver_arrived_at before Rider no-show unlocks.
         "max_wait_minutes": 5,

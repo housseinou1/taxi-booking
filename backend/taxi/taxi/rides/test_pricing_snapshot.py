@@ -96,6 +96,7 @@ class PricingSnapshotTests(APITestCase):
         waiting_cfg = WaitingFeeConfig.objects.create(
             free_minutes=2,
             per_minute_fee="5.00",
+            flat_fee="5.00",
             max_wait_minutes=10,
             effective_from=now,
         )
@@ -118,8 +119,9 @@ class PricingSnapshotTests(APITestCase):
         snapshot = ride.pricing_snapshot
         self.assertEqual(snapshot.waiting_policy, waiting_cfg)
 
-        fee = calculate_waiting_fee(300, ride=ride)  # 5 minutes = 3 chargeable minutes
-        self.assertEqual(fee, Decimal("15.00"))
+        # 5 minutes waited > 2 free minutes -> one fixed flat_fee charge.
+        fee = calculate_waiting_fee(300, ride=ride)
+        self.assertEqual(fee, Decimal("5.00"))
 
     def test_commission_percent_uses_snapshot(self):
         now = timezone.now()
