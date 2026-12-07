@@ -274,7 +274,25 @@ def walking_eta_minutes(distance_km: Decimal, config: Optional["WalkingDeliveryC
     return total_minutes
 
 
-def nearest_walking_courier_priority(courier) -> int:
-    """Return priority score for nearest walking courier matching."""
-    # Walking couriers are prioritized for short neighborhood deliveries
-    return 1  # Lower is better, walking couriers get priority for short distances
+def nearest_walking_courier_priority(
+    courier=None,
+    *,
+    straight_line_km=None,
+    same_neighborhood: bool = False,
+    rating=None,
+) -> float:
+    """Priority score for a walking courier candidate — lower is better.
+
+    Ranks by distance to the pickup point, with a small bonus for couriers
+    operating in the pickup neighbourhood and a smaller bonus for rating.
+    The ``courier`` positional argument is kept for backwards compatibility.
+    """
+    if straight_line_km is not None:
+        score = float(straight_line_km)
+        if same_neighborhood:
+            score -= 0.1
+        score -= float(rating or 5.0) / 100.0
+        return score
+    # Legacy call style: bare courier object gets the best priority —
+    # walking couriers get priority for short neighborhood deliveries.
+    return 1
