@@ -1,0 +1,16 @@
+Nouveautés dans Yala Rider 1.4.1
+
+• COURRIER À PIED : Commandez des livraisons à pied pour les colis légers et courts
+• Tarification fixe : 40-70 MRU pour des distances allant jusqu'à 2 km
+• 80% pour les gains du livreur, 20% de commission YALA
+• Limites du livreur : max 2 km, max 5 kg, âge minimum 18 ans
+• Paiement électronique uniquement - solde du portefeuille requis
+• Frais d'attente : 5 premières minutes gratuites, puis 10 MRU/min (plafonné à 50 MRU)
+
+Améliorations supplémentaires :
+• Suivi de livraison amélioré avec emplacement en temps réel
+• Notifications améliorées pour les mises à jour de statut de livraison
+• Meilleure efficacité énergétique et synchronisation en arrière-plan
+• Optimisations de performances et correctifs de bugs
+
+Merci de choisir Yala - Rapide • Sûr • Fiable.

@@ -198,7 +198,7 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_DELIVERY_PROFILE_NAME }}" \
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
             MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CURRENT_PROJECT_VERSION="15" \
             archive
 
       - name: Generate ExportOptions.plist

@@ -1,0 +1,16 @@
+What's new in Yala Rider 1.4.1
+
+• WALKING COURIER: Book deliveries by foot for short, light packages
+• Fixed pricing: 40-70 MRU for distances up to 2 km
+• 80% courier earnings, 20% YALA commission
+• Courier limits: max 2 km, max 5 kg, min age 18
+• Electronic payments only - wallet balance required
+• Waiting fee: first 5 minutes free, then 10 MRU/min (capped at 50 MRU)
+
+Additional improvements:
+• Enhanced delivery tracking with real-time location
+• Improved notifications for delivery status updates
+• Better battery efficiency and background sync
+• Performance optimizations and bug fixes
+
+Thank you for choosing Yala — Fast • Safe • Reliable.
