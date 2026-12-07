@@ -37,9 +37,6 @@ export default function HomePage({ t, selectedCity, onClearCity }) {
             </h1>
             <p className="ys-hero-mr__kicker">{t("heroKicker")}</p>
             <p className="ys-hero-mr__lead">{t("heroLead")}</p>
-            <p className="ys-hero-mr__credit" aria-label="Founder credit">
-              {t("heroCredit")}
-            </p>
 
             <ul className="ys-hero-mr__feats" aria-label="Platform highlights">
               <li>
@@ -90,6 +87,155 @@ export default function HomePage({ t, selectedCity, onClearCity }) {
       <AppDownloadSections t={t} />
 
       <WebsiteCityPanel t={t} selectedCity={selectedCity} onClear={onClearCity} />
+
+      {/* YALA Technologies Company Presentation */}
+      <section className="ys-company-presentation" id="company-presentation" aria-labelledby="company-presentation-title">
+        <div className="ys-wrap">
+          <h2 id="company-presentation-title" className="visually-hidden">{t("companyPresentationTitle")}</h2>
+          <div className="ys-company-presentation__content">
+            <h3 className="ys-company-presentation__title">{t("companyName")}</h3>
+            <p className="ys-company-presentation__subtitle">{t("companyTagline")}</p>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyWhoWeAreTitle")}</h4>
+              <p>{t("companyWhoWeAre")}</p>
+              <p>{t("companyMissionTitle")}</p>
+              <p>{t("companyMission")}</p>
+              <p>{t("companyVisionTitle")}</p>
+              <p>{t("companyVision")}</p>
+            </div>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyDigitalEcosystem")}</h4>
+              <div className="ys-company-presentation__ecosystem">
+                <div className="ys-company-presentation__app">
+                  <span className="ys-icon" aria-hidden="true">🚕</span>
+                  <h5>{t("companyAppRider")}</h5>
+                  <p>{t("companyAppRiderDesc")}</p>
+                </div>
+                <div className="ys-company-presentation__app">
+                  <span className="ys-icon" aria-hidden="true">🚘</span>
+                  <h5>{t("companyAppDriver")}</h5>
+                  <p>{t("companyAppDriverDesc")}</p>
+                </div>
+                <div className="ys-company-presentation__app">
+                  <span className="ys-icon" aria-hidden="true">📦</span>
+                  <h5>{t("companyAppDelivery")}</h5>
+                  <p>{t("companyAppDeliveryDesc")}</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyAchievementsTitle")}</h4>
+              <ul className="ys-company-presentation__achievements">
+                <li>{t("companyAchievement1")}</li>
+                <li>{t("companyAchievement2")}</li>
+                <li>{t("companyAchievement3")}</li>
+                <li>{t("companyAchievement4")}</li>
+                <li>{t("companyAchievement5")}</li>
+                <li>{t("companyAchievement6")}</li>
+                <li>{t("companyAchievement7")}</li>
+                <li>{t("companyAchievement8")}</li>
+                <li>{t("companyAchievement9")}</li>
+                <li>{t("companyAchievement10")}</li>
+                <li>{t("companyAchievement11")}</li>
+              </ul>
+            </div>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyStructureTitle")}</h4>
+              <ul className="ys-company-presentation__structure">
+                <li>{t("companyStructure1")}</li>
+                <li>{t("companyStructure2")}</li>
+                <li>{t("companyStructure3")}</li>
+                <li>{t("companyStructure4")}</li>
+                <li>{t("companyStructure5")}</li>
+                <li>{t("companyStructure6")}</li>
+                <li>{t("companyStructure7")}</li>
+                <li>{t("companyStructure8")}</li>
+                <li>{t("companyStructure9")}</li>
+                <li>{t("companyStructure10")}</li>
+              </ul>
+            </div>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyOpportunitiesTitle")}</h4>
+              <p>{t("companyOpportunities")}</p>
+              <ul className="ys-company-presentation__opportunities">
+                <li>{t("companyOpportunity1")}</li>
+                <li>{t("companyOpportunity2")}</li>
+                <li>{t("companyOpportunity3")}</li>
+                <li>{t("companyOpportunity4")}</li>
+                <li>{t("companyOpportunity5")}</li>
+                <li>{t("companyOpportunity6")}</li>
+                <li>{t("companyOpportunity7")}</li>
+                <li>{t("companyOpportunity8")}</li>
+                <li>{t("companyOpportunity9")}</li>
+                <li>{t("companyOpportunity10")}</li>
+              </ul>
+              <p>{t("companyNotOwningVehicle")}</p>
+            </div>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyCoverageTitle")}</h4>
+              <p>{t("companyCoverage")}</p>
+            </div>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyTechTitle")}</h4>
+              <p>{t("companyTech")}</p>
+            </div>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyObjectivesTitle")}</h4>
+              <ul className="ys-company-presentation__objectives">
+                <li>{t("companyObjective1")}</li>
+                <li>{t("companyObjective2")}</li>
+                <li>{t("companyObjective3")}</li>
+                <li>{t("companyObjective4")}</li>
+                <li>{t("companyObjective5")}</li>
+                <li>{t("companyObjective6")}</li>
+                <li>{t("companyObjective7")}</li>
+                <li>{t("companyObjective8")}</li>
+                <li>{t("companyObjective9")}</li>
+              </ul>
+            </div>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyValuesTitle")}</h4>
+              <ul className="ys-company-presentation__values">
+                <li>{t("companyValue1")}</li>
+                <li>{t("companyValue2")}</li>
+                <li>{t("companyValue3")}</li>
+                <li>{t("companyValue4")}</li>
+                <li>{t("companyValue5")}</li>
+                <li>{t("companyValue6")}</li>
+                <li>{t("companyValue7")}</li>
+                <li>{t("companyValue8")}</li>
+                <li>{t("companyValue9")}</li>
+                <li>{t("companyValue10")}</li>
+              </ul>
+            </div>
+            
+            <div className="ys-company-presentation__section">
+              <h4>{t("companyCommitmentTitle")}</h4>
+              <p>{t("companyCommitment")}</p>
+              <p>{t("companyBelieves")}</p>
+              <p>{t("companyBuildingFuture")}</p>
+            </div>
+            
+            <div className="ys-company-presentation__closing">
+              <p className="ys-company-presentation__closing-text">
+                <span className="ys-icon" aria-hidden="true">🇲🇷</span>
+                <strong>{t("companyClosing1")}</strong>
+              </p>
+              <p className="ys-company-presentation__closing-subtext">{t("companyClosing2")}</p>
+              <p className="ys-company-presentation__closing-subtext">{t("companyClosing3")}</p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="ys-why" id="cities" aria-labelledby="ys-why-title">
         <div className="ys-wrap">
