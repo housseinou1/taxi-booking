@@ -144,7 +144,7 @@ export default function DriverLiveTripBar({
               : `Waiting fee · ${formatMoney(liveState.waitingFee)}`}
           </strong>
           <p className="driver-live-bar__waiting-fee">
-            {freeMins} min free · {MARKET.waiting?.perMinuteFee ?? 50} {MARKET.currency}/min
+            {freeMins} min free · then {MARKET.waiting?.flatFee ?? 50} {MARKET.currency} once
             {!liveState.noShowReady && (
               <> · No-show in {liveState.formatCountdown(remaining)}</>
             )}
