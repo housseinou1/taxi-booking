@@ -2,12 +2,19 @@
 
 Calculates fares from category base, tiered distance, courier multiplier,
 extras, surges, and promotions.
+
+Walking couriers are the one exception: they use the approved fixed walking
+tier card (40 / 50 / 60 / 70 MRU) with the 80/20 courier/platform split. Night
+surges, promotions and business discounts never change an approved walking
+price, and walking is only priced when an authorised rate card is active.
 """
 
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional
+
+from ..walking import WALKING, walking_quote
 
 TWO_PLACES = Decimal("0.01")
 
@@ -39,6 +46,7 @@ PACKAGE_SIZE_FEES = {
 
 # ── Courier type multipliers ───────────────────────────────────────────────────
 COURIER_MULTIPLIERS = {
+    "walking": Decimal("1.0"),
     "bicycle": Decimal("1.0"),
     "motorcycle": Decimal("1.2"),
     "car": Decimal("1.5"),
@@ -132,6 +140,8 @@ class FareBreakdown:
     category_surcharge: Decimal = field(default_factory=lambda: Decimal("0"))
     express_surcharge: Decimal = field(default_factory=lambda: Decimal("0"))
     fragile_surcharge_legacy: Decimal = field(default_factory=lambda: Decimal("0"))
+    # Walking courier metadata (transportation method, tier, limits, split)
+    walking: Optional[dict] = None
 
     @property
     def surge_surcharge(self) -> Decimal:
@@ -149,7 +159,7 @@ class FareBreakdown:
         ).quantize(TWO_PLACES, ROUND_HALF_UP)
 
     def as_dict(self):
-        return {
+        payload = {
             "base_fee": str(self.base_fee),
             "distance_fee": str(self.distance_fee),
             "package_size_fee": str(self.package_size_fee),
@@ -178,6 +188,9 @@ class FareBreakdown:
             "category_surcharge": str(self.category_surcharge),
             "express_surcharge": str(self.express_surcharge),
         }
+        if self.walking:
+            payload["walking"] = self.walking
+        return payload
 
 
 class DeliveryPricingService:
@@ -208,9 +221,13 @@ class DeliveryPricingService:
         return (package_type or "").lower() in {"large", "extra_large"}
 
     def calculate_waiting_fee(self, waiting_minutes: int = 0) -> Decimal:
+        """Calculate waiting fee with 50 MRU cap."""
         minutes = max(int(waiting_minutes or 0), 0)
         billable = max(0, minutes - WAITING_FREE_MINUTES)
-        return (Decimal(billable) * WAITING_RATE_PER_MINUTE).quantize(TWO_PLACES, ROUND_HALF_UP)
+        uncapped_fee = Decimal(billable) * WAITING_RATE_PER_MINUTE
+        # Cap at 50 MRU maximum
+        capped_fee = min(uncapped_fee, Decimal("50"))
+        return capped_fee.quantize(TWO_PLACES, ROUND_HALF_UP)
 
     def apply_promo_discount(
         self,
@@ -256,6 +273,9 @@ class DeliveryPricingService:
         distance_km = max(Decimal(str(distance_km)), Decimal("0"))
         courier_key = normalize_courier_type(courier_type)
         multiplier = COURIER_MULTIPLIERS.get(courier_key, Decimal("1.2"))
+
+        if courier_key == WALKING:
+            return self.calculate_walking_fare(distance_km)
 
         base_fee = self.get_category_base_fee(service_category)
         distance_fee = calculate_tiered_distance_fee(distance_km)
@@ -342,6 +362,52 @@ class DeliveryPricingService:
             promo_code=applied_code,
             promo_message=promo_message,
             express_surcharge=urgent_fee,
+        )
+
+    def calculate_walking_fare(self, distance_km: Decimal) -> FareBreakdown:
+        """Fixed approved walking tier with the 80/20 split.
+
+        Raises ``WalkingPricingUnavailable`` while no authorised walking rate
+        card is active, and ``WalkingLimitError`` above the authorised distance.
+        """
+        quote = walking_quote(distance_km)
+        total = quote["customer_price"].quantize(TWO_PLACES, ROUND_HALF_UP)
+        earning = quote["courier_earning"].quantize(TWO_PLACES, ROUND_HALF_UP)
+        commission = quote["platform_commission"].quantize(TWO_PLACES, ROUND_HALF_UP)
+        zero = Decimal("0.00")
+        return FareBreakdown(
+            base_fee=total,
+            distance_fee=zero,
+            package_size_fee=zero,
+            urgent_surcharge=zero,
+            fragile_surcharge=zero,
+            heavy_surcharge=zero,
+            waiting_fee=zero,
+            night_surcharge=zero,
+            weather_surge=zero,
+            demand_surge=zero,
+            extra_stop_fee=zero,
+            courier_multiplier=Decimal("1.0"),
+            subtotal_before_multiplier=total,
+            subtotal_after_multiplier=total,
+            discount_amount=zero,
+            total_fare=total,
+            platform_commission=commission,
+            driver_earning=earning,
+            walking={
+                "transportation_method": WALKING,
+                "tier_label": quote["tier_label"],
+                "tier_max_distance_m": quote["tier_max_distance_m"],
+                "max_distance_km": str(quote["max_distance_km"]),
+                "max_weight_kg": str(quote["max_weight_kg"]),
+                "min_courier_age": quote["min_courier_age"],
+                "courier_share_percent": str(quote["commission_rate"] * Decimal("100")),
+                "platform_share_percent": str(quote["platform_rate"] * Decimal("100")),
+                "customer_price": str(total),
+                "courier_earning": str(earning),
+                "platform_commission": str(commission),
+                "currency": quote["currency"],
+            },
         )
 
     def calculate_driver_earning(self, fare: Decimal) -> Decimal:

@@ -38,11 +38,24 @@ from .courier_onboarding import (
     get_courier_documents_review_state,
     get_required_courier_document_types,
     is_bicycle_courier,
+    is_walking_courier,
     _courier_documents_complete,
     _profile_fields_complete,
     _vehicle_info_complete,
 )
 from .vehicle_types import normalize_delivery_vehicle_type
+from .walking import (
+    WALKING,
+    WALKING_LABELS,
+    WALKING_SAFETY_RULES_VERSION,
+    WalkingLimitError,
+    age_on,
+    courier_limits,
+    serialize_walking_config,
+    validate_walking_delivery,
+    walking_config,
+    walking_eta_minutes,
+)
 
 from .models import (
     BusinessAccount,
@@ -197,20 +210,52 @@ def estimate_delivery_fare(request):
     serializer.is_valid(raise_exception=True)
     data = serializer.validated_data
 
-    breakdown = pricing_service.calculate_fare(
-        service_category=normalize_service_category(data.get("service_category", "package")),
-        package_type=data.get("package_type", "small"),
-        distance_km=data.get("distance_km", 0),
-        courier_type=data.get("courier_type", "motorcycle"),
-        fragile=data.get("is_fragile", False),
-        urgent=data.get("is_urgent", False),
-        weight_kg=data.get("weight_kg"),
-        weather_surge_percent=data.get("weather_surge_percent", 0),
-        demand_surge_percent=data.get("demand_surge_percent", 0),
-        promo_code=data.get("promo_code", ""),
-        rider=request.user,
-    )
-    return Response(breakdown.as_dict())
+    service_category = normalize_service_category(data.get("service_category", "package"))
+
+    if (data.get("courier_type") or "") == WALKING:
+        try:
+            validate_walking_delivery(
+                distance_km=data.get("distance_km"),
+                weight_kg=data.get("weight_kg"),
+                service_category=service_category,
+                package_type=data.get("package_type", "small"),
+            )
+        except WalkingLimitError as exc:
+            return Response(
+                {"detail": exc.message, "code": exc.code},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    try:
+        breakdown = pricing_service.calculate_fare(
+            service_category=service_category,
+            package_type=data.get("package_type", "small"),
+            distance_km=data.get("distance_km", 0),
+            courier_type=data.get("courier_type", "motorcycle"),
+            fragile=data.get("is_fragile", False),
+            urgent=data.get("is_urgent", False),
+            weight_kg=data.get("weight_kg"),
+            weather_surge_percent=data.get("weather_surge_percent", 0),
+            demand_surge_percent=data.get("demand_surge_percent", 0),
+            promo_code=data.get("promo_code", ""),
+            rider=request.user,
+        )
+    except WalkingLimitError as exc:
+        return Response(
+            {"detail": exc.message, "code": exc.code},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    payload = breakdown.as_dict()
+    if (data.get("courier_type") or "") == WALKING:
+        payload.update(
+            {
+                "transportation_method": WALKING,
+                "transportation_method_label": get_courier_type_label(WALKING),
+                "walking_eta_minutes": walking_eta_minutes(data.get("distance_km", 0)),
+            }
+        )
+    return Response(payload)
 
 
 @api_view(["POST"])
@@ -1110,6 +1155,7 @@ def courier_vehicle_setup(request):
     delivery_vehicle_type = normalize_delivery_vehicle_type(
         request.data.get("delivery_vehicle_type", "motorcycle")
     )
+    walking_courier = delivery_vehicle_type == WALKING
     profile = ensure_driver_profile_for_courier(request.user)
 
     phone_raw = (
@@ -1124,7 +1170,79 @@ def courier_vehicle_setup(request):
         )
     profile.phone_number = normalize_mauritania_phone(phone_raw)
 
-    if is_bicycle_courier(delivery_vehicle_type):
+    walking_payload = {}
+    if walking_courier:
+        from django.utils.dateparse import parse_date
+
+        from .walking import WALKING_DEFAULT_MIN_AGE
+
+        config = walking_config(active_only=False)
+        minimum_age = (
+            getattr(config, "min_courier_age", WALKING_DEFAULT_MIN_AGE)
+            or WALKING_DEFAULT_MIN_AGE
+        )
+
+        identity_type = (request.data.get("courier_identity_type") or "national_id").strip().lower()
+        if identity_type not in {"national_id", "passport"}:
+            return Response(
+                {"detail": "Choose National ID or passport."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        identity_number = (request.data.get("courier_identity_number") or "").strip()
+        if len(identity_number) < 4:
+            return Response(
+                {"detail": "Enter your National ID or passport number."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        neighborhood = (request.data.get("operating_neighborhood") or "").strip()
+        if len(neighborhood) < 2:
+            return Response(
+                {"detail": "Enter the neighbourhood where you will deliver."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        raw_dob = request.data.get("date_of_birth") or request.data.get("courier_date_of_birth")
+        dob = parse_date(str(raw_dob)) if raw_dob else None
+        if dob is None:
+            return Response(
+                {"detail": "Enter your date of birth (YYYY-MM-DD)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if age_on(dob) < minimum_age:
+            return Response(
+                {"detail": f"Walking couriers must be at least {minimum_age} years old."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not truthy_flag(request.data.get("safety_rules_accepted")):
+            return Response(
+                {
+                    "detail": "Accept the walking delivery safety rules to continue.",
+                    "code": "walking_safety_rules_required",
+                    "safety_rules_version": WALKING_SAFETY_RULES_VERSION,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        walking_payload = {
+            "courier_date_of_birth": dob,
+            "operating_neighborhood": neighborhood,
+            "courier_identity_type": identity_type,
+            "courier_identity_number": identity_number,
+            "walking_safety_rules_accepted": True,
+            "walking_safety_rules_accepted_at": timezone.now(),
+            "walking_safety_rules_version": WALKING_SAFETY_RULES_VERSION,
+        }
+
+        # A walking courier has no vehicle: never store vehicle details.
+        profile.vehicle_make = ""
+        profile.vehicle_model = ""
+        profile.vehicle_color = ""
+        profile.plate_number = ""
+        profile.vehicle_plate = ""
+    elif is_bicycle_courier(delivery_vehicle_type):
         profile.vehicle_make = ""
         profile.vehicle_model = ""
         profile.vehicle_color = ""
@@ -1167,7 +1285,12 @@ def courier_vehicle_setup(request):
 
     settings_obj, created = DriverDeliverySettings.objects.get_or_create(driver=request.user)
     settings_obj.delivery_vehicle_type = delivery_vehicle_type
-    settings_obj.save(update_fields=["delivery_vehicle_type"])
+    update_fields = ["delivery_vehicle_type"]
+    if walking_payload:
+        for field_name, value in walking_payload.items():
+            setattr(settings_obj, field_name, value)
+        update_fields.extend(walking_payload.keys())
+    settings_obj.save(update_fields=update_fields)
     if created:
         from .cities import sync_onboarding_delivery_cities
 
@@ -1231,6 +1354,20 @@ def courier_profile_setup_submit(request):
             {"detail": "Complete your vehicle information before submitting."},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
+    if is_walking_courier(delivery_vehicle_type):
+        from .courier_onboarding import walking_registration_blockers
+
+        registration = walking_registration_blockers(profile)
+        if registration["blocked"]:
+            return Response(
+                {
+                    "detail": "Complete your walking courier registration before submitting.",
+                    "code": "walking_registration_incomplete",
+                    "reasons": registration["reasons"],
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     documents_state = _courier_documents_complete(profile, delivery_vehicle_type)
     if not documents_state["all_required_documents_uploaded"]:
@@ -1512,6 +1649,33 @@ def service_categories(request):
     return Response(serializer.data)
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def walking_delivery_config(request):
+    """Walking courier availability, limits and prices for the booking screen.
+
+    While the proposed rate card is awaiting CEO approval this answers
+    ``available: false`` and exposes no customer price, so the walking option
+    cannot be booked before activation.
+    """
+    config = walking_config(active_only=False)
+    if config is None or not config.is_operational:
+        return Response(
+            {
+                "available": False,
+                "transportation_method": WALKING,
+                "status": getattr(config, "status", "missing"),
+                "labels": WALKING_LABELS,
+                "message": "Walking delivery is not available yet.",
+                "safety_rules_version": WALKING_SAFETY_RULES_VERSION,
+            }
+        )
+
+    payload = serialize_walking_config(config)
+    payload["available"] = True
+    return Response(payload)
+
+
 # ─── Courier profile & earnings ────────────────────────────────────────────────
 
 COURIER_DOCUMENT_LABELS = {
@@ -1547,14 +1711,16 @@ def _courier_document_ui_status(document, display_status):
 def courier_account_dashboard(request):
     """Rich courier account dashboard for the Yala Delivery profile screen."""
     user = request.user
-    if getattr(user, "user_type", "") != "driver":
+    settings_obj = DriverDeliverySettings.objects.filter(driver=user).first()
+    if getattr(user, "user_type", "") != "driver" and settings_obj is None:
         return Response(
             {"detail": "Courier account required."},
             status=status.HTTP_403_FORBIDDEN,
         )
 
     profile = DriverProfile.objects.filter(user=user).first()
-    settings_obj, _ = DriverDeliverySettings.objects.get_or_create(driver=user)
+    if settings_obj is None:
+        settings_obj, _ = DriverDeliverySettings.objects.get_or_create(driver=user)
     onboarding = build_courier_onboarding_state(user)
     vehicle_type = settings_obj.delivery_vehicle_type or "motorcycle"
 
@@ -1651,6 +1817,43 @@ def courier_account_dashboard(request):
 
     wallet = courier_balance_summary(user)
 
+    walking_details = None
+    if is_walking_courier(vehicle_type):
+        config = walking_config(active_only=False)
+        max_distance, max_weight = (
+            courier_limits(settings_obj, config) if config else (None, None)
+        )
+        walking_details = {
+            "is_walking_courier": True,
+            "vehicle_required": False,
+            "operating_neighborhood": settings_obj.operating_neighborhood,
+            "date_of_birth": settings_obj.courier_date_of_birth.isoformat()
+            if settings_obj.courier_date_of_birth
+            else None,
+            "identity_type": settings_obj.courier_identity_type,
+            "identity_verified": bool(
+                get_courier_documents_review_state(profile, vehicle_type)[
+                    "all_required_documents_uploaded"
+                ]
+            )
+            if profile
+            else False,
+            "safety_rules_accepted": settings_obj.walking_safety_rules_accepted,
+            "safety_rules_version": settings_obj.walking_safety_rules_version,
+            "rate_card_status": config.status if config else "missing",
+            "rate_card_active": bool(config and config.is_operational),
+            "max_distance_km": str(max_distance) if max_distance is not None else None,
+            "max_weight_kg": str(max_weight) if max_weight is not None else None,
+            "courier_share_percent": str(config.courier_share_percent) if config else "80.00",
+            "platform_share_percent": str(config.platform_share_percent) if config else "20.00",
+            "tiers": config.tiers if config else [],
+            "electronic_payments_only": True,
+            "cash_allowed": False,
+            "gps_tracking": True,
+            "pickup_confirmation_required": True,
+            "delivery_pin_required": True,
+        }
+
     return Response(
         {
             "full_name": user.get_full_name() or user.email,
@@ -1687,6 +1890,7 @@ def courier_account_dashboard(request):
             "documents": documents,
             "wallet": wallet,
             "onboarding": onboarding,
+            "walking": walking_details,
             "vehicle": {
                 "make": profile.vehicle_make if profile else "",
                 "model": profile.vehicle_model if profile else "",

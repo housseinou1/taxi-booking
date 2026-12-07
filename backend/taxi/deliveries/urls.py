@@ -48,6 +48,12 @@ from .admin_views import (
     admin_delivery_overview,
     admin_merchants_directory,
 )
+from .walking_admin_views import (
+    admin_walking_activate,
+    admin_walking_config,
+    admin_walking_couriers,
+    admin_walking_deactivate,
+)
 from .views import (
     accept_delivery,
     admin_analytics,
@@ -88,6 +94,7 @@ from .views import (
     reject_delivery_exception,
     service_categories,
     start_delivery,
+    walking_delivery_config,
 )
 
 
@@ -97,6 +104,7 @@ urlpatterns = [
     path("request/", request_delivery, name="delivery-request"),
     path("mine/", my_deliveries, name="delivery-mine"),
     path("categories/", service_categories, name="delivery-categories"),
+    path("walking/config/", walking_delivery_config, name="delivery-walking-config"),
     path("customer/terms/", customer_delivery_terms, name="delivery-customer-terms"),
     path("<int:delivery_id>/", delivery_detail, name="delivery-detail"),
     path("<int:delivery_id>/tracking/", delivery_tracking, name="delivery-tracking"),
@@ -153,6 +161,27 @@ urlpatterns = [
     # Phase 5 — Delivery / courier management module (additive, admin-only)
     path("admin/overview/", admin_delivery_overview, name="delivery-admin-overview"),
     path("admin/couriers/", admin_couriers_list, name="delivery-admin-couriers"),
+    # Walking courier category — rate card, limits and roster (additive)
+    path(
+        "admin/walking/config/",
+        admin_walking_config,
+        name="delivery-admin-walking-config",
+    ),
+    path(
+        "admin/walking/activate/",
+        admin_walking_activate,
+        name="delivery-admin-walking-activate",
+    ),
+    path(
+        "admin/walking/deactivate/",
+        admin_walking_deactivate,
+        name="delivery-admin-walking-deactivate",
+    ),
+    path(
+        "admin/walking/couriers/",
+        admin_walking_couriers,
+        name="delivery-admin-walking-couriers",
+    ),
     # Task 7 — admin delivery directory, read-only detail/tracking, city analytics (additive)
     path("admin/deliveries/", admin_deliveries_directory, name="delivery-admin-deliveries"),
     path(
