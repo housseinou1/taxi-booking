@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -1294,3 +1295,213 @@ class DeliveryGeoTests(APITestCase):
         package_duration = estimate_delivery_duration_minutes(5.0, "package")
         # Food has shorter buffer (8 min) vs package (12 min)
         self.assertLess(food_duration, package_duration)
+
+
+# ── Prepaid Cancellation Auto-Refund Tests (CEO policy) ──────────────────────
+
+
+class DeliveryAutoRefundTests(APITestCase):
+    """Prepaid deliveries cancelled before pickup refund 100% automatically."""
+
+    def setUp(self):
+        from payments.models import PaymentRecord
+
+        self.customer = User.objects.create_user(
+            email="refund-customer@example.com",
+            password="StrongPass123",
+            first_name="Refund",
+            last_name="Customer",
+            phone_number="+22222667711",
+            phone_verified_at=timezone.now(),
+            national_id_number="8765432103",
+            rider_status="approved",
+        )
+        self.courier = User.objects.create_user(
+            email="refund-courier@example.com",
+            password="StrongPass123",
+            first_name="Refund",
+            last_name="Courier",
+            phone_number="+22222667722",
+            phone_verified_at=timezone.now(),
+            national_id_number="8765432104",
+            user_type="driver",
+        )
+        self.delivery = Delivery.objects.create(
+            customer=self.customer,
+            driver=self.courier,
+            pickup="Store A",
+            destination="Customer Home",
+            recipient_name="Test User",
+            recipient_phone="+22222334455",
+            recipient_code_hash="unused",
+            status="accepted",
+            fare=Decimal("50"),
+            driver_earning=Decimal("40"),
+            platform_commission=Decimal("10"),
+            payment_status="paid",
+        )
+        self.record = PaymentRecord.objects.create(
+            source="delivery",
+            customer=self.customer,
+            courier=self.courier,
+            delivery=self.delivery,
+            amount=Decimal("50"),
+            method="masrvi",
+            status="paid",
+            payment_timing="before_delivery",
+            transaction_id="DLV-TEST-1",
+            app_fee=Decimal("10"),
+            courier_earning=Decimal("40"),
+            merchant_earning=Decimal("0"),
+        )
+
+    def _wallet_balance(self):
+        from payments.wallet_ledger import get_or_create_wallet
+
+        return get_or_create_wallet(self.customer).balance
+
+    @patch("notifications.push.send_push_to_user", return_value=0)
+    def test_pre_pickup_cancel_refunds_full_payment(self, _push):
+        self.client.force_authenticate(self.customer)
+        resp = self.client.post(f"/deliveries/{self.delivery.id}/cancel/")
+
+        self.assertEqual(resp.status_code, 200)
+        self.delivery.refresh_from_db()
+        self.record.refresh_from_db()
+        self.assertEqual(self.delivery.status, "cancelled")
+        self.assertEqual(self.delivery.payment_status, "refunded")
+        self.assertEqual(self.delivery.driver_earning, 0)
+        self.assertEqual(self.delivery.platform_commission, 0)
+        self.assertEqual(self.record.status, "refunded")
+        self.assertEqual(self._wallet_balance(), Decimal("50.00"))
+        self.assertEqual(resp.data["refunded_amount"], "50.00")
+
+        from payments.models import RefundRequest
+
+        refund = RefundRequest.objects.get(payment_record=self.record)
+        self.assertEqual(refund.status, "refunded")
+        self.assertFalse(refund.fraud_flag)
+        self.assertFalse(refund.requires_dual_approval)
+        self.assertEqual(refund.amount, self.record.amount)
+
+    @patch("notifications.push.send_push_to_user", return_value=0)
+    def test_refund_notified_to_customer(self, _push):
+        self.client.force_authenticate(self.customer)
+        self.client.post(f"/deliveries/{self.delivery.id}/cancel/")
+
+        titles = [call[0][1] for call in _push.call_args_list]
+        self.assertIn("Refund Completed", titles)
+
+    @patch("notifications.push.send_push_to_user", return_value=0)
+    def test_second_refund_attempt_does_not_double_credit(self, _push):
+        from payments.models import RefundRequest
+        from payments.settlement_service import approve_refund, request_refund
+
+        self.client.force_authenticate(self.customer)
+        self.client.post(f"/deliveries/{self.delivery.id}/cancel/")
+        self.assertEqual(self._wallet_balance(), Decimal("50.00"))
+
+        # Record is already refunded — a new request is refused outright.
+        self.record.refresh_from_db()
+        with self.assertRaises(Exception):
+            request_refund(self.record, self.customer, "cancelled_order")
+
+        # Even a forged second RefundRequest cannot double-approve.
+        forged = RefundRequest.objects.create(
+            payment_record=self.record,
+            customer=self.customer,
+            amount=self.record.amount,
+            reason="cancelled_order",
+        )
+        with self.assertRaises(Exception):
+            approve_refund(forged)
+        self.assertEqual(self._wallet_balance(), Decimal("50.00"))
+
+    @patch("notifications.push.send_push_to_user", return_value=0)
+    def test_cancel_without_prepaid_record_refunds_nothing(self, _push):
+        self.record.delete()
+        self.delivery.payment_status = "pending"
+        self.delivery.save(update_fields=["payment_status"])
+
+        self.client.force_authenticate(self.customer)
+        resp = self.client.post(f"/deliveries/{self.delivery.id}/cancel/")
+
+        self.assertEqual(resp.status_code, 200)
+        self.delivery.refresh_from_db()
+        self.assertEqual(self.delivery.status, "cancelled")
+        self.assertNotEqual(self.delivery.payment_status, "refunded")
+        self.assertNotIn("refunded_amount", resp.data)
+        self.assertEqual(self._wallet_balance(), Decimal("0.00"))
+
+    @patch("notifications.push.send_push_to_user", return_value=0)
+    def test_post_pickup_admin_cancel_does_not_auto_refund(self, _push):
+        self.delivery.status = "in_transit"
+        self.delivery.save(update_fields=["status"])
+        admin = User.objects.create_superuser(
+            email="refund-admin@example.com",
+            password="StrongPass123",
+            phone_number="+22222667733",
+        )
+
+        self.client.force_authenticate(admin)
+        resp = self.client.post(f"/deliveries/{self.delivery.id}/cancel/")
+
+        self.assertEqual(resp.status_code, 200)
+        self.delivery.refresh_from_db()
+        self.record.refresh_from_db()
+        self.assertEqual(self.delivery.status, "cancelled")
+        # Manual/dispute path: record untouched, no wallet credit.
+        self.assertEqual(self.record.status, "paid")
+        self.assertEqual(self._wallet_balance(), Decimal("0.00"))
+
+    @patch("notifications.push.send_push_to_user", return_value=0)
+    def test_courier_earnings_excluded_after_refund(self, _push):
+        from payments.settlement_service import courier_balance_summary
+
+        before = courier_balance_summary(self.courier)
+        self.assertEqual(before["available_balance"], "40")
+
+        self.client.force_authenticate(self.customer)
+        self.client.post(f"/deliveries/{self.delivery.id}/cancel/")
+
+        after = courier_balance_summary(self.courier)
+        self.assertEqual(after["available_balance"], "0")
+        self.assertEqual(after["total_earned"], "0")
+
+    @patch("notifications.push.send_push_to_user", return_value=0)
+    def test_stale_cleanup_refunds_prepaid_delivery(self, _push):
+        from decimal import Decimal as D
+
+        self.delivery.status = "requested"
+        self.delivery.driver = None
+        self.delivery.is_scheduled = False
+        self.delivery.created_at = timezone.now() - timedelta(minutes=30)
+        self.delivery.save()
+        # Prepay record attached but courier not yet assigned.
+        self.record.courier = None
+        self.record.save(update_fields=["courier"])
+
+        from .tasks import cleanup_stale_requests
+
+        cleanup_stale_requests()
+
+        self.delivery.refresh_from_db()
+        self.record.refresh_from_db()
+        self.assertEqual(self.delivery.status, "cancelled")
+        self.assertEqual(self.record.status, "refunded")
+        self.assertEqual(self._wallet_balance(), D("50.00"))
+
+
+    @patch("notifications.push.send_push_to_user", return_value=0)
+    def test_walking_courier_delivery_also_refunds(self, _push):
+        """Policy applies to every category — walking courier included."""
+        self.delivery.service_category = "walking"
+        self.delivery.save(update_fields=["service_category"])
+
+        self.client.force_authenticate(self.customer)
+        resp = self.client.post(f"/deliveries/{self.delivery.id}/cancel/")
+
+        self.assertEqual(resp.status_code, 200)
+        self.record.refresh_from_db()
+        self.assertEqual(self.record.status, "refunded")
+        self.assertEqual(self._wallet_balance(), Decimal("50.00"))

@@ -466,6 +466,16 @@ def approve_refund(refund: RefundRequest, admin_note=""):
     if refund.fraud_flag:
         raise SettlementError("Flagged for fraud review.", code="fraud_flag")
 
+    # Record-level guard: the compare-and-set above serializes approvals of the
+    # SAME refund row, but two DIFFERENT RefundRequests on one PaymentRecord
+    # would both pass it and double-credit the customer. Locking the record row
+    # for the rest of the transaction makes "already refunded" impossible.
+    record = PaymentRecord.objects.select_for_update().get(pk=refund.payment_record_id)
+    if record.status == "refunded":
+        raise SettlementError("Payment already refunded.", code="invalid_status")
+    if refund.amount > record.amount:
+        raise SettlementError("Refund exceeds original payment.", code="invalid_amount")
+
     wallet = get_or_create_wallet(refund.customer)
     wallet_tx = apply_wallet_transaction(
         wallet,
@@ -520,3 +530,55 @@ def admin_payment_dashboard():
         "cash_orders": records.filter(method="cash", status="paid").count(),
         "wallet_transactions": records.filter(method="wallet").count(),
     }
+
+
+@transaction.atomic
+def auto_refund_delivery_prepayments(delivery, cancelled_by="customer"):
+    """Refund every verified prepaid PaymentRecord on a cancelled delivery.
+
+    CEO policy (approved): a prepaid delivery cancelled before pickup is
+    refunded automatically — 100% of each verified payment, no monetary
+    ceiling, no manual approval gate. Applies to every delivery category
+    (package, food, documents, walking courier, ...).
+
+    Safety properties:
+      * ``select_for_update`` on the PaymentRecord serializes this call against
+        any concurrent manual/auto refund — only the first can still see
+        ``status="paid"``; the second is skipped below by ``approve_refund``.
+      * Each RefundRequest carries the exact record amount, so a refund can
+        never exceed the original payment.
+      * Refunds credit the customer wallet — the single approved channel — so
+        a provider chargeback can never double-credit the same payment.
+      * Records flip to ``status="refunded"``, which removes their
+        courier_earning/app_fee from every earnings and commission ledger
+        (``courier_balance_summary``, ``admin_payment_dashboard``), so the
+        courier cannot withdraw earnings for the cancelled delivery and the
+        platform commission is reversed automatically.
+      * RefundRequest + WalletTransaction rows are kept forever — the full
+        audit trail survives.
+
+    The fraud heuristic and dual-approval fields intentionally do NOT apply
+    here: the system initiates these refunds, so flagging legitimate
+    cancellations would only stall customer's money. Manual refunds and
+    disputes still go through ``request_refund`` + admin approval unchanged.
+    """
+    refunds = []
+    records = PaymentRecord.objects.select_for_update().filter(
+        delivery=delivery, status="paid"
+    )
+    for record in records:
+        refund = RefundRequest.objects.create(
+            payment_record=record,
+            customer=record.customer,
+            amount=record.amount,
+            reason="cancelled_order",
+            note=(
+                f"Automatic refund — delivery #{delivery.id} cancelled "
+                f"before pickup by {cancelled_by}."
+            ),
+            fraud_flag=False,
+        )
+        refunds.append(
+            approve_refund(refund, admin_note=f"auto:pre_pickup_cancel:{cancelled_by}")
+        )
+    return refunds

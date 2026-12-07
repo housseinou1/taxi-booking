@@ -12,6 +12,20 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 
+def _auto_cancel_with_refund(delivery):
+    """Auto-cancel a stale request and refund its prepaid payment (CEO policy)."""
+    from django.db import transaction
+
+    from .services.refunds import refund_prepaid_cancellation
+
+    previous_status = delivery.status
+    with transaction.atomic():
+        delivery.status = "cancelled"
+        delivery.save(update_fields=["status"])
+        refund_prepaid_cancellation(delivery, "system", previous_status)
+    _notify_customer_auto_cancelled(delivery)
+
+
 @shared_task(name="deliveries.tasks.check_offer_timeouts")
 def check_offer_timeouts():
     """Advance expired delivery offers to the next eligible courier.
@@ -123,9 +137,7 @@ def cleanup_stale_requests():
 
     for delivery in stale_immediate:
         try:
-            delivery.status = "cancelled"
-            delivery.save(update_fields=["status"])
-            _notify_customer_auto_cancelled(delivery)
+            _auto_cancel_with_refund(delivery)
             cancelled += 1
         except Exception:
             logger.exception(
@@ -143,9 +155,7 @@ def cleanup_stale_requests():
 
     for delivery in stale_scheduled:
         try:
-            delivery.status = "cancelled"
-            delivery.save(update_fields=["status"])
-            _notify_customer_auto_cancelled(delivery)
+            _auto_cancel_with_refund(delivery)
             cancelled += 1
         except Exception:
             logger.exception(

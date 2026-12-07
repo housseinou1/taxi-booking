@@ -293,6 +293,7 @@ class Delivery(models.Model):
         ("pending", "Pending"),
         ("paid", "Paid"),
         ("failed", "Failed"),
+        ("refunded", "Refunded"),
     ]
 
     payment_method = models.CharField(

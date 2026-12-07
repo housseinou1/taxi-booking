@@ -56,6 +56,16 @@ def notify_delivery_cancelled_event(delivery, cancelled_by):
         logger.exception("Failed delivery cancellation notification for delivery %s", delivery.id)
 
 
+def notify_delivery_refund_event(delivery, amount):
+    """Notify the customer that a prepaid delivery refund was completed."""
+    try:
+        from notifications.push import notify_delivery_refund
+
+        notify_delivery_refund(delivery.customer, delivery, amount)
+    except Exception:
+        logger.exception("Failed refund notification for delivery %s", delivery.id)
+
+
 def notify_delivery_payment_event(delivery):
     """Notify customer after successful delivery payment."""
     try:

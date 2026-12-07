@@ -435,6 +435,22 @@ def notify_delivery_cancelled(delivery, cancelled_by):
             )
 
 
+def notify_delivery_refund(customer_user, delivery, amount):
+    """Notify the customer that a prepaid delivery refund completed."""
+    return send_push_to_user(
+        customer_user,
+        "Refund Completed",
+        f"Your refund of {amount} MRU for delivery #{delivery.id} was credited to your wallet.",
+        {
+            "type": "delivery_refund_completed",
+            "delivery_id": delivery.id,
+            "deep_link": "/wallet",
+        },
+        app_type="rider",
+        android_channel_id="yala_deliveries",
+    )
+
+
 def notify_courier_delivery_cancelled(courier_user, delivery, reason=""):
     if not _courier_notification_enabled(courier_user, "notifications_delivery_updates"):
         return 0

@@ -1016,20 +1016,33 @@ def cancel_delivery(request, delivery_id):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    delivery.status = "cancelled"
-    delivery.driver = None
-    delivery.save(update_fields=["status", "driver"])
-
-    from .broadcast import broadcast_delivery_status
-    from .services.notifications import notify_delivery_cancelled_event
-
-    broadcast_delivery_status(delivery)
     if is_admin:
         cancelled_by = "admin"
     elif is_courier:
         cancelled_by = "courier"
     else:
         cancelled_by = "customer"
+
+    previous_status = delivery.status
+    with transaction.atomic():
+        delivery.status = "cancelled"
+        delivery.driver = None
+        delivery.save(update_fields=["status", "driver"])
+
+        # CEO policy: prepaid deliveries cancelled before pickup are refunded
+        # automatically — 100% of each verified payment, any amount, all
+        # delivery categories. Inside the same transaction so a refund failure
+        # can never leave the delivery cancelled-but-unrefunded.
+        from .services.refunds import refund_prepaid_cancellation
+
+        refunds = refund_prepaid_cancellation(
+            delivery, cancelled_by, previous_status
+        )
+
+    from .broadcast import broadcast_delivery_status
+    from .services.notifications import notify_delivery_cancelled_event
+
+    broadcast_delivery_status(delivery)
     notify_delivery_cancelled_event(delivery, cancelled_by=cancelled_by)
 
     from security.services.audit_service import log_from_request
@@ -1044,7 +1057,11 @@ def cancel_delivery(request, delivery_id):
     )
     check_excessive_cancellations(delivery.customer)
 
-    return Response(DeliverySerializer(delivery, context={"request": request}).data)
+    data = DeliverySerializer(delivery, context={"request": request}).data
+    if refunds:
+        data["refunded_amount"] = str(sum(r.amount for r in refunds))
+        data["refund_ids"] = [r.id for r in refunds]
+    return Response(data)
 
 
 @api_view(["POST"])
