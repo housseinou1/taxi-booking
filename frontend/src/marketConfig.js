@@ -230,6 +230,8 @@ export const MARKET = {
   },
   waiting: {
     freeMinutes: 3,
+    // Single fixed charge applied once after the free window — never per minute.
+    flatFee: 50,
     perMinuteFee: 50,
     maxWaitMinutes: 5,
     arriveMaxDistanceM: 350,

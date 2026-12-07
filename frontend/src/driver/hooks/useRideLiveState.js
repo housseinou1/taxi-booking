@@ -5,6 +5,7 @@ import { getVoiceGuidanceEnabled } from "../utils/driverNavigationPrefs";
 const FREE_MINS = () => Number(MARKET?.waiting?.freeMinutes ?? 3);
 const MAX_WAIT_MINS = () => Number(MARKET?.waiting?.maxWaitMinutes ?? 5);
 const PER_MIN_FEE = () => Number(MARKET?.waiting?.perMinuteFee ?? 50);
+const FLAT_FEE = () => Number(MARKET?.waiting?.flatFee ?? PER_MIN_FEE());
 const NO_SHOW_MAX_DIST_M = () => Number(MARKET?.waiting?.noShowMaxDistanceM ?? 150);
 
 function formatCountdown(seconds) {
@@ -105,7 +106,7 @@ export default function useRideLiveState(ride, driverPosition, { distanceKm = nu
   const status = ride?.status ?? null;
   const freeSecs = FREE_MINS() * 60;
   const maxSecs = MAX_WAIT_MINS() * 60;
-  const perMinFee = PER_MIN_FEE();
+  const flatFee = FLAT_FEE();
   const noShowMaxDist = NO_SHOW_MAX_DIST_M();
 
   // ── driver_arrived waiting state ──────────────────────────────────────────
@@ -121,7 +122,8 @@ export default function useRideLiveState(ride, driverPosition, { distanceKm = nu
   const billingStarted = waitedSeconds > freeSecs;
   const chargeableSecs = billingStarted ? waitedSeconds - freeSecs : 0;
   const chargeableMins = billingStarted ? Math.ceil(chargeableSecs / 60) : 0;
-  const waitingFee = chargeableMins * perMinFee;
+  // Approved policy: one fixed charge after the free window — never per minute.
+  const waitingFee = billingStarted ? flatFee : 0;
   const waitProgress = Math.min(1, waitedSeconds / maxSecs);
   const noShowUnlocked = waitedSeconds >= maxSecs;
 
@@ -168,7 +170,7 @@ export default function useRideLiveState(ride, driverPosition, { distanceKm = nu
     if (billingStarted && !announcedRef.current.has("billing_start")) {
       announce(
         "billing_start",
-        `Free waiting ended. Waiting fee starts now at ${perMinFee} per minute.`,
+        `Free waiting ended. A single waiting charge of ${flatFee} MRU now applies.`,
         [660, 300, "triangle"]
       );
     }
