@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShellPage } from "../layouts/AdminShell";
 import { DataTable, KPICard, StatusChip } from "../components/library";
 import { fetchAdminCouriers } from "./deliveryApi";
+import WalkingCourierPanel from "./WalkingCourierPanel";
 
 const PAGE_SIZE = 25;
 
@@ -17,6 +18,7 @@ export const QUEUE_OPTIONS = [
 
 export const VEHICLE_OPTIONS = [
   { value: "", label: "All vehicles" },
+  { value: "walking", label: "Walking Courier" },
   { value: "motorcycle", label: "Motorcycle" },
   { value: "bicycle", label: "Bicycle" },
   { value: "car", label: "Car" },
@@ -235,6 +237,8 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
             onRefresh={load}
           />
         </div>
+
+        <WalkingCourierPanel />
 
         <DataTable
           title="Couriers"

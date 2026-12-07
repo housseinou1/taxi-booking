@@ -7,21 +7,25 @@ from .vehicle_types import (
     normalize_delivery_vehicle_type,
 )
 
-# Small → bicycle / motorcycle | Medium → motorcycle | Large → vehicle (car)
+# Documents / small -> walking, bicycle, motorcycle | Medium -> motorcycle |
+# Large -> vehicle (car). Walking is listed for short neighbourhood runs; its
+# 2 km / 5 kg limits and fixed tier prices are enforced in ``walking.py``.
 PACKAGE_COURIER_OPTIONS = {
-    "document": ["bicycle", "motorcycle"],
-    "small": ["bicycle", "motorcycle"],
+    "document": ["walking", "bicycle", "motorcycle"],
+    "small": ["walking", "bicycle", "motorcycle"],
     "medium": ["motorcycle"],
     "large": ["car"],
 }
 
 COURIER_TYPE_PRICE_MULTIPLIER = {
+    "walking": 0.85,
     "bicycle": 0.85,
     "motorcycle": 1.0,
     "car": 1.25,
 }
 
 COURIER_TYPE_ETA_ADJUSTMENT = {
+    "walking": 12,
     "bicycle": 8,
     "motorcycle": 0,
     "car": 5,
@@ -35,7 +39,10 @@ def get_eligible_courier_types(package_type: str) -> list[str]:
 
 
 def get_default_courier_type(package_type: str) -> str:
+    """Default stays motorcycle so existing courier behaviour is unchanged."""
     options = get_eligible_courier_types(package_type)
+    if "motorcycle" in options:
+        return "motorcycle"
     return options[0] if options else "motorcycle"
 
 
@@ -56,5 +63,5 @@ def courier_matches_required(settings_vehicle_type: str, required_type: str, pac
     return courier_can_carry_package(vehicle, package_type)
 
 
-def get_courier_type_label(courier_type: str) -> str:
-    return get_delivery_vehicle_label(courier_type)
+def get_courier_type_label(courier_type: str, language: str = "en") -> str:
+    return get_delivery_vehicle_label(courier_type, language)

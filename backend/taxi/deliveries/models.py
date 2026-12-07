@@ -1,6 +1,9 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 import secrets
+
+from .walking import default_walking_tiers
 
 
 def default_delivery_cities():
@@ -446,6 +449,7 @@ class DriverDeliverySettings(models.Model):
     """Per-driver delivery preferences and stats."""
 
     DELIVERY_VEHICLE_CHOICES = [
+        ("walking", "Walking Courier"),
         ("bicycle", "Bicycle"),
         ("motorcycle", "Motorcycle"),
         ("car", "Car"),
@@ -501,6 +505,36 @@ class DriverDeliverySettings(models.Model):
         db_index=True,
     )
 
+    # -- Walking courier registration (new category) -------------------------
+    # Identity, age and neighbourhood are stored on the courier settings so the
+    # walking category never needs a driving licence, vehicle registration or
+    # vehicle insurance. All fields stay blank/None for vehicle couriers.
+    IDENTITY_TYPE_CHOICES = [
+        ("national_id", "National ID"),
+        ("passport", "Passport"),
+    ]
+
+    operating_neighborhood = models.CharField(max_length=120, blank=True, default="")
+    courier_date_of_birth = models.DateField(null=True, blank=True)
+    courier_identity_type = models.CharField(
+        max_length=20,
+        choices=IDENTITY_TYPE_CHOICES,
+        blank=True,
+        default="national_id",
+    )
+    courier_identity_number = models.CharField(max_length=50, blank=True, default="")
+    walking_safety_rules_accepted = models.BooleanField(default=False)
+    walking_safety_rules_accepted_at = models.DateTimeField(null=True, blank=True)
+    walking_safety_rules_version = models.CharField(max_length=30, blank=True, default="")
+    # Authorised per-courier limits. Empty means "use the configured walking
+    # limit"; a value can only lower the platform limit, never raise it.
+    walking_max_distance_km = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True
+    )
+    walking_max_weight_kg = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True
+    )
+
     class Meta:
         indexes = [
             models.Index(
@@ -510,6 +544,111 @@ class DriverDeliverySettings(models.Model):
 
     def __str__(self):
         return f"Delivery settings for {self.driver}"
+
+
+class WalkingDeliveryConfig(models.Model):
+    """Walking courier rate card and operating limits.
+
+    This is a *versioned* configuration row: proposed rates can be prepared and
+    reviewed without affecting customers. Nothing in the walking category is
+    priced or activated until a row has ``status="active"`` **and**
+    ``is_active=True``; activation is an explicit, audited administrative
+    action (see ``walking_admin_views.admin_walking_activate``).
+    """
+
+    STATUS_CHOICES = [
+        ("proposed", "Proposed - awaiting CEO approval"),
+        ("approved", "Approved - ready to activate"),
+        ("active", "Active"),
+        ("archived", "Archived"),
+    ]
+
+    name = models.CharField(max_length=120, default="Walking courier rates")
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default="proposed", db_index=True
+    )
+    is_active = models.BooleanField(
+        default=False,
+        help_text="Only one rate card may be active. Activation needs CEO approval.",
+    )
+    currency = models.CharField(max_length=10, default="MRU")
+    max_distance_km = models.DecimalField(
+        max_digits=5, decimal_places=2, default=2
+    )
+    max_weight_kg = models.DecimalField(
+        max_digits=5, decimal_places=2, default=5
+    )
+    min_courier_age = models.PositiveSmallIntegerField(default=18)
+    search_radius_km = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=1.5,
+        help_text="Maximum walking distance from the courier to the pickup point.",
+    )
+    courier_share_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=80
+    )
+    platform_share_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=20
+    )
+    tiers = models.JSONField(default=default_walking_tiers, blank=True)
+    notes = models.TextField(blank=True, default="")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="walking_configs_created",
+    )
+    activated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="walking_configs_activated",
+    )
+    activated_at = models.DateTimeField(null=True, blank=True)
+    effective_from = models.DateTimeField(
+        default=timezone.now,
+        db_index=True,
+        help_text="The rate card is only operational from this point onward.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Walking courier configuration"
+        verbose_name_plural = "Walking courier configuration"
+
+    def __str__(self):
+        return f"{self.name} ({self.get_status_display()})"
+
+    @property
+    def is_operational(self) -> bool:
+        """True only when this rate card may price and dispatch deliveries."""
+        return bool(self.is_active and self.status == "active")
+
+    def activate(self, *, user=None):
+        """Activate this rate card and deactivate every other one."""
+        from django.utils import timezone as _timezone
+
+        WalkingDeliveryConfig.objects.exclude(pk=self.pk).filter(
+            is_active=True
+        ).update(is_active=False, status="archived")
+        self.is_active = True
+        self.status = "active"
+        self.activated_at = _timezone.now()
+        self.activated_by = user
+        self.save(
+            update_fields=["is_active", "status", "activated_at", "activated_by", "updated_at"]
+        )
+        return self
+
+    def save(self, *args, **kwargs):
+        if self.is_active and self.status != "active":
+            self.status = "active"
+        super().save(*args, **kwargs)
 
 
 class DeliveryChatMessage(models.Model):

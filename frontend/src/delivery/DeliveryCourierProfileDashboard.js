@@ -15,7 +15,7 @@ import { stopBackgroundLocationTracking } from "../native/location";
 import "./delivery-courier-profile.css";
 import "./delivery-courier-flow.css";
 
-const VEHICLE_TYPE_ORDER = ["bicycle", "motorcycle", "car"];
+const VEHICLE_TYPE_ORDER = ["walking", "bicycle", "motorcycle", "car"];
 const ORDERED_VEHICLE_TYPES = VEHICLE_TYPE_ORDER.map((key) =>
   DELIVERY_VEHICLE_TYPES.find((item) => item.key === key)
 ).filter(Boolean);
@@ -38,7 +38,7 @@ const MENU_ITEMS = [
   { icon: "🔢", label: "Courier Code", subtitle: "Share your code", path: "/delivery/account#courier-code" },
   { icon: "🏦", label: "Payment / Withdrawals", subtitle: "Withdraw earnings", path: "/delivery/bank" },
   { icon: "👛", label: "Wallet", subtitle: "Your balance", path: "/delivery/wallet" },
-  { icon: "🛵", label: "Delivery Type", subtitle: "Bicycle • Motorcycle • Vehicle", path: "/delivery/account#delivery-type" },
+  { icon: "🛵", label: "Delivery Type", subtitle: "Walking • Bicycle • Motorcycle • Vehicle", path: "/delivery/account#delivery-type" },
 ];
 
 function formatDate(value) {
@@ -517,6 +517,29 @@ export default function DeliveryCourierProfileDashboard() {
                   );
                 })}
               </div>
+              {data.walking ? (
+                <div style={{ marginTop: 12, fontSize: 13, color: "#4b5563", display: "grid", gap: 4 }}>
+                  <span>
+                    <strong>Neighbourhood:</strong> {data.walking.operating_neighborhood || "—"}
+                  </span>
+                  <span>
+                    <strong>Walking limits:</strong> {data.walking.max_distance_km || "2.00"} km •{" "}
+                    {data.walking.max_weight_kg || "5.00"} kg
+                  </span>
+                  <span>
+                    <strong>Commission:</strong> courier {data.walking.courier_share_percent}% • YALA{" "}
+                    {data.walking.platform_share_percent}%
+                  </span>
+                  <span>
+                    <strong>Safety rules:</strong>{" "}
+                    {data.walking.safety_rules_accepted ? "Accepted" : "Not accepted"}
+                  </span>
+                  <span>
+                    <strong>Rate card:</strong>{" "}
+                    {data.walking.rate_card_active ? "Active" : "Awaiting activation"}
+                  </span>
+                </div>
+              ) : null}
             </section>
 
             {/* RECENT ACTIVITY */}

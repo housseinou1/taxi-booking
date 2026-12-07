@@ -18,12 +18,24 @@ from .models import DriverDeliverySettings
 from .vehicle_types import get_delivery_vehicle_label, normalize_delivery_vehicle_type
 
 BICYCLE_COURIER_VEHICLE_TYPES = ("bicycle",)
+WALKING_COURIER_VEHICLE_TYPES = ("walking",)
+LIGHT_COURIER_VEHICLE_TYPES = ("walking", "bicycle")
 MOTOR_VEHICLE_COURIER_TYPES = ("motorcycle", "car")
 
 BICYCLE_COURIER_DOCUMENT_TYPES = [
     "national_id_front",
     "national_id_back",
 ]
+
+# Walking couriers prove their identity only. A passport is accepted instead of
+# the National ID front/back pair (see ``_courier_documents_complete``). No
+# driving licence, vehicle registration or insurance is ever requested.
+WALKING_COURIER_DOCUMENT_TYPES = [
+    "national_id_front",
+    "national_id_back",
+]
+
+WALKING_ALTERNATIVE_IDENTITY_TYPES = ("passport",)
 
 MOTORCYCLE_COURIER_DOCUMENT_TYPES = [
     "national_id_front",
@@ -50,7 +62,11 @@ VEHICLE_COURIER_DOCUMENT_TYPES = MOTORCYCLE_COURIER_DOCUMENT_TYPES
 
 COURIER_STEP_DEFINITIONS = [
     ("account", "Create courier account", "Sign up as a courier with your personal details."),
-    ("courier_type", "Choose courier type", "Select bicycle, motorcycle, or vehicle/car for deliveries."),
+    (
+        "courier_type",
+        "Choose courier type",
+        "Select walking, bicycle, motorcycle, or vehicle/car for deliveries.",
+    ),
     ("profile", "Personal information", "Add your full name, phone number, city, and profile photo."),
     ("vehicle", "Vehicle information", "Add motorcycle or vehicle details when required."),
     ("documents", "Upload documents", "Submit the documents required for your courier type."),
@@ -65,6 +81,7 @@ DOCUMENT_LABELS = {
     "national_id": "National ID",
     "national_id_front": "National ID — Front",
     "national_id_back": "National ID — Back",
+    "passport": "Passport",
     "license": "Driver License",
     "carte_grise": "Carte Grise (Vehicle Registration)",
     "insurance": "Insurance",
@@ -133,6 +150,11 @@ def get_courier_approval_blockers(
     if not signature_complete:
         reasons.append("Courier agreement signature is incomplete")
 
+    registration = {}
+    if is_walking_courier(vehicle_type):
+        registration = walking_registration_blockers(profile)
+        reasons.extend(registration["reasons"])
+
     return {
         "vehicle_type": vehicle_type,
         "vehicle_label": get_delivery_vehicle_label(vehicle_type),
@@ -143,13 +165,74 @@ def get_courier_approval_blockers(
         "missing_document_types": missing,
         "expired_document_types": expired,
         "signature_complete": signature_complete,
-        "blocked": bool(missing or expired or not signature_complete),
+        "walking_registration": registration,
+        "blocked": bool(
+            missing
+            or expired
+            or not signature_complete
+            or registration.get("blocked", False)
+        ),
         "reasons": reasons,
+    }
+
+
+def walking_registration_blockers(profile: DriverProfile) -> dict:
+    """Walking-courier registration requirements checked before approval.
+
+    A walking courier needs a date of birth proving the minimum age, a
+    neighbourhood, an identity document number, a profile photograph and the
+    delivery safety-rules acceptance. No driving licence, vehicle registration
+    or vehicle insurance is ever required.
+    """
+    from .walking import WALKING_DEFAULT_MIN_AGE, age_on, walking_config
+
+    settings = DriverDeliverySettings.objects.filter(driver=profile.user).first()
+    user = profile.user
+    reasons: list[str] = []
+    config = walking_config(active_only=False)
+    minimum_age = getattr(config, "min_courier_age", WALKING_DEFAULT_MIN_AGE) or WALKING_DEFAULT_MIN_AGE
+
+    dob = getattr(settings, "courier_date_of_birth", None)
+    if not dob:
+        reasons.append("Date of birth is missing")
+    elif age_on(dob) < minimum_age:
+        reasons.append(f"Courier must be at least {minimum_age} years old")
+
+    if not (getattr(settings, "operating_neighborhood", "") or "").strip():
+        reasons.append("Operating neighbourhood is missing")
+
+    identity_number = (
+        (getattr(settings, "courier_identity_number", "") or "").strip()
+        or (getattr(user, "national_id_number", "") or "").strip()
+    )
+    if not identity_number:
+        reasons.append("National ID or passport number is missing")
+
+    if not getattr(user, "profile_picture", None):
+        reasons.append("Profile photograph is missing")
+
+    if not getattr(settings, "walking_safety_rules_accepted", False):
+        reasons.append("Delivery safety rules have not been accepted")
+
+    return {
+        "blocked": bool(reasons),
+        "reasons": reasons,
+        "date_of_birth": dob.isoformat() if dob else None,
+        "operating_neighborhood": getattr(settings, "operating_neighborhood", "") or "",
+        "identity_type": getattr(settings, "courier_identity_type", "") or "national_id",
+        "identity_number_present": bool(identity_number),
+        "profile_photo_present": bool(getattr(user, "profile_picture", None)),
+        "safety_rules_accepted": bool(
+            getattr(settings, "walking_safety_rules_accepted", False)
+        ),
+        "vehicle_documents_required": False,
     }
 
 
 def get_required_courier_document_types(delivery_vehicle_type: str) -> list[str]:
     vehicle_type = normalize_delivery_vehicle_type(delivery_vehicle_type)
+    if vehicle_type in WALKING_COURIER_VEHICLE_TYPES:
+        return list(WALKING_COURIER_DOCUMENT_TYPES)
     if vehicle_type in BICYCLE_COURIER_VEHICLE_TYPES:
         return list(BICYCLE_COURIER_DOCUMENT_TYPES)
     if vehicle_type == "motorcycle":
@@ -161,13 +244,17 @@ def is_bicycle_courier(delivery_vehicle_type: str) -> bool:
     return normalize_delivery_vehicle_type(delivery_vehicle_type) in BICYCLE_COURIER_VEHICLE_TYPES
 
 
+def is_walking_courier(delivery_vehicle_type: str) -> bool:
+    return normalize_delivery_vehicle_type(delivery_vehicle_type) in WALKING_COURIER_VEHICLE_TYPES
+
+
 def is_motor_vehicle_courier(delivery_vehicle_type: str) -> bool:
     return normalize_delivery_vehicle_type(delivery_vehicle_type) in MOTOR_VEHICLE_COURIER_TYPES
 
 
 def is_light_courier_vehicle(delivery_vehicle_type: str) -> bool:
-    """Bicycle couriers have the lightest document requirements."""
-    return is_bicycle_courier(delivery_vehicle_type)
+    """Walking and bicycle couriers have the lightest document requirements."""
+    return normalize_delivery_vehicle_type(delivery_vehicle_type) in LIGHT_COURIER_VEHICLE_TYPES
 
 
 def _profile_fields_complete(user, delivery_vehicle_type: str = "") -> bool:
@@ -179,7 +266,7 @@ def _profile_fields_complete(user, delivery_vehicle_type: str = "") -> bool:
     )
     if not base_complete:
         return False
-    if is_bicycle_courier(delivery_vehicle_type):
+    if is_light_courier_vehicle(delivery_vehicle_type):
         return bool(getattr(user, "profile_picture", None))
     return True
 
@@ -195,7 +282,7 @@ def _vehicle_info_complete(profile: DriverProfile | None, delivery_vehicle_type:
         return False
 
     vehicle_type = normalize_delivery_vehicle_type(delivery_vehicle_type)
-    if vehicle_type in BICYCLE_COURIER_VEHICLE_TYPES:
+    if vehicle_type in LIGHT_COURIER_VEHICLE_TYPES:
         return True
 
     if _is_placeholder_vehicle(profile):
@@ -237,6 +324,18 @@ def get_courier_documents_review_state(
     return _courier_documents_complete(profile, delivery_vehicle_type)
 
 
+def _walking_identity_documented(uploaded: dict, legacy, account_national_id) -> bool:
+    """A walking courier proves identity with a passport OR a National ID."""
+    if legacy is not None:
+        return True
+    if account_national_id:
+        return True
+    passport = uploaded.get("passport")
+    if passport and passport.status not in {"rejected", "replacement_required"}:
+        return True
+    return False
+
+
 def _courier_documents_complete(
     profile: DriverProfile, delivery_vehicle_type: str, approval_status: str = ""
 ) -> dict:
@@ -248,6 +347,38 @@ def _courier_documents_complete(
     }
     legacy_national_id = _legacy_national_id_document(profile, uploaded)
     account_national_id = bool(getattr(profile.user, "national_id_document", None))
+    walking_courier = is_walking_courier(delivery_vehicle_type)
+
+    if walking_courier:
+        # Passport (or a legacy/account National ID) replaces the front/back
+        # pair, and only the identity proof is required.
+        identity_documented = _walking_identity_documented(
+            uploaded, legacy_national_id, account_national_id
+        )
+        missing_types: list[str] = []
+        expired_types: list[str] = []
+        if not identity_documented:
+            for doc_type in ("national_id_front", "national_id_back"):
+                document = uploaded.get(doc_type)
+                if not document or document.status in {"rejected", "replacement_required"}:
+                    missing_types.append(doc_type)
+                elif document.expires_at and document.expires_at < today:
+                    expired_types.append(doc_type)
+        else:
+            for doc_type in ("national_id", *WALKING_ALTERNATIVE_IDENTITY_TYPES):
+                document = uploaded.get(doc_type)
+                if document and document.expires_at and document.expires_at < today:
+                    expired_types.append(doc_type)
+
+        all_uploaded = not missing_types and not expired_types
+        review_status = approval_status or profile.status
+        under_review = all_uploaded and review_status in {"pending", "pending_review"}
+        return {
+            "all_required_documents_uploaded": all_uploaded,
+            "documents_under_review": under_review,
+            "missing_document_types": missing_types,
+            "expired_document_types": expired_types,
+        }
 
     missing_types: list[str] = []
     expired_types: list[str] = []
@@ -299,12 +430,12 @@ def _build_step(step_id, title, description, complete, action_path="", status="p
     }
 
 
-def _build_wizard_steps(steps, bicycle_courier: bool) -> list[dict]:
+def _build_wizard_steps(steps, light_courier: bool) -> list[dict]:
     """Return only the 5 wizard-relevant steps with visibility flag.
 
     Maps the 8-step onboarding list to the 5-step profile setup wizard:
     courier_type, profile, vehicle, documents, approval.
-    Bicycle couriers have the vehicle step marked as not visible.
+    Walking and bicycle couriers have the vehicle step marked as not visible.
     """
     wizard_step_ids = {"courier_type", "profile", "vehicle", "documents", "approval"}
     wizard_steps = []
@@ -312,7 +443,7 @@ def _build_wizard_steps(steps, bicycle_courier: bool) -> list[dict]:
         if step["id"] not in wizard_step_ids:
             continue
         visible = True
-        if step["id"] == "vehicle" and bicycle_courier:
+        if step["id"] == "vehicle" and light_courier:
             visible = False
         wizard_steps.append({**step, "visible": visible})
     return wizard_steps
@@ -354,6 +485,11 @@ def build_courier_onboarding_state(user, request=None) -> dict:
     courier_approval = getattr(settings, "courier_status", "") or "pending"
     phone_verified = bool(user.is_phone_verified)
     profile_complete = _profile_fields_complete(user, delivery_vehicle_type)
+    walking_registration = {}
+    if profile and is_walking_courier(delivery_vehicle_type):
+        walking_registration = walking_registration_blockers(profile)
+        if walking_registration["blocked"]:
+            profile_complete = False
     vehicle_complete = _vehicle_info_complete(profile, delivery_vehicle_type)
     courier_type_complete = _courier_type_selected(settings)
     if profile and courier_type_complete:
@@ -375,9 +511,16 @@ def build_courier_onboarding_state(user, request=None) -> dict:
     has_expired_documents = bool(documents_state["expired_document_types"])
     profile_under_review = courier_approval == "pending_review"
     courier_status = "suspended" if is_suspended else courier_approval
+    walking_courier = is_walking_courier(delivery_vehicle_type)
     bicycle_courier = is_bicycle_courier(delivery_vehicle_type)
+    light_courier = is_light_courier_vehicle(delivery_vehicle_type)
     motorcycle_courier = normalize_delivery_vehicle_type(delivery_vehicle_type) == "motorcycle"
-    if bicycle_courier:
+    if walking_courier:
+        documents_description = (
+            "Upload a clear photo of your National ID (front and back) or your passport. "
+            "No driving licence, vehicle registration or insurance is required."
+        )
+    elif bicycle_courier:
         documents_description = "Upload clear photos of your National ID (front and back)."
     elif motorcycle_courier:
         documents_description = (
@@ -417,7 +560,7 @@ def build_courier_onboarding_state(user, request=None) -> dict:
             COURIER_STEP_DEFINITIONS[3][2],
             vehicle_complete,
             PROFILE_SETUP_PATH,
-            "complete" if bicycle_courier and courier_type_complete else "required",
+            "complete" if light_courier and courier_type_complete else "required",
         ),
         _build_step(
             "documents",
@@ -478,9 +621,14 @@ def build_courier_onboarding_state(user, request=None) -> dict:
     elif not has_account:
         message = "Create a courier account to continue."
     elif not courier_type_complete:
-        message = "Choose how you will deliver: bicycle, motorcycle, or vehicle."
+        message = "Choose how you will deliver: walking, bicycle, motorcycle, or vehicle."
     elif not profile_complete:
-        message = "Complete your personal information."
+        message = (
+            "Complete your personal information, identity, neighbourhood, date of birth, "
+            "profile photo and safety-rules acceptance."
+            if walking_courier
+            else "Complete your personal information."
+        )
     elif not vehicle_complete:
         message = "Add your motorcycle or vehicle details."
     elif not documents_complete:
@@ -507,8 +655,11 @@ def build_courier_onboarding_state(user, request=None) -> dict:
         "has_expired_documents": has_expired_documents,
         "delivery_vehicle_type": delivery_vehicle_type,
         "bicycle_courier": bicycle_courier,
+        "walking_courier": walking_courier,
         "motor_vehicle_courier": is_motor_vehicle_courier(delivery_vehicle_type),
-        "light_courier_vehicle": bicycle_courier,
+        "light_courier_vehicle": light_courier,
+        "walking_registration": walking_registration,
+        "vehicle_required": not light_courier,
         "required_document_types": get_required_courier_document_types(delivery_vehicle_type) if courier_type_complete else [],
         "driver_status": profile.status if profile else "missing",
         "terms_accepted": bool(profile and profile.terms_accepted),
@@ -522,7 +673,7 @@ def build_courier_onboarding_state(user, request=None) -> dict:
         "is_suspended": is_suspended,
         "suspension_reason": settings.suspension_reason if settings and is_suspended else "",
         "steps": steps,
-        "wizard_steps": _build_wizard_steps(steps, bicycle_courier),
+        "wizard_steps": _build_wizard_steps(steps, light_courier),
     }
 
 

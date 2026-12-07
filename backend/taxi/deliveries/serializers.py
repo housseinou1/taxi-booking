@@ -16,6 +16,12 @@ from .tracking_status import (
     get_delivery_duration_minutes,
     get_merchant_progress,
 )
+from .walking import (
+    WALKING,
+    WalkingLimitError,
+    walking_eta_minutes,
+    validate_walking_delivery,
+)
 from .instruction_utils import instructions_summary, normalize_instructions
 from .models import (
     BusinessAccount,
@@ -156,6 +162,10 @@ class DeliverySerializer(serializers.ModelSerializer):
     courier_vehicle_label = serializers.SerializerMethodField()
     courier_type_required = serializers.CharField(read_only=True)
     courier_type_label = serializers.SerializerMethodField()
+    transportation_method = serializers.SerializerMethodField()
+    transportation_method_label = serializers.SerializerMethodField()
+    walking_eta_minutes = serializers.SerializerMethodField()
+    walking_weight_limit_kg = serializers.SerializerMethodField()
     app_fee = serializers.DecimalField(
         source="platform_commission", max_digits=10, decimal_places=2, read_only=True
     )
@@ -221,7 +231,7 @@ class DeliverySerializer(serializers.ModelSerializer):
         if not obj.driver:
             return ""
         settings = getattr(obj.driver, "delivery_settings", None)
-        if settings and settings.delivery_vehicle_type in {"bicycle", "motorcycle"}:
+        if settings and settings.delivery_vehicle_type in {"walking", "bicycle", "motorcycle"}:
             from .vehicle_types import get_delivery_vehicle_label
 
             return get_delivery_vehicle_label(settings.delivery_vehicle_type)
@@ -250,6 +260,26 @@ class DeliverySerializer(serializers.ModelSerializer):
 
     def get_courier_type_label(self, obj):
         return get_courier_type_label(obj.courier_type_required or "motorcycle")
+
+    def get_transportation_method(self, obj):
+        return obj.courier_type_required or "motorcycle"
+
+    def get_transportation_method_label(self, obj):
+        return get_courier_type_label(obj.courier_type_required or "motorcycle")
+
+    def get_walking_eta_minutes(self, obj):
+        if (obj.courier_type_required or "") != WALKING:
+            return None
+        return walking_eta_minutes(obj.distance_km)
+
+    def get_walking_weight_limit_kg(self, obj):
+        if (obj.courier_type_required or "") != WALKING:
+            return None
+        snapshot = obj.pricing_snapshot or {}
+        walking = snapshot.get("walking") if isinstance(snapshot, dict) else None
+        if walking and walking.get("max_weight_kg"):
+            return str(walking["max_weight_kg"])
+        return None
 
     def get_driver_lat(self, obj):
         if not obj.driver:
@@ -441,7 +471,12 @@ class DeliveryCreateSerializer(serializers.Serializer):
         default="small",
     )
     courier_type_required = serializers.ChoiceField(
-        choices=[("bicycle", "Bicycle"), ("motorcycle", "Motorcycle"), ("car", "Regular")],
+        choices=[
+            ("walking", "Walking"),
+            ("bicycle", "Bicycle"),
+            ("motorcycle", "Motorcycle"),
+            ("car", "Regular"),
+        ],
         required=False,
     )
 
@@ -528,12 +563,45 @@ class DeliveryCreateSerializer(serializers.Serializer):
                 {"scheduled_pickup_at": "Pickup time is required for scheduled deliveries."}
             )
         package_type = data.get("package_type", "small")
+        requested_courier_type = (data.get("courier_type_required") or "").strip().lower()
         data["courier_type_required"] = normalize_courier_type_required(
             data.get("courier_type_required"),
             package_type,
         )
+        if requested_courier_type == WALKING and data["courier_type_required"] != WALKING:
+            raise serializers.ValidationError(
+                {
+                    "courier_type_required": (
+                        "Walking couriers can only carry documents and small packages."
+                    ),
+                    "code": "walking_package_not_allowed",
+                }
+            )
 
         category = normalize_service_category(data.get("service_category", "package"))
+
+        if data["courier_type_required"] == WALKING:
+            # Fixed walking rate card: enforce distance, weight, package size
+            # and the eligible service categories before any payment step.
+            try:
+                validate_walking_delivery(
+                    distance_km=data.get("distance_km"),
+                    weight_kg=data.get("weight_kg"),
+                    service_category=category,
+                    package_type=package_type,
+                )
+            except WalkingLimitError as exc:
+                raise serializers.ValidationError(
+                    {"courier_type_required": exc.message, "code": exc.code}
+                )
+            if data.get("stops"):
+                raise serializers.ValidationError(
+                    {
+                        "stops": "Walking deliveries support a single drop-off only.",
+                        "code": "walking_multi_stop_not_allowed",
+                    }
+                )
+
         if category in ("food", "restaurant"):
             if not (data.get("restaurant_name") or "").strip():
                 raise serializers.ValidationError(
@@ -594,7 +662,12 @@ class DeliveryEstimateSerializer(serializers.Serializer):
     package_type = serializers.ChoiceField(choices=Delivery.PACKAGE_TYPES, default="small")
     distance_km = serializers.DecimalField(max_digits=7, decimal_places=2, default=5)
     courier_type = serializers.ChoiceField(
-        choices=[("bicycle", "Bicycle"), ("motorcycle", "Motorcycle"), ("car", "Regular")],
+        choices=[
+            ("walking", "Walking"),
+            ("bicycle", "Bicycle"),
+            ("motorcycle", "Motorcycle"),
+            ("car", "Regular"),
+        ],
         default="motorcycle",
     )
     is_fragile = serializers.BooleanField(default=False)
@@ -703,6 +776,13 @@ class DriverDeliverySettingsSerializer(serializers.ModelSerializer):
             "accepts_food",
             "accepts_pharmacy",
             "accepts_fragile",
+            "operating_neighborhood",
+            "courier_date_of_birth",
+            "courier_identity_type",
+            "courier_identity_number",
+            "walking_safety_rules_accepted",
+            "walking_max_distance_km",
+            "walking_max_weight_kg",
             "total_deliveries_completed",
             "average_delivery_time_minutes",
             "delivery_rating",
@@ -719,6 +799,41 @@ class DriverDeliverySettingsSerializer(serializers.ModelSerializer):
 
         return get_delivery_vehicle_label(obj.delivery_vehicle_type)
 
+    def _stamp_safety_acceptance(self, instance, validated_data):
+        """Record when the walking delivery safety rules were accepted."""
+        from django.utils import timezone
+
+        from .walking import WALKING_SAFETY_RULES_VERSION
+
+        accepted = validated_data.get("walking_safety_rules_accepted")
+        if accepted is True and not instance.walking_safety_rules_accepted_at:
+            instance.walking_safety_rules_accepted_at = timezone.now()
+            instance.walking_safety_rules_version = WALKING_SAFETY_RULES_VERSION
+            instance.save(
+                update_fields=[
+                    "walking_safety_rules_accepted_at",
+                    "walking_safety_rules_version",
+                ]
+            )
+        elif accepted is False and instance.walking_safety_rules_accepted_at:
+            instance.walking_safety_rules_accepted_at = None
+            instance.walking_safety_rules_version = ""
+            instance.save(
+                update_fields=[
+                    "walking_safety_rules_accepted_at",
+                    "walking_safety_rules_version",
+                ]
+            )
+        return instance
+
+    def create(self, validated_data):
+        instance = super().create(validated_data)
+        return self._stamp_safety_acceptance(instance, validated_data)
+
+    def update(self, instance, validated_data):
+        instance = super().update(instance, validated_data)
+        return self._stamp_safety_acceptance(instance, validated_data)
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["delivery_cities"] = normalize_delivery_cities(instance.delivery_cities)
@@ -726,6 +841,11 @@ class DriverDeliverySettingsSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         from .vehicle_types import VEHICLE_DEFAULT_MAX_PACKAGE_SIZE
+        from .walking import (
+            WALKING_DEFAULT_MIN_AGE,
+            age_on,
+            walking_config,
+        )
 
         if "delivery_cities" in attrs:
             attrs["delivery_cities"] = normalize_delivery_cities(attrs["delivery_cities"])
@@ -736,6 +856,45 @@ class DriverDeliverySettingsSerializer(serializers.ModelSerializer):
         )
         if vehicle_type in VEHICLE_DEFAULT_MAX_PACKAGE_SIZE and "max_package_size" not in attrs:
             attrs["max_package_size"] = VEHICLE_DEFAULT_MAX_PACKAGE_SIZE[vehicle_type]
+
+        if vehicle_type == WALKING:
+            dob = attrs.get(
+                "courier_date_of_birth",
+                getattr(self.instance, "courier_date_of_birth", None),
+            )
+            if dob and age_on(dob) < WALKING_DEFAULT_MIN_AGE:
+                raise serializers.ValidationError(
+                    {
+                        "courier_date_of_birth": (
+                            "Walking couriers must be at least "
+                            f"{WALKING_DEFAULT_MIN_AGE} years old."
+                        )
+                    }
+                )
+
+            # A courier may never raise the platform walking limit.
+            config = walking_config(active_only=False)
+            if config is not None:
+                distance = attrs.get("walking_max_distance_km")
+                weight = attrs.get("walking_max_weight_kg")
+                if distance is not None and distance > config.max_distance_km:
+                    raise serializers.ValidationError(
+                        {
+                            "walking_max_distance_km": (
+                                "Cannot exceed the configured walking limit of "
+                                f"{config.max_distance_km} km."
+                            )
+                        }
+                    )
+                if weight is not None and weight > config.max_weight_kg:
+                    raise serializers.ValidationError(
+                        {
+                            "walking_max_weight_kg": (
+                                "Cannot exceed the configured walking weight limit of "
+                                f"{config.max_weight_kg} kg."
+                            )
+                        }
+                    )
         return attrs
 
 

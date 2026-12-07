@@ -3,8 +3,8 @@ import React from "react";
 import { DELIVERY_VEHICLE_TYPES } from "../deliveryVehicleTypes";
 import "../delivery-courier-onboarding.css";
 
-/** Display order: Bicycle, Motorcycle, Vehicle / Car */
-const COURIER_TYPE_ORDER = ["bicycle", "motorcycle", "car"];
+/** Display order: Walking, Bicycle, Motorcycle, Vehicle / Car */
+const COURIER_TYPE_ORDER = ["walking", "bicycle", "motorcycle", "car"];
 
 export default function DeliveryCourierTypeSelect({
   value,

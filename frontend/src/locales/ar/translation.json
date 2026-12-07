@@ -1038,5 +1038,43 @@
       "total": "المجموع المقدر",
       "note": "تُحسب الأجرة النهائية من قبل يالا بناءً على الرحلة المنجزة ({{currency}})."
     }
+  },
+  "delivery": {
+    "walking": {
+      "label": "مندوب توصيل سيرًا على الأقدام",
+      "chooseCourierType": "اختر وسيلة النقل",
+      "chooseCourierHint": "اختر سيرًا على الأقدام أو دراجة أو دراجة نارية أو سيارة",
+      "etaSuffix": "وقت السير",
+      "km": "كم",
+      "bestFor": "توصيلات داخل الحي حتى {{distance}} كم و{{weight}} كغ، الدفع الإلكتروني فقط.",
+      "bestForLabel": "الأنسب لـ",
+      "registrationTitle": "تسجيل مندوب توصيل سيرًا على الأقدام",
+      "neighbourhood": "الحي",
+      "dateOfBirth": "تاريخ الميلاد",
+      "identityType": "وثيقة الهوية",
+      "identityNumber": "رقم الهوية الوطنية أو جواز السفر",
+      "safetyRules": "أوافق على قواعد السلامة للتوصيل سيرًا على الأقدام",
+      "minAge": "الحد الأدنى للعمر: 18 سنة",
+      "noVehicle": "لا حاجة لمركبة أو رخصة قيادة",
+      "maxDistance": "المسافة القصوى",
+      "maxWeight": "الحد الأقصى لوزن الطرد",
+      "earnings": "أرباح التوصيل",
+      "pickupAddress": "عنوان الاستلام",
+      "deliveryAddress": "عنوان التسليم",
+      "estimatedWalkingTime": "وقت السير المتوقع",
+      "accept": "قبول",
+      "reject": "رفض",
+      "pickupConfirmation": "تأكيد الاستلام",
+      "deliveryPin": "رمز PIN للتسليم",
+      "completedDeliveries": "التوصيلات المكتملة",
+      "wallet": "المحفظة وسجل المعاملات",
+      "electronicPaymentOnly": "الدفع الإلكتروني فقط",
+      "adminTitle": "فئة مندوب التوصيل سيرًا على الأقدام",
+      "proposed": "مقترح - بانتظار موافقة الرئيس التنفيذي",
+      "active": "نشط",
+      "customerPrice": "سعر العميل",
+      "courierShare": "المندوب 80٪",
+      "platformShare": "YALA 20٪"
+    }
   }
 }

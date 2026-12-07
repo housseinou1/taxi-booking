@@ -1,6 +1,7 @@
 /** Client-side fare estimates — mirrors backend deliveries/services/pricing.py */
 
 import { getCourierTypeOptions } from "./deliveryCourierRouting";
+import { WALKING_COURIER, estimateWalkingFare, walkingEtaMinutes } from "./deliveryWalking";
 
 export const CATEGORY_BASE = {
   food: 40,
@@ -25,6 +26,7 @@ export const PACKAGE_SIZE_FEES = {
 };
 
 export const COURIER_MULTIPLIERS = {
+  walking: 1.0,
   bicycle: 1.0,
   motorcycle: 1.2,
   car: 1.5,
@@ -75,6 +77,46 @@ function normalizeCourierType(courierType) {
   return COURIER_MULTIPLIERS[value] ? value : "motorcycle";
 }
 
+/** Walking uses the fixed approved tier card, never the distance formula. */
+function buildWalkingFare(distanceKm) {
+  const walking = estimateWalkingFare(distanceKm);
+  if (!walking) {
+    return null;
+  }
+  return {
+    baseFee: walking.customerPrice,
+    distanceFee: 0,
+    packageSizeFee: 0,
+    urgentFee: 0,
+    fragileFee: 0,
+    heavyFee: 0,
+    nightFee: 0,
+    weatherSurge: 0,
+    demandSurge: 0,
+    surgeFee: 0,
+    extraChargesTotal: 0,
+    courierMultiplier: 1,
+    subtotalBeforeMultiplier: walking.customerPrice,
+    subtotalAfterMultiplier: walking.customerPrice,
+    discountAmount: 0,
+    platformCommission: walking.platformCommission,
+    appFee: walking.platformCommission,
+    driverEarning: walking.courierEarning,
+    courierEarning: walking.courierEarning,
+    total: walking.customerPrice,
+    distanceKm: Number(Math.max(Number(distanceKm) || 0, 0).toFixed(1)),
+    etaMinutes: walking.etaMinutes || walkingEtaMinutes(distanceKm),
+    courierType: WALKING_COURIER,
+    transportationMethod: WALKING_COURIER,
+    walking: true,
+    walkingTier: walking.tierLabel,
+    maxWeightKg: walking.maxWeightKg,
+    maxDistanceKm: walking.maxDistanceKm,
+    courierSharePercent: walking.courierSharePercent,
+    platformSharePercent: walking.platformSharePercent,
+  };
+}
+
 export function estimateFare({
   serviceCategory = "package",
   packageType = "small",
@@ -88,6 +130,12 @@ export function estimateFare({
   discountAmount = 0,
   atNight = isNightDelivery(),
 }) {
+  const normalizedCourier = normalizeCourierType(courierType);
+
+  if (normalizedCourier === WALKING_COURIER) {
+    return buildWalkingFare(distanceKm);
+  }
+
   const category = serviceCategory;
   const baseFee = CATEGORY_BASE[category] ?? CATEGORY_BASE.package;
   const distanceFee = calculateTieredDistanceFee(distanceKm);
@@ -147,8 +195,9 @@ export function estimateCourierTypeFares({
   urgent = false,
   weightKg = null,
   discountAmount = 0,
+  includeWalking = false,
 }) {
-  return getCourierTypeOptions(packageType).map((option) => {
+  return getCourierTypeOptions(packageType, { includeWalking }).map((option) => {
     const fare = estimateFare({
       serviceCategory,
       packageType,
@@ -164,7 +213,7 @@ export function estimateCourierTypeFares({
       label: option.label,
       icon: option.icon,
       description: option.description,
-      ...fare,
+      ...(fare || {}),
     };
   });
 }
@@ -177,6 +226,7 @@ export async function fetchServerCourierFares({
   urgent = false,
   weightKg = null,
   promoCode = "",
+  includeWalking = false,
 }) {
   const localOptions = estimateCourierTypeFares({
     serviceCategory,
@@ -185,6 +235,7 @@ export async function fetchServerCourierFares({
     fragile,
     urgent,
     weightKg,
+    includeWalking,
   });
 
   if (!localStorage.getItem("access")) {
@@ -243,7 +294,13 @@ export function buildFareBreakdownLines(fare) {
       show: fare.courierMultiplier !== 1,
     },
     { key: "discount", label: "Promo discount", amount: -fare.discountAmount, show: fare.discountAmount > 0 },
-    { key: "yala", label: "Yala fee (20%)", amount: fare.platformCommission, show: fare.total > 0, muted: true },
+    {
+      key: "yala",
+      label: fare.walking ? "YALA commission (20%)" : "Yala fee (20%)",
+      amount: fare.platformCommission,
+      show: fare.total > 0,
+      muted: true,
+    },
   ];
   return lines.filter((line) => line.show);
 }

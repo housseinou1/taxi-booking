@@ -53,6 +53,7 @@ def _courier(email, vehicle_type="motorcycle", status="pending_review", signed=T
         driver=user,
         delivery_mode_enabled=True,
         delivery_vehicle_type=vehicle_type,
+        courier_status=status,
     )
     return profile
 
@@ -77,14 +78,17 @@ class VehicleTypeRequirementTests(TestCase):
 
     def test_bicycle_requires_only_the_national_id(self):
         required = get_required_courier_document_types("bicycle")
-        self.assertEqual(required, ["national_id"])
+        self.assertEqual(required, ["national_id_front", "national_id_back"])
         for automobile_doc in ("license", "carte_grise", "insurance", "vignette"):
             self.assertNotIn(automobile_doc, required)
 
     def test_motorcycle_and_vehicle_require_automobile_documents(self):
         for vehicle_type in ("motorcycle", "car"):
             required = set(get_required_courier_document_types(vehicle_type))
-            self.assertTrue({"national_id", "license", "carte_grise", "insurance"} <= required)
+            self.assertTrue(
+                {"national_id_front", "national_id_back", "license", "carte_grise", "insurance"}
+                <= required
+            )
 
     def test_unknown_vehicle_type_defaults_safely(self):
         self.assertEqual(
@@ -154,8 +158,9 @@ class DocumentChecklistTests(TestCase):
             row["document_type"]: row["state"]
             for row in res.data["documents"]["requirements"]
         }
-        self.assertEqual(states["national_id"], "missing")
-        self.assertEqual(res.data["documents"]["states"]["missing"], 4)
+        self.assertEqual(states["national_id_front"], "missing")
+        self.assertEqual(states["national_id_back"], "missing")
+        self.assertEqual(res.data["documents"]["states"]["missing"], 5)
 
     def test_extra_documents_are_not_treated_as_blockers_for_bicycle(self):
         profile = _courier("bike-extra@yala.test", vehicle_type="bicycle")
@@ -226,8 +231,8 @@ class CourierApprovalGateTests(TestCase):
 
         res = self._approve(profile)
         self.assertEqual(res.status_code, 200)
-        profile.refresh_from_db()
-        self.assertEqual(profile.status, "approved")
+        settings = DriverDeliverySettings.objects.get(driver=profile.user)
+        self.assertEqual(settings.courier_status, "approved")
 
     def test_motorcycle_courier_needs_the_full_document_set(self):
         profile = _courier("gate-moto@yala.test", vehicle_type="motorcycle")
@@ -257,7 +262,7 @@ class CourierApprovalGateTests(TestCase):
 
         res = self._approve(profile)
         self.assertEqual(res.status_code, 400)
-        self.assertIn("national_id", res.data["missing_document_types"])
+        self.assertIn("national_id_front", res.data["missing_document_types"])
 
     def test_missing_signature_still_blocks_approval(self):
         profile = _courier("gate-unsigned@yala.test", vehicle_type="bicycle", signed=False)

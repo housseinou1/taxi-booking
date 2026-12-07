@@ -1,18 +1,33 @@
 """Delivery courier vehicle types."""
 
 DELIVERY_VEHICLE_CHOICES = [
+    ("walking", "Walking Courier"),
     ("bicycle", "Bicycle"),
     ("motorcycle", "Motorcycle"),
     ("car", "Vehicle / Car"),
 ]
 
 DELIVERY_VEHICLE_LABELS = {
+    "walking": "Walking Courier",
     "bicycle": "Bicycle",
     "motorcycle": "Motorcycle",
     "car": "Vehicle / Car",
 }
 
+# Official EN / FR / AR naming for every transportation method.
+DELIVERY_VEHICLE_LABELS_I18N = {
+    "walking": {
+        "en": "Walking Courier",
+        "fr": "Livreur à pied",
+        "ar": "مندوب توصيل سيرًا على الأقدام",
+    },
+    "bicycle": {"en": "Bicycle", "fr": "Vélo", "ar": "دراجة هوائية"},
+    "motorcycle": {"en": "Motorcycle", "fr": "Moto", "ar": "دراجة نارية"},
+    "car": {"en": "Vehicle / Car", "fr": "Véhicule / Voiture", "ar": "سيارة"},
+}
+
 DELIVERY_VEHICLE_ICONS = {
+    "walking": "🚶",
     "bicycle": "🚲",
     "motorcycle": "🏍️",
     "car": "🚗",
@@ -26,12 +41,14 @@ PACKAGE_SIZE_RANK = {
 }
 
 VEHICLE_MAX_PACKAGE_RANK = {
+    "walking": 2,
     "bicycle": 2,
     "motorcycle": 3,
     "car": 4,
 }
 
 VEHICLE_DEFAULT_MAX_PACKAGE_SIZE = {
+    "walking": "small",
     "bicycle": "small",
     "motorcycle": "medium",
     "car": "large",
@@ -48,8 +65,10 @@ def normalize_delivery_vehicle_type(value: str, default: str = "motorcycle") -> 
     return default
 
 
-def get_delivery_vehicle_label(value: str) -> str:
-    return DELIVERY_VEHICLE_LABELS.get(normalize_delivery_vehicle_type(value), "Motorcycle")
+def get_delivery_vehicle_label(value: str, language: str = "en") -> str:
+    normalized = normalize_delivery_vehicle_type(value)
+    labels = DELIVERY_VEHICLE_LABELS_I18N.get(normalized, {})
+    return labels.get(language) or DELIVERY_VEHICLE_LABELS.get(normalized, "Motorcycle")
 
 
 def courier_can_carry_package(vehicle_type: str, package_type: str) -> bool:

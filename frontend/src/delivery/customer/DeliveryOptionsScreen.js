@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import DeliveryCustomerTermsAcceptance from "../components/DeliveryCustomerTermsAcceptance";
+import { API_URL } from "../../apiConfig";
+import { apiRequest } from "../DeliveryShared";
 import { DELIVERY_VEHICLE_TYPES } from "../deliveryVehicleTypes";
 import { fetchServerCourierFares } from "../deliveryPricing";
 import { getDefaultCourierType } from "../deliveryCourierRouting";
+import { isWalkingEligible, WALKING_DEFAULT_MAX_DISTANCE_KM, WALKING_DEFAULT_MAX_WEIGHT_KG } from "../deliveryWalking";
 import { mapCategoryToApi } from "../deliveryCustomerCategories";
 import PaymentMethodSelector from "../../payments/components/PaymentMethodSelector";
 import { getDeliveryPayButtonLabel } from "../../payments/deliveryPayment";
@@ -31,6 +35,36 @@ export default function DeliveryOptionsScreen({
   // Money chosen but no provider yet) — which blocks the confirm button below.
   const paymentMethod = paymentSelection?.method || "";
   const [fareOptions, setFareOptions] = useState([]);
+  const [walkingConfig, setWalkingConfig] = useState({ available: false });
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest(`${API_URL}/deliveries/walking/config/`)
+      .then((data) => {
+        if (!cancelled) setWalkingConfig(data || { available: false });
+      })
+      .catch(() => {
+        if (!cancelled) setWalkingConfig({ available: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const walkingAvailable = Boolean(walkingConfig?.available);
+  const maxDistanceKm = Number(walkingConfig?.max_distance_km || WALKING_DEFAULT_MAX_DISTANCE_KM);
+  const maxWeightKg = Number(walkingConfig?.max_weight_kg || WALKING_DEFAULT_MAX_WEIGHT_KG);
+  const includeWalking =
+    walkingAvailable &&
+    isWalkingEligible({
+      serviceCategory: mapCategoryToApi(category),
+      packageType,
+      distanceKm,
+      weightKg: form.weight_kg,
+      maxDistanceKm,
+      maxWeightKg,
+    });
 
   useEffect(() => {
     let cancelled = false;
@@ -42,13 +76,14 @@ export default function DeliveryOptionsScreen({
       urgent: form.is_urgent,
       weightKg: form.weight_kg || null,
       promoCode: form.promo_code || "",
+      includeWalking,
     }).then((options) => {
       if (!cancelled) setFareOptions(options);
     }).catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [category, packageType, distanceKm, form.is_fragile, form.is_urgent, form.weight_kg, form.promo_code]);
+  }, [category, packageType, distanceKm, form.is_fragile, form.is_urgent, form.weight_kg, form.promo_code, includeWalking]);
 
   const localOptions = useMemo(
     () => fareOptions,
@@ -67,19 +102,19 @@ export default function DeliveryOptionsScreen({
   const courierCards = DELIVERY_VEHICLE_TYPES.map((vehicle) => {
     const fare = localOptions.find((item) => item.key === vehicle.key);
     return { ...vehicle, fare };
-  }).filter((item) => item.fare);
+  }).filter((item) => item.fare && item.fare.total !== undefined);
 
   const payLabel = getDeliveryPayButtonLabel(paymentMethod, selectedFare?.total || 0);
 
   return (
     <div className="delivery-dash__form-screen">
       <div className="delivery-dash__screen-head">
-        <button type="button" className="delivery-dash__back" onClick={onBack} aria-label="Back">
+        <button type="button" className="delivery-dash__back" onClick={onBack} aria-label={t("common.back", "Back")}>
           ←
         </button>
         <div>
-          <h2>Choose courier type</h2>
-          <p>Select bicycle, motorcycle, or regular car</p>
+          <h2>{t("delivery.walking.chooseCourierType", "Choose transportation method")}</h2>
+          <p>{t("delivery.walking.chooseCourierHint", "Select walking, bicycle, motorcycle, or regular car")}</p>
         </div>
       </div>
 
@@ -87,6 +122,7 @@ export default function DeliveryOptionsScreen({
         {courierCards.map((option) => {
           const active = selectedOption === option.key;
           const fare = option.fare;
+          const isWalking = option.key === "walking";
           return (
             <button
               key={option.key}
@@ -99,13 +135,22 @@ export default function DeliveryOptionsScreen({
                 {option.icon}
               </span>
               <span className="delivery-dash__courier-body">
-                <strong>{option.label}</strong>
+                <strong>
+                  {isWalking
+                    ? t("delivery.walking.label", "Walking Courier")
+                    : option.label}
+                </strong>
                 <span className="delivery-dash__courier-meta">
-                  <span>{fare.etaMinutes} min ETA</span>
-                  <span>{distanceKm} km</span>
+                  <span>{fare.etaMinutes} min {t("delivery.walking.etaSuffix", "walking time")}</span>
+                  <span>{distanceKm} {t("delivery.walking.km", "km")}</span>
                 </span>
                 <small style={{ display: "block", marginTop: 4, fontSize: 12, color: "#6b7280" }}>
-                  Best for: {option.description}
+                  {isWalking
+                    ? t("delivery.walking.bestFor", "Neighbourhood deliveries up to {{distance}} km and {{weight}} kg, electronic payment only.", {
+                        distance: maxDistanceKm,
+                        weight: maxWeightKg,
+                      })
+                    : `${t("delivery.walking.bestForLabel", "Best for")}: ${option.description}`}
                 </small>
               </span>
               <span className="delivery-dash__courier-price">

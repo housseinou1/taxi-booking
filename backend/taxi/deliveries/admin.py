@@ -6,7 +6,18 @@ from .models import (
     DeliveryDispute,
     DeliveryStop,
     DriverDeliverySettings,
+    WalkingDeliveryConfig,
 )
+
+
+def _can_modify_walking_pricing(user):
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    return user.groups.filter(
+        name__in=["CEO", "Super Admin", "Pricing Administrator"]
+    ).exists()
 
 
 @admin.register(Delivery)
@@ -148,10 +159,93 @@ class DriverDeliverySettingsAdmin(admin.ModelAdmin):
         "driver",
         "delivery_mode_enabled",
         "delivery_vehicle_type",
+        "operating_neighborhood",
         "max_package_size",
         "total_deliveries_completed",
         "delivery_rating",
     )
-    list_filter = ("delivery_mode_enabled", "delivery_vehicle_type", "max_package_size", "accepts_food", "accepts_pharmacy")
-    search_fields = ("driver__email", "driver__first_name", "driver__last_name")
+    list_filter = (
+        "delivery_mode_enabled",
+        "delivery_vehicle_type",
+        "max_package_size",
+        "accepts_food",
+        "accepts_pharmacy",
+        "walking_safety_rules_accepted",
+        "courier_status",
+        "is_suspended",
+    )
+    search_fields = (
+        "driver__email",
+        "driver__first_name",
+        "driver__last_name",
+        "operating_neighborhood",
+    )
     raw_id_fields = ("driver",)
+
+
+@admin.register(WalkingDeliveryConfig)
+class WalkingDeliveryConfigAdmin(admin.ModelAdmin):
+    """Walking courier rate card and operating limits.
+
+    Only CEO / Super Admin / Pricing Administrator may add or change a rate
+    card. Activation itself stays an explicit API action with a confirmation
+    flag so a price never goes live by merely saving a form.
+    """
+
+    list_display = (
+        "name",
+        "status",
+        "is_active",
+        "max_distance_km",
+        "max_weight_kg",
+        "min_courier_age",
+        "courier_share_percent",
+        "platform_share_percent",
+        "updated_at",
+    )
+    list_filter = ("status", "is_active")
+    readonly_fields = ("activated_at", "activated_by", "created_at", "updated_at")
+    fieldsets = (
+        (None, {"fields": ("name", "status", "is_active", "currency", "notes")}),
+        (
+            "Operating limits",
+            {
+                "fields": (
+                    "max_distance_km",
+                    "max_weight_kg",
+                    "min_courier_age",
+                    "search_radius_km",
+                )
+            },
+        ),
+        (
+            "Commission split",
+            {"fields": ("courier_share_percent", "platform_share_percent")},
+        ),
+        ("Price tiers (MRU)", {"fields": ("tiers",)}),
+        ("Activation audit", {"fields": ("activated_at", "activated_by", "created_at", "updated_at")}),
+    )
+
+    def has_add_permission(self, request):
+        return _can_modify_walking_pricing(request.user) and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return _can_modify_walking_pricing(request.user) and super().has_change_permission(
+            request, obj
+        )
+
+    def has_delete_permission(self, request, obj=None):
+        return _can_modify_walking_pricing(request.user) and super().has_delete_permission(
+            request, obj
+        )
+
+    def save_model(self, request, obj, form, change):
+        if not change and not obj.created_by_id:
+            obj.created_by = request.user
+        # Never let a plain save activate prices: activation goes through the
+        # audited API action with an explicit confirmation flag.
+        if obj.is_active and not obj.activated_at:
+            obj.is_active = False
+            if obj.status == "active":
+                obj.status = "proposed"
+        super().save_model(request, obj, form, change)

@@ -1038,5 +1038,43 @@
       "total": "Total estimé",
       "note": "Le tarif final est calculé par YALA à partir du trajet effectué ({{currency}})."
     }
+  },
+  "delivery": {
+    "walking": {
+      "label": "Livreur à pied",
+      "chooseCourierType": "Choisissez le mode de transport",
+      "chooseCourierHint": "Choisissez à pied, vélo, moto ou voiture",
+      "etaSuffix": "de marche",
+      "km": "km",
+      "bestFor": "Livraisons de quartier jusqu'à {{distance}} km et {{weight}} kg, paiement électronique uniquement.",
+      "bestForLabel": "Idéal pour",
+      "registrationTitle": "Inscription livreur à pied",
+      "neighbourhood": "Quartier",
+      "dateOfBirth": "Date de naissance",
+      "identityType": "Pièce d'identité",
+      "identityNumber": "Numéro de carte d'identité ou de passeport",
+      "safetyRules": "J'accepte les règles de sécurité de livraison à pied",
+      "minAge": "Âge minimum : 18 ans",
+      "noVehicle": "Aucun véhicule ni permis de conduire requis",
+      "maxDistance": "Distance maximale",
+      "maxWeight": "Poids maximal du colis",
+      "earnings": "Gains de livraison",
+      "pickupAddress": "Adresse de retrait",
+      "deliveryAddress": "Adresse de livraison",
+      "estimatedWalkingTime": "Temps de marche estimé",
+      "accept": "Accepter",
+      "reject": "Refuser",
+      "pickupConfirmation": "Confirmation de retrait",
+      "deliveryPin": "Code PIN de livraison",
+      "completedDeliveries": "Livraisons terminées",
+      "wallet": "Portefeuille et historique des transactions",
+      "electronicPaymentOnly": "Paiement électronique uniquement",
+      "adminTitle": "Catégorie livreur à pied",
+      "proposed": "Proposé - en attente de l'approbation du PDG",
+      "active": "Actif",
+      "customerPrice": "Prix client",
+      "courierShare": "Livreur 80 %",
+      "platformShare": "YALA 20 %"
+    }
   }
 }

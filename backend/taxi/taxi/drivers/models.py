@@ -413,6 +413,7 @@ class DriverDocument(models.Model):
         ("national_id", "National ID"),
         ("national_id_front", "National ID — Front"),
         ("national_id_back", "National ID — Back"),
+        ("passport", "Passport"),
         ("insurance", "Insurance"),
         ("carte_grise", "Carte Grise"),
         ("vignette", "Vignette"),

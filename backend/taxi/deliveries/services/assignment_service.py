@@ -10,6 +10,12 @@ from django.utils import timezone
 from ..geo import haversine_km
 from ..models import Delivery, DriverDeliverySettings
 from ..notifications import _courier_accepts_delivery, _delivery_offer_payload
+from ..walking import (
+    WALKING,
+    nearest_walking_courier_priority,
+    walking_config,
+    walking_eta_minutes,
+)
 from ..websocket import send_delivery_new_request
 
 logger = logging.getLogger(__name__)
@@ -27,6 +33,7 @@ class RankedCourier:
     driver_id: int
     distance_km: float
     rating: float
+    walking_pickup_minutes: int = 0
 
 
 class DeliveryAssignmentService:
@@ -46,6 +53,10 @@ class DeliveryAssignmentService:
         eligible_ids = set(get_eligible_courier_user_ids(delivery))
         if not eligible_ids:
             return []
+
+        walking_delivery = (delivery.courier_type_required or "").lower() == WALKING
+        walking_rate_card = walking_config(active_only=True) if walking_delivery else None
+        pickup_neighborhood = (getattr(delivery, "pickup", "") or "").strip().casefold()
 
         declined = set(delivery.declined_driver_ids or [])
         settings_qs = (
@@ -70,6 +81,38 @@ class DeliveryAssignmentService:
                 distance = 999.0
 
             rating = float(settings_obj.delivery_rating or 5.0)
+
+            if walking_delivery:
+                # Walking matching: nearest walking courier to the pickup point,
+                # inside the configured search radius, with the courier's own
+                # neighbourhood preferred. GPS position is required.
+                if distance >= 999.0:
+                    continue
+                search_radius = float(
+                    getattr(walking_rate_card, "search_radius_km", 0) or 0
+                )
+                if search_radius and distance > search_radius:
+                    continue
+                same_neighborhood = bool(
+                    pickup_neighborhood
+                    and (settings_obj.operating_neighborhood or "").strip().casefold()
+                    in pickup_neighborhood
+                )
+                priority = nearest_walking_courier_priority(
+                    straight_line_km=distance,
+                    same_neighborhood=same_neighborhood,
+                    rating=rating,
+                )
+                ranked.append(
+                    RankedCourier(
+                        driver_id=driver_id,
+                        distance_km=priority,
+                        rating=rating,
+                        walking_pickup_minutes=walking_eta_minutes(distance),
+                    )
+                )
+                continue
+
             category = (delivery.service_category or "package").lower()
             if category in ("food", "restaurant"):
                 distance *= 0.85
@@ -160,6 +203,8 @@ class DeliveryAssignmentService:
             "restaurant",
             "pharmacy",
         )
+        if next_courier.walking_pickup_minutes:
+            payload["walking_pickup_minutes"] = next_courier.walking_pickup_minutes
 
         from asgiref.sync import async_to_sync
         from channels.layers import get_channel_layer

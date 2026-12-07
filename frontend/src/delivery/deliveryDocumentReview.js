@@ -1,4 +1,5 @@
 export const BICYCLE_COURIER_VEHICLE_TYPES = ["bicycle"];
+export const WALKING_COURIER_VEHICLE_TYPES = ["walking"];
 export const MOTOR_VEHICLE_COURIER_TYPES = ["motorcycle", "car"];
 
 export const COURIER_BICYCLE_DOCUMENT_TYPES = [
@@ -32,6 +33,21 @@ export const COURIER_CAR_DOCUMENT_TYPES = [
   { key: "insurance", label: "Insurance", icon: "🛡️", required: true },
 ];
 
+/**
+ * Walking couriers prove identity only: National ID (front + back) OR a
+ * passport. No driving licence, vehicle registration or vehicle insurance is
+ * ever requested for this category.
+ */
+export const COURIER_WALKING_DOCUMENT_TYPES = [
+  ...COURIER_BICYCLE_DOCUMENT_TYPES,
+  {
+    key: "passport",
+    label: "Passport (alternative to National ID)",
+    icon: "📘",
+    required: false,
+  },
+];
+
 const LEGACY_NATIONAL_ID = {
   key: "national_id",
   label: "National ID",
@@ -45,11 +61,16 @@ export function isBicycleCourier(vehicleType = "") {
   return BICYCLE_COURIER_VEHICLE_TYPES.includes(String(vehicleType || "").toLowerCase());
 }
 
+export function isWalkingCourier(vehicleType = "") {
+  return WALKING_COURIER_VEHICLE_TYPES.includes(String(vehicleType || "").toLowerCase());
+}
+
 export function isMotorVehicleCourier(vehicleType = "") {
   return MOTOR_VEHICLE_COURIER_TYPES.includes(String(vehicleType || "").toLowerCase());
 }
 
 export function getRequiredCourierDocumentTypes(deliveryVehicleType = "motorcycle") {
+  if (isWalkingCourier(deliveryVehicleType)) return COURIER_WALKING_DOCUMENT_TYPES;
   if (isBicycleCourier(deliveryVehicleType)) return COURIER_BICYCLE_DOCUMENT_TYPES;
   if (String(deliveryVehicleType || "").toLowerCase() === "car") return COURIER_CAR_DOCUMENT_TYPES;
   return COURIER_MOTORCYCLE_DOCUMENT_TYPES;

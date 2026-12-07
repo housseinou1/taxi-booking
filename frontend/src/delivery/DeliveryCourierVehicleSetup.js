@@ -46,12 +46,18 @@ export default function DeliveryCourierVehicleSetup() {
     vehicle_model: "",
     vehicle_color: "",
     plate_number: "",
+    operating_neighborhood: "",
+    date_of_birth: "",
+    courier_identity_type: "national_id",
+    courier_identity_number: "",
   });
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [safetyRulesAccepted, setSafetyRulesAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const uberUI = isDeliveryUberUI();
+  const walkingCourier = deliveryVehicleType === "walking";
   const requiresVehicleFields = isMotorVehicleCourier(deliveryVehicleType);
   const vehicleLabels = getVehicleLabels(deliveryVehicleType);
 
@@ -68,7 +74,7 @@ export default function DeliveryCourierVehicleSetup() {
     setNotice("");
 
     if (!deliveryVehicleType) {
-      setError("Select bicycle, motorcycle, or vehicle/car to continue.");
+      setError("Select walking, bicycle, motorcycle, or vehicle/car to continue.");
       return;
     }
 
@@ -80,6 +86,25 @@ export default function DeliveryCourierVehicleSetup() {
     if (!formData.phone_number.trim()) {
       setError("Phone number is required.");
       return;
+    }
+
+    if (walkingCourier) {
+      if (!formData.operating_neighborhood.trim()) {
+        setError("Enter the neighbourhood where you will deliver.");
+        return;
+      }
+      if (!formData.date_of_birth) {
+        setError("Enter your date of birth.");
+        return;
+      }
+      if (!formData.courier_identity_number.trim()) {
+        setError("Enter your National ID or passport number.");
+        return;
+      }
+      if (!safetyRulesAccepted) {
+        setError("Accept the walking delivery safety rules to continue.");
+        return;
+      }
     }
 
     if (requiresVehicleFields) {
@@ -110,6 +135,14 @@ export default function DeliveryCourierVehicleSetup() {
         body.append("vehicle_model", formData.vehicle_model.trim());
         body.append("vehicle_color", formData.vehicle_color.trim());
         body.append("plate_number", formData.plate_number.trim());
+      }
+
+      if (walkingCourier) {
+        body.append("operating_neighborhood", formData.operating_neighborhood.trim());
+        body.append("date_of_birth", formData.date_of_birth);
+        body.append("courier_identity_type", formData.courier_identity_type);
+        body.append("courier_identity_number", formData.courier_identity_number.trim());
+        body.append("safety_rules_accepted", "true");
       }
 
       const response = await fetch(`${API_URL}/deliveries/courier/vehicle-setup/`, {
@@ -209,6 +242,76 @@ export default function DeliveryCourierVehicleSetup() {
           </div>
         ) : null}
 
+        {walkingCourier ? (
+          <div className="delivery-courier-fields__section">
+            <p className="delivery-courier-fields__heading">Walking courier</p>
+            <p style={{ margin: "0 0 8px", fontSize: 14, color: "#6b7280" }}>
+              No vehicle or driving licence is required. Walking deliveries are limited to 2 km and
+              5 kg, with electronic payment only.
+            </p>
+            <label className={uberUI ? "delivery-uber-field" : "delivery-field"}>
+              Operating city
+              <input type="text" value="Your registered city" readOnly disabled />
+            </label>
+            <label className={uberUI ? "delivery-uber-field" : "delivery-field"}>
+              Neighbourhood
+              <input
+                type="text"
+                name="operating_neighborhood"
+                placeholder="Example: Tevragh Zeina"
+                value={formData.operating_neighborhood}
+                onChange={handleChange}
+                required
+              />
+            </label>
+            <label className={uberUI ? "delivery-uber-field" : "delivery-field"}>
+              Date of birth
+              <input
+                type="date"
+                name="date_of_birth"
+                value={formData.date_of_birth}
+                onChange={handleChange}
+                max={new Date(Date.now() - 18 * 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}
+                required
+              />
+              <span className="delivery-courier-fields__hint" style={{ fontSize: 12, color: "#6b7280" }}>
+                Minimum age: 18 years.
+              </span>
+            </label>
+            <label className={uberUI ? "delivery-uber-field" : "delivery-field"}>
+              Identity document
+              <select
+                name="courier_identity_type"
+                value={formData.courier_identity_type}
+                onChange={handleChange}
+              >
+                <option value="national_id">National ID</option>
+                <option value="passport">Passport</option>
+              </select>
+            </label>
+            <label className={uberUI ? "delivery-uber-field" : "delivery-field"}>
+              National ID or passport number
+              <input
+                type="text"
+                name="courier_identity_number"
+                placeholder="Identity document number"
+                value={formData.courier_identity_number}
+                onChange={handleChange}
+                required
+              />
+            </label>
+            <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14 }}>
+              <input
+                type="checkbox"
+                checked={safetyRulesAccepted}
+                onChange={(event) => setSafetyRulesAccepted(event.target.checked)}
+              />
+              I accept the walking delivery safety rules (distance, weight, prohibited items,
+              pickup confirmation and delivery PIN).
+            </label>
+          </div>
+        ) : null}
+
         {isBicycleCourier(deliveryVehicleType) ? (
           <div className="delivery-courier-fields__section">
             <p className="delivery-courier-fields__heading">Bicycle courier</p>
@@ -259,7 +362,7 @@ export default function DeliveryCourierVehicleSetup() {
       >
         <div className="delivery-uber-card">
           <h2>How will you deliver?</h2>
-          <p>Select bicycle, motorcycle, or vehicle/car. We only ask for details that match your courier type.</p>
+          <p>Select walking, bicycle, motorcycle, or vehicle/car. We only ask for details that match your courier type.</p>
         </div>
         {form}
       </DeliveryUberPage>

@@ -1038,5 +1038,43 @@
       "total": "Estimated total",
       "note": "Final fare is calculated by YALA from the completed trip ({{currency}})."
     }
+  },
+  "delivery": {
+    "walking": {
+      "label": "Walking Courier",
+      "chooseCourierType": "Choose transportation method",
+      "chooseCourierHint": "Select walking, bicycle, motorcycle, or regular car",
+      "etaSuffix": "walking time",
+      "km": "km",
+      "bestFor": "Neighbourhood deliveries up to {{distance}} km and {{weight}} kg, electronic payment only.",
+      "bestForLabel": "Best for",
+      "registrationTitle": "Walking courier registration",
+      "neighbourhood": "Neighbourhood",
+      "dateOfBirth": "Date of birth",
+      "identityType": "Identity document",
+      "identityNumber": "National ID or passport number",
+      "safetyRules": "I accept the walking delivery safety rules",
+      "minAge": "Minimum age: 18 years",
+      "noVehicle": "No vehicle or driving licence is required",
+      "maxDistance": "Maximum distance",
+      "maxWeight": "Maximum parcel weight",
+      "earnings": "Delivery earnings",
+      "pickupAddress": "Pickup address",
+      "deliveryAddress": "Delivery address",
+      "estimatedWalkingTime": "Estimated walking time",
+      "accept": "Accept",
+      "reject": "Reject",
+      "pickupConfirmation": "Pickup confirmation",
+      "deliveryPin": "Delivery PIN",
+      "completedDeliveries": "Completed deliveries",
+      "wallet": "Wallet and transaction history",
+      "electronicPaymentOnly": "Electronic payment only",
+      "adminTitle": "Walking courier category",
+      "proposed": "Proposed - awaiting CEO approval",
+      "active": "Active",
+      "customerPrice": "Customer price",
+      "courierShare": "Courier 80%",
+      "platformShare": "YALA 20%"
+    }
   }
 }

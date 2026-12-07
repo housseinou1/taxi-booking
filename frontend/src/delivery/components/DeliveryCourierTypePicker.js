@@ -2,8 +2,8 @@ import React from "react";
 
 import { DELIVERY_VEHICLE_TYPES } from "../deliveryVehicleTypes";
 
-/** Display order: Bicycle, Motorcycle, Vehicle / Car */
-const COURIER_TYPE_ORDER = ["bicycle", "motorcycle", "car"];
+/** Display order: Walking, Bicycle, Motorcycle, Vehicle / Car */
+const COURIER_TYPE_ORDER = ["walking", "bicycle", "motorcycle", "car"];
 
 const OPTIONS = COURIER_TYPE_ORDER.map((key) =>
   DELIVERY_VEHICLE_TYPES.find((item) => item.key === key)

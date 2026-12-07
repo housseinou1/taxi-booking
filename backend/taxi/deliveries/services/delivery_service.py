@@ -25,6 +25,11 @@ from ..models import (
     DeliveryStop,
     DriverDeliverySettings,
 )
+from ..walking import (
+    WALKING,
+    WalkingLimitError,
+    validate_walking_delivery,
+)
 from .pricing import DeliveryPricingService
 
 VALID_TRANSITIONS = {
@@ -208,19 +213,45 @@ class DeliveryService:
             distance_km = Decimal("0")
 
         service_category = normalize_service_category(data.get("service_category", "package"))
-        fare_breakdown = pricing_service.calculate_fare(
-            service_category=service_category,
-            package_type=data.get("package_type", "small"),
-            distance_km=distance_km,
-            courier_type=data.get("courier_type_required", "motorcycle"),
-            stops_count=stops_count,
-            fragile=data.get("is_fragile", False),
-            urgent=is_urgent,
-            weight_kg=data.get("weight_kg"),
-            promo_code=data.get("promo_code", ""),
-            rider=customer,
-            business_account=business_account,
+        requested_courier_type = (data.get("courier_type_required") or "").strip().lower()
+        courier_type_required = normalize_courier_type_required(
+            data.get("courier_type_required"),
+            data.get("package_type", "small"),
         )
+        if requested_courier_type == WALKING and courier_type_required != WALKING:
+            raise DeliveryServiceError(
+                "Walking couriers can only carry documents and small packages.",
+                code="walking_package_not_allowed",
+            )
+        walking_delivery = courier_type_required == WALKING
+        if walking_delivery:
+            # Walking limits are enforced server-side before any price is
+            # calculated or payment attempted.
+            try:
+                validate_walking_delivery(
+                    distance_km=distance_km,
+                    weight_kg=data.get("weight_kg"),
+                    package_type=data.get("package_type", "small"),
+                )
+            except WalkingLimitError as exc:
+                raise DeliveryServiceError(exc.message, code=exc.code) from exc
+
+        try:
+            fare_breakdown = pricing_service.calculate_fare(
+                service_category=service_category,
+                package_type=data.get("package_type", "small"),
+                distance_km=distance_km,
+                courier_type=courier_type_required,
+                stops_count=stops_count,
+                fragile=data.get("is_fragile", False),
+                urgent=is_urgent,
+                weight_kg=data.get("weight_kg"),
+                promo_code=data.get("promo_code", ""),
+                rider=customer,
+                business_account=business_account,
+            )
+        except WalkingLimitError as exc:
+            raise DeliveryServiceError(exc.message, code=exc.code) from exc
 
         main_code, main_code_hash = self.generate_recipient_code()
         estimated_duration = estimate_delivery_duration_minutes(float(distance_km), service_category)

@@ -101,6 +101,7 @@ class AdminDeliveryTests(APITestCase):
             driver=user,
             delivery_mode_enabled=delivery_mode_enabled,
             delivery_vehicle_type="motorcycle",
+            courier_status=status,
             is_suspended=suspended,
             suspension_reason="Prior incident" if suspended else "",
             total_deliveries_completed=4,

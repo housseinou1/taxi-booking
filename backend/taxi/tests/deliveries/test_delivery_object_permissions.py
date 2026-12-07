@@ -198,7 +198,7 @@ class DeliveryObjectPermissionTests(APITestCase):
         delivery = self._delivery(driver=self.courier, status="accepted")
         self.client.force_authenticate(self.other_courier)
         response = self.client.post(
-            f"/deliveries/{delivery.id}/arrive-pickup/",
+            f"/deliveries/{delivery.id}/arrive/",
             {},
             format="json",
         )

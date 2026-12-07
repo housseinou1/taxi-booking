@@ -88,10 +88,51 @@ export const DOCUMENT_STATE_LABELS = {
 };
 
 export const VEHICLE_TYPE_LABELS = {
+  walking: "Walking Courier",
   bicycle: "Bicycle",
   motorcycle: "Motorcycle",
   car: "Vehicle / Car",
 };
+
+/** GET /deliveries/admin/walking/config/ — proposed or active walking rate card. */
+export async function fetchWalkingConfig() {
+  const response = await authenticatedApi.get(`${BASE}/walking/config/`);
+  return response.data;
+}
+
+/**
+ * PATCH /deliveries/admin/walking/config/ — save a *proposed* walking rate
+ * card. Never activates a price; activation is a separate confirmed action.
+ */
+export async function updateWalkingConfig(payload) {
+  const response = await authenticatedApi.patch(`${BASE}/walking/config/`, payload);
+  return response.data;
+}
+
+/**
+ * POST /deliveries/admin/walking/activate/ — explicit CEO approval.
+ * Requires `confirm_activation: true`; the backend refuses otherwise.
+ */
+export async function activateWalkingConfig() {
+  const response = await authenticatedApi.post(`${BASE}/walking/activate/`, {
+    confirm_activation: true,
+  });
+  return response.data;
+}
+
+/** POST /deliveries/admin/walking/deactivate/ — stop walking bookings. */
+export async function deactivateWalkingConfig() {
+  const response = await authenticatedApi.post(`${BASE}/walking/deactivate/`, {});
+  return response.data;
+}
+
+/** GET /deliveries/admin/walking/couriers/ — walking-only roster. */
+export async function fetchWalkingCouriers(params = {}) {
+  const response = await authenticatedApi.get(
+    `${BASE}/walking/couriers/${buildDeliveryQuery(params)}`
+  );
+  return response.data;
+}
 
 /**
  * GET /deliveries/admin/couriers/<driver_id>/deliveries/ — paginated delivery
