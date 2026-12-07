@@ -114,29 +114,59 @@ def age_on(birth_date: date) -> int:
 # ── Walking quote (fixed pricing) ─────────────────────────────────────────────
 
 
-def walking_quote(distance_km: Decimal) -> Dict:
+def walking_quote(distance_km: Decimal, config: Optional["WalkingDeliveryConfig"] = None) -> Dict:
     """Return walking quote for a given distance.
 
+    Reads the active authorised rate card so admin-managed tiers and splits
+    apply; falls back to the approved defaults only for the tier boundaries.
     Returns fixed pricing based on distance tiers:
     - Up to 500m: 40 MRU (32 MRU courier, 8 MRU YALA)
     - Up to 1km: 50 MRU (40 MRU courier, 10 MRU YALA)
     - Up to 1.5km: 60 MRU (48 MRU courier, 12 MRU YALA)
     - Up to 2km: 70 MRU (56 MRU courier, 14 MRU YALA)
     """
+    if config is None:
+        config = walking_config(active_only=True)
+    if config is None or not config.is_operational:
+        raise WalkingLimitError(
+            "Walking delivery is not available.",
+            code="walking_unavailable",
+        )
+
+    limits = courier_limits(config)
+    courier_rate = (
+        Decimal(str(getattr(config, "courier_share_percent", 80))) / Decimal("100")
+    )
+    platform_rate = (
+        Decimal(str(getattr(config, "platform_share_percent", 20))) / Decimal("100")
+    )
+    tiers = config.tiers or WALKING_TIERS
     distance_km = max(Decimal(str(distance_km)), Decimal("0"))
 
-    for tier in WALKING_TIERS:
-        if distance_km <= tier["max_distance_km"]:
+    ordered = sorted(tiers, key=lambda t: Decimal(str(t["max_distance_km"])))
+    for tier in ordered:
+        max_km = Decimal(str(tier["max_distance_km"]))
+        if distance_km <= max_km:
+            customer_price = Decimal(str(tier["customer_price"]))
+            earning = (customer_price * courier_rate).quantize(TWO_PLACES, ROUND_HALF_UP)
             return {
-                "customer_price": tier["customer_price"],
-                "courier_earning": tier["courier_earning"],
-                "platform_commission": tier["customer_price"] - tier["courier_earning"],
-                "currency": "MRU",
+                "customer_price": customer_price,
+                "courier_earning": earning,
+                "platform_commission": customer_price - earning,
+                "commission_rate": courier_rate,
+                "platform_rate": platform_rate,
+                "tier_label": f"up to {int(max_km * 1000)} m",
+                "tier_max_distance_m": int(max_km * 1000),
+                "max_distance_km": limits["max_distance_km"],
+                "max_weight_kg": limits["max_weight_kg"],
+                "min_courier_age": limits["min_courier_age"],
+                "currency": getattr(config, "currency", "MRU") or "MRU",
             }
 
     # Distance exceeds maximum allowed
     raise WalkingLimitError(
-        f"Walking deliveries cannot exceed {WALKING_TIERS[-1]['max_distance_km']} km"
+        f"Walking deliveries cannot exceed {limits['max_distance_km']} km",
+        code="walking_distance_exceeded",
     )
 
 
@@ -145,6 +175,11 @@ def walking_quote(distance_km: Decimal) -> Dict:
 
 class WalkingLimitError(Exception):
     """Raised when a delivery exceeds walking courier limits."""
+
+    def __init__(self, message, code="walking_limit"):
+        self.message = message
+        self.code = code
+        super().__init__(message)
 
 
 def delivery_fits_walking_courier(delivery, settings=None) -> bool:
@@ -176,11 +211,14 @@ def validate_walking_delivery(
     distance_km: Optional[Decimal] = None,
     weight_kg: Optional[Decimal] = None,
     package_type: Optional[str] = None,
+    service_category: Optional[str] = None,
     config: Optional["WalkingDeliveryConfig"] = None,
 ) -> None:
     """Validate that a delivery is eligible for walking courier.
 
     Raises WalkingLimitError if the delivery exceeds walking limits.
+    The service category is accepted for caller convenience — the approved
+    walking policy constrains distance, weight and package size only.
     """
     from .models import WalkingDeliveryConfig
 
