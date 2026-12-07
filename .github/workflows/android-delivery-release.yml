@@ -53,22 +53,39 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: npm ci --prefer-offline
 
-      - name: Decode Play upload keystore
+      - name: Prepare keystore for signing
         shell: pwsh
         run: |
-          # Use local keystore file if it exists
-          $keystorePath = "$env:GITHUB_WORKSPACE\yala-delivery-upload-key.jks"
-          if (Test-Path $keystorePath) {
-            Write-Output "Using local keystore: $keystorePath"
-          } else {
-            # Decode from secret if local file doesn't exist
+          # Check for local keystore in multiple locations
+          $localKeystorePaths = @(
+            "$env:GITHUB_WORKSPACE\yala-delivery-upload-key.jks",
+            "$env:GITHUB_WORKSPACE\signing\yala-delivery-upload-key.jks",
+            "$env:GITHUB_WORKSPACE\signing\yala-delivery-upload.jks"
+          )
+          $sourceKeystore = $null
+          foreach ($path in $localKeystorePaths) {
+            if (Test-Path $path) {
+              $sourceKeystore = $path
+              Write-Output "Found local keystore: $sourceKeystore"
+              break
+            }
+          }
+          
+          # If no local keystore, decode from secret
+          if (-not $sourceKeystore) {
             $keystoreBase64 = "${{ secrets.YALA_DELIVERY_ANDROID_KEYSTORE_BASE64 }}"
             if (-not $keystoreBase64) {
-              throw "Neither local keystore nor YALA_DELIVERY_ANDROID_KEYSTORE_BASE64 secret found"
+              throw "No local keystore found and YALA_DELIVERY_ANDROID_KEYSTORE_BASE64 secret is not set"
             }
-            [IO.File]::WriteAllBytes($keystorePath, [Convert]::FromBase64String($keystoreBase64))
-            Write-Output "Decoded keystore from secret"
+            $sourceKeystore = "$env:GITHUB_WORKSPACE\yala-delivery-upload-key.jks"
+            [IO.File]::WriteAllBytes($sourceKeystore, [Convert]::FromBase64String($keystoreBase64))
+            Write-Output "Decoded keystore from secret to: $sourceKeystore"
           }
+          
+          # Copy to expected location
+          $targetKeystore = "$env:GITHUB_WORKSPACE\delivery-app\android\yala-delivery-upload-key.jks"
+          Copy-Item $sourceKeystore -Destination $targetKeystore -Force
+          Write-Output "Copied keystore to: $targetKeystore"
 
       - name: Write delivery-signing.properties
         env:
@@ -78,7 +95,7 @@ jobs:
         shell: pwsh
         run: |
           $props = @(
-            "YALA_ANDROID_KEYSTORE=$env:GITHUB_WORKSPACE\yala-delivery-upload-key.jks",
+            "YALA_ANDROID_KEYSTORE=$env:GITHUB_WORKSPACE\delivery-app\android\yala-delivery-upload-key.jks",
             "YALA_ANDROID_KEY_ALIAS=$env:KEY_ALIAS",
             "YALA_ANDROID_STORE_PASSWORD=$env:STORE_PASSWORD",
             "YALA_ANDROID_KEY_PASSWORD=$env:KEY_PASSWORD"
