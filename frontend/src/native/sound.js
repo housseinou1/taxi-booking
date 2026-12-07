@@ -13,13 +13,16 @@ let cachedNativeAudio = null;
 let cachedHaptics = null;
 
 async function getNativeAudioPlugin() {
+  // Returns { plugin } — the Capacitor plugin proxy must not cross a promise
+  // boundary bare: its `.then` is a bridge stub, so awaiting/adopting it
+  // directly never settles.
   if (cachedNativeAudio !== null) {
-    return cachedNativeAudio;
+    return { plugin: cachedNativeAudio || null };
   }
 
   if (!isNative()) {
     cachedNativeAudio = false;
-    return null;
+    return { plugin: null };
   }
 
   try {
@@ -29,7 +32,7 @@ async function getNativeAudioPlugin() {
     cachedNativeAudio = false;
   }
 
-  return cachedNativeAudio || null;
+  return { plugin: cachedNativeAudio || null };
 }
 
 function getHapticsPlugin() {
@@ -216,7 +219,7 @@ export async function preloadNotificationSound() {
     return false;
   }
 
-  const NativeAudio = await getNativeAudioPlugin();
+  const { plugin: NativeAudio } = await getNativeAudioPlugin();
   if (!NativeAudio?.preload) return false;
   if (soundPreloaded && deliverySoundPreloaded) return true;
 
@@ -258,7 +261,7 @@ async function playNativeDeliverySound() {
     await preloadNotificationSound();
   }
 
-  const NativeAudio = await getNativeAudioPlugin();
+  const { plugin: NativeAudio } = await getNativeAudioPlugin();
   if (!NativeAudio?.play) return false;
 
   const assetIds = deliverySoundPreloaded
@@ -284,7 +287,7 @@ export async function playNativeSound() {
     await preloadNotificationSound();
   }
 
-  const NativeAudio = await getNativeAudioPlugin();
+  const { plugin: NativeAudio } = await getNativeAudioPlugin();
   if (!NativeAudio?.play || !soundPreloaded) {
     return false;
   }
@@ -464,7 +467,7 @@ export function stopDeliveryOfferAlert() {
   }
 
   if (isNative()) {
-    getNativeAudioPlugin().then((NativeAudio) => {
+    getNativeAudioPlugin().then(({ plugin: NativeAudio }) => {
       if (!NativeAudio?.stop) return;
       NativeAudio.stop({ assetId: "delivery_request" }).catch(() => {});
       NativeAudio.stop({ assetId: "notification" }).catch(() => {});
@@ -609,7 +612,7 @@ export function stopRideRequestAlert() {
   }
 
   if (isNative()) {
-    getNativeAudioPlugin().then((NativeAudio) => {
+    getNativeAudioPlugin().then(({ plugin: NativeAudio }) => {
       if (!NativeAudio?.stop) return;
       NativeAudio.stop({ assetId: "delivery_request" }).catch(() => {});
       NativeAudio.stop({ assetId: "notification" }).catch(() => {});
