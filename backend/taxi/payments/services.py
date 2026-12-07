@@ -135,6 +135,39 @@ def authorize_corporate_ride_payment(ride, discount_amount=0):
     return payment
 
 
+def reprice_payment_to_ride_fare(payment, ride):
+    """Re-price an authorized payment against the ride's current fare.
+
+    authorize_ride_payment freezes amounts at ride-request time. Trip-time
+    adjustments applied later (waiting fee, stop changes) raise ride.fare, so
+    without re-pricing those adjustments are silently dropped from the rider
+    charge, the platform fee and the driver earning.
+    """
+    charge_amount, app_fee, _tip_pct, tip_amount, driver_earning, discount = (
+        calculate_payment_amounts(
+            ride.fare,
+            payment.tip_percentage,
+            payment.discount_amount,
+            get_ride_commission_percent(ride),
+        )
+    )
+    payment.amount = charge_amount
+    payment.app_fee = app_fee
+    payment.tip_amount = tip_amount
+    payment.driver_earning = driver_earning
+    payment.discount_amount = discount
+    payment.save(
+        update_fields=[
+            "amount",
+            "app_fee",
+            "tip_amount",
+            "driver_earning",
+            "discount_amount",
+        ]
+    )
+    return payment
+
+
 def capture_ride_payment(ride):
     payment = Payment.objects.filter(
         ride_id=ride.id,
@@ -143,6 +176,8 @@ def capture_ride_payment(ride):
 
     if not payment:
         return None
+
+    reprice_payment_to_ride_fare(payment, ride)
 
     payment.status = "paid"
     payment.transaction_id = payment.transaction_id or f"PAY-{uuid.uuid4()}"

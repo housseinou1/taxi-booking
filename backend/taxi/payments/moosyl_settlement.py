@@ -450,6 +450,11 @@ def _settle_ride(
             currency=CURRENCY_MRU,
         )
     else:
+        # Re-price to the ride's final fare so trip-time adjustments (e.g.
+        # waiting fee) are not silently dropped from the settlement split.
+        from .services import reprice_payment_to_ride_fare
+
+        reprice_payment_to_ride_fare(payment, ride)
         app_fee = payment.app_fee
         driver_earning = payment.driver_earning
 

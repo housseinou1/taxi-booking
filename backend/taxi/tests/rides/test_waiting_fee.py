@@ -161,6 +161,64 @@ def test_start_ride_never_charges_waiting_fee_twice():
 
 
 @pytest.mark.django_db
+def test_capture_reprices_payment_to_include_waiting_fee():
+    """The authorized payment is frozen at request time; capture must re-price
+    it so the waiting fee reaches the rider charge and both splits."""
+    from payments.models import Payment
+
+    driver = _create_driver("driver-capture@test.com")
+    rider = _create_rider("rider-capture@test.com")
+    rider_token = _login(rider.email)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {rider_token}")
+    created = client.post(
+        "/rides/request/",
+        {
+            "pickup": "A",
+            "destination": "B",
+            "distance_km": 1,
+            "ride_terms_accepted": True,
+            "privacy_accepted": True,
+        },
+        format="json",
+    )
+    assert created.status_code == 201
+    client.credentials()
+
+    ride = Ride.objects.get(id=created.data["id"])
+    payment = Payment.objects.get(ride_id=ride.id, status="authorized")
+    assert payment.amount == ride.fare  # frozen before the waiting fee exists
+
+    ride.driver = driver
+    ride.status = "driver_arrived"
+    ride.driver_arrived_at = timezone.now() - timedelta(minutes=10)
+    ride.save(update_fields=["driver", "status", "driver_arrived_at"])
+
+    driver_token = _login(driver.email)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {driver_token}")
+    verify = client.post(
+        f"/rides/verify-pin/{ride.id}/",
+        {"pickup_pin": ride.pickup_pin},
+        format="json",
+    )
+    assert verify.status_code == 200
+    assert client.post(f"/rides/start/{ride.id}/", {}, format="json").status_code == 200
+    assert client.post(f"/rides/complete/{ride.id}/", {}, format="json").status_code == 200
+    client.credentials()
+
+    ride.refresh_from_db()
+    payment.refresh_from_db()
+    assert ride.waiting_fee == Decimal("50.00")
+    assert payment.status == "paid"
+    # The rider charge and both splits include the flat waiting fee.
+    assert payment.amount == ride.fare
+    assert payment.amount == ride.fare - (payment.discount_amount or Decimal("0"))
+    commission = ride.fare * Decimal("0.30")
+    assert payment.app_fee == commission.quantize(Decimal("0.01"))
+    assert ride.app_fee == payment.app_fee
+    assert ride.driver_earning == payment.driver_earning
+
+
+@pytest.mark.django_db
 def test_ride_serializer_exposes_waiting_status():
     from rest_framework.test import APIRequestFactory
 
