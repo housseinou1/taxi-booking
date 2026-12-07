@@ -436,6 +436,16 @@ class DeliveryService:
             update_fields=["driver", "status", "accepted_at", "offered_driver", "offer_sent_at"]
         )
 
+        # Attribute prepaid records to the courier now that one is assigned.
+        # ``prepay_delivery_request`` writes PaymentRecord rows before any
+        # courier exists; without the backfill the earning is never counted in
+        # ``courier_balance_summary`` and can never be withdrawn.
+        from payments.models import PaymentRecord
+
+        PaymentRecord.objects.filter(delivery=delivery, courier__isnull=True).update(
+            courier=driver
+        )
+
         from ..broadcast import broadcast_delivery_assigned, broadcast_delivery_status
 
         broadcast_delivery_assigned(delivery)
