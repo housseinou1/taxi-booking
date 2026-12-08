@@ -1,6 +1,6 @@
 apply plugin: 'com.android.application'
 
-def deliveryOriginalKeystore = rootProject.file("../../yala-delivery-upload-key.jks")
+def deliveryOriginalKeystore = rootProject.file("../../yala-delivery-upload-new.jks")
 def deliverySigningPropsFile = rootProject.file("delivery-signing.properties")
 def deliverySigningProps = new Properties()
 if (deliverySigningPropsFile.exists()) {
