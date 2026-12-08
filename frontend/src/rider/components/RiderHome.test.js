@@ -6,7 +6,7 @@ import { RideProvider } from '../context/RideContext';
 // ─── Mock react-i18next ──────────────────────────────────────────────────────
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key, fallback) => fallback || key,
+    t: (key, arg) => (typeof arg === 'string' ? arg : arg?.defaultValue) || key,
     i18n: { language: 'en', changeLanguage: jest.fn() },
   }),
 }));

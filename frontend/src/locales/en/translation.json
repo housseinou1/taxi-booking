@@ -1088,7 +1088,6 @@
     "routeHeading": "Pickup, stops, and drop-off",
     "searchPickup": "Search pickup location...",
     "searchDestination": "Search destination location...",
-    "searchStop": "Search stop location...",
     "currentLocation": "Current location",
     "gpsFinding": "Finding your current location...",
     "gpsUnsupported": "Current location is not supported on this device.",

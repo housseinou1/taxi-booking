@@ -1088,7 +1088,6 @@
     "routeHeading": "Départ, arrêts et destination",
     "searchPickup": "Rechercher le lieu de départ...",
     "searchDestination": "Rechercher la destination...",
-    "searchStop": "Rechercher un arrêt...",
     "currentLocation": "Position actuelle",
     "gpsFinding": "Recherche de votre position...",
     "gpsUnsupported": "La position actuelle n'est pas prise en charge sur cet appareil.",

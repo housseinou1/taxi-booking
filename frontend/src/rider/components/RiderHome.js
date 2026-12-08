@@ -1006,7 +1006,6 @@ function RiderHome() {
                       city={city}
                       onSelect={(location) => handleUpdateStop(index, location)}
                       variant="stop"
-                      placeholder={t('riderHome.searchStop', 'Search stop location...')}
                     />
                     <button
                       type="button"
@@ -1038,7 +1037,6 @@ function RiderHome() {
                         }}
                         variant="stop"
                         inputRef={addStopInputRef}
-                        placeholder={t('riderHome.searchStop', 'Search stop location...')}
                       />
                     )}
                   </div>

@@ -7,7 +7,7 @@ import { PAYMENT_METHOD_STORAGE_KEY } from '../utils/paymentMethods';
 // ─── i18n ────────────────────────────────────────────────────────────────────
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key, fallback) => fallback || key,
+    t: (key, arg) => (typeof arg === 'string' ? arg : arg?.defaultValue) || key,
     i18n: { language: 'en', changeLanguage: jest.fn() },
   }),
 }));
@@ -100,6 +100,7 @@ jest.mock('../../marketConfig', () => ({
     return Math.round((p.base + (Number(distanceKm) || 0) * p.perKm) * 100) / 100;
   },
   calculateDistanceKm: () => 5,
+  formatMoney: (amount) => `${Number(amount || 0).toFixed(2)} MRU`,
   isPointInServiceArea: () => true,
 }));
 
