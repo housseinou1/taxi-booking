@@ -13,7 +13,7 @@ import './LocationInput.css';
  *   onSelect     — callback with { label, position, city }
  *   onFocus      — optional callback when input gains focus (expand bottom sheet)
  */
-function LocationInput({ label, value, city, savedPlaces, onSelect, onFocus, variant = '', inputRef: externalInputRef }) {
+function LocationInput({ label, value, city, savedPlaces, onSelect, onFocus, variant = '', inputRef: externalInputRef, placeholder }) {
   const [query, setQuery] = useState(value || '');
   const [results, setResults] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -213,7 +213,7 @@ function LocationInput({ label, value, city, savedPlaces, onSelect, onFocus, var
         onFocus={handleFocus}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        placeholder={`Search ${label.toLowerCase()} location...`}
+        placeholder={placeholder || `Search ${label.toLowerCase()} location...`}
         autoComplete="off"
         role="combobox"
         aria-expanded={isOpen}

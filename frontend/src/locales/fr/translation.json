@@ -1076,5 +1076,23 @@
       "courierShare": "Livreur 80 %",
       "platformShare": "YALA 20 %"
     }
+  },
+  "riderHome": {
+    "pickup": "Départ",
+    "destination": "Destination",
+    "stop": "Arrêt",
+    "addStop": "Ajouter un arrêt",
+    "requestRide": "Commander →",
+    "back": "Retour",
+    "setYourRoute": "Définissez votre itinéraire",
+    "routeHeading": "Départ, arrêts et destination",
+    "searchPickup": "Rechercher le lieu de départ...",
+    "searchDestination": "Rechercher la destination...",
+    "searchStop": "Rechercher un arrêt...",
+    "currentLocation": "Position actuelle",
+    "gpsFinding": "Recherche de votre position...",
+    "gpsUnsupported": "La position actuelle n'est pas prise en charge sur cet appareil.",
+    "gpsSelected": "Position actuelle sélectionnée.",
+    "gpsPermission": "L'autorisation de localisation est requise pour utiliser votre position."
   }
 }

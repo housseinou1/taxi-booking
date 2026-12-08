@@ -1076,5 +1076,23 @@
       "courierShare": "المندوب 80٪",
       "platformShare": "YALA 20٪"
     }
+  },
+  "riderHome": {
+    "pickup": "نقطة الانطلاق",
+    "destination": "الوجهة",
+    "stop": "توقف",
+    "addStop": "أضف توقفاً",
+    "requestRide": "اطلب الرحلة ←",
+    "back": "رجوع",
+    "setYourRoute": "حدد مسارك",
+    "routeHeading": "الانطلاق والتوقفات والوجهة",
+    "searchPickup": "ابحث عن نقطة الانطلاق...",
+    "searchDestination": "ابحث عن الوجهة...",
+    "searchStop": "ابحث عن التوقف...",
+    "currentLocation": "الموقع الحالي",
+    "gpsFinding": "جارٍ تحديد موقعك الحالي...",
+    "gpsUnsupported": "الموقع الحالي غير مدعوم على هذا الجهاز.",
+    "gpsSelected": "تم تحديد الموقع الحالي.",
+    "gpsPermission": "إذن الموقع مطلوب لاستخدام موقعك الحالي."
   }
 }
