@@ -46,7 +46,24 @@
       .flag { width: 34px; height: 24px; border-radius: 3px; overflow: hidden; flex-shrink: 0; }
       .brand-name { font-weight: 800; font-size: 1.1rem; letter-spacing: 0.02em; }
       .brand-sub { color: var(--muted); font-size: 0.78rem; display: block; }
+      .header-end { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
       header a.home { font-size: 0.9rem; text-decoration: none; }
+      .langs { display: flex; gap: 4px; }
+      .langs button {
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 0.82rem;
+        font-weight: 700;
+        padding: 5px 10px;
+      }
+      .langs button.active {
+        background: #eefaf2;
+        border-color: var(--green);
+        color: var(--green-dark);
+      }
       main { padding: 40px clamp(18px, 5vw, 72px) 64px; }
       .document {
         background: var(--surface);
@@ -159,6 +176,14 @@
         .apps { grid-template-columns: 1fr; }
         .twocol { grid-template-columns: 1fr; }
       }
+      /* RTL (Arabic) adjustments */
+      [dir="rtl"] body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+      [dir="rtl"] .panel.del { border-left: 1px solid var(--line); border-right: 5px solid var(--green); }
+      [dir="rtl"] .panel.keep { border-left: 1px solid var(--line); border-right: 5px solid var(--gold); }
+      [dir="rtl"] .callout { border-left: 1px solid var(--line); border-right: 5px solid var(--gold); }
+      [dir="rtl"] .panel ul { padding-left: 0; padding-right: 18px; }
+      [dir="rtl"] .steps li { padding-left: 0; padding-right: 44px; }
+      [dir="rtl"] .steps li::before { left: auto; right: 0; }
     </style>
   </head>
   <body>
@@ -173,17 +198,24 @@
         </svg>
         <span>
           <span class="brand-name">YALA Technologies</span>
-          <span class="brand-sub">Mauritania — Ride · Delivery · Operations</span>
+          <span class="brand-sub" data-i18n="brandSub">Mauritania — Ride · Delivery · Operations</span>
         </span>
       </div>
-      <a class="home" href="https://www.yalataxi.live/">← Back to yalataxi.live</a>
+      <div class="header-end">
+        <div class="langs" role="group" aria-label="Language / Langue / اللغة">
+          <button type="button" data-lang="en" class="active">EN</button>
+          <button type="button" data-lang="fr">FR</button>
+          <button type="button" data-lang="ar">العربية</button>
+        </div>
+        <a class="home" href="https://www.yalataxi.live/" data-i18n="back">← Back to yalataxi.live</a>
+      </div>
     </header>
 
     <main>
       <article class="document">
-        <p class="eyebrow">Account support</p>
-        <h1>Delete your YALA account</h1>
-        <p>
+        <p class="eyebrow" data-i18n="eyebrow">Account support</p>
+        <h1 data-i18n="h1">Delete your YALA account</h1>
+        <p data-i18n="intro">
           This page lets you request permanent deletion of your account for
           <strong>YALA Rider</strong>, <strong>YALA Driver</strong>, or
           <strong>YALA Delivery</strong>. You do not need to sign in to view these
@@ -192,8 +224,8 @@
         </p>
 
         <section class="callout" aria-labelledby="genuine-title">
-          <h2 id="genuine-title">This is genuine deletion, not suspension</h2>
-          <p>
+          <h2 id="genuine-title" data-i18n="calloutTitle">This is genuine deletion, not suspension</h2>
+          <p data-i18n="calloutBody">
             Once verified and completed, your personal details are permanently
             removed or anonymized — your name, email address and phone number are
             erased from your profile and can no longer be used to sign in or be
@@ -201,40 +233,40 @@
           </p>
         </section>
 
-        <h2>Step 1 — Select your application</h2>
-        <div class="apps" role="radiogroup" aria-label="Select your YALA application">
+        <h2 data-i18n="step1">Step 1 — Select your application</h2>
+        <div class="apps" role="radiogroup" data-i18n-aria="appsAria" aria-label="Select your YALA application">
           <div class="app-option">
             <input type="radio" id="app-rider" name="yala_app" value="rider" checked>
-            <label for="app-rider"><span class="app-name">YALA Rider</span><span class="app-desc">Book rides</span></label>
+            <label for="app-rider"><span class="app-name">YALA Rider</span><span class="app-desc" data-i18n="appRiderDesc">Book rides</span></label>
           </div>
           <div class="app-option">
             <input type="radio" id="app-driver" name="yala_app" value="driver">
-            <label for="app-driver"><span class="app-name">YALA Driver</span><span class="app-desc">Drive &amp; earn</span></label>
+            <label for="app-driver"><span class="app-name">YALA Driver</span><span class="app-desc" data-i18n="appDriverDesc">Drive &amp; earn</span></label>
           </div>
           <div class="app-option">
             <input type="radio" id="app-delivery" name="yala_app" value="courier">
-            <label for="app-delivery"><span class="app-name">YALA Delivery</span><span class="app-desc">Courier work</span></label>
+            <label for="app-delivery"><span class="app-name">YALA Delivery</span><span class="app-desc" data-i18n="appDeliveryDesc">Courier work</span></label>
           </div>
         </div>
-        <p>
+        <p data-i18n="sharedNote">
           One YALA account can carry rider, driver and courier access at the same
           time — deleting the account removes access across all applications it is
           registered with.
         </p>
 
-        <h2>Step 2 — Verify you own the account</h2>
+        <h2 data-i18n="step2">Step 2 — Verify you own the account</h2>
         <ol class="steps">
-          <li>
+          <li data-i18n="step2li1">
             Enter the <strong>email address</strong> or <strong>phone number</strong>
             registered on your YALA account below and press
             <em>Request deletion</em>.
           </li>
-          <li>
+          <li data-i18n="step2li2">
             We send a <strong>6-digit verification code</strong> to the email
             address you provide (valid for 10 minutes). If your account has no
             email on file, contact support instead.
           </li>
-          <li>
+          <li data-i18n="step2li3">
             Enter the code to confirm the request. After verification, our team
             completes the deletion. If the account is still signed in on a
             device, deletion can also be finalized inside the app under
@@ -245,22 +277,22 @@
         <form id="deletion-form" novalidate>
           {% csrf_token %}
           <div class="field">
-            <label class="lbl" for="email">Email address on the account</label>
+            <label class="lbl" for="email" data-i18n="emailLabel">Email address on the account</label>
             <input type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com">
           </div>
           <div class="field">
-            <label class="lbl" for="phone">Phone number on the account</label>
+            <label class="lbl" for="phone" data-i18n="phoneLabel">Phone number on the account</label>
             <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="+222 XX XX XX XX">
           </div>
-          <button type="submit" class="btn" id="request-btn">Request deletion</button>
+          <button type="submit" class="btn" id="request-btn" data-i18n="requestBtn">Request deletion</button>
           <p id="deletion-message" class="msg" role="status" aria-live="polite" style="display:none;"></p>
         </form>
 
-        <h2>What gets deleted</h2>
+        <h2 data-i18n="deletedTitle">What gets deleted</h2>
         <div class="twocol">
           <div class="panel del">
-            <h3>Deleted or anonymized</h3>
-            <ul>
+            <h3 data-i18n="panelDel">Deleted or anonymized</h3>
+            <ul data-i18n="delList">
               <li>Full name and profile details</li>
               <li>Email address and phone number</li>
               <li>Profile photo and identity documents</li>
@@ -269,8 +301,8 @@
             </ul>
           </div>
           <div class="panel keep">
-            <h3>Retained for legal reasons</h3>
-            <ul>
+            <h3 data-i18n="panelKeep">Retained for legal reasons</h3>
+            <ul data-i18n="keepList">
               <li>Ride, trip and delivery history — anonymized, kept <strong>3 years</strong> for accounting and dispute resolution</li>
               <li>Payment and transaction records — kept <strong>3 years</strong> for financial reporting</li>
               <li>Safety, fraud-prevention and legal-compliance records — kept as long as legally required</li>
@@ -278,14 +310,14 @@
             </ul>
           </div>
         </div>
-        <p>
+        <p data-i18n="retainedNote">
           Retained records are stripped of personal identifiers and are never used
           to re-identify you. They exist only because accounting, tax, dispute and
           safety regulations require them.
         </p>
 
-        <h2>Processing time</h2>
-        <p>
+        <h2 data-i18n="processingTitle">Processing time</h2>
+        <p data-i18n="processingBody">
           Verified deletion requests are normally completed promptly. If anything
           needs manual review, support will contact you using the details you
           provided. Prefer email? Write to
@@ -293,27 +325,204 @@
           subject <em>“Account deletion request”</em>.
         </p>
 
-        <h2>Questions</h2>
-        <p>
+        <h2 data-i18n="questionsTitle">Questions</h2>
+        <p data-i18n="questionsBody">
           For privacy questions or data-access requests without deleting your
           account, contact
           <a href="mailto:support@yalataxi.live">support@yalataxi.live</a> or see the
           <a href="https://www.yalataxi.live/privacy">YALA Privacy Policy</a>.
         </p>
-        <p style="font-size:0.85rem;color:var(--muted);">
+        <p style="font-size:0.85rem;color:var(--muted);" data-i18n="ceoLine">
           Created by: Housseinou Sakho, CEO — YALA Technologies, Nouakchott, Mauritania.
-          Telephone: <a href="tel:+2222211437 3">+222 22 11 43 73</a> ·
+          Telephone: <a href="tel:+22222114373">+222 22 11 43 73</a> ·
           WhatsApp: <a href="https://wa.me/19293036846">+1 929 303 6846</a>
         </p>
       </article>
     </main>
 
     <footer>
-      <p>© 2026 YALA Technologies — Mauritania. All rights reserved.</p>
+      <p data-i18n="footerCopy">© 2026 YALA Technologies — Mauritania. All rights reserved.</p>
       <p><a href="mailto:support@yalataxi.live">support@yalataxi.live</a></p>
     </footer>
 
     <script>
+      const I18N = {
+        en: {
+          title: "Delete Your Account | YALA Technologies — Mauritania",
+          brandSub: "Mauritania — Ride · Delivery · Operations",
+          back: "← Back to yalataxi.live",
+          eyebrow: "Account support",
+          h1: "Delete your YALA account",
+          intro: "This page lets you request permanent deletion of your account for <strong>YALA Rider</strong>, <strong>YALA Driver</strong>, or <strong>YALA Delivery</strong>. You do not need to sign in to view these instructions or to start a request — we verify your identity with a one-time code before anything is deleted.",
+          calloutTitle: "This is genuine deletion, not suspension",
+          calloutBody: "Once verified and completed, your personal details are permanently removed or anonymized — your name, email address and phone number are erased from your profile and can no longer be used to sign in or be linked back to you. This is not a temporary block or a logout.",
+          step1: "Step 1 — Select your application",
+          appsAria: "Select your YALA application",
+          appRiderDesc: "Book rides",
+          appDriverDesc: "Drive & earn",
+          appDeliveryDesc: "Courier work",
+          sharedNote: "One YALA account can carry rider, driver and courier access at the same time — deleting the account removes access across all applications it is registered with.",
+          step2: "Step 2 — Verify you own the account",
+          step2li1: "Enter the <strong>email address</strong> or <strong>phone number</strong> registered on your YALA account below and press <em>Request deletion</em>.",
+          step2li2: "We send a <strong>6-digit verification code</strong> to the email address you provide (valid for 10 minutes). If your account has no email on file, contact support instead.",
+          step2li3: "Enter the code to confirm the request. After verification, our team completes the deletion. If the account is still signed in on a device, deletion can also be finalized inside the app under <em>Settings → Account deletion</em>.",
+          emailLabel: "Email address on the account",
+          phoneLabel: "Phone number on the account",
+          requestBtn: "Request deletion",
+          deletedTitle: "What gets deleted",
+          panelDel: "Deleted or anonymized",
+          delList: "<li>Full name and profile details</li><li>Email address and phone number</li><li>Profile photo and identity documents</li><li>Sign-in credentials and active sessions</li><li>Driver vehicle details and uploaded documents (removed within 30 days)</li>",
+          panelKeep: "Retained for legal reasons",
+          keepList: "<li>Ride, trip and delivery history — anonymized, kept <strong>3 years</strong> for accounting and dispute resolution</li><li>Payment and transaction records — kept <strong>3 years</strong> for financial reporting</li><li>Safety, fraud-prevention and legal-compliance records — kept as long as legally required</li><li>Anonymized, non-identifying data used for service analytics</li>",
+          retainedNote: "Retained records are stripped of personal identifiers and are never used to re-identify you. They exist only because accounting, tax, dispute and safety regulations require them.",
+          processingTitle: "Processing time",
+          processingBody: "Verified deletion requests are normally completed promptly. If anything needs manual review, support will contact you using the details you provided. Prefer email? Write to <a href=\"mailto:support@yalataxi.live\">support@yalataxi.live</a> with the subject <em>“Account deletion request”</em>.",
+          questionsTitle: "Questions",
+          questionsBody: "For privacy questions or data-access requests without deleting your account, contact <a href=\"mailto:support@yalataxi.live\">support@yalataxi.live</a> or see the <a href=\"https://www.yalataxi.live/privacy\">YALA Privacy Policy</a>.",
+          ceoLine: "Created by: Housseinou Sakho, CEO — YALA Technologies, Nouakchott, Mauritania. Telephone: <a href=\"tel:+22222114373\">+222 22 11 43 73</a> · WhatsApp: <a href=\"https://wa.me/19293036846\">+1 929 303 6846</a>",
+          footerCopy: "© 2026 YALA Technologies — Mauritania. All rights reserved.",
+          needContact: "Please provide the email address or phone number on your account.",
+          sending: "Sending deletion request…",
+          codeSent: "Verification code sent.",
+          checkEmail: "Check your email for the 6-digit code, then enter it below.",
+          errGeneric: "An error occurred. Please try again.",
+          network: "Network error. Please check your connection and try again.",
+          codeLabel: "Verification code",
+          codePh: "6-digit code",
+          verifyBtn: "Verify deletion request",
+          enterCode: "Please enter the verification code.",
+          verifying: "Verifying…",
+          verified: "Verified.",
+          verifiedDetail: "Your deletion request is confirmed and will be completed. Thank you for using YALA.",
+          verifyFail: "Verification failed. Please try again."
+        },
+        fr: {
+          title: "Supprimer votre compte | YALA Technologies — Mauritanie",
+          brandSub: "Mauritanie — Transport · Livraison · Opérations",
+          back: "← Retour à yalataxi.live",
+          eyebrow: "Assistance compte",
+          h1: "Supprimez votre compte YALA",
+          intro: "Cette page vous permet de demander la suppression définitive de votre compte pour <strong>YALA Rider</strong>, <strong>YALA Driver</strong> ou <strong>YALA Delivery</strong>. Vous n'avez pas besoin de vous connecter pour consulter ces instructions ni pour lancer une demande — nous vérifions votre identité avec un code à usage unique avant toute suppression.",
+          calloutTitle: "Il s'agit d'une suppression réelle, pas d'une suspension",
+          calloutBody: "Une fois la demande vérifiée et terminée, vos informations personnelles sont supprimées ou rendues anonymes de façon permanente — votre nom, votre adresse e-mail et votre numéro de téléphone sont effacés de votre profil et ne peuvent plus servir à vous connecter ni être rattachés à vous. Il ne s'agit ni d'un blocage temporaire ni d'une simple déconnexion.",
+          step1: "Étape 1 — Choisissez votre application",
+          appsAria: "Choisissez votre application YALA",
+          appRiderDesc: "Réserver des courses",
+          appDriverDesc: "Conduisez et gagnez",
+          appDeliveryDesc: "Livraisons à la demande",
+          sharedNote: "Un même compte YALA peut donner accès aux modes passager, chauffeur et livreur en même temps — supprimer le compte retire l'accès à toutes les applications auxquelles il est enregistré.",
+          step2: "Étape 2 — Vérifiez que le compte vous appartient",
+          step2li1: "Saisissez <strong>l'adresse e-mail</strong> ou <strong>le numéro de téléphone</strong> enregistré sur votre compte YALA ci-dessous, puis appuyez sur <em>Demander la suppression</em>.",
+          step2li2: "Nous envoyons un <strong>code de vérification à 6 chiffres</strong> à l'adresse e-mail fournie (valide 10 minutes). Si votre compte n'a pas d'e-mail enregistré, contactez le support.",
+          step2li3: "Entrez le code pour confirmer la demande. Après vérification, notre équipe finalise la suppression. Si le compte est encore connecté sur un appareil, la suppression peut aussi être finalisée dans l'application via <em>Paramètres → Suppression du compte</em>.",
+          emailLabel: "Adresse e-mail du compte",
+          phoneLabel: "Numéro de téléphone du compte",
+          requestBtn: "Demander la suppression",
+          deletedTitle: "Ce qui est supprimé",
+          panelDel: "Supprimé ou rendu anonyme",
+          delList: "<li>Nom complet et informations du profil</li><li>Adresse e-mail et numéro de téléphone</li><li>Photo de profil et documents d'identité</li><li>Identifiants de connexion et sessions actives</li><li>Données du véhicule chauffeur et documents téléversés (supprimés sous 30 jours)</li>",
+          panelKeep: "Conservé pour raisons légales",
+          keepList: "<li>Historique des courses, trajets et livraisons — anonymisé, conservé <strong>3 ans</strong> pour la comptabilité et la résolution des litiges</li><li>Données de paiement et de transaction — conservées <strong>3 ans</strong> pour les rapports financiers</li><li>Dossiers de sécurité, prévention de la fraude et conformité légale — conservés aussi longtemps que la loi l'exige</li><li>Données anonymisées et non identifiantes utilisées pour l'analyse du service</li>",
+          retainedNote: "Les enregistrements conservés sont débarrassés de tout identifiant personnel et ne servent jamais à vous réidentifier. Ils n'existent que parce que la comptabilité, la fiscalité, les litiges et les règles de sécurité l'exigent.",
+          processingTitle: "Délai de traitement",
+          processingBody: "Les demandes de suppression vérifiées sont normalement traitées rapidement. Si un examen manuel est nécessaire, le support vous contactera via les coordonnées fournies. Vous préférez l'e-mail ? Écrivez à <a href=\"mailto:support@yalataxi.live\">support@yalataxi.live</a> avec l'objet <em>« Demande de suppression de compte »</em>.",
+          questionsTitle: "Questions",
+          questionsBody: "Pour toute question de confidentialité ou demande d'accès aux données sans supprimer votre compte, contactez <a href=\"mailto:support@yalataxi.live\">support@yalataxi.live</a> ou consultez la <a href=\"https://www.yalataxi.live/privacy\">Politique de confidentialité YALA</a>.",
+          ceoLine: "Créé par : Housseinou Sakho, CEO — YALA Technologies, Nouakchott, Mauritanie. Téléphone : <a href=\"tel:+22222114373\">+222 22 11 43 73</a> · WhatsApp : <a href=\"https://wa.me/19293036846\">+1 929 303 6846</a>",
+          footerCopy: "© 2026 YALA Technologies — Mauritanie. Tous droits réservés.",
+          needContact: "Veuillez indiquer l'adresse e-mail ou le numéro de téléphone de votre compte.",
+          sending: "Envoi de la demande de suppression…",
+          codeSent: "Code de vérification envoyé.",
+          checkEmail: "Consultez votre e-mail pour le code à 6 chiffres, puis saisissez-le ci-dessous.",
+          errGeneric: "Une erreur s'est produite. Veuillez réessayer.",
+          network: "Erreur réseau. Vérifiez votre connexion puis réessayez.",
+          codeLabel: "Code de vérification",
+          codePh: "Code à 6 chiffres",
+          verifyBtn: "Vérifier la demande de suppression",
+          enterCode: "Veuillez saisir le code de vérification.",
+          verifying: "Vérification…",
+          verified: "Vérifié.",
+          verifiedDetail: "Votre demande de suppression est confirmée et sera traitée. Merci d'avoir utilisé YALA.",
+          verifyFail: "Échec de la vérification. Veuillez réessayer."
+        },
+        ar: {
+          title: "احذف حسابك | YALA Technologies — موريتانيا",
+          brandSub: "موريتانيا — نقل · توصيل · عمليات",
+          back: "→ العودة إلى yalataxi.live",
+          eyebrow: "دعم الحساب",
+          h1: "احذف حسابك في YALA",
+          intro: "تتيح لك هذه الصفحة طلب الحذف النهائي لحسابك في <strong>YALA Rider</strong> أو <strong>YALA Driver</strong> أو <strong>YALA Delivery</strong>. لا تحتاج إلى تسجيل الدخول لقراءة هذه التعليمات أو لبدء الطلب — نتحقق من هويتك برمز يستخدم لمرة واحدة قبل حذف أي شيء.",
+          calloutTitle: "هذا حذف فعلي وليس تعليقًا",
+          calloutBody: "بعد التحقق والإكمال، تُحذف بياناتك الشخصية نهائيًا أو تصبح مجهولة المصدر — يُمحى اسمك وبريدك الإلكتروني ورقم هاتفك من ملفك الشخصي ولا يمكن استخدامها لتسجيل الدخول أو ربطها بك بعد الآن. هذا ليس حظرًا مؤقتًا ولا مجرد تسجيل خروج.",
+          step1: "الخطوة 1 — اختر تطبيقك",
+          appsAria: "اختر تطبيق YALA الخاص بك",
+          appRiderDesc: "حجز المشاوير",
+          appDriverDesc: "قد واربح",
+          appDeliveryDesc: "خدمات التوصيل",
+          sharedNote: "يمكن أن يمنح حساب YALA الواحد صلاحيات الراكب والسائق والموصل في آن واحد — حذف الحساب يلغي الوصول إلى جميع التطبيقات المسجل فيها.",
+          step2: "الخطوة 2 — تحقق من ملكيتك للحساب",
+          step2li1: "أدخل <strong>عنوان البريد الإلكتروني</strong> أو <strong>رقم الهاتف</strong> المسجل في حساب YALA الخاص بك أدناه ثم اضغط <em>طلب الحذف</em>.",
+          step2li2: "نرسل <strong>رمز تحقق من 6 أرقام</strong> إلى البريد الإلكتروني الذي تقدمه (صالح لمدة 10 دقائق). إذا لم يكن لحسابك بريد إلكتروني مسجل، فاتصل بالدعم.",
+          step2li3: "أدخل الرمز لتأكيد الطلب. بعد التحقق، يكمل فريقنا عملية الحذف. وإذا كان الحساب لا يزال مسجلًا الدخول على جهاز ما، يمكن أيضًا إتمام الحذف داخل التطبيق من <em>الإعدادات ← حذف الحساب</em>.",
+          emailLabel: "البريد الإلكتروني المرتبط بالحساب",
+          phoneLabel: "رقم الهاتف المرتبط بالحساب",
+          requestBtn: "طلب الحذف",
+          deletedTitle: "ما الذي يتم حذفه",
+          panelDel: "يُحذف أو يُجعل مجهولًا",
+          delList: "<li>الاسم الكامل وتفاصيل الملف الشخصي</li><li>البريد الإلكتروني ورقم الهاتف</li><li>صورة الملف الشخصي ووثائق الهوية</li><li>بيانات تسجيل الدخول والجلسات النشطة</li><li>بيانات مركبة السائق والمستندات المرفوعة (تُحذف خلال 30 يومًا)</li>",
+          panelKeep: "يُحتفظ به لأسباب قانونية",
+          keepList: "<li>سجل المشاوير والرحلات والتوصيلات — مجهول المصدر، يُحتفظ به <strong>3 سنوات</strong> لأغراض المحاسبة وحل النزاعات</li><li>سجلات الدفع والمعاملات — تُحفظ <strong>3 سنوات</strong> للتقارير المالية</li><li>سجلات السلامة ومنع الاحتيال والامتثال القانوني — تُحفظ ما دام القانون يقتضي ذلك</li><li>بيانات مجهولة غير تعريفية تُستخدم لتحليلات الخدمة</li>",
+          retainedNote: "السجلات المحتفظ بها مجردة من المعرفات الشخصية ولا تُستخدم أبدًا لإعادة التعرف عليك. وهي موجودة فقط لأن لوائح المحاسبة والضرائب والنزاعات والسلامة تشترط ذلك.",
+          processingTitle: "مدة المعالجة",
+          processingBody: "تُنجز طلبات الحذف الموثقة عادةً بسرعة. وإذا لزم مراجعة يدوية، سيتواصل معك الدعم عبر البيانات التي قدمتها. تفضل البريد الإلكتروني؟ راسلنا على <a href=\"mailto:support@yalataxi.live\">support@yalataxi.live</a> بعنوان <em>\"طلب حذف الحساب\"</em>.",
+          questionsTitle: "أسئلة",
+          questionsBody: "لأي استفسار حول الخصوصية أو طلبات الوصول إلى البيانات دون حذف حسابك، راسل <a href=\"mailto:support@yalataxi.live\">support@yalataxi.live</a> أو راجع <a href=\"https://www.yalataxi.live/privacy\">سياسة خصوصية YALA</a>.",
+          ceoLine: "إعداد: حسينو ساخو، الرئيس التنفيذي — YALA Technologies، نواكشوط، موريتانيا. هاتف: <a href=\"tel:+22222114373\">+222 22 11 43 73</a> · واتساب: <a href=\"https://wa.me/19293036846\">+1 929 303 6846</a>",
+          footerCopy: "© 2026 YALA Technologies — موريتانيا. جميع الحقوق محفوظة.",
+          needContact: "يرجى إدخال البريد الإلكتروني أو رقم الهاتف المرتبط بحسابك.",
+          sending: "جارٍ إرسال طلب الحذف…",
+          codeSent: "تم إرسال رمز التحقق.",
+          checkEmail: "تحقق من بريدك الإلكتروني للحصول على الرمز المكون من 6 أرقام ثم أدخله أدناه.",
+          errGeneric: "حدث خطأ. يرجى المحاولة مرة أخرى.",
+          network: "خطأ في الشبكة. تحقق من اتصالك وحاول مجددًا.",
+          codeLabel: "رمز التحقق",
+          codePh: "رمز من 6 أرقام",
+          verifyBtn: "تأكيد طلب الحذف",
+          enterCode: "يرجى إدخال رمز التحقق.",
+          verifying: "جارٍ التحقق…",
+          verified: "تم التحقق.",
+          verifiedDetail: "تم تأكيد طلب حذفك وسيتم إكماله. شكرًا لاستخدامك YALA.",
+          verifyFail: "فشل التحقق. يرجى المحاولة مرة أخرى."
+        }
+      };
+
+      let LANG = 'en';
+      const T = (key) => (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
+
+      function applyLang(lang) {
+        if (!I18N[lang]) lang = 'en';
+        LANG = lang;
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        document.title = T('title');
+        document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = T(el.dataset.i18n); });
+        document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', T(el.dataset.i18nAria)); });
+        document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+        try { localStorage.setItem('yala_deletion_lang', lang); } catch (e) {}
+      }
+
+      (function initLang() {
+        const params = new URLSearchParams(location.search);
+        let lang = params.get('lang');
+        if (!lang) { try { lang = localStorage.getItem('yala_deletion_lang'); } catch (e) {} }
+        if (!lang) { lang = (navigator.language || 'en').slice(0, 2); }
+        applyLang(lang);
+      })();
+
+      document.querySelectorAll('.langs button').forEach((b) => {
+        b.addEventListener('click', () => applyLang(b.dataset.lang));
+      });
+
       const form = document.getElementById('deletion-form');
       const messageEl = document.getElementById('deletion-message');
 
@@ -345,10 +554,10 @@
         const app = (document.querySelector('input[name="yala_app"]:checked') || {}).value || '';
 
         if (!email && !phone) {
-          showMessage('Please provide the email address or phone number on your account.', false);
+          showMessage(T('needContact'), false);
           return;
         }
-        showMessage('Sending deletion request…', true);
+        showMessage(T('sending'), true);
 
         try {
           const response = await fetch('/legal/account-deletion/request/', {
@@ -363,24 +572,23 @@
 
           if (response.ok) {
             showMessage(
-              (data.detail || 'Verification code sent.') +
-              '<br>Check your email for the 6-digit code, then enter it below.',
+              (data.detail || T('codeSent')) + '<br>' + T('checkEmail'),
               true
             );
             form.innerHTML = `
               <div class="field">
-                <label class="lbl" for="verification_code">Verification code</label>
-                <input type="text" id="verification_code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
+                <label class="lbl" for="verification_code">${T('codeLabel')}</label>
+                <input type="text" id="verification_code" inputmode="numeric" autocomplete="one-time-code" placeholder="${T('codePh')}">
               </div>
-              <button type="button" class="btn" id="verify-btn">Verify deletion request</button>
+              <button type="button" class="btn" id="verify-btn">${T('verifyBtn')}</button>
               <p id="deletion-message" class="msg" role="status" aria-live="polite" style="display:none;"></p>
             `;
             document.getElementById('verify-btn').addEventListener('click', () => verifyDeletion(data.request_id));
           } else {
-            showMessage(data.detail || 'An error occurred. Please try again.', false);
+            showMessage(data.detail || T('errGeneric'), false);
           }
         } catch (error) {
-          showMessage('Network error. Please check your connection and try again.', false);
+          showMessage(T('network'), false);
         }
       });
 
@@ -389,8 +597,8 @@
         const msg = document.getElementById('deletion-message');
         const show = (text, ok) => { msg.style.display = 'block'; msg.className = 'msg ' + (ok ? 'ok' : 'err'); msg.innerHTML = text; };
 
-        if (!code) { show('Please enter the verification code.', false); return; }
-        show('Verifying…', true);
+        if (!code) { show(T('enterCode'), false); return; }
+        show(T('verifying'), true);
 
         try {
           const response = await fetch('/legal/account-deletion/verify/', {
@@ -404,12 +612,12 @@
           const data = await response.json();
 
           if (response.ok) {
-            show((data.detail || 'Verified.') + '<br>Your deletion request is confirmed and will be completed. Thank you for using YALA.', true);
+            show((data.detail || T('verified')) + '<br>' + T('verifiedDetail'), true);
           } else {
-            show(data.detail || 'Verification failed. Please try again.', false);
+            show(data.detail || T('verifyFail'), false);
           }
         } catch (error) {
-          show('Network error. Please check your connection and try again.', false);
+          show(T('network'), false);
         }
       }
     </script>
