@@ -177,6 +177,15 @@ def capture_ride_payment(ride):
     if not payment:
         return None
 
+    already_paid = Payment.objects.filter(
+        ride_id=ride.id,
+        status="paid",
+    ).exclude(id=payment.id).exists()
+    if already_paid:
+        payment.status = "cancelled"
+        payment.save(update_fields=["status"])
+        return None
+
     reprice_payment_to_ride_fare(payment, ride)
 
     payment.status = "paid"
