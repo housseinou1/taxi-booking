@@ -165,6 +165,41 @@ async function generateIcons() {
       }
       console.log(`  ✓ Android splash screens (all densities)`);
     }
+
+    // Delivery iOS icon. Apple requires one full-bleed opaque 1024 PNG.
+    // This catalog was previously left as the Capacitor placeholder because
+    // the generator never wrote AppIcon.appiconset.
+    if (appName === 'delivery') {
+      const svgOpaque = Buffer.from(
+        iconSvg.toString('utf8').replace(
+          '<rect width="1024" height="1024" rx="180" fill="#FFF8E8"/>',
+          '<rect width="1024" height="1024" rx="0" fill="#FFF8E8"/>'
+        )
+      );
+      const iosIconDir = path.join(
+        ROOT,
+        config.outputDir,
+        'ios/App/App/Assets.xcassets/AppIcon.appiconset'
+      );
+      fs.mkdirSync(iosIconDir, { recursive: true });
+      const appIcon = await sharp(svgOpaque)
+        .resize(1024, 1024)
+        .flatten({ background: '#FFF8E8' })
+        .png()
+        .toBuffer();
+      const appIconPath = path.join(iosIconDir, 'AppIcon-512@2x.png');
+      fs.writeFileSync(appIconPath, appIcon);
+      fs.copyFileSync(appIconPath, path.join(playStoreDir, 'app-store-icon.png'));
+      const playIcon = await sharp(svgOpaque)
+        .resize(512, 512)
+        .flatten({ background: '#FFF8E8' })
+        .png()
+        .toBuffer();
+      fs.writeFileSync(path.join(playStoreDir, 'play-store-icon.png'), playIcon);
+      console.log('  ✓ iOS AppIcon.appiconset/AppIcon-512@2x.png (1024x1024, opaque)');
+      console.log('  ✓ store-assets/app-store-icon.png (byte-identical)');
+      console.log('  ✓ store-assets/play-store-icon.png (512x512, opaque)');
+    }
   }
 
   console.log('\n✅ All icons generated successfully!');

@@ -66,6 +66,51 @@ jobs:
           fi
           npx cap sync ios
 
+      # cap add ios restores the Capacitor placeholder. Always put the official
+      # opaque icon back before archive so TestFlight and App Store builds keep it.
+      - name: Install official Yala Delivery app icon
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          mkdir -p "$ICON_DIR"
+          cp "store-assets/app-store-icon.png" "$ICON_DIR/AppIcon-512@2x.png"
+          cat > "$ICON_DIR/Contents.json" << 'EOF'
+          {
+            "images" : [
+              {
+                "filename" : "AppIcon-512@2x.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
+          node -e '
+            const fs = require("fs");
+            const buf = fs.readFileSync("ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png");
+            if (buf.slice(0, 8).toString("hex") !== "89504e470d0a1a0a") {
+              console.error("AppIcon is not a PNG");
+              process.exit(1);
+            }
+            const width = buf.readUInt32BE(16);
+            const height = buf.readUInt32BE(20);
+            const colorType = buf[25];
+            if (width !== 1024 || height !== 1024) {
+              console.error("AppIcon must be 1024x1024, got " + width + "x" + height);
+              process.exit(1);
+            }
+            if (colorType === 4 || colorType === 6) {
+              console.error("AppIcon has an alpha channel; Apple rejects transparent icons");
+              process.exit(1);
+            }
+            console.log("Official Yala Delivery AppIcon installed:", width + "x" + height, "colorType", colorType);
+          '
+
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
@@ -175,6 +220,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             v="${GITHUB_REF_NAME#delivery-v}"
+            v="${v%%-*}"
           else
             v="${{ inputs.version || '1.0.0' }}"
           fi
@@ -198,7 +244,7 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_DELIVERY_PROFILE_NAME }}" \
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
             MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
-            CURRENT_PROJECT_VERSION="15" \
+            CURRENT_PROJECT_VERSION="16" \
             archive
 
       - name: Generate ExportOptions.plist
