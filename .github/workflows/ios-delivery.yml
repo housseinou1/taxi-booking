@@ -235,7 +235,7 @@ jobs:
         working-directory: ${{ env.APP_DIR }}/ios/App/App
         run: |
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ steps.ver.outputs.version }}" Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 16" Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 17" Info.plist
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist
           /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Info.plist
 
@@ -253,7 +253,7 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_DELIVERY_PROFILE_NAME }}" \
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
             MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
-            CURRENT_PROJECT_VERSION="16" \
+            CURRENT_PROJECT_VERSION="17" \
             archive
 
       - name: Generate ExportOptions.plist
