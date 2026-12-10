@@ -230,6 +230,15 @@ jobs:
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
+      # Info.plist stores literal versions. The xcodebuild setting does not replace them.
+      - name: Set bundle version in Info.plist
+        working-directory: ${{ env.APP_DIR }}/ios/App/App
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ steps.ver.outputs.version }}" Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 16" Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Info.plist
+
       - name: Build & archive
         working-directory: ${{ env.APP_DIR }}
         run: |
