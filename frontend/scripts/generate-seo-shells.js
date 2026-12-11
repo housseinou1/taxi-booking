@@ -474,7 +474,7 @@ function noscriptBlock(route, options = {}) {
     <ul>
       <li>Official name: ${esc(COMPANY.name)}</li>
       <li>Arabic name: ${esc(COMPANY.arabicName)}</li>
-      <li>Founder &amp; CEO: ${esc(COMPANY.founder)} (${esc(COMPANY.founderJobTitle.en)})</li>
+      ${COMPANY.founder ? `<li>Founder &amp; CEO: ${esc(COMPANY.founder)} (${esc(COMPANY.founderJobTitle.en)})</li>` : ""}
       <li>Head office: ${esc(COMPANY.address.display.en)}</li>
       <li>Telephone (Mauritania): <a href="tel:${COMPANY.phone.e164}">${esc(COMPANY.phone.display)}</a></li>
       <li>WhatsApp (international): <a href="${COMPANY.whatsapp.url}">${esc(COMPANY.whatsapp.display)}</a></li>

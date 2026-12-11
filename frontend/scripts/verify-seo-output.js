@@ -62,6 +62,7 @@ check(
 check("index.html · llms.txt advertised", index.includes("https://www.yalataxi.live/llms.txt"));
 check("index.html · JSON-LD graph parses", Boolean(graph));
 check("index.html · no unverified twitter:site", !/twitter:site/.test(index));
+check("index.html · no null founder label", !index.includes("Founder &amp; CEO: null"));
 
 if (graph) {
   const nodes = graph["@graph"];
