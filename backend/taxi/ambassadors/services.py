@@ -536,13 +536,13 @@ def admin_summary():
             "profit_after_rewards_mru": mru(commission - reward_total),
         })
     by_city = []
-    for name in referrals.order_by("city").values_list("city", flat=True).distinct():
+    for name in referrals.order_by("city").values_list("city", flat=True).distinct().exclude(city__isnull=True).exclude(city=""):
         rows = referrals.filter(city=name)
         validated_rows = rows.filter(status="validated")
         by_city.append({
             "city": name,
             "validated": validated_rows.count(),
-            "pending": rows.filter(status="pending").count(),
+            "pending": rows.filter(status__in=["pending", "flagged"]).count(),
             "referred_drivers": rows.filter(category="driver").count(),
             "referred_riders": rows.filter(category="rider").count(),
             "referred_couriers": rows.filter(category="courier").count(),

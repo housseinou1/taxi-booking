@@ -76,7 +76,7 @@ export default function AmbassadorAdmin() {
       </form>
       <h3>Performance by category</h3>
       <ul>
-        {summary.by_category.map((row) => (
+        {(summary.by_category || []).map((row) => (
           <li key={row.category}>
             {row.category}: {row.validated} validated, acquisition {row.acquisition_cost_mru} MRU, rewards {row.rewards_issued_mru} MRU, referred revenue {row.referred_revenue_mru} MRU, commission {row.commission_revenue_mru} MRU, profit after rewards {row.profit_after_rewards_mru} MRU
           </li>
@@ -84,7 +84,7 @@ export default function AmbassadorAdmin() {
       </ul>
       <h3>Performance by city</h3>
       <ul>
-        {summary.by_city.map((row) => (
+        {(summary.by_city || []).map((row) => (
           <li key={row.city || "unspecified"}>
             {row.city || "Unassigned"}: {row.referred_drivers || 0} drivers, {row.referred_riders || 0} riders, {row.referred_couriers || 0} couriers, pending {row.pending || 0}, validated {row.validated}, points {row.points_earned || 0}
           </li>
