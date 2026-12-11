@@ -234,7 +234,7 @@ export default function DeliveryPayoutPanel({ onMessage }) {
         selectedMethodId={selectedWithdrawalMethod}
         onSelectMethod={handleWithdrawalMethodSelect}
         title="Delivery withdrawal method"
-        subtitle="Choose Bank Transfer, Bankily, or Sedad. Yala destination account numbers are managed by admin."
+        subtitle="Choose Bank Transfer, Bankily, or Sedad. Sedad is a manual payout until a verified payout API exists. Yala destination account numbers are managed by admin."
       />
 
       <div className="delivery-uber__summary-card">

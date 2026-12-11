@@ -8,8 +8,11 @@ export const RIDER_PAYMENT_METHODS = [
   { id: "cash", label: "Cash", icon: "💵", hint: "Pay driver directly" },
   { id: "wallet", label: "Yala Wallet", icon: "👛", hint: "Instant wallet debit" },
   { id: "bankily", label: "Bankily", icon: "📱", hint: "Mobile wallet" },
-  { id: "masrvi", label: "Masravi", icon: "👛", hint: "Local wallet" },
+  { id: "masrvi", label: "Masrvi", icon: "👛", hint: "Local wallet" },
   { id: "seddad", label: "Sedad", icon: "💳", hint: "Mobile wallet" },
+  { id: "bim_bank", label: "BimBank", icon: "🏦", hint: "Electronic payment" },
+  { id: "bci_pay", label: "BCI Pay", icon: "🏦", hint: "Electronic payment" },
+  { id: "amanty", label: "Amanty", icon: "🏦", hint: "Electronic payment" },
   { id: "card", label: "Card", icon: "💳", hint: "Saved card" },
 ];
 

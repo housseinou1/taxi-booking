@@ -41,13 +41,61 @@ from .moosyl_settlement import (
 )
 from .providers import MODE_LIVE, MODE_SANDBOX, get_provider
 from .providers.base import ProviderError
-from .models import Payment
+from .models import MoosylMethodSetting, Payment
+from .moosyl_methods import (
+    RIDE_METHOD,
+    active_collection_codes,
+    canonical_code,
+    collection_by_code,
+    delivery_method_for,
+    method_rows,
+    ride_method_for,
+)
 
 logger = logging.getLogger("yala.payments.moosyl")
 
-# The bank apps Moosyl exposes that Yala offers. "Masrvi" is Moosyl's spelling of
-# Masravi; both map to our canonical "masravi" method.
-MOOSYL_BANK_APPS = ("bankily", "masravi", "sedad")
+
+def _enabled_codes(configuration) -> set[str]:
+    """Fold Moosyl /configuration rows onto YALA collection codes."""
+    enabled = set()
+    for item in (configuration or {}).get("data") or []:
+        if not isinstance(item, dict):
+            continue
+        for key in ("type", "code", "name", "id", "slug", "integration"):
+            value = str(item.get(key, "")).strip().lower()
+            if value:
+                enabled.add(canonical_code(value))
+        cfg = item.get("config")
+        if isinstance(cfg, dict):
+            code = str(cfg.get("code", "")).strip().lower()
+            if code:
+                enabled.add(canonical_code(code))
+    return enabled
+
+
+def _offered_methods(provider) -> list[str]:
+    """Active collection methods, narrowed when Moosyl reports a subset."""
+    catalog = active_collection_codes()
+    if provider is None or not provider.is_configured():
+        return []
+    try:
+        enabled = _enabled_codes(provider.list_payment_methods())
+    except ProviderError:
+        logger.warning("Moosyl /configuration unavailable; using the documented set")
+        return catalog
+    if not enabled:
+        return catalog
+    narrowed = [code for code in catalog if code in enabled]
+    return narrowed or catalog
+
+
+def _is_payment_ceo(user) -> bool:
+    if not getattr(user, "is_authenticated", False):
+        return False
+    if getattr(user, "is_superuser", False):
+        return True
+    names = {group.name for group in user.groups.all()}
+    return bool(names & {"CEO", "Super Admin"})
 
 
 def _whole_mru(amount) -> Decimal:
@@ -84,7 +132,19 @@ def _safe_redirect(value: str) -> str:
     return ""
 
 
-def _ensure_payment_for_ride(ride, amount: Decimal) -> Payment:
+def _ledger_method(raw: str, *, delivery: bool) -> str:
+    """Store the selected bank when it is an active collection method.
+
+    An empty or unknown value stays ``moosyl``. A deactivated method is refused
+    by the caller. Status is never set here.
+    """
+    if not raw:
+        return "moosyl"
+    code = delivery_method_for(raw) if delivery else ride_method_for(raw)
+    return code or "moosyl"
+
+
+def _ensure_payment_for_ride(ride, amount: Decimal, method: str = "moosyl") -> Payment:
     """Create or reuse the Payment row with the exact whole-MRU amount to be collected.
 
     The commission is applied through the existing pricing service, so the 30/70 split
@@ -111,7 +171,7 @@ def _ensure_payment_for_ride(ride, amount: Decimal) -> Payment:
             tip_percentage=tip_percent,
             tip_amount=tip_amount,
             driver_earning=driver_earning,
-            method="moosyl",
+            method=method or "moosyl",
             status="pending",
             currency="MRU",
         )
@@ -124,7 +184,7 @@ def _ensure_payment_for_ride(ride, amount: Decimal) -> Payment:
         payment.app_fee = app_fee
         payment.driver_earning = driver_earning
         payment.tip_amount = tip_amount
-        payment.method = "moosyl"
+        payment.method = method or "moosyl"
         payment.currency = "MRU"
         payment.save(
             update_fields=[
@@ -216,11 +276,22 @@ def moosyl_checkout(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    requested = str(request.data.get("method") or "").strip()
+    ledger_method = "moosyl"
+    if requested:
+        chosen = collection_by_code(requested)
+        if chosen is None or chosen["code"] not in active_collection_codes():
+            return Response(
+                {"error": "This payment method is not available.", "code": "method_unavailable"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ledger_method = _ledger_method(requested, delivery=scope != SCOPE_RIDE)
+
     payment = None
     if scope == SCOPE_RIDE:
-        payment = _ensure_payment_for_ride(obj, amount)
+        payment = _ensure_payment_for_ride(obj, amount, ledger_method)
     else:
-        payment = _ensure_payment_for_delivery(obj, amount)
+        payment = _ensure_payment_for_delivery(obj, amount, ledger_method)
 
     if payment is not None and payment.status == "paid":
         return Response(
@@ -270,7 +341,7 @@ def moosyl_checkout(request):
     )
 
 
-def _ensure_payment_for_delivery(delivery, amount: Decimal):
+def _ensure_payment_for_delivery(delivery, amount: Decimal, method: str = "moosyl"):
     """Create or reuse the delivery's PaymentRecord with the exact whole-MRU amount.
 
     The split comes from ``delivery_commission_policy()``: provisionally the same 30/70
@@ -295,12 +366,12 @@ def _ensure_payment_for_delivery(delivery, amount: Decimal):
             courier_id=getattr(delivery, "courier_id", None),
             delivery=delivery,
             amount=amount,
-            method="moosyl",
+            method=method or "moosyl",
             status="pending",
         )
     if record.status != "paid":
         record.amount = amount
-        record.method = "moosyl"
+        record.method = method or "moosyl"
         record.app_fee = (amount * platform_percent).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
@@ -326,7 +397,7 @@ def moosyl_payment_methods(request):
 
     payload = {
         "provider": provider.code,
-        "supported": list(MOOSYL_BANK_APPS),
+        "supported": list(active_collection_codes()),
         **_environment_payload(provider),
     }
     if not provider.is_configured():
@@ -347,14 +418,9 @@ def moosyl_payment_methods(request):
         )
         return Response(payload, status=status.HTTP_200_OK)
 
-    enabled = set()
-    for item in (configuration or {}).get("data") or []:
-        for key in ("code", "name", "id", "slug"):
-            value = str(item.get(key, "")).strip().lower() if isinstance(item, dict) else ""
-            if value:
-                enabled.add(value)
-
-    methods = [code for code in MOOSYL_BANK_APPS if code in enabled or not enabled]
+    enabled = _enabled_codes(configuration)
+    catalog = active_collection_codes()
+    methods = [code for code in catalog if code in enabled or not enabled]
     payload.update({"available": True, "methods": methods, "raw": configuration})
     return Response(payload, status=status.HTTP_200_OK)
 
@@ -399,9 +465,19 @@ def moosyl_admin_overview(request):
         {
             "provider": provider.code,
             "label": provider.display_name,
-            "bank_apps": list(MOOSYL_BANK_APPS),
+            "bank_apps": list(active_collection_codes()),
+            "methods": method_rows(),
             "fee_percent": str(getattr(settings, "MOOSYL_FEE_PERCENT", "1")),
             "settles_to": "yala_iban",
+            "merchant_settlement": {
+                "bank": "BPM",
+                "status": "pending_confirmation",
+                "note": (
+                    "YALA is opening its corporate account at BPM. "
+                    "Merchant settlement stays off until Moosyl and BPM confirm it."
+                ),
+            },
+            "can_manage_methods": _is_payment_ceo(request.user),
             "driver_payout_via_moosyl": False,
             "refunds_via_api": False,
             "webhook_url": "/payments/webhooks/moosyl/",
@@ -410,6 +486,46 @@ def moosyl_admin_overview(request):
             "readiness": provider.readiness(),
             **_environment_payload(provider),
         },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([require_admin_module("finance")])
+def moosyl_set_method(request):
+    """CEO-only activation switch for one Moosyl collection method.
+
+    This does not turn on live settlement and does not change credentials.
+    """
+    if not _is_payment_ceo(request.user):
+        return Response(
+            {"error": "Only the CEO can activate or deactivate a payment method."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    row = collection_by_code(request.data.get("code"))
+    if row is None:
+        return Response({"error": "Unknown payment method."}, status=status.HTTP_400_BAD_REQUEST)
+    active = request.data.get("active")
+    if not isinstance(active, bool):
+        return Response(
+            {"error": "active must be true or false."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    setting, _created = MoosylMethodSetting.objects.update_or_create(
+        code=row["code"],
+        defaults={"is_active": active},
+    )
+    from operations.admin_audit_service import log_admin_event
+
+    log_admin_event(
+        request,
+        event="moosyl_method_activation",
+        summary=f"{row['label']} {'activated' if active else 'deactivated'}",
+        entity_id=setting.code,
+        details={"code": setting.code, "active": setting.is_active},
+    )
+    return Response(
+        {"code": setting.code, "label": row["label"], "active": setting.is_active},
         status=status.HTTP_200_OK,
     )
 
@@ -450,33 +566,11 @@ def payment_options(request):
     }
     if provider is not None and provider.is_configured():
         moosyl["available"] = True
-        moosyl["methods"] = list(MOOSYL_BANK_APPS)
-        try:
-            configuration = provider.list_payment_methods()
-            enabled = set()
-            for item in (configuration or {}).get("data") or []:
-                if not isinstance(item, dict):
-                    continue
-                for key in ("type", "code", "name", "id", "slug", "integration"):
-                    value = str(item.get(key, "")).strip().lower()
-                    if value:
-                        enabled.add(value)
-                cfg = item.get("config")
-                if isinstance(cfg, dict):
-                    code = str(cfg.get("code", "")).strip().lower()
-                    if code:
-                        enabled.add(code)
-            if "masrivi" in enabled or "masrvi" in enabled:
-                enabled.add("masravi")
-            narrowed = [code for code in MOOSYL_BANK_APPS if code in enabled]
-            if narrowed:
-                moosyl["methods"] = narrowed
-        except ProviderError:
-            # Keep the documented set: a discovery failure must not empty the UI.
-            logger.warning("Moosyl /configuration unavailable; using the documented set")
+        moosyl["methods"] = _offered_methods(provider)
 
-    ride_methods = [m for m in ("card", "bankily", "masrvi", "seddad", "wallet", "bank_account")]
-    delivery_methods = [m for m in ("card", "bankily", "masravi", "sedad")]
+    offered = active_collection_codes()
+    ride_methods = ["card", *[RIDE_METHOD.get(code, code) for code in offered], "wallet", "bank_account"]
+    delivery_methods = ["card", *offered]
     if not cashless_enforced:
         ride_methods.append("cash")
         delivery_methods.append("cash")

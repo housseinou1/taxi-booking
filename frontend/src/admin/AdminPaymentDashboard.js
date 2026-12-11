@@ -659,7 +659,7 @@ export default function AdminPaymentDashboard() {
             Payment Providers
           </h3>
           <p className="payment-center__section-hint">
-            Connection status for Bankily, Sedad, Masravi and Bank Card
+            Collection status for Bankily, Sedad, Masrvi, BimBank, BCI Pay, Amanty and bank card
           </p>
         </div>
         <div className="payment-center__section-content">

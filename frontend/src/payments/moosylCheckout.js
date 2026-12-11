@@ -18,7 +18,14 @@ import { startMoosylCheckout } from "./paymentApi";
 import { isMobileMoneyProvider, toCanonicalProvider } from "./paymentMethods";
 
 /** Methods Moosyl actually collects (YALA's bank apps). */
-export const MOOSYL_METHODS = ["bankily", "masravi", "sedad"];
+export const MOOSYL_METHODS = [
+  "bankily",
+  "sedad",
+  "masravi",
+  "bim_bank",
+  "bci_pay",
+  "amanty",
+];
 
 /**
  * True when this method should be routed through Moosyl.
@@ -65,6 +72,7 @@ export function openCheckoutUrl(url, navigate) {
 export async function beginMoosylCheckout({
   rideId,
   deliveryId,
+  method = "",
   phoneNumber = "",
   successUrl = "",
   cancelUrl = "",
@@ -78,6 +86,7 @@ export async function beginMoosylCheckout({
   const response = await startMoosylCheckout({
     rideId,
     deliveryId,
+    method,
     phoneNumber,
     successUrl,
     cancelUrl,

@@ -10,6 +10,7 @@ from .views_city_management import (
     CityDuplicatesView,
     CityLiveView,
     CityManagementListView,
+    CityOperationsView,
     CityPeopleView,
     CityPerformanceView,
     CityPricingView,
@@ -21,6 +22,7 @@ from .views_city_management import (
 urlpatterns = [
     # ── Dynamic City Management (CEO Command Center) ──
     path("management/", CityManagementListView.as_view(), name="city-management"),
+    path("management/operations/", CityOperationsView.as_view(), name="city-operations"),
     path("management/audit/", CityAuditLogView.as_view(), name="city-management-audit"),
     path(
         "management/duplicates/",

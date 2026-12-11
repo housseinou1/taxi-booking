@@ -175,11 +175,13 @@ export function fetchPaymentOptions() {
 export function startMoosylCheckout({
   rideId,
   deliveryId,
+  method = "",
   phoneNumber = "",
   successUrl = "",
   cancelUrl = "",
 } = {}) {
   const body = {};
+  if (method) body.method = method;
   if (deliveryId) {
     body.delivery_id = deliveryId;
   } else {
@@ -215,7 +217,10 @@ export const DELIVERY_PAYMENT_METHODS = [
   { value: "card", label: "Debit/Credit Card", payLabel: "Pay with Card" },
   { value: "bankily", label: "Bankily", payLabel: "Pay with Bankily" },
   { value: "sedad", label: "Sedad", payLabel: "Pay with Sedad" },
-  { value: "masravi", label: "Masravi", payLabel: "Pay with Masravi" },
+  { value: "masravi", label: "Masrvi", payLabel: "Pay with Masrvi" },
+  { value: "bim_bank", label: "BimBank", payLabel: "Pay with BimBank" },
+  { value: "bci_pay", label: "BCI Pay", payLabel: "Pay with BCI Pay" },
+  { value: "amanty", label: "Amanty", payLabel: "Pay with Amanty" },
 ];
 
 export const PAYMENT_METHODS = DELIVERY_PAYMENT_METHODS;

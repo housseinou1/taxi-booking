@@ -31,6 +31,7 @@ export const PATH_MODULE_MAP = {
   "/admin/approvals": "drivers",
   "/admin/hall-of-fame": "drivers",
   "/admin/cities": "ceo",
+  "/admin/ambassadors": "ceo",
   "/admin/administration/city-transfers": "ceo",
   "/admin/vehicles": "drivers",
   // Riders Management

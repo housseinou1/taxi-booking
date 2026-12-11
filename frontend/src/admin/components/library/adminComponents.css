@@ -89,9 +89,9 @@
   background: var(--admin-accent-soft);
 }
 
-.admin-chip--success { background: rgba(52, 211, 153, 0.15); }
-.admin-chip--warning { background: rgba(245, 158, 11, 0.15); }
-.admin-chip--danger { background: rgba(248, 113, 113, 0.15); }
+.admin-chip--success { background: #e8f6ee; color: #0b6b3a; }
+.admin-chip--warning { background: #fff6d8; color: #8a6a00; }
+.admin-chip--danger { background: #fde8e8; color: #9f1d20; }
 .admin-chip--info { background: rgba(56, 189, 248, 0.15); }
 
 .admin-pct__head {
@@ -206,6 +206,16 @@
   padding: 10px 12px;
   border-bottom: 1px solid var(--admin-border);
   text-align: left;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.admin-table th {
+  white-space: nowrap;
+}
+
+.admin-table__actions,
+.admin-table td:last-child {
   white-space: nowrap;
 }
 

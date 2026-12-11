@@ -3,6 +3,18 @@ from django.core.validators import MinValueValidator
 from django.db import models
 
 
+class MoosylMethodSetting(models.Model):
+    """CEO switch for one Moosyl collection method. Absent rows stay active."""
+
+    code = models.CharField(max_length=32, unique=True)
+    is_active = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        state = "active" if self.is_active else "inactive"
+        return f"{self.code} ({state})"
+
+
 class RiderPaymentMethod(models.Model):
     PAYMENT_TYPES = [
         ("card", "Card"),
@@ -122,6 +134,9 @@ class Payment(models.Model):
         ("bankily", "Bankily"),
         ("masrvi", "Masravi"),
         ("seddad", "Seddad"),
+        ("bim_bank", "BimBank"),
+        ("bci_pay", "BCI Pay"),
+        ("amanty", "Amanty"),
         ("moosyl", "Moosyl (aggregator)"),
         ("wallet", "Yala Wallet"),
         ("corporate", "Corporate Account"),
@@ -430,6 +445,11 @@ class PaymentRecord(models.Model):
         ("bankily", "Bankily"),
         ("masrvi", "Masravi"),
         ("seddad", "Seddad"),
+        ("masravi", "Masrvi"),
+        ("sedad", "Sedad"),
+        ("bim_bank", "BimBank"),
+        ("bci_pay", "BCI Pay"),
+        ("amanty", "Amanty"),
         ("moosyl", "Moosyl (aggregator)"),
         ("promo_credit", "Promo / Credit"),
     ]

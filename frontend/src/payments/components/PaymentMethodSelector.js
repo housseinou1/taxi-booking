@@ -147,8 +147,31 @@ export default function PaymentMethodSelector({
 
       {showProviders ? (
         <div className="yala-pay-method__provider">
-          <label htmlFor={`${idPrefix}-provider`}>
-            {t("payments.mobileMoney.choose", "Choose your mobile money provider")}
+          <p className="yala-pay-method__provider-label">
+            {t("payments.mobileMoney.choose", "Choose your electronic payment method")}
+          </p>
+          <div className="yala-pay-method__marks" role="group" aria-label={t("payments.mobileMoney.choose", "Choose your electronic payment method")}>
+            {providersForCategory.map((provider) => {
+              const selected = selection.provider === provider.id;
+              return (
+                <button
+                  key={provider.id}
+                  type="button"
+                  className={`yala-pay-method__mark ${selected ? "is-selected" : ""}`}
+                  aria-pressed={selected}
+                  disabled={disabled}
+                  onClick={() => handleProvider(provider.id)}
+                >
+                  <span className="yala-pay-method__logo" aria-hidden="true">
+                    {provider.mark || provider.defaultLabel.slice(0, 2)}
+                  </span>
+                  <span>{t(provider.labelKey, provider.defaultLabel)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <label htmlFor={`${idPrefix}-provider`} className="yala-pay-method__sr">
+            {t("payments.mobileMoney.choose", "Choose your electronic payment method")}
           </label>
           <select
             id={`${idPrefix}-provider`}

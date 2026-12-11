@@ -2,6 +2,7 @@ import React from "react";
 
 export default function DeliveryCourierTodayPeek({
   todayEarnings,
+  courierStats = null,
   onlineTimeLabel,
   statusOnline,
   sheetState,
@@ -34,8 +35,10 @@ export default function DeliveryCourierTodayPeek({
           </span>
         </div>
         <div className="cce-today-peek__header-right">
-          <span className="cce-today-peek__rating">★ 5.0</span>
-          <span className="cce-today-peek__ar">AR 100%</span>
+          <span className="cce-today-peek__rating">★ {courierStats?.rating || "—"}</span>
+          <span className="cce-today-peek__ar">
+            AR {courierStats?.acceptanceRate == null ? "—" : `${courierStats.acceptanceRate}%`}
+          </span>
         </div>
       </button>
 

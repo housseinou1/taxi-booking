@@ -128,6 +128,6 @@ describe("Moosyl bank apps follow the backend list", () => {
 
   it("keeps every provider when no allow-list is supplied", () => {
     const ids = providersForMethods(undefined).map((p) => p.id);
-    expect(ids).toEqual(["bankily", "masravi", "sedad"]);
+    expect(ids).toEqual(["bankily", "sedad", "masravi", "bim_bank", "bci_pay", "amanty"]);
   });
 });

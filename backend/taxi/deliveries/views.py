@@ -8,7 +8,7 @@ from decimal import Decimal
 from datetime import timedelta
 
 from django.contrib.auth.hashers import check_password
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404
@@ -1723,6 +1723,29 @@ def _courier_document_ui_status(document, display_status):
     return "missing"
 
 
+def _declined_offer_count(user):
+    """Offers this courier declined, excluding any they later accepted."""
+    excluded = Delivery.objects.exclude(driver=user, accepted_at__isnull=False)
+    if connection.vendor == "postgresql":
+        return excluded.filter(declined_driver_ids__contains=[user.id]).count()
+    return sum(1 for row in excluded.only("declined_driver_ids") if user.id in (row.declined_driver_ids or []))
+
+
+def courier_acceptance_rate(user):
+    """Accepted work divided by eligible offers. None when the courier has no offers."""
+    deliveries_qs = Delivery.objects.filter(driver=user)
+    accepted_count = deliveries_qs.filter(accepted_at__isnull=False).count()
+    declined_count = _declined_offer_count(user)
+    unanswered_count = Delivery.objects.filter(
+        offered_driver=user,
+        accepted_at__isnull=True,
+    ).exclude(driver=user).count()
+    eligible_offers = accepted_count + declined_count + unanswered_count
+    if not eligible_offers:
+        return None
+    return round((accepted_count / eligible_offers) * 100, 1)
+
+
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def courier_account_dashboard(request):
@@ -1780,17 +1803,18 @@ def courier_account_dashboard(request):
         status="delivered"
     ).count()
     total_count = deliveries_qs.count()
-    offered_count = Delivery.objects.filter(offered_driver=user).count()
-    accepted_count = deliveries_qs.filter(accepted_at__isnull=False).count()
-    acceptance_rate = (
-        round((accepted_count / offered_count) * 100, 1) if offered_count else 100.0
-    )
+    acceptance_rate = courier_acceptance_rate(user)
 
     now = timezone.now()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     today_deliveries = deliveries_qs.filter(status="delivered", delivered_at__gte=today_start)
     today_earnings = today_deliveries.aggregate(total=Sum("driver_earning"))["total"] or Decimal("0")
     today_count = today_deliveries.count()
+    week_start = today_start - timedelta(days=today_start.weekday())
+    month_start = today_start.replace(day=1)
+    delivered = deliveries_qs.filter(status="delivered")
+    week_earnings = delivered.filter(delivered_at__gte=week_start).aggregate(total=Sum("driver_earning"))["total"] or Decimal("0")
+    month_earnings = delivered.filter(delivered_at__gte=month_start).aggregate(total=Sum("driver_earning"))["total"] or Decimal("0")
 
     lifetime_earnings = deliveries_qs.filter(status="delivered").aggregate(
         total=Sum("driver_earning")
@@ -1897,6 +1921,8 @@ def courier_account_dashboard(request):
                 "deliveries": today_count,
                 "online_time": "",
             },
+            "week": {"earnings": str(week_earnings)},
+            "month": {"earnings": str(month_earnings)},
             "level": {
                 "current": level,
                 "label": level_labels.get(level, "Bronze Courier"),

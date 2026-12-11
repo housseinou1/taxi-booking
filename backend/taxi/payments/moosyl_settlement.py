@@ -458,8 +458,11 @@ def _settle_ride(
         app_fee = payment.app_fee
         driver_earning = payment.driver_earning
 
+    from .moosyl_methods import is_collection_ledger_method
+
     payment.status = "paid"
-    payment.method = "moosyl"
+    if not is_collection_ledger_method(payment.method):
+        payment.method = "moosyl"
     payment.currency = CURRENCY_MRU
     payment.transaction_id = str(data.get("id") or "") or payment.transaction_id
     payment.save(update_fields=["status", "method", "currency", "transaction_id"])
@@ -534,8 +537,11 @@ def _settle_delivery(
             ),
         )
 
+    from .moosyl_methods import is_collection_ledger_method
+
     record.status = "paid"
-    record.method = "moosyl"
+    if not is_collection_ledger_method(record.method):
+        record.method = "moosyl"
     record.transaction_id = str(data.get("id") or "") or record.transaction_id
     record.save(update_fields=["status", "method", "transaction_id"])
 

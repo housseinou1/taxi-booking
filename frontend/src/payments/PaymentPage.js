@@ -34,6 +34,24 @@ const PAYMENT_METHODS = [
     subtitleKey: "mobileWallet",
     badgeKey: "wallet",
   },
+  {
+    id: "bim_bank",
+    titleKey: "bim_bank",
+    subtitleKey: "mobileMoney",
+    badgeKey: "wallet",
+  },
+  {
+    id: "bci_pay",
+    titleKey: "bci_pay",
+    subtitleKey: "mobileMoney",
+    badgeKey: "wallet",
+  },
+  {
+    id: "amanty",
+    titleKey: "amanty",
+    subtitleKey: "mobileMoney",
+    badgeKey: "wallet",
+  },
 ];
 
 const TAX_RATE = 0.03;

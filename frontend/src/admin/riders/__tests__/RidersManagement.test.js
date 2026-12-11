@@ -93,11 +93,11 @@ function renderModule(props = {}) {
 test("summary cards show real counts from the riders fixture", () => {
   renderModule();
   const totalCard = screen.getByText("Total Riders").closest(".admin-kpi");
-  expect(within(totalCard).getByText("3")).toBeInTheDocument();
+  expect(within(totalCard).getByText("2")).toBeInTheDocument();
   const activeCard = screen.getByText("Active Riders").closest(".admin-kpi");
-  expect(within(activeCard).getByText("2")).toBeInTheDocument();
+  expect(within(activeCard).getByText("1")).toBeInTheDocument();
   const pendingCard = screen.getByText("Pending Verification").closest(".admin-kpi");
-  expect(within(pendingCard).getByText("1")).toBeInTheDocument();
+  expect(within(pendingCard).getByText("0")).toBeInTheDocument();
   const verifiedCard = screen.getByText("Verified Riders").closest(".admin-kpi");
   expect(within(verifiedCard).getByText("1")).toBeInTheDocument();
   const suspendedCard = screen.getByText("Suspended Riders").closest(".admin-kpi");
@@ -110,8 +110,11 @@ test("account status and verification render as two separate columns", () => {
   expect(screen.getByRole("columnheader", { name: /account status/i })).toBeInTheDocument();
 });
 
-test("TEST/QA badge appears for a seeded test account", () => {
+test("confirmed test accounts stay out of the operational list until included", () => {
   renderModule();
+  expect(screen.queryByText("Test Rider")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText(/include test accounts/i));
+  expect(screen.getByText("Test Rider")).toBeInTheDocument();
   expect(screen.getAllByText("TEST/QA").length).toBeGreaterThan(0);
 });
 
@@ -170,6 +173,7 @@ test("Approve is disabled for an already-approved rider, Reject disabled for a r
 test("Approve calls the injected handler immediately (its own confirm lives in the handler)", () => {
   const onApproveRider = jest.fn();
   renderModule({ onApproveRider });
+  fireEvent.click(screen.getByLabelText(/include test accounts/i));
   const pendingRow = screen.getByText("Test Rider").closest("tr");
   fireEvent.click(within(pendingRow).getByRole("button", { name: /approve verification for test rider/i }));
   expect(onApproveRider).toHaveBeenCalledWith(2);
@@ -178,6 +182,7 @@ test("Approve calls the injected handler immediately (its own confirm lives in t
 test("Reject routes through the reason-prompting injected handler", () => {
   const onRejectRider = jest.fn();
   renderModule({ onRejectRider });
+  fireEvent.click(screen.getByLabelText(/include test accounts/i));
   const pendingRow = screen.getByText("Test Rider").closest("tr");
   fireEvent.click(within(pendingRow).getByRole("button", { name: /reject verification for test rider/i }));
   expect(onRejectRider).toHaveBeenCalledWith(2);

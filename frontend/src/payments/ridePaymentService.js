@@ -68,7 +68,11 @@ export async function submitRidePayment({ rideId, method, tipPercentage = 0, pho
     // whole-MRU amount and the 30/70 commission when the session is created; the ride
     // is settled only when the signature-verified webhook arrives, so this returns a
     // *handoff*, never a paid payment.
-    const checkout = await beginMoosylCheckout({ rideId, phoneNumber });
+    const checkout = await beginMoosylCheckout({
+      rideId,
+      method: normalizedMethod,
+      phoneNumber,
+    });
     return {
       payment: null,
       checkout,

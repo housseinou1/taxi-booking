@@ -150,6 +150,67 @@
   background: var(--ypm-soft);
 }
 
+.yala-pay-method__provider-label {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ypm-navy);
+}
+
+.yala-pay-method__marks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.yala-pay-method__mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--ypm-line);
+  border-radius: 10px;
+  background: var(--ypm-surface);
+  color: var(--ypm-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.yala-pay-method__mark.is-selected {
+  border-color: var(--ypm-green);
+  box-shadow: inset 0 0 0 1px var(--ypm-green);
+}
+
+.yala-pay-method__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 8px;
+  background: #08111f;
+  color: #ffffff;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.yala-pay-method__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .yala-pay-method__provider label {
   font-size: 12.5px;
   font-weight: 600;

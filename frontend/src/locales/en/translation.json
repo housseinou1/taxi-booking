@@ -7,20 +7,23 @@
       "card": "Credit Card / Debit Card",
       "cardHint": "Visa or Mastercard via a secure card gateway",
       "mobileMoney": "Mobile Money",
-      "mobileMoneyHint": "Bankily, Masravi or Sedad",
+      "mobileMoneyHint": "Bankily, Sedad, Masrvi, BimBank, BCI Pay or Amanty",
       "wallet": "YALA Wallet",
       "walletHint": "Pay from your YALA balance",
       "bankTransfer": "Bank Transfer",
       "bankTransferHint": "Transfer from your Mauritanian bank account"
     },
     "mobileMoney": {
-      "choose": "Choose your mobile money provider",
+      "choose": "Choose your electronic payment method",
       "placeholder": "Select a provider"
     },
     "providers": {
       "bankily": "Bankily",
-      "masravi": "Masravi",
-      "sedad": "Sedad"
+      "masravi": "Masrvi",
+      "sedad": "Sedad",
+      "bimBank": "BimBank",
+      "bciPay": "BCI Pay",
+      "amanty": "Amanty"
     },
     "errors": {
       "chooseProvider": "Choose a mobile money provider to continue.",
@@ -602,8 +605,11 @@
       "cardSubtitle": "Visa or Mastercard",
       "instant": "Instant",
       "bankily": "Bankily",
-      "masravi": "Masravi",
-      "seddad": "Seddad",
+      "masravi": "Masrvi",
+      "seddad": "Sedad",
+      "bim_bank": "BimBank",
+      "bci_pay": "BCI Pay",
+      "amanty": "Amanty",
       "mobileMoney": "Mobile money payment",
       "localWallet": "Local wallet transfer",
       "mobileWallet": "Mobile wallet payment",
@@ -1075,6 +1081,32 @@
       "customerPrice": "Customer price",
       "courierShare": "Courier 80%",
       "platformShare": "YALA 20%"
+    },
+    "home":     {
+      "todaysEarnings": "Today's earnings",
+      "online": "ONLINE",
+      "offline": "OFFLINE",
+      "goOnline": "GO ONLINE",
+      "goOffline": "GO OFFLINE",
+      "updating": "Updating...",
+      "reviewDelivery": "Review delivery",
+      "confirmDelivery": "CONFIRM DELIVERY",
+      "additionalInstructions": "Additional instructions",
+      "instructionsPlaceholder": "Landmark, building, floor, or other delivery notes",
+      "packageType": "Package type",
+      "packageSize": "Package size",
+      "deliveryMethod": "Delivery method",
+      "recipientName": "Recipient name",
+      "recipientPhone": "Recipient phone",
+      "documents": "Documents",
+      "food": "Food",
+      "groceries": "Groceries",
+      "parcels": "Parcels",
+      "other": "Other",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "notEnoughRequests": "Not enough requests yet"
     }
   },
   "riderHome": {
@@ -1093,5 +1125,17 @@
     "gpsUnsupported": "Current location is not supported on this device.",
     "gpsSelected": "Current location selected.",
     "gpsPermission": "Location permission is needed to use your current position."
+  },
+  "updates": {
+    "title": "A new update is available",
+    "versionLabel": "Version {{version}}",
+    "important": "Recommended update",
+    "critical": "Required security update",
+    "defaultNotes": "Bug fixes and performance improvements.",
+    "downloaded": "Update downloaded. Restart to finish installing.",
+    "updateNow": "Update Now",
+    "later": "Later",
+    "updating": "Opening store…",
+    "restart": "Restart"
   }
 }

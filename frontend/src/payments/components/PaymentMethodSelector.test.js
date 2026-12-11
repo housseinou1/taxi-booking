@@ -57,19 +57,22 @@ describe("PaymentMethodSelector — Mobile Money dropdown", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
-  test("reveals the dropdown with exactly Bankily, Masravi and Sedad", () => {
+  test("reveals Bankily, Sedad, Masrvi, BimBank, BCI Pay and Amanty", () => {
     render(<Harness />);
 
     fireEvent.click(categoryRadio(/Mobile Money/));
 
     const select = screen.getByRole("combobox");
     const options = Array.from(select.options).map((option) => option.value);
-    expect(options).toEqual(["", "bankily", "masravi", "sedad"]);
+    expect(options).toEqual(["", "bankily", "sedad", "masravi", "bim_bank", "bci_pay", "amanty"]);
 
     const labels = Array.from(select.options).map((option) => option.textContent);
     expect(labels).toContain("Bankily");
-    expect(labels).toContain("Masravi");
+    expect(labels).toContain("Masrvi");
     expect(labels).toContain("Sedad");
+    expect(labels).toContain("BimBank");
+    expect(labels).toContain("BCI Pay");
+    expect(labels).toContain("Amanty");
   });
 
   test("selects exactly one provider at a time", () => {

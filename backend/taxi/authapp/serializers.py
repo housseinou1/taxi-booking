@@ -101,6 +101,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     )
     profile_picture = serializers.ImageField(required=False, allow_null=True)
     national_id_document = serializers.FileField(required=False, allow_null=True)
+    referral_code = serializers.CharField(required=False, allow_blank=True, write_only=True)
 
     user_type = serializers.ChoiceField(
         choices=["rider", "driver", "admin"],
@@ -156,6 +157,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             "user_type",
             "city",
             "profile_picture",
+            "referral_code",
         ]
 
     def validate_email(self, value):
@@ -246,6 +248,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         city = validated_data.pop("city")
         profile_picture = validated_data.pop("profile_picture", None)
         national_id_document = validated_data.pop("national_id_document", None)
+        referral_code = validated_data.pop("referral_code", "")
 
         user = User(
             email=validated_data.get("email"),
@@ -268,6 +271,25 @@ class RegisterSerializer(serializers.ModelSerializer):
 
         user.set_password(password)
         user.save()
+
+        if referral_code:
+            request = self.context.get("request")
+            app_type = self.context.get("app_type") or ""
+            device_id = ""
+            if request is not None:
+                device_id = str(request.META.get("HTTP_X_DEVICE_ID") or "")[:128]
+            from ambassadors.services import AmbassadorError, attribute_referral
+
+            try:
+                attribute_referral(
+                    user,
+                    referral_code,
+                    app_type=app_type,
+                    device_id=device_id,
+                )
+            except AmbassadorError as exc:
+                user.delete()
+                raise serializers.ValidationError({"referral_code": str(exc)})
 
         if user_type == "driver":
             DriverProfile.objects.get_or_create(

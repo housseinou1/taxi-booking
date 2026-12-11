@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "shifts",
     "incentives",
     "referrals",
+    "ambassadors",
     "loyalty",
     "operations",
     "employees",
@@ -687,9 +688,53 @@ YALA_APP_MIN_VERSIONS = {
     "delivery": os.getenv("YALA_DELIVERY_MIN_VERSION", "1.0.0"),
 }
 YALA_APP_LATEST_VERSIONS = {
-    "rider": os.getenv("YALA_RIDER_LATEST_VERSION", os.getenv("YALA_RIDER_MIN_VERSION", "1.2.7")),
-    "driver": os.getenv("YALA_DRIVER_LATEST_VERSION", os.getenv("YALA_DRIVER_MIN_VERSION", "1.2.23")),
-    "delivery": os.getenv("YALA_DELIVERY_LATEST_VERSION", os.getenv("YALA_DELIVERY_MIN_VERSION", "1.0.4")),
+    "rider": os.getenv("YALA_RIDER_LATEST_VERSION", os.getenv("YALA_RIDER_MIN_VERSION", "1.4.2")),
+    "driver": os.getenv("YALA_DRIVER_LATEST_VERSION", os.getenv("YALA_DRIVER_MIN_VERSION", "1.4.1")),
+    "delivery": os.getenv("YALA_DELIVERY_LATEST_VERSION", os.getenv("YALA_DELIVERY_MIN_VERSION", "1.1.7")),
+}
+# ── Store update management (/api/health/app-version/) ──────────────────────
+# Optional store build numbers (Android versionCode / iOS CFBundleVersion) for
+# the latest published release of each app. 0 = unknown/not tracked.
+YALA_APP_LATEST_BUILDS = {
+    "rider": int(os.getenv("YALA_RIDER_LATEST_BUILD", "0")),
+    "driver": int(os.getenv("YALA_DRIVER_LATEST_BUILD", "0")),
+    "delivery": int(os.getenv("YALA_DELIVERY_LATEST_BUILD", "0")),
+}
+# Published store versions, kept apart by operating system.
+# Prepared but unpublished packages (Rider 1.4.3, Driver 1.4.2, Delivery
+# Android 1.1.8 and iOS 1.0.4) must not be added here until they are available
+# to users. iOS Delivery stays on the submitted 1.0.3 line, not the Android number.
+YALA_APP_PLATFORM_LATEST = {
+    "rider": {
+        "android": {"latest_version": os.getenv("YALA_RIDER_ANDROID_LATEST_VERSION", "1.4.2"), "latest_build": int(os.getenv("YALA_RIDER_ANDROID_LATEST_BUILD", "0"))},
+        "ios": {"latest_version": os.getenv("YALA_RIDER_IOS_LATEST_VERSION", "1.4.2"), "latest_build": int(os.getenv("YALA_RIDER_IOS_LATEST_BUILD", "0"))},
+    },
+    "driver": {
+        "android": {"latest_version": os.getenv("YALA_DRIVER_ANDROID_LATEST_VERSION", "1.4.1"), "latest_build": int(os.getenv("YALA_DRIVER_ANDROID_LATEST_BUILD", "0"))},
+        "ios": {"latest_version": os.getenv("YALA_DRIVER_IOS_LATEST_VERSION", "1.4.1"), "latest_build": int(os.getenv("YALA_DRIVER_IOS_LATEST_BUILD", "0"))},
+    },
+    "delivery": {
+        "android": {"latest_version": os.getenv("YALA_DELIVERY_ANDROID_LATEST_VERSION", "1.1.7"), "latest_build": int(os.getenv("YALA_DELIVERY_ANDROID_LATEST_BUILD", "0"))},
+        "ios": {"latest_version": os.getenv("YALA_DELIVERY_IOS_LATEST_VERSION", "1.0.3"), "latest_build": int(os.getenv("YALA_DELIVERY_IOS_LATEST_BUILD", "0"))},
+    },
+}
+# Severity of the currently-offered update per app:
+#   "normal"    — optional update (user may defer)
+#   "important" — strongly recommended (user may still defer)
+#   "critical"  — mandatory; installs older than latest_version are blocked
+YALA_APP_UPDATE_SEVERITY = {
+    "rider": os.getenv("YALA_RIDER_UPDATE_SEVERITY", "normal"),
+    "driver": os.getenv("YALA_DRIVER_UPDATE_SEVERITY", "normal"),
+    "delivery": os.getenv("YALA_DELIVERY_UPDATE_SEVERITY", "normal"),
+}
+# Short release notes shown in the update prompt, per app and locale.
+YALA_APP_UPDATE_NOTES = {
+    app: {
+        "en": os.getenv(f"YALA_{app.upper()}_UPDATE_NOTES_EN", ""),
+        "fr": os.getenv(f"YALA_{app.upper()}_UPDATE_NOTES_FR", ""),
+        "ar": os.getenv(f"YALA_{app.upper()}_UPDATE_NOTES_AR", ""),
+    }
+    for app in ("rider", "driver", "delivery")
 }
 
 # ── Production security (only when DEBUG=False) ───────────────────────────────

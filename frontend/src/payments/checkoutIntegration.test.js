@@ -46,7 +46,7 @@ beforeEach(() => {
 
 describe("isMoosylMethod", () => {
   it("routes the bank apps, in either spelling", () => {
-    ["bankily", "masravi", "sedad", "masrvi", "seddad"].forEach((method) => {
+    ["bankily", "masravi", "sedad", "masrvi", "seddad", "bim_bank", "bci_pay", "amanty"].forEach((method) => {
       expect(isMoosylMethod(method)).toBe(true);
     });
   });
@@ -57,8 +57,15 @@ describe("isMoosylMethod", () => {
     });
   });
 
-  it("covers exactly Bankily, Masravi and Sedad", () => {
-    expect(MOOSYL_METHODS).toEqual(["bankily", "masravi", "sedad"]);
+  it("covers the six Moosyl collection methods", () => {
+    expect(MOOSYL_METHODS).toEqual([
+      "bankily",
+      "sedad",
+      "masravi",
+      "bim_bank",
+      "bci_pay",
+      "amanty",
+    ]);
   });
 });
 

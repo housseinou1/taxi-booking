@@ -32,6 +32,7 @@ import {
   resolveCityIdentity,
   resolveRegion,
 } from "./mauritaniaGeoIdentity";
+import CityOperationsOverview from "./CityOperationsOverview";
 import "./CityManagementCenter.css";
 
 /** The service families the platform sells, with a small icon for the dropdown. */
@@ -609,6 +610,13 @@ export default function CityManagementCenter() {
 
   return (
     <div className="cmc-root">
+      <CityOperationsOverview
+        onOpenCity={(cityId) => {
+          setSelectedId(cityId);
+          setTab("performance");
+          loadDetail(cityId);
+        }}
+      />
       <header className="cmc-header">
         <div>
           <h2>City Management</h2>

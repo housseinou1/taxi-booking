@@ -10,7 +10,6 @@ import { getDefaultCourierType } from "../deliveryCourierRouting";
 import { isWalkingEligible, WALKING_DEFAULT_MAX_DISTANCE_KM, WALKING_DEFAULT_MAX_WEIGHT_KG } from "../deliveryWalking";
 import { mapCategoryToApi } from "../deliveryCustomerCategories";
 import PaymentMethodSelector from "../../payments/components/PaymentMethodSelector";
-import { getDeliveryPayButtonLabel } from "../../payments/deliveryPayment";
 import { DELIVERY_PREPAY_METHODS } from "../../payments/paymentMethods";
 
 export default function DeliveryOptionsScreen({
@@ -99,12 +98,15 @@ export default function DeliveryOptionsScreen({
     }
   }, [packageType, localOptions, onSelectOption, selectedOption]);
 
-  const courierCards = DELIVERY_VEHICLE_TYPES.map((vehicle) => {
-    const fare = localOptions.find((item) => item.key === vehicle.key);
-    return { ...vehicle, fare };
-  }).filter((item) => item.fare && item.fare.total !== undefined);
-
-  const payLabel = getDeliveryPayButtonLabel(paymentMethod, selectedFare?.total || 0);
+  const methodOrder = ["walking", "bicycle", "motorcycle", "car"];
+  const courierCards = methodOrder
+    .map((key) => DELIVERY_VEHICLE_TYPES.find((vehicle) => vehicle.key === key))
+    .filter(Boolean)
+    .map((vehicle) => {
+      const fare = localOptions.find((item) => item.key === vehicle.key);
+      return { ...vehicle, fare };
+    })
+    .filter((item) => item.fare && item.fare.total !== undefined);
 
   return (
     <div className="delivery-dash__form-screen">
@@ -113,8 +115,8 @@ export default function DeliveryOptionsScreen({
           ←
         </button>
         <div>
-          <h2>{t("delivery.walking.chooseCourierType", "Choose transportation method")}</h2>
-          <p>{t("delivery.walking.chooseCourierHint", "Select walking, bicycle, motorcycle, or regular car")}</p>
+          <h2>{t("delivery.home.confirmDelivery", "Confirm delivery")}</h2>
+          <p>{form.pickup || "Pickup"} → {form.destination || "Drop-off"} · {distanceKm} km</p>
         </div>
       </div>
 
@@ -193,7 +195,7 @@ export default function DeliveryOptionsScreen({
           disabled={busy || !paymentMethod || (showTermsAcceptance && (!termsChecked || !privacyChecked))}
           aria-busy={busy}
         >
-          {payLabel}
+          {t("delivery.home.confirmDelivery", "CONFIRM DELIVERY")}
         </button>
       </div>
     </div>

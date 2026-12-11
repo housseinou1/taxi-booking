@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { API_URL } from "../apiConfig";
 import CourierSubpageShell from "./CourierSubpageShell";
@@ -80,6 +81,7 @@ function DocumentRow({ document, onManage }) {
 }
 
 export default function DeliveryCourierProfileDashboard() {
+  const { t } = useTranslation();
   const [data, setData] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -161,8 +163,12 @@ export default function DeliveryCourierProfileDashboard() {
   const walletBalance = data?.wallet_balance || data?.wallet?.balance || lifetime.wallet_balance || 0;
   const todayEarnings = today.earnings || today.total_earnings || data?.today_earnings || 0;
   const weeklyEarnings = data?.week?.earnings || data?.weekly_earnings || lifetime.weekly_earnings || 0;
+  const monthlyEarnings = data?.month?.earnings || 0;
   const completedToday = today.completed_deliveries || today.deliveries || 0;
-  const acceptanceRate = lifetime.acceptance_rate || 0;
+  const acceptanceRate = lifetime.acceptance_rate;
+  const acceptanceLabel = acceptanceRate == null || acceptanceRate === ""
+    ? t("delivery.home.notEnoughRequests", "Not enough requests yet")
+    : `${acceptanceRate}%`;
   const recentActivity = [
     {
       icon: "💸",
@@ -372,7 +378,7 @@ export default function DeliveryCourierProfileDashboard() {
               </article>
               <article className="courier-profile__stat">
                 <span>Acceptance</span>
-                <strong>{lifetime.acceptance_rate || 0}%</strong>
+                <strong>{acceptanceLabel}</strong>
               </article>
               <article className="courier-profile__stat">
                 <span>Online Time</span>
@@ -394,10 +400,12 @@ export default function DeliveryCourierProfileDashboard() {
                 <div>
                   <span className="courier-profile__eyebrow">This week</span>
                   <strong>{formatMRU(weeklyEarnings)}</strong>
+                  <span className="courier-profile__eyebrow">This month</span>
+                  <strong>{formatMRU(monthlyEarnings)}</strong>
                 </div>
                 <div>
                   <span className="courier-profile__eyebrow">Acceptance</span>
-                  <strong>{acceptanceRate}%</strong>
+                  <strong>{acceptanceLabel}</strong>
                 </div>
                 <div className="courier-profile__performance-bar" aria-hidden>
                   <span style={{ width: `${Math.min(100, Number(acceptanceRate || 0))}%` }} />

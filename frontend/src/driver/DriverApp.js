@@ -31,6 +31,7 @@ import {
 import { EmergencySupportButton } from "./DriverSupport";
 import { isNative } from "../native/platform";
 import { getStableDeviceId } from "../native/deviceId";
+import { setYalaTransactionActive } from "../native/appUpdate";
 import { haversineKm } from "../delivery/deliveryPricing";
 import {
   getRideAlertSoundStyle,
@@ -301,6 +302,12 @@ export default function DriverApp() {
 
   const activeRide = activeRides[0];
   const waitMinutes = isOnline ? Math.max(1, Math.min(9, availableRides.length + 1)) : 1;
+
+  // Suppress store-update prompts while a trip is underway.
+  useEffect(() => {
+    setYalaTransactionActive("driver-trip", Boolean(activeRide));
+    return () => setYalaTransactionActive("driver-trip", false);
+  }, [activeRide]);
 
   useEffect(() => {
     notificationAudioRef.current = new Audio("/notification.wav");

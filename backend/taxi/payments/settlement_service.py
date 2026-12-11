@@ -19,8 +19,27 @@ from .wallet_ledger import apply_wallet_transaction, get_or_create_wallet
 
 logger = logging.getLogger(__name__)
 TWO = Decimal("0.01")
-MOBILE_METHODS = {"bankily", "masrvi", "seddad", "sedad", "masravi"}
-DELIVERY_PREPAY_METHODS = {"card", "bankily", "sedad", "masravi", "masrvi", "seddad"}
+MOBILE_METHODS = {
+    "bankily",
+    "masrvi",
+    "seddad",
+    "sedad",
+    "masravi",
+    "bim_bank",
+    "bci_pay",
+    "amanty",
+}
+DELIVERY_PREPAY_METHODS = {
+    "card",
+    "bankily",
+    "sedad",
+    "masravi",
+    "masrvi",
+    "seddad",
+    "bim_bank",
+    "bci_pay",
+    "amanty",
+}
 
 
 class SettlementError(Exception):
@@ -80,6 +99,10 @@ def _normalize_method(method: str) -> str:
     aliases = {
         "masrvi": "masravi",
         "seddad": "sedad",
+        "masrivi": "masravi",
+        "bimbank": "bim_bank",
+        "bcipay": "bci_pay",
+        "bci": "bci_pay",
     }
     method = aliases.get(method, method)
     if method in MOBILE_METHODS or method == "card":
@@ -491,6 +514,18 @@ def approve_refund(refund: RefundRequest, admin_note=""):
     refund.wallet_refund_tx = wallet_tx
     refund.resolved_at = timezone.now()
     refund.save(update_fields=["status", "wallet_refund_tx", "resolved_at"])
+    try:
+        from ambassadors.services import reverse_source
+
+        record = refund.payment_record
+        if record.ride_id:
+            reverse_source(f"ride:{record.ride_id}")
+        if record.delivery_id:
+            reverse_source(f"delivery:{record.delivery_id}")
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).exception("Ambassador reversal failed refund=%s", refund.id)
     return refund
 
 

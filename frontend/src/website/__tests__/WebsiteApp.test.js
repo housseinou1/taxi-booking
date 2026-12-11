@@ -111,20 +111,22 @@ describe("WebsiteApp shell", () => {
 });
 
 describe("footer CEO block (privacy-compliant corporate identity)", () => {
-  test("shows the Office of the CEO, role, slogan and the official support mailbox", () => {
+  test("keeps the CEO presentation in the footer and off the homepage hero", () => {
     const { container } = render(<WebsiteApp route="home" />);
-    // The corporate block appears in the footer (and the About page when mounted),
-    // so assert presence rather than a single node.
-    expect(screen.getAllByText("Office of the CEO").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Chief Executive Officer \(CEO\)/i).length).toBeGreaterThan(0);
+    const hero = container.querySelector(".ys-hero-mr");
+    expect(hero.textContent).not.toMatch(/Housseinou\s+Sakho/i);
+    expect(hero.querySelector(".ys-hero-mr__credit")).toBeNull();
+    const footer = container.querySelector(".ys-ftr-ceo");
+    expect(footer.textContent).toMatch(/Housseinou Sakho/);
+    expect(footer.textContent).toMatch(/Chief Executive Officer \(CEO\)/i);
     expect(screen.getAllByText(/Moving Mauritania Forward/i).length).toBeGreaterThan(0);
-    // Approved privacy rule: the public block carries the official mailbox, never a
-    // personal executive address.
     expect(container.querySelector('a[href="mailto:support@yalataxi.live"]')).toBeTruthy();
     expect(container.querySelector('a[href="mailto:sakho@yalataxi.live"]')).toBeNull();
-    expect(container.innerHTML).not.toMatch(/Housseinou\s+Sakho/i);
     expect(container.querySelector('a[href="https://www.yalataxi.live"]')).toBeTruthy();
     expect(screen.getAllByText(/Created by:/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("YALA TECHNOLOGIES – MAURITANIA SUARL").length).toBeGreaterThan(0);
+    expect(screen.getByText("About the company")).toBeInTheDocument();
+    expect(screen.getByText("The three applications")).toBeInTheDocument();
   });
 });
 
@@ -148,16 +150,15 @@ describe("customer support contact", () => {
 describe("founder / CEO card (corporate, no personal identity)", () => {
   test("shows the office, role, company and tagline", () => {
     render(<FounderCard t={tFor("en")} />);
-    expect(screen.getByText("Office of the CEO")).toBeInTheDocument();
+    expect(screen.getByText("Housseinou Sakho")).toBeInTheDocument();
     expect(screen.getByText("Chief Executive Officer (CEO)")).toBeInTheDocument();
     expect(screen.getByText("YALA Technologies")).toBeInTheDocument();
     // tagline shares its element with the company name, so match loosely
     expect(screen.getByText(/Moving Mauritania Forward/)).toBeInTheDocument();
   });
 
-  test("never renders a personal executive name or mailbox", () => {
+  test("uses the official support mailbox", () => {
     const { container } = render(<FounderCard t={tFor("en")} />);
-    expect(container.innerHTML).not.toMatch(/Housseinou\s+Sakho/i);
     expect(container.querySelector('a[href^="mailto:sakho"]')).toBeNull();
   });
 
@@ -183,11 +184,11 @@ describe("founder / CEO card (corporate, no personal identity)", () => {
   test("renders in French and Arabic", () => {
     const fr = render(<FounderCard t={tFor("fr")} />);
     expect(fr.getByText("Directeur Général (CEO)")).toBeInTheDocument();
-    expect(fr.getByText("Direction Générale")).toBeInTheDocument();
+    expect(fr.getByText("Housseinou Sakho")).toBeInTheDocument();
     fr.unmount();
     const ar = render(<FounderCard t={tFor("ar")} />);
     expect(ar.getByText("الرئيس التنفيذي (CEO)")).toBeInTheDocument();
-    expect(ar.getByText("الإدارة العامة")).toBeInTheDocument();
+    expect(ar.getByText("Housseinou Sakho")).toBeInTheDocument();
   });
 });
 

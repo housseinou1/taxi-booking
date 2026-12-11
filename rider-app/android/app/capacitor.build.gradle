@@ -17,6 +17,7 @@ dependencies {
     implementation project(':capacitor-preferences')
     implementation project(':capacitor-push-notifications')
     implementation project(':capacitor-splash-screen')
+    implementation project(':capawesome-capacitor-app-update')
     implementation project(':capacitor-native-biometric')
     implementation project(':capacitor-secure-storage-plugin')
 

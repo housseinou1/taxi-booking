@@ -26,6 +26,7 @@ import useDeliveryCourierRealtime from "./useDeliveryCourierRealtime";
 import useCourierLocationReporter from "./useCourierLocationReporter";
 import { useDeliveryChatUnread } from "./useDeliveryChatUnread";
 import { stopDeliveryOfferAlert, startDeliveryOfferAlertLoop, unlockRideRequestSound } from "../native/sound";
+import { setYalaTransactionActive } from "../native/appUpdate";
 import { DEFAULT_DELIVERY_CITY } from "./deliveryCities";
 import "./delivery-uber.css";
 import "./delivery-premium-ui.css";
@@ -127,12 +128,12 @@ export default function DeliveryCourierDashboard() {
   };
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("requests");
-  const [sheetState, setSheetState] = useState("half");
+  const [sheetState, setSheetState] = useState("collapsed");
   const [actionBusy, setActionBusy] = useState(false);
   const [dismissedOfferId, setDismissedOfferId] = useState(null);
   const [highlightedOfferId, setHighlightedOfferId] = useState(null);
   const [todayEarnings, setTodayEarnings] = useState(null);
-  const [courierStats, setCourierStats] = useState({ rating: "5.0", acceptanceRate: 100 });
+  const [courierStats, setCourierStats] = useState({ rating: null, acceptanceRate: null });
   const [chatOpen, setChatOpen] = useState(false);
   const [expiredDocAlerts, setExpiredDocAlerts] = useState([]);
   const [completedDelivery, setCompletedDelivery] = useState(null);
@@ -218,19 +219,19 @@ export default function DeliveryCourierDashboard() {
       .then((data) => {
         setCourierProfile(data);
         setCourierStats({
-          rating: String(data?.rating || data?.lifetime?.rating || "5.0"),
-          acceptanceRate: Number(data?.lifetime?.acceptance_rate ?? 100),
+          rating: data?.rating || data?.lifetime?.rating || null,
+          acceptanceRate: data?.lifetime?.acceptance_rate == null ? null : Number(data.lifetime.acceptance_rate),
         });
       })
       .catch(() => {
         setCourierProfile(null);
-        setCourierStats({ rating: "5.0", acceptanceRate: 100 });
+        setCourierStats({ rating: null, acceptanceRate: null });
       });
     apiRequest(`${API_URL}/deliveries/courier/earnings/`)
       .then((data) => {
         const today = data?.today || {};
         setTodayEarnings({
-          amount: Number(today.earnings || 0).toFixed(0),
+          amount: Number(today.earnings || 0).toFixed(2),
           count: today.count || 0,
         });
       })
@@ -264,6 +265,12 @@ export default function DeliveryCourierDashboard() {
 
   const active = mine.filter((d) => !["delivered", "cancelled", "delivery_exception"].includes(d.status));
   const activeDelivery = active[0] || null;
+
+  // Suppress store-update prompts while a delivery is being executed.
+  useEffect(() => {
+    setYalaTransactionActive("courier-delivery", Boolean(activeDelivery));
+    return () => setYalaTransactionActive("courier-delivery", false);
+  }, [activeDelivery]);
   const { unread: chatUnread, setUnread: setChatUnread } = useDeliveryChatUnread(
     activeDelivery?.id,
     activeDelivery?.status,
@@ -767,6 +774,7 @@ export default function DeliveryCourierDashboard() {
             onDecline={handleDeclineOffer}
             showInlineRequests={!showIncomingOffer}
             todayEarnings={todayEarnings}
+            courierStats={courierStats}
             onlineTimeLabel={formatOnlineDuration(liveOnlineMs)}
             sheetState={sheetState}
             onSheetStateChange={setSheetState}

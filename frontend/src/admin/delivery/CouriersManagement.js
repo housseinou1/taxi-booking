@@ -22,8 +22,6 @@ export const VEHICLE_OPTIONS = [
   { value: "motorcycle", label: "Motorcycle" },
   { value: "bicycle", label: "Bicycle" },
   { value: "car", label: "Car" },
-  { value: "van", label: "Van" },
-  { value: "truck", label: "Truck" },
 ];
 
 function statusTone(status) {
@@ -96,9 +94,21 @@ export const COURIER_COLUMNS = [
   { id: "delivery_rating", label: "Rating", sortable: true },
 ];
 
-function Filters({ filters, onChange, onClear }) {
+function Filters({ filters, cities = [], onChange, onClear }) {
   return (
     <div className="admin-filters">
+      <label className="admin-filters__field">
+        City
+        <select value={filters.city} onChange={(e) => onChange("city", e.target.value)}>
+          <option value="">All cities</option>
+          <option value="__unassigned__">Unassigned city</option>
+          {cities.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="admin-filters__field">
         Queue
         <select value={filters.queue} onChange={(e) => onChange("queue", e.target.value)}>
@@ -122,6 +132,14 @@ function Filters({ filters, onChange, onClear }) {
           ))}
         </select>
       </label>
+      <label className="admin-filters__field">
+        <input
+          type="checkbox"
+          checked={filters.include_test}
+          onChange={(e) => onChange("include_test", e.target.checked)}
+        />
+        Include test accounts
+      </label>
       <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={onClear}>
         Clear filters
       </button>
@@ -137,7 +155,8 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState({ queue: "all", vehicle_type: "" });
+  const [cities, setCities] = useState([]);
+  const [filters, setFilters] = useState({ queue: "all", vehicle_type: "", city: "", include_test: false });
   const [sort, setSort] = useState({ key: "", direction: "asc" });
 
   const load = useCallback(async () => {
@@ -150,10 +169,13 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
         search,
         queue: filters.queue === "all" ? "" : filters.queue,
         vehicle_type: filters.vehicle_type,
+        city: filters.city,
+        include_test: filters.include_test ? "1" : "0",
         ordering: sort.key ? (sort.direction === "desc" ? `-${sort.key}` : sort.key) : "newest",
       });
       setRows(data.results || []);
       setSummary(data.summary || null);
+      setCities(data.cities || []);
       setMeta({
         count: data.count || 0,
         page: data.page || 1,
@@ -186,10 +208,11 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
     () => (
       <Filters
         filters={filters}
+        cities={cities}
         onChange={onFilterChange}
         onClear={() => {
           setPage(1);
-          setFilters({ queue: "all", vehicle_type: "" });
+          setFilters({ queue: "all", vehicle_type: "", city: "", include_test: false });
           setSearch("");
         }}
       />

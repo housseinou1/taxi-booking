@@ -953,12 +953,26 @@
 
 .yala-site .ys-lang-select select {
   height: 38px;
+  min-width: 76px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 196, 0, 0.5);
-  background: rgba(0, 0, 0, 0.15);
-  color: #fff;
-  padding: 0 10px;
+  border: 1px solid rgba(255, 196, 0, 0.85);
+  background-color: #fff;
+  color: #034223;
+  padding: 0 28px 0 12px;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 38px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #034223 50%), linear-gradient(135deg, #034223 50%, transparent 50%);
+  background-position: calc(100% - 16px) 16px, calc(100% - 11px) 16px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+.yala-site[dir="rtl"] .ys-lang-select select {
+  padding: 0 12px 0 28px;
+  background-position: 16px 16px, 11px 16px;
 }
 .yala-site .ys-btn-gold {
   background: linear-gradient(180deg, #ffd54f, var(--ys-mr-gold));
@@ -986,10 +1000,10 @@
 .yala-site .ys-hero-mr__inner {
   max-width: var(--ys-maxw);
   margin: 0 auto;
-  padding: 48px 24px 56px;
+  padding: 28px 24px 32px;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 188px;
+  gap: 28px;
   align-items: center;
 }
 .yala-site .ys-hero-mr__brand {
@@ -1028,7 +1042,7 @@
   color: var(--ys-mr-gold);
 }
 .yala-site .ys-hero-mr__feats svg { flex-shrink: 0; color: var(--ys-mr-gold); }
-.yala-site .ys-hero-mr__visual { position: relative; min-height: 280px; display: grid; place-items: center; }
+.yala-site .ys-hero-mr__visual { position: relative; min-height: 0; display: grid; place-items: center; }
 
 /* Official corporate logo in the hero (replaces the old "Fast. Safe. Local." card).
    The frame crops the artwork's white margin via a slight overscan, so the logo
@@ -1036,33 +1050,30 @@
    keeps the original proportions (no stretching, no distortion). */
 .yala-site .ys-hero-mr__logo-frame {
   margin: 0;
-  padding: 0;
-  width: min(100%, 420px);
+  padding: 8px;
+  width: 168px;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border-radius: clamp(20px, 4.6vw, 40px);
-  background: #0b2318;              /* only visible if a hairline edge shows */
-  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.38);
+  border-radius: 22px;
+  background: #fff;
+  border: 3px solid var(--ys-mr-gold);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
   display: grid;
   place-items: center;
 }
 .yala-site .ys-hero-mr__logo {
-  width: 112%;                       /* crops the white margin, keeps proportions */
-  height: 112%;
-  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   object-position: center;
   display: block;
   user-select: none;
   -webkit-user-drag: none;
 }
-@media (max-width: 900px) {
-  .yala-site .ys-hero-mr__logo-frame { width: min(100%, 340px); }
-}
-@media (max-width: 520px) {
-  .yala-site .ys-hero-mr__logo-frame {
-    width: min(88%, 300px);
-    border-radius: 22px;
-  }
+@media (max-width: 1050px) {
+  .yala-site .ys-hero-mr__inner { padding: 22px 20px 26px; }
+  .yala-site .ys-hero-mr__visual { order: -1; }
+  .yala-site .ys-hero-mr__logo-frame { width: 112px; border-radius: 18px; padding: 6px; }
 }
 
 .yala-site .ys-hero-mr__photo {
@@ -1738,109 +1749,281 @@
 }
 
 /* ------------------------------------------------------ company presentation */
-.yala-site .ys-company-presentation {
-  background: #fff; padding: 64px 0; border-bottom: 1px solid var(--ys-line);
+.yala-site .ys-corp {
+  background:
+    linear-gradient(180deg, #f7fbf8 0%, #fff 220px);
+  padding: 56px 0 64px;
+  border-bottom: 4px solid transparent;
+  border-image: linear-gradient(90deg, var(--ys-mr-green), var(--ys-mr-gold), var(--ys-mr-red)) 1;
 }
-.yala-site .ys-company-presentation__content {
-  max-width: 1200px; margin: 0 auto; padding: 0 24px;
+.yala-site .ys-corp__intro { text-align: center; max-width: 72rem; margin: 0 auto 28px; }
+.yala-site .ys-corp__rule {
+  display: inline-block;
+  width: 72px;
+  height: 4px;
+  border-radius: 4px;
+  margin-bottom: 14px;
+  background: linear-gradient(90deg, var(--ys-mr-green), var(--ys-mr-gold) 70%, var(--ys-mr-red));
 }
-.yala-site .ys-company-presentation__title {
-  font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 8px;
-  color: var(--ys-primary-deep);
+.yala-site .ys-corp__intro h2 {
+  margin: 0;
+  color: var(--ys-primary-dark);
+  font-size: clamp(1.7rem, 3vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
-.yala-site .ys-company-presentation__subtitle {
-  font-size: 15px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--ys-muted); margin-bottom: 32px;
+.yala-site .ys-corp__tagline {
+  margin: 12px 0 0;
+  color: #3f4d45;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.45;
 }
-.yala-site .ys-company-presentation__section {
-  margin-bottom: 48px; padding-bottom: 40px; border-bottom: 1px solid var(--ys-line);
+.yala-site .ys-corp__stats {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
-.yala-site .ys-company-presentation__section:last-child {
-  border-bottom: none; padding-bottom: 0; margin-bottom: 0;
+.yala-site .ys-corp__stats li {
+  background: #fff;
+  border: 1px solid rgba(0, 98, 51, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(3, 79, 47, 0.06);
+  padding: 18px 16px 16px;
+  text-align: center;
 }
-.yala-site .ys-company-presentation__section h4 {
-  font-size: 20px; font-weight: 800; letter-spacing: -0.015em; margin: 0 0 16px;
-  color: var(--ys-ink);
+.yala-site .ys-corp__stat-ico {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ys-mr-green);
+  color: #fff;
 }
-.yala-site .ys-company-presentation__section p {
-  margin: 0 0 16px; font-size: 15px; line-height: 1.7; color: var(--ys-ink-soft);
+.yala-site .ys-corp__stat-ico svg { width: 22px; height: 22px; }
+.yala-site .ys-corp__stats strong {
+  display: block;
+  color: var(--ys-primary-dark);
+  font-size: 2rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
-.yala-site .ys-company-presentation__section p:last-child { margin-bottom: 0; }
-.yala-site .ys-company-presentation__ecosystem {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;
+.yala-site .ys-corp__stats li > span:last-child {
+  display: block;
+  margin-top: 6px;
+  color: #243028;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
 }
-.yala-site .ys-company-presentation__app {
-  background: var(--ys-canvas); border: 1px solid var(--ys-line); border-radius: var(--ys-r-md);
-  padding: 24px; transition: var(--ys-t);
+.yala-site .ys-corp__stack { display: grid; gap: 22px; }
+.yala-site .ys-corp__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
 }
-.yala-site .ys-company-presentation__app:hover {
-  border-color: rgba(0,166,81,.3); transform: translateY(-2px);
+.yala-site .ys-corp__panel {
+  background: #fff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 22px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+  padding: 28px 28px 24px;
 }
-.yala-site .ys-company-presentation__app .ys-icon {
-  font-size: 32px; display: block; margin-bottom: 12px;
+.yala-site .ys-corp__panel--coverage {
+  background:
+    linear-gradient(180deg, rgba(0, 98, 51, 0.05), #fff 72px);
 }
-.yala-site .ys-company-presentation__app h5 {
-  font-size: 17px; font-weight: 700; margin: 0 0 8px; color: var(--ys-primary-deep);
+.yala-site .ys-corp__heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  color: var(--ys-primary-dark);
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
-.yala-site .ys-company-presentation__app p {
-  margin: 0; font-size: 14px; line-height: 1.65; color: var(--ys-ink-soft);
+.yala-site .ys-corp__heading-ico {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--ys-mr-green);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--ys-mr-gold);
 }
-.yala-site .ys-company-presentation__achievements,
-.yala-site .ys-company-presentation__structure,
-.yala-site .ys-company-presentation__opportunities,
-.yala-site .ys-company-presentation__objectives,
-.yala-site .ys-company-presentation__values {
-  margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;
+.yala-site .ys-corp__heading-ico svg { width: 24px; height: 24px; }
+.yala-site .ys-corp__panel p,
+.yala-site .ys-corp__note p {
+  margin: 0 0 14px;
+  color: #243028;
+  font-size: 1.02rem;
+  line-height: 1.7;
 }
-.yala-site .ys-company-presentation__achievements li,
-.yala-site .ys-company-presentation__structure li,
-.yala-site .ys-company-presentation__opportunities li,
-.yala-site .ys-company-presentation__objectives li,
-.yala-site .ys-company-presentation__values li {
-  display: flex; gap: 10px; align-items: flex-start;
-  font-size: 14.5px; line-height: 1.6; color: var(--ys-ink-soft);
+.yala-site .ys-corp__panel p:last-child,
+.yala-site .ys-corp__note p:last-child { margin-bottom: 0; }
+.yala-site .ys-corp__split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 22px 32px;
 }
-.yala-site .ys-company-presentation__achievements li::before,
-.yala-site .ys-company-presentation__structure li::before,
-.yala-site .ys-company-presentation__opportunities li::before,
-.yala-site .ys-company-presentation__objectives li::before,
-.yala-site .ys-company-presentation__values li::before {
-  content: '✓'; color: var(--ys-primary-deep); font-weight: 800; flex-shrink: 0;
+.yala-site .ys-corp__apps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 8px 0 16px;
 }
-.yala-site .ys-company-presentation__closing {
-  text-align: center; padding: 32px; background: linear-gradient(135deg, rgba(0,166,81,.05), rgba(245,183,25,.05));
-  border-radius: var(--ys-r-lg);
+.yala-site .ys-corp__apps article {
+  background: #fff;
+  border: 1px solid rgba(0, 98, 51, 0.12);
+  border-top: 4px solid var(--ys-mr-green);
+  border-radius: 16px;
+  padding: 18px 16px 16px;
+  box-shadow: 0 8px 22px rgba(3, 79, 47, 0.05);
 }
-.yala-site .ys-company-presentation__closing-text {
-  font-size: 17px; font-weight: 700; color: var(--ys-primary-deep); margin: 0 0 12px;
+.yala-site .ys-corp__apps article:nth-child(2) { border-top-color: var(--ys-mr-gold); }
+.yala-site .ys-corp__apps article:nth-child(3) { border-top-color: var(--ys-mr-red); }
+.yala-site .ys-corp__steps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  counter-reset: ys-step;
 }
-.yala-site .ys-company-presentation__closing-text .ys-icon { margin-inline-end: 10px; }
-.yala-site .ys-company-presentation__closing-subtext {
-  font-size: 15px; font-weight: 600; color: var(--ys-ink-soft); margin: 0;
+.yala-site .ys-corp__steps li {
+  counter-increment: ys-step;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #243028;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.yala-site .ys-corp__steps li::before {
+  content: counter(ys-step);
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ys-mr-green);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.yala-site .ys-corp__app-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+  background: #fff;
+  color: var(--ys-mr-green);
+  border: 1px solid rgba(0, 98, 51, 0.14);
+}
+.yala-site .ys-corp__apps h4 {
+  margin: 0 0 8px;
+  color: var(--ys-primary-dark);
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+.yala-site .ys-corp__apps p { margin: 0; font-size: 0.96rem; }
+.yala-site .ys-corp__note {
+  background: rgba(255, 196, 0, 0.12);
+  border: 1px solid rgba(180, 120, 0, 0.28);
+  border-inline-start: 4px solid var(--ys-mr-red);
+  border-radius: 14px;
+  padding: 16px 18px 2px;
+}
+.yala-site .ys-corp__points {
+  list-style: none;
+  margin: 4px 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.yala-site .ys-corp__points li {
+  margin: 0;
+  padding: 12px 14px;
+  background: #f8faf9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-inline-start: 3px solid var(--ys-mr-green);
+  border-radius: 12px;
+  color: #243028;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.yala-site .ys-corp__cities {
+  margin: 0 0 14px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px dashed rgba(0, 98, 51, 0.35);
+  border-radius: 14px;
+  color: var(--ys-primary-dark);
+  font-weight: 700;
+  line-height: 1.6;
+}
+.yala-site .ys-corp__close { font-weight: 600; }
+.yala-site .ys-corp__closing {
+  text-align: center;
+  padding: 32px 24px;
+  border-radius: 22px;
+  color: #fff;
+  background: linear-gradient(115deg, var(--ys-mr-green-dark), var(--ys-mr-green) 62%, #0a4a30);
+  box-shadow: 0 16px 36px rgba(3, 79, 47, 0.18);
+}
+.yala-site .ys-corp__closing p { margin: 0 0 8px; }
+.yala-site .ys-corp__closing-name {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  letter-spacing: 0.01em;
+}
+.yala-site .ys-corp__closing p:nth-child(2) {
+  font-style: italic;
+  color: #fff4c8;
+  font-size: 1.05rem;
+}
+.yala-site .ys-corp__closing-forward {
+  margin-top: 4px;
+  font-weight: 800;
+  color: var(--ys-mr-gold);
 }
 
-/* ------------------------------------------------------ mobile company presentation */
-@media (max-width: 768px) {
-  .yala-site .ys-company-presentation__content { padding: 0 16px; }
-  .yala-site .ys-company-presentation__title { font-size: 26px; }
-  .yala-site .ys-company-presentation__section { margin-bottom: 32px; padding-bottom: 32px; }
-  .yala-site .ys-company-presentation__ecosystem { grid-template-columns: 1fr; }
-  .yala-site .ys-company-presentation__achievements,
-  .yala-site .ys-company-presentation__structure,
-  .yala-site .ys-company-presentation__opportunities,
-  .yala-site .ys-company-presentation__objectives,
-  .yala-site .ys-company-presentation__values {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 900px) {
+  .yala-site .ys-corp { padding: 36px 0 44px; }
+  .yala-site .ys-corp__stats,
+  .yala-site .ys-corp__pair,
+  .yala-site .ys-corp__apps,
+  .yala-site .ys-corp__split,
+  .yala-site .ys-corp__points { grid-template-columns: 1fr 1fr; }
+  .yala-site .ys-corp__panel { padding: 22px 18px 18px; }
 }
-
-/* ------------------------------------------------------ RTL company presentation */
-.yala-site[dir='rtl'] .ys-company-presentation__achievements li::before,
-.yala-site[dir='rtl'] .ys-company-presentation__structure li::before,
-.yala-site[dir='rtl'] .ys-company-presentation__opportunities li::before,
-.yala-site[dir='rtl'] .ys-company-presentation__objectives li::before,
-.yala-site[dir='rtl'] .ys-company-presentation__values li::before {
-  transform: scaleX(-1);
+@media (max-width: 640px) {
+  .yala-site .ys-corp__stats,
+  .yala-site .ys-corp__pair,
+  .yala-site .ys-corp__apps,
+  .yala-site .ys-corp__split,
+  .yala-site .ys-corp__points { grid-template-columns: 1fr; }
+  .yala-site .ys-corp__heading { font-size: 1.28rem; }
+  .yala-site .ys-corp__stats strong { font-size: 1.7rem; }
 }
 .yala-site .visually-hidden {
   position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden;

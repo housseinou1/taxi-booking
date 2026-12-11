@@ -14,6 +14,26 @@ can no longer receive NULL regardless of which code version writes the row.
 from django.db import migrations
 
 
+def set_billing_defaults(apps, schema_editor):
+    if schema_editor.connection.vendor != "postgresql":
+        return
+    schema_editor.execute(
+        "ALTER TABLE rides_ride "
+        "ALTER COLUMN billing_source SET DEFAULT 'personal', "
+        "ALTER COLUMN cost_center SET DEFAULT ''"
+    )
+
+
+def drop_billing_defaults(apps, schema_editor):
+    if schema_editor.connection.vendor != "postgresql":
+        return
+    schema_editor.execute(
+        "ALTER TABLE rides_ride "
+        "ALTER COLUMN billing_source DROP DEFAULT, "
+        "ALTER COLUMN cost_center DROP DEFAULT"
+    )
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -21,16 +41,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunSQL(
-            sql=(
-                "ALTER TABLE rides_ride "
-                "ALTER COLUMN billing_source SET DEFAULT 'personal', "
-                "ALTER COLUMN cost_center SET DEFAULT ''"
-            ),
-            reverse_sql=(
-                "ALTER TABLE rides_ride "
-                "ALTER COLUMN billing_source DROP DEFAULT, "
-                "ALTER COLUMN cost_center DROP DEFAULT"
-            ),
-        ),
+        migrations.RunPython(set_billing_defaults, drop_billing_defaults),
     ]

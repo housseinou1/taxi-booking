@@ -216,9 +216,9 @@ describe('RiderHome — payment selector wiring', () => {
 
     const group = within(screen.getByRole('group', { name: /payment method/i }));
 
-    fireEvent.click(group.getByRole('button', { name: 'Masravi' }));
+    fireEvent.click(group.getByRole('button', { name: 'Masrvi' }));
     await waitFor(() => {
-      expect(group.getByRole('button', { name: 'Masravi' })).toHaveAttribute('aria-pressed', 'true');
+      expect(group.getByRole('button', { name: 'Masrvi' })).toHaveAttribute('aria-pressed', 'true');
     });
     expect(localStorage.getItem(PAYMENT_METHOD_STORAGE_KEY)).toBe('masrvi');
 
@@ -226,7 +226,7 @@ describe('RiderHome — payment selector wiring', () => {
     await waitFor(() => {
       expect(group.getByRole('button', { name: 'Sedad' })).toHaveAttribute('aria-pressed', 'true');
     });
-    expect(group.getByRole('button', { name: 'Masravi' })).toHaveAttribute('aria-pressed', 'false');
+    expect(group.getByRole('button', { name: 'Masrvi' })).toHaveAttribute('aria-pressed', 'false');
     expect(localStorage.getItem(PAYMENT_METHOD_STORAGE_KEY)).toBe('seddad');
 
     fireEvent.click(group.getByRole('button', { name: 'Card' }));

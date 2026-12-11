@@ -16,6 +16,7 @@ export const DELIVERY_VEHICLE_TYPES = [
   {
     key: "car",
     label: "Vehicle / Car",
+    labels: { en: "Car", fr: "Voiture", ar: "سيارة" },
     icon: "🚗",
     description: "Car for large packages and bulky items.",
     maxPackage: "Large packages",
@@ -23,6 +24,7 @@ export const DELIVERY_VEHICLE_TYPES = [
   {
     key: "bicycle",
     label: "Bicycle",
+    labels: { en: "Bicycle", fr: "Vélo", ar: "دراجة" },
     icon: "🚲",
     description: "Best for small food, pharmacy, and courier items.",
     maxPackage: "Small packages",
@@ -30,6 +32,7 @@ export const DELIVERY_VEHICLE_TYPES = [
   {
     key: "motorcycle",
     label: "Motorcycle",
+    labels: { en: "Motorcycle", fr: "Moto", ar: "دراجة نارية" },
     icon: "🏍️",
     description: "Fast city deliveries up to medium packages.",
     maxPackage: "Medium packages",

@@ -424,12 +424,15 @@ def _courier_queue_filter(queryset, queue):
     return queryset
 
 
-def _courier_summary():
-    """Queue counts across the whole courier universe (not the current filter)."""
-    courier_ids = list(_courier_profile_ids())
-    settings_qs = DriverDeliverySettings.objects.filter(driver_id__in=courier_ids)
+def _courier_summary(queryset=None):
+    """Queue counts for the couriers in view. Defaults to the full directory."""
+    if queryset is None:
+        user_ids = list(_courier_profile_ids())
+    else:
+        user_ids = list(queryset.values_list("user_id", flat=True))
+    settings_qs = DriverDeliverySettings.objects.filter(driver_id__in=user_ids)
     return {
-        "total": len(courier_ids),
+        "total": len(user_ids),
         "approved": settings_qs.filter(
             courier_status="approved", driver__is_active=True
         ).count(),
@@ -476,6 +479,21 @@ def admin_couriers_list(request):
     if status_filter and status_filter != "all":
         queryset = queryset.filter(status=status_filter)
 
+    include_test = request.query_params.get("include_test") == "1"
+    if not include_test:
+        queryset = queryset.exclude(
+            Q(user__email__iendswith="@yala.test") | Q(user__email__iendswith="@example.com")
+        )
+
+    city_names = sorted(
+        {name for name in queryset.values_list("user__city__name", flat=True) if name}
+    )
+    city = (request.query_params.get("city") or "").strip()
+    if city == "__unassigned__":
+        queryset = queryset.filter(user__city__isnull=True)
+    elif city and city.lower() != "all":
+        queryset = queryset.filter(user__city__name__iexact=city)
+
     vehicle_type = (request.query_params.get("vehicle_type") or "").strip().lower()
     if vehicle_type and vehicle_type != "all":
         queryset = queryset.filter(
@@ -505,7 +523,8 @@ def admin_couriers_list(request):
             for profile in page
         ]
     )
-    response.data["summary"] = _courier_summary()
+    response.data["summary"] = _courier_summary(queryset)
+    response.data["cities"] = city_names
     return response
 
 

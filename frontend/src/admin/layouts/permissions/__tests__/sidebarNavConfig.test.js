@@ -25,19 +25,15 @@ import {
  * management pages live inside them as dropdown children.
  */
 const REQUIRED_GROUPS = [
-  "Home Dashboard",
-  "Executive Command Center",
-  "Operations Management",
-  "Drivers & Fleet Management",
-  "Rider & Customer Management",
-  "YALA Delivery Management",
-  "Employees & Human Resources",
-  "Customer Support",
-  "Finance & Accounting",
+  "National Overview",
+  "City Management",
+  "Driver Management",
+  "Rider Management",
+  "Delivery Management",
+  "Ambassador Management",
+  "Financial Management",
   "Trust & Safety",
-  "Reports & Analytics",
-  "Platform Administration",
-  "Settings & Configuration",
+  "System Administration",
 ];
 
 /** Management pages that must stay reachable from inside those groups. */
@@ -78,7 +74,7 @@ describe("Yala Admin sidebar navigation", () => {
 
   it("uses the official application names and no corrupted icon glyphs", () => {
     const labels = SIDEBAR_NAV_ITEMS.map((item) => item.label).join(" ");
-    expect(labels).toContain("YALA Delivery Management");
+    expect(labels).toContain("Delivery Management");
 
     const assertIcon = (icon) => {
       expect(typeof icon).toBe("string");
@@ -123,17 +119,15 @@ describe("Yala Admin sidebar navigation", () => {
     const groups = items.map((item) => item.label);
 
     // Granted modules stay visible...
-    expect(groups).toContain("Home Dashboard");
-    expect(groups).toContain("Operations Management");
+    expect(groups).toContain("National Overview");
 
     // ...and every ungranted one is gone.
-    expect(groups).not.toContain("Finance & Accounting");
+    expect(groups).not.toContain("Financial Management");
     expect(groups).not.toContain("Trust & Safety");
-    expect(groups).not.toContain("YALA Delivery Management");
-    expect(groups).not.toContain("Executive Command Center");
-    expect(groups).not.toContain("Platform Administration");
-    expect(groups).not.toContain("Reports & Analytics");
-    expect(groups).not.toContain("Employees & Human Resources");
+    expect(groups).not.toContain("Delivery Management");
+    expect(groups).not.toContain("Ambassador Management");
+    expect(groups).not.toContain("System Administration");
+    expect(groups).not.toContain("Driver Management");
 
     // No child may leak through from an ungranted module.
     const granted = new Set(permissions.modules);
@@ -142,8 +136,8 @@ describe("Yala Admin sidebar navigation", () => {
     });
 
     // The granted `rides` module remains reachable inside Operations.
-    const ops = items.find((item) => item.id === "ops");
-    expect(ops.children.map((child) => child.module)).toContain("rides");
+    const national = items.find((item) => item.id === "home");
+    expect(national.children.map((child) => child.module)).toContain("rides");
   });
 
   it("shows every module to an elevated (CEO) administrator", () => {
@@ -304,9 +298,9 @@ describe("Driver Management dropdown (Phase 2)", () => {
   const driversGroup = SIDEBAR_NAV_ITEMS.find((item) => item.id === "drivers-fleet");
   const children = driversGroup ? driversGroup.children : [];
 
-  it("keeps the Drivers & Fleet Management section", () => {
+  it("keeps the Driver Management section", () => {
     expect(driversGroup).toBeDefined();
-    expect(driversGroup.label).toBe("Drivers & Fleet Management");
+    expect(driversGroup.label).toBe("Driver Management");
   });
 
   it.each(DRIVER_MANAGEMENT_ENTRIES)("exposes $label at $path", ({ label, path, module }) => {

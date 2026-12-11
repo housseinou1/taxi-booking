@@ -73,7 +73,7 @@ const initialForm = {
   recipient_name: "",
   recipient_phone: "",
   package_type: "small",
-  package_description: "",
+  package_description: "parcels",
   distance_km: "5",
   is_fragile: false,
   customer_notes: "",
@@ -654,6 +654,8 @@ export default function DeliveryCustomerApp() {
         <DeliveryRequestScreen
           form={form}
           category={category}
+          selectedMethod={selectedOption}
+          onSelectMethod={setSelectedOption}
           onChange={(next) => {
             let updated = next;
             if (next.service_city !== form.service_city) {
@@ -668,10 +670,10 @@ export default function DeliveryCustomerApp() {
             }
             setForm(updated);
           }}
-          onCategoryChange={(categoryKey) => {
+          onCategoryChange={(categoryKey, extra = {}) => {
             const defaults = getCategoryFormDefaults(categoryKey);
             setCategory(categoryKey);
-            setForm((prev) => ({ ...prev, ...defaults }));
+            setForm((prev) => ({ ...prev, ...defaults, ...extra }));
           }}
           onContinue={continueToOptions}
           onBack={() => setScreen(SCREENS.HOME)}

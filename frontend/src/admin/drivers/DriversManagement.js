@@ -13,6 +13,8 @@ import DriverDetailsDrawer from "./DriverDetailsDrawer";
 import {
   computeDriverSummary,
   filterDrivers,
+  isConfirmedTestAccount,
+  isTaxiDriver,
   getAccountStatus,
   getOnlineStatus,
   getVerificationStatus,
@@ -103,6 +105,8 @@ export default function DriversManagement({
   // handlers, but Stage 1 routes Suspend/Reactivate through the block/unblock
   // account workflow (onBlockUser), so it is intentionally not destructured.
 }) {
+  const [city, setCity] = useState("");
+  const [includeTest, setIncludeTest] = useState(false);
   const [query, setQuery] = useState("");
   const [verification, setVerification] = useState("");
   const [account, setAccount] = useState("");
@@ -112,12 +116,25 @@ export default function DriversManagement({
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [suspendTarget, setSuspendTarget] = useState(null);
 
-  const summary = useMemo(() => computeDriverSummary(drivers), [drivers]);
+  const operationalDrivers = useMemo(
+    () => drivers.filter((driver) => isTaxiDriver(driver) && (includeTest || !isConfirmedTestAccount(driver))),
+    [drivers, includeTest]
+  );
+  const cityOptions = useMemo(() => {
+    const names = new Set(operationalDrivers.map((driver) => driver.city_name).filter(Boolean));
+    return ["", "__unassigned__", ...Array.from(names).sort()];
+  }, [operationalDrivers]);
+  const cityScoped = useMemo(() => {
+    if (!city) return operationalDrivers;
+    if (city === "__unassigned__") return operationalDrivers.filter((driver) => !driver.city_name);
+    return operationalDrivers.filter((driver) => String(driver.city_name || "").toLowerCase() === city.toLowerCase());
+  }, [operationalDrivers, city]);
+  const summary = useMemo(() => computeDriverSummary(cityScoped), [cityScoped]);
 
   const visibleRows = useMemo(() => {
-    const filtered = filterDrivers(drivers, { query, verification, account, online });
+    const filtered = filterDrivers(cityScoped, { query, verification, account, online });
     return sortDrivers(filtered, sortDirection);
-  }, [drivers, query, verification, account, online, sortDirection]);
+  }, [cityScoped, query, verification, account, online, sortDirection]);
 
   const pageCount = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
@@ -373,6 +390,22 @@ export default function DriversManagement({
         placeholder="All accounts"
       />
       <Select
+        label="City"
+        value={city}
+        onChange={(value) => {
+          setCity(value);
+          resetToFirstPage();
+        }}
+        options={cityOptions.map((value) => ({
+          value,
+          label: value === "" ? "All cities" : value === "__unassigned__" ? "Unassigned city" : value,
+        }))}
+      />
+      <label className="drivers-test-toggle">
+        <input type="checkbox" checked={includeTest} onChange={(event) => setIncludeTest(event.target.checked)} />
+        Include test accounts
+      </label>
+      <Select
         label="Availability"
         value={online}
         onChange={(v) => {
@@ -393,17 +426,18 @@ export default function DriversManagement({
       </header>
 
       <div className="drivers-management__summary">
-        <KPICard label="Total Drivers" value={summary.total} />
-        <KPICard label="Approved" value={summary.approved} tone="success" />
-        <KPICard label="Pending" value={summary.pending} tone="warning" />
-        <KPICard label="Rejected" value={summary.rejected} tone="danger" />
-        <KPICard label="Suspended" value={summary.suspended} tone="danger" />
-        <KPICard label="Online" value={summary.online} tone="success" />
-        <KPICard label="Offline" value={summary.offline} />
-        <KPICard label="New This Month" value={summary.newThisMonth} />
+        <KPICard label="Total Drivers" value={loading ? null : summary.total} loading={loading} />
+        <KPICard label="Approved" value={loading ? null : summary.approved} tone="success" loading={loading} />
+        <KPICard label="Pending" value={loading ? null : summary.pending} tone="warning" loading={loading} />
+        <KPICard label="Rejected" value={loading ? null : summary.rejected} tone="danger" loading={loading} />
+        <KPICard label="Suspended" value={loading ? null : summary.suspended} tone="danger" loading={loading} />
+        <KPICard label="Online" value={loading ? null : summary.online} tone="success" loading={loading} />
+        <KPICard label="Offline" value={loading ? null : summary.offline} loading={loading} />
+        <KPICard label="New This Month" value={loading ? null : summary.newThisMonth} loading={loading} />
         <KPICard
           label="Completed Rides"
           value={summary.totalCompletedRides == null ? "N/A" : summary.totalCompletedRides}
+          loading={loading}
         />
       </div>
 

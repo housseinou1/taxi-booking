@@ -43,13 +43,23 @@ describe("payment method catalog", () => {
   });
 
 
-  test("Mobile Money offers exactly Bankily, Masravi and Sedad", () => {
+  test("Mobile Money offers the six Moosyl collection methods", () => {
     expect(MOBILE_MONEY_PROVIDERS.map((provider) => provider.id)).toEqual([
       "bankily",
-      "masravi",
       "sedad",
+      "masravi",
+      "bim_bank",
+      "bci_pay",
+      "amanty",
     ]);
-    expect(MOBILE_MONEY_PROVIDER_IDS).toEqual(["bankily", "masravi", "sedad"]);
+    expect(MOBILE_MONEY_PROVIDER_IDS).toEqual([
+      "bankily",
+      "sedad",
+      "masravi",
+      "bim_bank",
+      "bci_pay",
+      "amanty",
+    ]);
   });
 
   test("only Mobile Money declares a second-step provider choice", () => {
@@ -65,6 +75,9 @@ describe("payment method catalog", () => {
       "bankily",
       "masravi",
       "sedad",
+      "bim_bank",
+      "bci_pay",
+      "amanty",
       "bank_transfer",
       "wallet",
       "bank_account",

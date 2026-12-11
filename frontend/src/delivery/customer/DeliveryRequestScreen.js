@@ -1,135 +1,55 @@
 import React, { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 
-import DeliveryInstructionFields from "../components/DeliveryInstructionFields";
-import { getCategoryFormFields } from "../deliveryCategoryFields";
 import { applyDeliveryAreaToForm } from "../deliveryLocationUtils";
 import { DEFAULT_DELIVERY_CITY, MAURITANIA_WILAYAS } from "../deliveryCities";
-import { HOME_DELIVERY_CATEGORIES, getCustomerCategory } from "../deliveryCustomerCategories";
+import { getCustomerCategory } from "../deliveryCustomerCategories";
+import { DELIVERY_VEHICLE_TYPES, getDeliveryVehicleLabel } from "../deliveryVehicleTypes";
+import { WALKING_DEFAULT_MAX_DISTANCE_KM, WALKING_DEFAULT_MAX_WEIGHT_KG } from "../deliveryWalking";
 import { emptyInstructions, instructionsFromDefaults } from "../deliveryInstructionUtils";
 import { getDeliveryInstructionDefaults } from "../../security/securityApi";
+import "../delivery-mauritania.css";
 
-const NOUAKCHOTT_AREAS = [
-  "Tevragh Zeina",
-  "Ksar",
-  "Teyarett",
-  "Toujounine",
-  "Arafat",
-  "Dar Naim",
-  "El Mina",
-  "Sebkha",
-  "Riyad",
-  "Socogim",
-  "Ilot K",
-  "Ilot V",
-  "TVZ Centre",
-  "Palais des Congrès",
-  "Carrefour BMD",
-  "Ancien Aéroport",
-  "Nouakchott Airport",
-  "Marché Capitale",
-  "Cinquième",
-  "Sixième",
-  "Plage",
-  "ZRA",
-  "PK10",
-  "PK12",
-  "PK17",
-  "Bouhdida",
-  "Ten Sweilim",
-  "Basra",
-  "Saudi",
-  "Hay Saken",
+const PACKAGE_CHOICES = [
+  { key: "documents", label: "Documents", category: "documents" },
+  { key: "food", label: "Food", category: "food" },
+  { key: "groceries", label: "Groceries", category: "grocery" },
+  { key: "parcels", label: "Parcels", category: "package" },
+  { key: "other", label: "Other", category: "package" },
 ];
 
-function CategoryField({ field, form, onUpdate }) {
-  const value = form[field.key];
-
-  if (field.type === "toggle") {
-    return (
-      <label>
-        <span className="delivery-dash__field-label">{field.label}</span>
-        <input
-          type="checkbox"
-          checked={Boolean(value)}
-          onChange={(e) => onUpdate(field.key, e.target.checked)}
-        />
-      </label>
-    );
-  }
-
-  if (field.type === "select") {
-    return (
-      <label>
-        <span className="delivery-dash__field-label">{field.label}</span>
-        <select value={value || field.options[0]?.key} onChange={(e) => onUpdate(field.key, e.target.value)}>
-          {field.options.map((option) => (
-            <option key={option.key} value={option.key}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-    );
-  }
-
-  if (field.type === "textarea") {
-    return (
-      <label>
-        <span className="delivery-dash__field-label">{field.label}</span>
-        <textarea
-          value={value || ""}
-          onChange={(e) => onUpdate(field.key, e.target.value)}
-          placeholder={field.placeholder}
-          rows={field.rows || 3}
-          required={field.required}
-        />
-      </label>
-    );
-  }
-
-  if (field.type === "file") {
-    const fileName = value instanceof File ? value.name : "";
-    return (
-      <label>
-        <span className="delivery-dash__field-label">{field.label}</span>
-        <input
-          type="file"
-          accept={field.accept}
-          onChange={(e) => onUpdate(field.key, e.target.files?.[0] || null)}
-        />
-        {fileName ? <small>{fileName}</small> : null}
-      </label>
-    );
-  }
-
-  return (
-    <label>
-      <span className="delivery-dash__field-label">{field.label}</span>
-      <input
-        type={field.type || "text"}
-        value={value ?? ""}
-        onChange={(e) => onUpdate(field.key, e.target.value)}
-        placeholder={field.placeholder}
-        min={field.min}
-        step={field.step}
-        required={field.required}
-      />
-    </label>
-  );
-}
+const SIZE_CHOICES = [
+  { key: "small", label: "Small" },
+  { key: "medium", label: "Medium" },
+  { key: "large", label: "Large" },
+];
 
 export default function DeliveryRequestScreen({
   form,
   category,
+  selectedMethod = "motorcycle",
+  onSelectMethod,
   onChange,
   onCategoryChange,
   onContinue,
   onBack,
 }) {
+  const { t, i18n } = useTranslation();
   const categoryMeta = getCustomerCategory(category);
-  const categoryFields = getCategoryFormFields(category);
+  const deliveryMethods = ["walking", "bicycle", "motorcycle", "car"]
+    .map((key) => DELIVERY_VEHICLE_TYPES.find((item) => item.key === key))
+    .filter(Boolean);
+  const walkingBlocked =
+    !["document", "small"].includes((form.package_type || "small").toLowerCase())
+    || Number(form.weight_kg || 0) > WALKING_DEFAULT_MAX_WEIGHT_KG;
   const formRef = useRef(form);
   formRef.current = form;
+
+  useEffect(() => {
+    if (walkingBlocked && selectedMethod === "walking") {
+      onSelectMethod?.("motorcycle");
+    }
+  }, [walkingBlocked, selectedMethod, onSelectMethod]);
 
   useEffect(() => {
     getDeliveryInstructionDefaults()
@@ -159,160 +79,147 @@ export default function DeliveryRequestScreen({
           ←
         </button>
         <div>
-          <h2>Delivery details</h2>
+          <h2>{t("delivery.home.reviewDelivery", "Delivery details")}</h2>
           <p>{categoryMeta.description}</p>
         </div>
       </div>
 
-      <p className="delivery-dash__section-label">Locations</p>
-      <div className="delivery-dash__location-stack">
-        <div className="delivery-dash__location-row">
-          <div className="delivery-dash__location-rail">
-            <span className="delivery-dash__dot delivery-dash__dot--pickup" />
-            <span className="delivery-dash__line" />
-          </div>
-          <div className="delivery-dash__location-field">
-            <span>Pickup location</span>
-            <select
-              value={form.pickup}
-              onChange={(e) => update("pickup", e.target.value)}
-              required
-            >
-              <option value="">{`Pickup in ${form.service_city || DEFAULT_DELIVERY_CITY}`}</option>
-              {NOUAKCHOTT_AREAS.map((area) => (
-                <option key={area} value={area}>{area}</option>
+      <label className="delivery-dash__field">
+        <span>{t("delivery.walking.pickupAddress", "Pickup location")}</span>
+        <input
+          value={form.pickup}
+          onChange={(e) => update("pickup", e.target.value)}
+          placeholder={`Pickup in ${form.service_city || DEFAULT_DELIVERY_CITY}`}
+          required
+        />
+      </label>
+      <label className="delivery-dash__field">
+        <span>{t("delivery.walking.deliveryAddress", "Drop-off location")}</span>
+        <input
+          value={form.destination}
+          onChange={(e) => update("destination", e.target.value)}
+          placeholder="Where should we deliver?"
+          required
+        />
+      </label>
+      <label className="delivery-dash__field">
+        <span>City</span>
+        <select value={form.service_city} onChange={(e) => update("service_city", e.target.value)}>
+          {MAURITANIA_WILAYAS.map((entry) => (
+            <optgroup key={entry.wilaya} label={entry.wilaya}>
+              {entry.cities.map((city) => (
+                <option key={city.label} value={city.label}>{city.label}</option>
               ))}
-            </select>
-          </div>
-        </div>
-        <div className="delivery-dash__location-row">
-          <div className="delivery-dash__location-rail">
-            <span className="delivery-dash__dot delivery-dash__dot--dropoff" />
-          </div>
-          <div className="delivery-dash__location-field">
-            <span>Dropoff location</span>
-            <select
-              value={form.destination}
-              onChange={(e) => update("destination", e.target.value)}
-              required
-            >
-              <option value="">Where should we deliver?</option>
-              {NOUAKCHOTT_AREAS.map((area) => (
-                <option key={area} value={area}>{area}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
+            </optgroup>
+          ))}
+        </select>
+      </label>
 
-      <p className="delivery-dash__section-label">Category</p>
-      <div className="delivery-dash__card">
-        <label>
-          <span className="delivery-dash__field-label">Delivery type</span>
-          <select
-            value={category}
-            onChange={(e) => onCategoryChange?.(e.target.value)}
+      <p className="delivery-dash__section-label">{t("delivery.home.packageType", "Package type")}</p>
+      <div className="delivery-dash__choice-row">
+        {PACKAGE_CHOICES.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className={`delivery-dash__choice${form.package_description === item.key ? " is-selected" : ""}`}
+            onClick={() => onCategoryChange?.(item.category, { package_description: item.key })}
           >
-            {HOME_DELIVERY_CATEGORIES.map((item) => (
-              <option key={item.key} value={item.key}>
-                {item.icon} {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="delivery-dash__field-label">City</span>
-          <select value={form.service_city} onChange={(e) => update("service_city", e.target.value)}>
-            {MAURITANIA_WILAYAS.map((entry) => (
-              <optgroup key={entry.wilaya} label={entry.wilaya}>
-                {entry.cities.map((city) => (
-                  <option key={city.label} value={city.label}>
-                    {city.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+            {t(`delivery.home.${item.key}`, item.label)}
+          </button>
+        ))}
       </div>
 
-      <p className="delivery-dash__section-label">Recipient</p>
-      <div className="delivery-dash__card delivery-dash__split">
-        <label>
-          <span className="delivery-dash__field-label">Recipient name</span>
-          <input value={form.recipient_name} onChange={(e) => update("recipient_name", e.target.value)} required />
-        </label>
-        <label>
-          <span className="delivery-dash__field-label">Recipient phone</span>
+      <p className="delivery-dash__section-label">{t("delivery.home.packageSize", "Package size")}</p>
+      <div className="delivery-dash__choice-row">
+        {SIZE_CHOICES.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className={`delivery-dash__choice${(form.package_type || "small") === item.key ? " is-selected" : ""}`}
+            onClick={() => update("package_type", item.key)}
+          >
+            {t(`delivery.home.${item.key}`, item.label)}
+          </button>
+        ))}
+      </div>
+      {form.package_type === "large" || selectedMethod === "walking" ? (
+        <label className="delivery-dash__field">
+          <span>Package weight (kg)</span>
           <input
-            value={form.recipient_phone}
-            onChange={(e) => update("recipient_phone", e.target.value)}
-            placeholder="+222..."
-            required
+            inputMode="decimal"
+            value={form.weight_kg || ""}
+            onChange={(e) => update("weight_kg", e.target.value)}
+            placeholder="Required for large packages"
           />
         </label>
-      </div>
-
-      {categoryFields.length > 0 ? (
-        <>
-          <p className="delivery-dash__section-label">Package / item details</p>
-          <div className="delivery-dash__card">
-            {categoryFields.map((field) => (
-              <CategoryField key={field.key} field={field} form={form} onUpdate={update} />
-            ))}
-          </div>
-        </>
       ) : null}
 
-      <p className="delivery-dash__section-label">Additional notes (optional)</p>
-      <div className="delivery-dash__card">
-        <label>
-          <span className="delivery-dash__field-label">Notes / instructions</span>
-          <textarea
-            value={form.customer_notes || ""}
-            onChange={(e) => update("customer_notes", e.target.value)}
-            placeholder="Anything the courier should know about this delivery"
-            rows={3}
-          />
-        </label>
+      <p className="delivery-dash__section-label">{t("delivery.home.deliveryMethod", "Delivery method")}</p>
+      <div className="delivery-dash__choice-row">
+        {deliveryMethods.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className={`delivery-dash__choice${selectedMethod === item.key ? " is-selected" : ""}`}
+            disabled={item.key === "walking" && walkingBlocked}
+            onClick={() => {
+              if (item.key === "walking" && walkingBlocked) return;
+              onSelectMethod?.(item.key);
+            }}
+          >
+            {item.icon} {getDeliveryVehicleLabel(item.key, i18n.language)}
+          </button>
+        ))}
       </div>
+      <p className="delivery-dash__hint">
+        {t(
+          "delivery.home.walkingLimits",
+          "Walking Courier stays limited to 2 km and 5 kg. Package size does not raise those limits."
+        )}
+      </p>
 
-      <p className="delivery-dash__section-label">Dropoff instructions</p>
-      <div className="delivery-dash__card delivery-dash__card--flush">
-        <DeliveryInstructionFields
-          title="Help courier find dropoff"
-          subtitle="Building, gate, and landmark details."
-          instructions={form.dropoff_instructions || emptyInstructions()}
-          onChange={(value) => update("dropoff_instructions", value)}
-          recipientAltPhone={form.recipient_alt_phone || ""}
-          onRecipientAltPhoneChange={(value) => update("recipient_alt_phone", value)}
-          saveAddress={Boolean(form.save_address)}
-          onSaveAddressChange={(value) => update("save_address", value)}
-          saveInstructions={Boolean(form.save_instructions)}
-          onSaveInstructionsChange={(value) => update("save_instructions", value)}
-          addressLabel={form.address_label || "Home"}
-          onAddressLabelChange={(value) => update("address_label", value)}
-          collapsible
-          defaultOpen
+      <label className="delivery-dash__field">
+        <span>{t("delivery.home.recipientName", "Recipient name")}</span>
+        <input value={form.recipient_name} onChange={(e) => update("recipient_name", e.target.value)} required />
+      </label>
+      <label className="delivery-dash__field">
+        <span>{t("delivery.home.recipientPhone", "Recipient phone number")}</span>
+        <input
+          value={form.recipient_phone}
+          onChange={(e) => update("recipient_phone", e.target.value)}
+          placeholder="+222"
+          required
         />
-      </div>
-
-      <p className="delivery-dash__section-label">Pickup instructions (optional)</p>
-      <div className="delivery-dash__card delivery-dash__card--flush">
-        <DeliveryInstructionFields
-          title="Pickup location details"
-          subtitle="Use if pickup is hard to find."
-          instructions={form.pickup_instructions || emptyInstructions()}
-          onChange={(value) => update("pickup_instructions", value)}
-          showSaveOptions={false}
-          showAltPhone={false}
-          collapsible
-          defaultOpen={false}
+      </label>
+      <label className="delivery-dash__field">
+        <input
+          type="checkbox"
+          checked={Boolean(form.is_fragile)}
+          onChange={(e) => update("is_fragile", e.target.checked)}
+        /> Fragile item
+      </label>
+      <label className="delivery-dash__field">
+        <span>{t("delivery.home.additionalInstructions", "Additional instructions")}</span>
+        <textarea
+          value={form.customer_notes || ""}
+          onChange={(e) => {
+            const notes = e.target.value;
+            onChange({
+              ...form,
+              customer_notes: notes,
+              dropoff_instructions: {
+                ...(form.dropoff_instructions || emptyInstructions()),
+                extra_instructions: notes,
+              },
+            });
+          }}
+          placeholder={t("delivery.home.instructionsPlaceholder", "Landmark, mosque, shop, or building description")}
+          rows={3}
         />
-      </div>
+      </label>
 
       <button type="button" className="delivery-dash__confirm-btn" onClick={onContinue}>
-        Confirm
+        {t("delivery.home.reviewDelivery", "Review delivery")}
       </button>
     </div>
   );

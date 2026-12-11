@@ -18,6 +18,7 @@ const MENU_ITEMS = [
   { icon: "🔢", label: "Courier Code", path: "/delivery/account#courier-code" },
   { icon: "🏦", label: "Payment / Withdrawals", path: "/delivery/bank" },
   { icon: "👛", label: "Wallet", path: "/delivery/wallet" },
+  { icon: "🎁", label: "Invite & Earn", path: "/invite" },
   { icon: "🛵", label: "Delivery Type", path: "/delivery/account#delivery-type" },
   { icon: "⚙️", label: "Settings", path: "/delivery/settings" },
   { icon: "💬", label: "Help & Support", path: "/delivery/support" },

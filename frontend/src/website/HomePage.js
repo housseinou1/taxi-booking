@@ -1,11 +1,16 @@
 import React from "react";
 import {
   IconCar,
+  IconDevices,
   IconDownload,
+  IconGlobe,
   IconHeadset,
+  IconLayers,
   IconMap,
   IconPackage,
+  IconPin,
   IconShield,
+  IconTarget,
   IconUsers,
 } from "./WebsiteIcons";
 import WebsiteCityPanel from "./WebsiteCityPanel";
@@ -17,6 +22,38 @@ const WHY = [
   { icon: IconMap, title: "why3t", text: "why3x" },
   { icon: IconHeadset, title: "why4t", text: "why4x" },
 ];
+
+const CORP_STATS = [
+  { icon: IconLayers, value: "companyStatAppsValue", label: "companyStatAppsLabel" },
+  { icon: IconPin, value: "companyStatCitiesValue", label: "companyStatCitiesLabel" },
+  { icon: IconGlobe, value: "companyStatLangsValue", label: "companyStatLangsLabel" },
+  { icon: IconDevices, value: "companyStatPlatformsValue", label: "companyStatPlatformsLabel" },
+];
+
+function numberedKeys(prefix, count) {
+  return Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`);
+}
+
+function CorpHeading({ icon: Icon, children }) {
+  return (
+    <h3 className="ys-corp__heading">
+      <span className="ys-corp__heading-ico" aria-hidden="true">
+        <Icon />
+      </span>
+      <span>{children}</span>
+    </h3>
+  );
+}
+
+function CorpPoints({ keys, t }) {
+  return (
+    <ul className="ys-corp__points">
+      {keys.map((key) => (
+        <li key={key}>{t(key)}</li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * Public home — Mauritanian flag marketing layout (www.yalataxi.live).
@@ -88,150 +125,115 @@ export default function HomePage({ t, selectedCity, onClearCity }) {
 
       <WebsiteCityPanel t={t} selectedCity={selectedCity} onClear={onClearCity} />
 
-      {/* YALA Technologies Company Presentation */}
-      <section className="ys-company-presentation" id="company-presentation" aria-labelledby="company-presentation-title">
+      <section className="ys-corp" id="company-presentation" aria-labelledby="company-presentation-title">
         <div className="ys-wrap">
-          <h2 id="company-presentation-title" className="visually-hidden">{t("companyPresentationTitle")}</h2>
-          <div className="ys-company-presentation__content">
-            <h3 className="ys-company-presentation__title">{t("companyName")}</h3>
-            <p className="ys-company-presentation__subtitle">{t("companyTagline")}</p>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyWhoWeAreTitle")}</h4>
-              <p>{t("companyWhoWeAre")}</p>
-              <p>{t("companyMissionTitle")}</p>
-              <p>{t("companyMission")}</p>
-              <p>{t("companyVisionTitle")}</p>
-              <p>{t("companyVision")}</p>
-            </div>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyDigitalEcosystem")}</h4>
-              <div className="ys-company-presentation__ecosystem">
-                <div className="ys-company-presentation__app">
-                  <span className="ys-icon" aria-hidden="true">🚕</span>
-                  <h5>{t("companyAppRider")}</h5>
-                  <p>{t("companyAppRiderDesc")}</p>
-                </div>
-                <div className="ys-company-presentation__app">
-                  <span className="ys-icon" aria-hidden="true">🚘</span>
-                  <h5>{t("companyAppDriver")}</h5>
-                  <p>{t("companyAppDriverDesc")}</p>
-                </div>
-                <div className="ys-company-presentation__app">
-                  <span className="ys-icon" aria-hidden="true">📦</span>
-                  <h5>{t("companyAppDelivery")}</h5>
-                  <p>{t("companyAppDeliveryDesc")}</p>
+          <div className="ys-corp__intro">
+            <span className="ys-corp__rule" aria-hidden="true" />
+            <h2 id="company-presentation-title">{t("companyName")}</h2>
+            <p className="ys-corp__tagline">{t("companyTagline")}</p>
+          </div>
+
+          <ul className="ys-corp__stats">
+            {CORP_STATS.map(({ icon: Icon, value, label }) => (
+              <li key={label}>
+                <span className="ys-corp__stat-ico" aria-hidden="true"><Icon /></span>
+                <strong>{t(value)}</strong>
+                <span>{t(label)}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="ys-corp__stack">
+            <article className="ys-corp__panel">
+              <CorpHeading icon={IconLayers}>{t("companyWhoWeAreTitle")}</CorpHeading>
+              <div className="ys-corp__split">
+                <p>{t("companyWhoWeAre")}</p>
+                <div>
+                  <p>{t("companyAbout2")}</p>
+                  <p>{t("companyAbout3")}</p>
                 </div>
               </div>
+            </article>
+
+            <div className="ys-corp__pair">
+              <article className="ys-corp__panel">
+                <CorpHeading icon={IconTarget}>{t("companyMissionTitle")}</CorpHeading>
+                <p>{t("companyMission")}</p>
+                <p>{t("companyMission2")}</p>
+              </article>
+              <article className="ys-corp__panel">
+                <CorpHeading icon={IconGlobe}>{t("companyVisionTitle")}</CorpHeading>
+                <p>{t("companyVision")}</p>
+                <p>{t("companyVision2")}</p>
+              </article>
             </div>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyAchievementsTitle")}</h4>
-              <ul className="ys-company-presentation__achievements">
-                <li>{t("companyAchievement1")}</li>
-                <li>{t("companyAchievement2")}</li>
-                <li>{t("companyAchievement3")}</li>
-                <li>{t("companyAchievement4")}</li>
-                <li>{t("companyAchievement5")}</li>
-                <li>{t("companyAchievement6")}</li>
-                <li>{t("companyAchievement7")}</li>
-                <li>{t("companyAchievement8")}</li>
-                <li>{t("companyAchievement9")}</li>
-                <li>{t("companyAchievement10")}</li>
-                <li>{t("companyAchievement11")}</li>
-              </ul>
-            </div>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyStructureTitle")}</h4>
-              <ul className="ys-company-presentation__structure">
-                <li>{t("companyStructure1")}</li>
-                <li>{t("companyStructure2")}</li>
-                <li>{t("companyStructure3")}</li>
-                <li>{t("companyStructure4")}</li>
-                <li>{t("companyStructure5")}</li>
-                <li>{t("companyStructure6")}</li>
-                <li>{t("companyStructure7")}</li>
-                <li>{t("companyStructure8")}</li>
-                <li>{t("companyStructure9")}</li>
-                <li>{t("companyStructure10")}</li>
-              </ul>
-            </div>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyOpportunitiesTitle")}</h4>
-              <p>{t("companyOpportunities")}</p>
-              <ul className="ys-company-presentation__opportunities">
-                <li>{t("companyOpportunity1")}</li>
-                <li>{t("companyOpportunity2")}</li>
-                <li>{t("companyOpportunity3")}</li>
-                <li>{t("companyOpportunity4")}</li>
-                <li>{t("companyOpportunity5")}</li>
-                <li>{t("companyOpportunity6")}</li>
-                <li>{t("companyOpportunity7")}</li>
-                <li>{t("companyOpportunity8")}</li>
-                <li>{t("companyOpportunity9")}</li>
-                <li>{t("companyOpportunity10")}</li>
-              </ul>
-              <p>{t("companyNotOwningVehicle")}</p>
-            </div>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyCoverageTitle")}</h4>
+
+            <article className="ys-corp__panel">
+              <CorpHeading icon={IconDevices}>{t("companyDigitalEcosystem")}</CorpHeading>
+              <p>{t("companyEcosystemIntro")}</p>
+              <div className="ys-corp__apps">
+                <article>
+                  <span className="ys-corp__app-ico" aria-hidden="true"><IconUsers /></span>
+                  <h4>{t("companyAppRider")}</h4>
+                  <p>{t("companyAppRiderDesc")}</p>
+                  <ol className="ys-corp__steps">
+                    {numberedKeys("companyRiderStep", 4).map((key) => <li key={key}>{t(key)}</li>)}
+                  </ol>
+                </article>
+                <article>
+                  <span className="ys-corp__app-ico" aria-hidden="true"><IconCar /></span>
+                  <h4>{t("companyAppDriver")}</h4>
+                  <p>{t("companyAppDriverDesc")}</p>
+                  <ol className="ys-corp__steps">
+                    {numberedKeys("companyDriverStep", 4).map((key) => <li key={key}>{t(key)}</li>)}
+                  </ol>
+                </article>
+                <article>
+                  <span className="ys-corp__app-ico" aria-hidden="true"><IconPackage /></span>
+                  <h4>{t("companyAppDelivery")}</h4>
+                  <p>{t("companyAppDeliveryDesc")}</p>
+                  <ol className="ys-corp__steps">
+                    {numberedKeys("companyDeliveryStep", 4).map((key) => <li key={key}>{t(key)}</li>)}
+                  </ol>
+                </article>
+              </div>
+              <div className="ys-corp__note">
+                <p>{t("companyAppDeliveryWalking")}</p>
+                <p>{t("companyAppDeliveryWalking2")}</p>
+              </div>
+            </article>
+
+            <article className="ys-corp__panel">
+              <CorpHeading icon={IconShield}>{t("companyAchievementsTitle")}</CorpHeading>
+              <p>{t("companyAchievementsIntro")}</p>
+              <CorpPoints keys={numberedKeys("companyAchievement", 8)} t={t} />
+            </article>
+
+            <article className="ys-corp__panel ys-corp__panel--coverage">
+              <CorpHeading icon={IconPin}>{t("companyCoverageTitle")}</CorpHeading>
               <p>{t("companyCoverage")}</p>
+              <p className="ys-corp__cities">{t("companyCities")}</p>
+              <p>{t("companyCoverageDesc")}</p>
+            </article>
+
+            <div className="ys-corp__pair">
+              <article className="ys-corp__panel">
+                <CorpHeading icon={IconGlobe}>{t("companyLanguagesTitle")}</CorpHeading>
+                <p>{t("companyLanguagesText")}</p>
+              </article>
+              <article className="ys-corp__panel">
+                <CorpHeading icon={IconDevices}>{t("companyPlatformsTitle")}</CorpHeading>
+                <p>{t("companyPlatformsText")}</p>
+              </article>
             </div>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyTechTitle")}</h4>
-              <p>{t("companyTech")}</p>
-            </div>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyObjectivesTitle")}</h4>
-              <ul className="ys-company-presentation__objectives">
-                <li>{t("companyObjective1")}</li>
-                <li>{t("companyObjective2")}</li>
-                <li>{t("companyObjective3")}</li>
-                <li>{t("companyObjective4")}</li>
-                <li>{t("companyObjective5")}</li>
-                <li>{t("companyObjective6")}</li>
-                <li>{t("companyObjective7")}</li>
-                <li>{t("companyObjective8")}</li>
-                <li>{t("companyObjective9")}</li>
-              </ul>
-            </div>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyValuesTitle")}</h4>
-              <ul className="ys-company-presentation__values">
-                <li>{t("companyValue1")}</li>
-                <li>{t("companyValue2")}</li>
-                <li>{t("companyValue3")}</li>
-                <li>{t("companyValue4")}</li>
-                <li>{t("companyValue5")}</li>
-                <li>{t("companyValue6")}</li>
-                <li>{t("companyValue7")}</li>
-                <li>{t("companyValue8")}</li>
-                <li>{t("companyValue9")}</li>
-                <li>{t("companyValue10")}</li>
-              </ul>
-            </div>
-            
-            <div className="ys-company-presentation__section">
-              <h4>{t("companyCommitmentTitle")}</h4>
-              <p>{t("companyCommitment")}</p>
-              <p>{t("companyBelieves")}</p>
-              <p>{t("companyBuildingFuture")}</p>
-            </div>
-            
-            <div className="ys-company-presentation__closing">
-              <p className="ys-company-presentation__closing-text">
-                <span className="ys-icon" aria-hidden="true">🇲🇷</span>
+
+            <div className="ys-corp__closing">
+              <p className="ys-corp__closing-name">
+                <span aria-hidden="true">🇲🇷</span>
                 <strong>{t("companyClosing1")}</strong>
               </p>
-              <p className="ys-company-presentation__closing-subtext">{t("companyClosing2")}</p>
-              <p className="ys-company-presentation__closing-subtext">{t("companyClosing3")}</p>
+              <p>{t("companyClosing2")}</p>
+              <p className="ys-corp__closing-forward">{t("companyClosing3")}</p>
             </div>
           </div>
         </div>

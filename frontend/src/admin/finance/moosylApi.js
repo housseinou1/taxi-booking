@@ -14,3 +14,8 @@ const BASE = `${API_URL}/payments`;
 export function fetchMoosylOverview() {
   return authenticatedApi.get(`${BASE}/admin/moosyl/`);
 }
+
+/** CEO-only. Turns one collection method on or off. Does not enable live settlement. */
+export function setMoosylMethod(code, active) {
+  return authenticatedApi.post(`${BASE}/admin/moosyl/methods/`, { code, active });
+}

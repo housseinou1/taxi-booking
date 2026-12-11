@@ -77,7 +77,9 @@ test("homepage footer uses the official support email and no personal mailbox", 
   const html = container.innerHTML;
   expect(html).not.toMatch(/sakhohousseinou@gmail\.com/i);
   expect(html).not.toMatch(/sakho@/i);
-  expect(html).not.toMatch(/Housseinou\s+Sakho/i);
+  const hero = container.querySelector(".ys-hero-mr");
+  expect(hero.textContent).not.toMatch(/Housseinou\s+Sakho/i);
+  expect(container.querySelector(".ys-ftr-ceo").textContent).toMatch(/Housseinou Sakho/);
 });
 
 afterEach(() => {

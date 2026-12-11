@@ -51,6 +51,54 @@ export function IconMap({ className = "" }) {
   );
 }
 
+export function IconPin({ className = "" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="28" height="28" aria-hidden focusable="false">
+      <path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" />
+    </svg>
+  );
+}
+
+export function IconLayers({ className = "" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="28" height="28" aria-hidden focusable="false">
+      <path fill="currentColor" d="M12 3 3 8l9 5 9-5-9-5zm0 8.2L6.2 8 12 4.8 17.8 8 12 11.2zM3 12l9 5 9-5v2l-9 5-9-5v-2zm0 4 9 5 9-5v2l-9 5-9-5v-2z" />
+    </svg>
+  );
+}
+
+export function IconGlobe({ className = "" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="28" height="28" aria-hidden focusable="false">
+      <path fill="currentColor" d="M12 2a10 10 0 1 0 .01 20.01A10 10 0 0 0 12 2zm7.9 9h-3.2a15.7 15.7 0 0 0-1.3-5.1A8.03 8.03 0 0 1 19.9 11zM12 4c.8 1.1 1.7 3.1 2 5H10c.3-1.9 1.2-3.9 2-5zM4.1 13h3.2c.2 1.8.7 3.6 1.3 5.1A8.03 8.03 0 0 1 4.1 13zm3.2-2H4.1a8.03 8.03 0 0 1 4.5-5.1A15.7 15.7 0 0 0 7.3 11zM12 20c-.8-1.1-1.7-3.1-2-5h4c-.3 1.9-1.2 3.9-2 5zm2.7-7H9.3c-.2-1-.3-1.9-.3-3s.1-2 .3-3h5.4c.2 1 .3 1.9.3 3s-.1 2-.3 3zm1.4 6.1c.6-1.5 1.1-3.3 1.3-5.1h3.2a8.03 8.03 0 0 1-4.5 5.1z" />
+    </svg>
+  );
+}
+
+export function IconDevices({ className = "" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="28" height="28" aria-hidden focusable="false">
+      <path fill="currentColor" d="M4 5h10a2 2 0 0 1 2 2v8H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v6h10V7H4zm14 1h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8v-2h10V8z" />
+    </svg>
+  );
+}
+
+export function IconTarget({ className = "" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="28" height="28" aria-hidden focusable="false">
+      <path fill="currentColor" d="M12 2a10 10 0 1 0 .01 20.01A10 10 0 0 0 12 2zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm0 3a5 5 0 1 0 .01 10.01A5 5 0 0 0 12 7zm0 2.2A2.8 2.8 0 1 1 12 14.8 2.8 2.8 0 0 1 12 9.2z" />
+    </svg>
+  );
+}
+
+export function IconBriefcase({ className = "" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="28" height="28" aria-hidden focusable="false">
+      <path fill="currentColor" d="M9 4h6a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V6a2 2 0 0 1 2-2zm0 3h6V6H9v1zM4 11v7h16v-7H4z" />
+    </svg>
+  );
+}
+
 export function IconDownload({ className = "" }) {
   return (
     <svg className={className} viewBox="0 0 24 24" width="20" height="20" aria-hidden focusable="false">

@@ -318,3 +318,236 @@ def _status_notes(checks):
         )
     return notes
 
+
+# ── Store app-version endpoint ───────────────────────────────────────────────
+#
+# Public, unauthenticated version contract consumed by the YALA Rider, Driver
+# and Delivery apps at launch/resume. The answer must stay truthful and cheap:
+#   * the version metadata comes from settings env vars, optionally refined by
+#     the ``app_release_meta`` PlatformSetting (so ops can ship notes/severity
+#     without a redeploy);
+#   * it must never block on external calls — the stores are authoritative for
+#     actual availability (Play's app-update API on Android, the App Store on
+#     iOS); this endpoint only declares what ops has approved for release.
+
+_APP_VERSION_APPS = ("rider", "driver", "delivery")
+_APP_VERSION_PLATFORMS = ("android", "ios", "web")
+_APP_VERSION_SEVERITIES = ("normal", "important", "critical")
+_APP_RELEASE_META_CACHE_KEY = "health:app_release_meta"
+_APP_RELEASE_META_CACHE_TTL = 60
+
+_APP_VERSION_STORE_URLS = {
+    "rider": {
+        "android": "https://play.google.com/store/apps/details?id=com.yala.rider.mr",
+        "ios": "https://apps.apple.com/us/app/yala-rider/id6840065640",
+    },
+    "driver": {
+        "android": "https://play.google.com/store/apps/details?id=com.yala.driver.mr",
+        "ios": "https://apps.apple.com/us/app/yala-driver/id6840620880",
+    },
+    "delivery": {
+        "android": "https://play.google.com/store/apps/details?id=com.yala.delivery.mr",
+        "ios": "https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720",
+    },
+}
+
+
+def _parse_version(value):
+    """Return a comparable (major, minor, patch) tuple from a version string."""
+    parts = []
+    for chunk in str(value or "0").split(".")[:3]:
+        digits = "".join(ch for ch in chunk if ch.isdigit())
+        parts.append(int(digits) if digits else 0)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts)
+
+
+def _version_below(current, minimum):
+    return _parse_version(current) < _parse_version(minimum)
+
+
+def _platform_release_override(app, platform):
+    """Read the ``app_release_meta`` PlatformSetting for this app, if present.
+
+    Expected shape (all keys optional)::
+
+        {"rider": {"latest_version": "1.4.3", "latest_build": 44,
+                   "min_version": "1.0.0", "severity": "important",
+                   "notes": {"en": "…", "fr": "…", "ar": "…"},
+                   "platforms": {"android": {...}, "ios": {...}}}}
+
+    Platform-specific entries win over the app-level ones.
+    """
+    try:
+        from operations.models import PlatformSetting
+
+        raw = PlatformSetting.get_value("app_release_meta", {}) or {}
+    except Exception:
+        # Table missing (migrations not applied) or DB down — env config still applies.
+        return {}
+    entry = raw.get(app) or {}
+    if not isinstance(entry, dict):
+        return {}
+    per_platform = entry.get("platforms") or {}
+    platform_entry = per_platform.get(platform) or {}
+    if not isinstance(platform_entry, dict):
+        platform_entry = {}
+    merged = {**entry, **platform_entry}
+    merged.pop("platforms", None)
+    return merged
+
+
+def _app_release_meta(app, platform):
+    """Resolved release metadata for one app: env defaults + PlatformSetting override.
+
+    Cached briefly so a burst of cold-start checks cannot hammer the DB.
+    """
+    cache_key = f"{_APP_RELEASE_META_CACHE_KEY}:{app}:{platform}"
+    try:
+        cached = cache.get(cache_key)
+    except Exception:
+        cached = None
+    if isinstance(cached, dict):
+        return cached
+
+    min_versions = getattr(settings, "YALA_APP_MIN_VERSIONS", {}) or {}
+    latest_versions = getattr(settings, "YALA_APP_LATEST_VERSIONS", {}) or {}
+    latest_builds = getattr(settings, "YALA_APP_LATEST_BUILDS", {}) or {}
+    severities = getattr(settings, "YALA_APP_UPDATE_SEVERITY", {}) or {}
+    notes = getattr(settings, "YALA_APP_UPDATE_NOTES", {}) or {}
+
+    min_version = str(min_versions.get(app) or "0.0.0")
+    latest_version = str(latest_versions.get(app) or min_version)
+    # latest can never sit below the floor — a stale env pair must not offer a downgrade.
+    if _version_below(latest_version, min_version):
+        latest_version = min_version
+
+    platform_latest = getattr(settings, "YALA_APP_PLATFORM_LATEST", {}) or {}
+    platform_default = ((platform_latest.get(app) or {}).get(platform) or {})
+    if platform_default.get("latest_version"):
+        platform_version = str(platform_default["latest_version"])
+        if not _version_below(platform_version, min_version):
+            latest_version = platform_version
+    platform_build = latest_builds.get(app) or 0
+    if platform_default.get("latest_build") not in (None, ""):
+        try:
+            platform_build = int(platform_default.get("latest_build") or 0)
+        except (TypeError, ValueError):
+            platform_build = latest_builds.get(app) or 0
+
+    meta = {
+        "min_version": min_version,
+        "latest_version": latest_version,
+        "latest_build": int(platform_build or 0),
+        "severity": str(severities.get(app) or "normal"),
+        "notes": {k: v for k, v in (notes.get(app) or {}).items() if v},
+    }
+
+    override = _platform_release_override(app, platform)
+    if override.get("latest_version"):
+        latest = str(override["latest_version"])
+        if not _version_below(latest, meta["min_version"]):
+            meta["latest_version"] = latest
+    if override.get("min_version"):
+        candidate = str(override["min_version"])
+        # An override may only raise the floor, never silently lower it.
+        if not _version_below(candidate, meta["min_version"]):
+            meta["min_version"] = candidate
+    try:
+        meta["latest_build"] = int(override.get("latest_build") or meta["latest_build"])
+    except (TypeError, ValueError):
+        pass
+    if override.get("severity") in _APP_VERSION_SEVERITIES:
+        meta["severity"] = override["severity"]
+    if isinstance(override.get("notes"), dict):
+        merged_notes = dict(meta["notes"])
+        for lang, text in override["notes"].items():
+            if text:
+                merged_notes[str(lang)] = str(text)
+        meta["notes"] = merged_notes
+
+    try:
+        cache.set(cache_key, meta, timeout=_APP_RELEASE_META_CACHE_TTL)
+    except Exception:
+        pass
+    return meta
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def app_version(request):
+    """Report the approved production version window for one YALA app.
+
+    Query params:
+      * ``app``      — rider | driver | delivery (required)
+      * ``platform`` — android | ios | web (optional, affects ``store_url``)
+      * ``version``  — installed version name, e.g. "1.4.2" (optional)
+      * ``build``    — installed build number, e.g. "43" (optional)
+
+    The response deliberately contains no secrets and works even when the
+    release-metadata table is unavailable (env fallback). A caller that cannot
+    reach this endpoint should assume "no verdict" and keep the app usable.
+    """
+    app = str(request.query_params.get("app") or "").strip().lower()
+    if app not in _APP_VERSION_APPS:
+        return Response(
+            {"detail": "app must be one of: rider, driver, delivery"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    platform = str(request.query_params.get("platform") or "").strip().lower()
+    if platform not in _APP_VERSION_PLATFORMS:
+        platform = "android"
+
+    installed_version = str(request.query_params.get("version") or "").strip()
+    installed_build_raw = str(request.query_params.get("build") or "").strip()
+    try:
+        installed_build = int(installed_build_raw) if installed_build_raw else 0
+    except ValueError:
+        installed_build = 0
+
+    meta = _app_release_meta(app, platform)
+    min_version = meta["min_version"]
+    latest_version = meta["latest_version"]
+
+    update_available = False
+    update_required = False
+    if installed_version:
+        update_available = _version_below(installed_version, latest_version)
+        below_floor = _version_below(installed_version, min_version)
+        # A "critical" release makes latest_version the effective floor.
+        if meta["severity"] == "critical":
+            update_required = update_available
+        else:
+            update_required = below_floor
+    elif meta["severity"] == "critical":
+        # No installed version reported — cannot prove the user is below the
+        # floor, so never force-block on an absent version.
+        update_available = False
+
+    resolved_severity = "none"
+    if update_required or (update_available and meta["severity"] == "critical"):
+        resolved_severity = "critical"
+    elif update_available:
+        resolved_severity = meta["severity"] if meta["severity"] in _APP_VERSION_SEVERITIES else "normal"
+
+    store_urls = _APP_VERSION_STORE_URLS.get(app) or {}
+    return Response(
+        {
+            "app": app,
+            "platform": platform,
+            "installed_version": installed_version or None,
+            "installed_build": installed_build or None,
+            "min_version": min_version,
+            "latest_version": latest_version,
+            "latest_build": meta["latest_build"],
+            "update_available": update_available,
+            "update_required": update_required,
+            "severity": resolved_severity,
+            "notes": meta["notes"],
+            "store_url": store_urls.get(platform) or store_urls.get("android"),
+            "checked_at": time.time(),
+        }
+    )
+

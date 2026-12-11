@@ -34,7 +34,14 @@
  */
 
 /** Canonical mobile-money provider ids (backend canonical spelling). */
-export const MOBILE_MONEY_PROVIDER_IDS = ["bankily", "masravi", "sedad"];
+export const MOBILE_MONEY_PROVIDER_IDS = [
+  "bankily",
+  "sedad",
+  "masravi",
+  "bim_bank",
+  "bci_pay",
+  "amanty",
+];
 
 /** Canonical → ride `Payment.method` legacy alias. */
 const RIDE_METHOD_ALIASES = { masravi: "masrvi", sedad: "seddad" };
@@ -92,7 +99,7 @@ export const PAYMENT_CATEGORIES = [
     labelKey: "payments.methods.mobileMoney",
     defaultLabel: "Mobile Money",
     hintKey: "payments.methods.mobileMoneyHint",
-    defaultHint: "Bankily, Masravi or Sedad",
+    defaultHint: "Bankily, Sedad, Masrvi, BimBank, BCI Pay or Amanty",
     methods: [...MOBILE_MONEY_PROVIDER_IDS],
     hasProviders: true,
   },
@@ -170,9 +177,12 @@ export function providersForMethods(availableMethods) {
 
 /** The mobile-money providers offered inside the Mobile Money dropdown. */
 export const MOBILE_MONEY_PROVIDERS = [
-  { id: "bankily", labelKey: "payments.providers.bankily", defaultLabel: "Bankily" },
-  { id: "masravi", labelKey: "payments.providers.masravi", defaultLabel: "Masravi" },
-  { id: "sedad", labelKey: "payments.providers.sedad", defaultLabel: "Sedad" },
+  { id: "bankily", labelKey: "payments.providers.bankily", defaultLabel: "Bankily", mark: "BK" },
+  { id: "sedad", labelKey: "payments.providers.sedad", defaultLabel: "Sedad", mark: "SD" },
+  { id: "masravi", labelKey: "payments.providers.masravi", defaultLabel: "Masrvi", mark: "MV" },
+  { id: "bim_bank", labelKey: "payments.providers.bimBank", defaultLabel: "BimBank", mark: "BB" },
+  { id: "bci_pay", labelKey: "payments.providers.bciPay", defaultLabel: "BCI Pay", mark: "BCI" },
+  { id: "amanty", labelKey: "payments.providers.amanty", defaultLabel: "Amanty", mark: "AM" },
 ];
 
 /** Every method value the catalog can emit, in display order. */
@@ -183,7 +193,15 @@ export const ALL_PAYMENT_METHODS = PAYMENT_CATEGORIES.flatMap((category) => cate
  * Mirrors `payments/settlement_service.py::DELIVERY_PREPAY_METHODS`
  * (`_normalize_method` rejects `wallet`, `bank_transfer` and cash).
  */
-export const DELIVERY_PREPAY_METHODS = ["card", "bankily", "masravi", "sedad"];
+export const DELIVERY_PREPAY_METHODS = [
+  "card",
+  "bankily",
+  "masravi",
+  "sedad",
+  "bim_bank",
+  "bci_pay",
+  "amanty",
+];
 
 /**
  * Methods the ride checkout accepts.
@@ -194,6 +212,9 @@ export const RIDE_PAYMENT_METHODS = [
   "bankily",
   "masrvi",
   "seddad",
+  "bim_bank",
+  "bci_pay",
+  "amanty",
   "wallet",
   "bank_account",
 ];

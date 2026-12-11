@@ -47,6 +47,10 @@ export function fetchCities(params = {}) {
   return authenticatedApi.get(`${BASE}/management/`, { params });
 }
 
+export function fetchCityOperations(params = {}) {
+  return authenticatedApi.get(`${BASE}/management/operations/`, { params });
+}
+
 export function fetchCity(cityId) {
   return authenticatedApi.get(`${BASE}/management/${cityId}/`);
 }

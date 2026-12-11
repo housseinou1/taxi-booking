@@ -5,7 +5,7 @@ export const AMOUNT_PRESETS = [500, 1000, 2000];
 
 export const PAYOUT_METHODS = [
   { id: "bankily", label: "Bankily", icon: "B", backendType: "bankily", supported: true },
-  { id: "sedad", label: "Sedad", icon: "S", backendType: "seddad", supported: true },
+  { id: "sedad", label: "Sedad (manual)", icon: "S", backendType: "seddad", supported: true },
   { id: "masravi", label: "Masravi", icon: "M", backendType: "masrvi", supported: true },
   {
     id: "bank_account",

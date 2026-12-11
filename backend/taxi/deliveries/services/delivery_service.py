@@ -617,6 +617,17 @@ class DeliveryService:
             from .notifications import notify_delivery_payment_event
 
             notify_delivery_payment_event(delivery)
+            if delivery.driver_id:
+                try:
+                    from ambassadors.services import try_validate_user
+
+                    try_validate_user(delivery.driver)
+                except Exception:
+                    import logging
+
+                    logging.getLogger(__name__).exception(
+                        "Ambassador validation failed delivery=%s", delivery.id
+                    )
 
         return delivery
 

@@ -62,7 +62,7 @@ function getVehicleLabels(deliveryVehicleType) {
   }
   return {
     title: "Vehicle information",
-    subtitle: "Tell us about your car or van.",
+    subtitle: "Tell us about your car.",
     make: "Make",
     model: "Model",
     color: "Color",

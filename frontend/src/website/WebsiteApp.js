@@ -150,7 +150,7 @@ function SiteHeader({ t, lang, route, onNavigate, onLangChange, onCitySelect }) 
               >
                 {WEBSITE_LANGS.map((code) => (
                   <option key={code} value={code}>
-                    {code.toUpperCase()}
+                    {code === "en" ? "EN" : code === "fr" ? "FR" : "AR"}
                   </option>
                 ))}
               </select>

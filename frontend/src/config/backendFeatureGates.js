@@ -23,7 +23,16 @@ export function idCardAdminUiEnabled() {
   return envEnabled("REACT_APP_ID_CARD_ADMIN_UI_ENABLED", true);
 }
 
-const MOBILE_MONEY_IDS = new Set(["bankily", "masrvi", "masravi", "seddad", "sedad"]);
+const MOBILE_MONEY_IDS = new Set([
+  "bankily",
+  "masrvi",
+  "masravi",
+  "seddad",
+  "sedad",
+  "bim_bank",
+  "bci_pay",
+  "amanty",
+]);
 
 /** Rider/delivery checkout: keep cash, wallet, card when Moosyl backend is absent. */
 export function filterRiderPaymentOptions(options) {

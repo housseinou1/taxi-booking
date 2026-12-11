@@ -8,6 +8,9 @@ describe("delivery payment helpers", () => {
       "bankily",
       "sedad",
       "masravi",
+      "bim_bank",
+      "bci_pay",
+      "amanty",
     ]);
   });
 
@@ -18,11 +21,11 @@ describe("delivery payment helpers", () => {
   test("builds provider-specific labels", () => {
     expect(getDeliveryPayButtonLabel("bankily", 138)).toBe("Pay with Bankily");
     expect(getDeliveryPayButtonLabel("sedad", 138)).toBe("Pay with Sedad");
-    expect(getDeliveryPayButtonLabel("masravi", 138)).toBe("Pay with Masravi");
+    expect(getDeliveryPayButtonLabel("masravi", 138)).toBe("Pay with Masrvi");
   });
 
   test("maps payment labels for summary", () => {
     expect(getDeliveryPaymentLabel("bankily")).toBe("Bankily");
-    expect(getDeliveryPaymentLabel("masravi")).toBe("Masravi");
+    expect(getDeliveryPaymentLabel("masravi")).toBe("Masrvi");
   });
 });

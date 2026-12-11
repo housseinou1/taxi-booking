@@ -281,6 +281,18 @@ class RiderReferralService:
             and whether credits were withheld.
         """
         referee = ride.rider
+        if not RiderReferral.objects.filter(referee=referee, status="pending").exists():
+            return CreditIssuanceResult(
+                success=False,
+                reason="No pending referral found for this rider.",
+            )
+        from ambassadors.coexistence import legacy_should_withhold
+
+        if legacy_should_withhold(referee):
+            return CreditIssuanceResult(
+                success=False,
+                reason="Ambassador reward already issued for this account. Fare credit was not created.",
+            )
 
         # 1. Get the RiderReferral for this referee with status="pending"
         try:

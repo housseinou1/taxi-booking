@@ -97,6 +97,59 @@ class CityManagementBaseView(APIView):
     def get_city(self, city_id):
         return City.objects.select_related("region").filter(pk=city_id).first()
 
+    def city_access_response(self, request, city):
+        if city is None:
+            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        from .operations_center import can_access_operating_city
+
+        if not can_access_operating_city(request.user, city):
+            return Response({"detail": "You cannot access this city."}, status=status.HTTP_403_FORBIDDEN)
+        return None
+
+
+class CityOperationsView(CityManagementBaseView):
+    """GET — national and per-city operations for the approved cities."""
+
+    def get(self, request):
+        from .operations_center import build_city_operations
+
+        include_test = request.query_params.get("include_test") == "1"
+        payload = build_city_operations(user=request.user, include_test=include_test)
+        if request.query_params.get("export") == "csv":
+            import csv
+            from django.http import HttpResponse
+
+            response = HttpResponse(content_type="text/csv")
+            response["Content-Disposition"] = 'attachment; filename="yala-city-operations.csv"'
+            writer = csv.writer(response)
+            writer.writerow(
+                [
+                    "City",
+                    "Region",
+                    "Drivers",
+                    "Riders",
+                    "Couriers",
+                    "Revenue MRU",
+                    "Platform commission MRU",
+                    "Rides also in another city",
+                ]
+            )
+            for city in payload["cities"]:
+                writer.writerow(
+                    [
+                        city["name"],
+                        city["region"],
+                        city["drivers"]["total"],
+                        city["riders"]["total"],
+                        city["couriers"]["total"],
+                        city["revenue_mru"],
+                        city["platform_commission_mru"],
+                        (city.get("overlap") or {}).get("completed_rides", 0),
+                    ]
+                )
+            return response
+        return Response(payload)
+
 
 class CityManagementListView(CityManagementBaseView):
     """GET — registry with search/region/status filters. POST — add a city."""
@@ -161,8 +214,9 @@ class CityDetailView(CityManagementBaseView):
 
     def get(self, request, city_id):
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
         return Response(
             {
                 "city": serialize_city(city, include_services=True, include_performance=True),
@@ -192,8 +246,9 @@ class CityDetailView(CityManagementBaseView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
 
         editable = {"name", "name_fr", "name_ar", "latitude", "longitude"}
         updates = {}
@@ -238,8 +293,9 @@ class CityActivationView(CityManagementBaseView):
 
     def post(self, request, city_id):
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
         is_active = self.action == "activate"
         city, changed = set_city_active(
             city,
@@ -274,8 +330,9 @@ class CityLiveView(CityManagementBaseView):
 
     def post(self, request, city_id):
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
         is_live = bool(request.data.get("is_live", False))
         try:
             city, changed = set_city_live(
@@ -302,8 +359,9 @@ class CityServicesView(CityManagementBaseView):
 
     def get(self, request, city_id):
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
         return Response(
             {
                 "city_id": city.pk,
@@ -320,8 +378,9 @@ class CityServicesView(CityManagementBaseView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
 
         service = (request.data.get("service") or "").strip()
         category = (request.data.get("category") or "").strip()
@@ -360,8 +419,9 @@ class CityPricingView(CityManagementBaseView):
 
     def get(self, request, city_id):
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
         return Response(
             {
                 "city_id": city.pk,
@@ -378,8 +438,9 @@ class CityPricingView(CityManagementBaseView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
 
         activate = bool(request.data.get("activate", False))
         if activate and not can_ceo_city_actions(request.user):
@@ -422,8 +483,9 @@ class CityPerformanceView(CityManagementBaseView):
 
     def get(self, request, city_id):
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
         return Response(
             {
                 "city_id": city.pk,
@@ -442,8 +504,9 @@ class CityPeopleView(CityManagementBaseView):
 
     def get(self, request, city_id):
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
         return Response(people_by_city(city))
 
 
@@ -452,8 +515,9 @@ class CityCoverageView(CityManagementBaseView):
 
     def get(self, request, city_id):
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
         try:
             latitude = float(request.query_params.get("latitude"))
             longitude = float(request.query_params.get("longitude"))
@@ -472,8 +536,9 @@ class CityServiceAreaView(CityManagementBaseView):
 
     def post(self, request, city_id):
         city = self.get_city(city_id)
-        if city is None:
-            return Response({"detail": "City not found."}, status=status.HTTP_404_NOT_FOUND)
+        denied = self.city_access_response(request, city)
+        if denied:
+            return denied
         if not city_management_ready():
             return Response(
                 {

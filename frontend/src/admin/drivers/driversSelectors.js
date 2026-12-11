@@ -15,6 +15,11 @@ export function isTaxiDriver(driver) {
   return driver?.is_courier === false;
 }
 
+export function isConfirmedTestAccount(driver) {
+  const email = String(driver?.email || driver?.driver_email || "").trim().toLowerCase();
+  return email.endsWith("@yala.test") || email.endsWith("@example.com");
+}
+
 /**
  * Return null for a missing datum (undefined, null) so the UI can render an
  * honest "N/A" instead of coercing the unknown value to 0. Mirrors the

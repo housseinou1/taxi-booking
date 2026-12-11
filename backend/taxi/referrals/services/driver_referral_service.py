@@ -242,6 +242,14 @@ class DriverReferralService:
             BonusIssuanceResult indicating success/failure and any withholding.
         """
         with transaction.atomic():
+            from ambassadors.coexistence import legacy_should_withhold
+
+            if legacy_should_withhold(referral.referee):
+                return BonusIssuanceResult(
+                    success=False,
+                    withheld=True,
+                    reason="Ambassador reward already issued for this account. Driver bonus was not created.",
+                )
             # Lock the referral row to prevent concurrent bonus issuance
             referral = DriverReferral.objects.select_for_update().get(
                 pk=referral.pk

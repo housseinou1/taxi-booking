@@ -23,6 +23,7 @@ export default function DeliveryCourierHomeSheet({
   onDecline,
   showInlineRequests,
   todayEarnings,
+  courierStats = null,
   onlineTimeLabel,
   sheetState = "half",
   onSheetStateChange,
@@ -31,6 +32,7 @@ export default function DeliveryCourierHomeSheet({
     <div className="cce-home">
       <DeliveryCourierTodayPeek
         todayEarnings={todayEarnings}
+        courierStats={courierStats}
         onlineTimeLabel={onlineTimeLabel}
         statusOnline={deliveryMode}
         sheetState={sheetState}
@@ -72,11 +74,15 @@ export default function DeliveryCourierHomeSheet({
           <span>Online</span>
         </div>
         <div>
-          <strong>5.0</strong>
+          <strong>{courierStats?.rating || "—"}</strong>
           <span>Rating</span>
         </div>
         <div>
-          <strong>100%</strong>
+          <strong>
+            {courierStats?.acceptanceRate == null
+              ? "—"
+              : `${courierStats.acceptanceRate}%`}
+          </strong>
           <span>Accept rate</span>
         </div>
       </section>

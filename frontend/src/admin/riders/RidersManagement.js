@@ -89,6 +89,8 @@ export default function RidersManagement({
   onBlockUser,
   onRefresh,
 }) {
+  const [city, setCity] = useState("");
+  const [includeTest, setIncludeTest] = useState(false);
   const [query, setQuery] = useState("");
   const [verification, setVerification] = useState("");
   const [account, setAccount] = useState("");
@@ -97,12 +99,29 @@ export default function RidersManagement({
   const [selectedRider, setSelectedRider] = useState(null);
   const [suspendTarget, setSuspendTarget] = useState(null);
 
-  const summary = useMemo(() => computeRiderSummary(riders), [riders]);
+  const confirmedTest = (rider) => {
+    const email = String(rider?.email || "").trim().toLowerCase();
+    return email.endsWith("@yala.test") || email.endsWith("@example.com");
+  };
+  const operationalRiders = useMemo(
+    () => riders.filter((rider) => includeTest || !confirmedTest(rider)),
+    [riders, includeTest]
+  );
+  const cityOptions = useMemo(() => {
+    const names = new Set(operationalRiders.map((rider) => rider.city_name).filter(Boolean));
+    return ["", "__unassigned__", ...Array.from(names).sort()];
+  }, [operationalRiders]);
+  const cityScoped = useMemo(() => {
+    if (!city) return operationalRiders;
+    if (city === "__unassigned__") return operationalRiders.filter((rider) => !rider.city_name);
+    return operationalRiders.filter((rider) => String(rider.city_name || "").toLowerCase() === city.toLowerCase());
+  }, [operationalRiders, city]);
+  const summary = useMemo(() => computeRiderSummary(cityScoped), [cityScoped]);
 
   const visibleRows = useMemo(() => {
-    const filtered = filterRiders(riders, { query, verification, account });
+    const filtered = filterRiders(cityScoped, { query, verification, account });
     return sortRidersByDate(filtered, sortDirection);
-  }, [riders, query, verification, account, sortDirection]);
+  }, [cityScoped, query, verification, account, sortDirection]);
 
   // Clamp page when the filtered set shrinks.
   const pageCount = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE));
@@ -164,6 +183,11 @@ export default function RidersManagement({
         id: "rider",
         label: "Rider",
         render: (row) => <RiderCell rider={row} getFileUrl={getFileUrl} />,
+      },
+      {
+        id: "city",
+        label: "City",
+        render: (row) => row.city_name || "Unassigned",
       },
       {
         id: "contact",
@@ -281,6 +305,22 @@ export default function RidersManagement({
   const filtersNode = (
     <>
       <Select
+        label="City"
+        value={city}
+        onChange={(value) => {
+          setCity(value);
+          resetToFirstPage();
+        }}
+        options={cityOptions.map((value) => ({
+          value,
+          label: value === "" ? "All cities" : value === "__unassigned__" ? "Unassigned city" : value,
+        }))}
+      />
+      <label className="drivers-test-toggle">
+        <input type="checkbox" checked={includeTest} onChange={(event) => setIncludeTest(event.target.checked)} />
+        Include test accounts
+      </label>
+      <Select
         label="Verification"
         value={verification}
         onChange={(v) => {
@@ -311,11 +351,11 @@ export default function RidersManagement({
       </header>
 
       <div className="riders-management__summary">
-        <KPICard label="Total Riders" value={summary.total} />
-        <KPICard label="Active Riders" value={summary.active} tone="success" />
-        <KPICard label="Pending Verification" value={summary.pending} tone="warning" />
-        <KPICard label="Verified Riders" value={summary.verified} tone="success" />
-        <KPICard label="Suspended Riders" value={summary.suspended} tone="danger" />
+        <KPICard label="Total Riders" value={loading ? null : summary.total} loading={loading} />
+        <KPICard label="Active Riders" value={loading ? null : summary.active} tone="success" loading={loading} />
+        <KPICard label="Pending Verification" value={loading ? null : summary.pending} tone="warning" loading={loading} />
+        <KPICard label="Verified Riders" value={loading ? null : summary.verified} tone="success" loading={loading} />
+        <KPICard label="Suspended Riders" value={loading ? null : summary.suspended} tone="danger" loading={loading} />
       </div>
 
       <DataTable

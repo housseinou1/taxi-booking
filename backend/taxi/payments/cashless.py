@@ -44,6 +44,9 @@ DIGITAL_METHODS = frozenset(
         "masravi",
         "seddad",  # Seddad (legacy alias "sedad")
         "sedad",
+        "bim_bank",  # BimBank via Moosyl (collection only)
+        "bci_pay",  # BCI Pay via Moosyl (collection only)
+        "amanty",  # Amanty via Moosyl (collection only)
         "bank_account",  # supported Mauritanian bank transfer
         "corporate",  # corporate account (post-paid, invoiced)
         "promo_credit",  # promo / credit balance

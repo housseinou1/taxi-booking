@@ -1316,6 +1316,16 @@ def complete_ride(request, ride_id):
             logger.exception("Complete ride broadcast failed ride=%s", ride_id)
 
         try:
+            from ambassadors.services import try_validate_user
+
+            if fresh.rider_id:
+                try_validate_user(fresh.rider)
+            if fresh.driver_id:
+                try_validate_user(fresh.driver)
+        except Exception:
+            logger.exception("Ambassador validation failed ride=%s", ride_id)
+
+        try:
             if fresh.referral_code:
                 rider = fresh.rider
                 completed_count = Ride.objects.filter(

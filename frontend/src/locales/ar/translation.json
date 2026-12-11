@@ -7,20 +7,23 @@
       "card": "بطاقة ائتمان / بطاقة خصم",
       "cardHint": "فيزا أو ماستركارد عبر بوابة دفع آمنة",
       "mobileMoney": "المحفظة الإلكترونية",
-      "mobileMoneyHint": "بنكيلي، مصرفي أو سداد",
+      "mobileMoneyHint": "بنكيلي، سداد، مصرفي، بيم بنك، بي سي آي باي أو أمانتي",
       "wallet": "محفظة يالا",
       "walletHint": "ادفع من رصيد محفظة يالا",
       "bankTransfer": "تحويل بنكي",
       "bankTransferHint": "تحويل من حسابك البنكي الموريتاني"
     },
     "mobileMoney": {
-      "choose": "اختر مزود المحفظة الإلكترونية",
+      "choose": "اختر وسيلة الدفع الإلكترونية",
       "placeholder": "اختر المزود"
     },
     "providers": {
       "bankily": "بنكيلي",
       "masravi": "مصرفي",
-      "sedad": "سداد"
+      "sedad": "سداد",
+      "bimBank": "بيم بنك",
+      "bciPay": "بي سي آي باي",
+      "amanty": "أمانتي"
     },
     "errors": {
       "chooseProvider": "اختر مزود المحفظة الإلكترونية للمتابعة.",
@@ -604,6 +607,9 @@
       "bankily": "بنكيلي",
       "masravi": "مصرفي",
       "seddad": "سداد",
+      "bim_bank": "بيم بنك",
+      "bci_pay": "بي سي آي باي",
+      "amanty": "أمانتي",
       "mobileMoney": "دفع عبر المال المحمول",
       "localWallet": "تحويل محفظة محلية",
       "mobileWallet": "دفع عبر محفظة الهاتف",
@@ -1075,6 +1081,32 @@
       "customerPrice": "سعر العميل",
       "courierShare": "المندوب 80٪",
       "platformShare": "YALA 20٪"
+    },
+    "home":     {
+      "todaysEarnings": "أرباح اليوم",
+      "online": "متصل",
+      "offline": "غير متصل",
+      "goOnline": "ابدأ العمل",
+      "goOffline": "إيقاف العمل",
+      "updating": "جارٍ التحديث...",
+      "reviewDelivery": "مراجعة التوصيل",
+      "confirmDelivery": "تأكيد التوصيل",
+      "additionalInstructions": "تعليمات إضافية",
+      "instructionsPlaceholder": "معلم قريب أو وصف المبنى أو الطابق",
+      "packageType": "نوع الطرد",
+      "packageSize": "حجم الطرد",
+      "deliveryMethod": "طريقة التوصيل",
+      "recipientName": "اسم المستلم",
+      "recipientPhone": "هاتف المستلم",
+      "documents": "مستندات",
+      "food": "طعام",
+      "groceries": "مشتريات",
+      "parcels": "طرود",
+      "other": "أخرى",
+      "small": "صغير",
+      "medium": "متوسط",
+      "large": "كبير",
+      "notEnoughRequests": "لا توجد طلبات كافية بعد"
     }
   },
   "riderHome": {
@@ -1093,5 +1125,17 @@
     "gpsUnsupported": "الموقع الحالي غير مدعوم على هذا الجهاز.",
     "gpsSelected": "تم تحديد الموقع الحالي.",
     "gpsPermission": "إذن الموقع مطلوب لاستخدام موقعك الحالي."
+  },
+  "updates": {
+    "title": "يتوفر تحديث جديد",
+    "versionLabel": "الإصدار {{version}}",
+    "important": "تحديث موصى به",
+    "critical": "تحديث أمني إلزامي",
+    "defaultNotes": "إصلاحات للأخطاء وتحسينات في الأداء.",
+    "downloaded": "تم تنزيل التحديث. أعد التشغيل لإكمال التثبيت.",
+    "updateNow": "حدّث الآن",
+    "later": "لاحقاً",
+    "updating": "جارٍ فتح المتجر…",
+    "restart": "إعادة التشغيل"
   }
 }

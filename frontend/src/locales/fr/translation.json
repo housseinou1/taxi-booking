@@ -7,20 +7,23 @@
       "card": "Carte de credit / debit",
       "cardHint": "Visa ou Mastercard via une passerelle securisee",
       "mobileMoney": "Mobile Money",
-      "mobileMoneyHint": "Bankily, Masravi ou Sedad",
+      "mobileMoneyHint": "Bankily, Sedad, Masrvi, BimBank, BCI Pay ou Amanty",
       "wallet": "Portefeuille YALA",
       "walletHint": "Payez depuis votre solde YALA",
       "bankTransfer": "Virement bancaire",
       "bankTransferHint": "Virement depuis votre compte bancaire mauritanien"
     },
     "mobileMoney": {
-      "choose": "Choisissez votre fournisseur Mobile Money",
+      "choose": "Choisissez votre moyen de paiement electronique",
       "placeholder": "Selectionner un fournisseur"
     },
     "providers": {
       "bankily": "Bankily",
-      "masravi": "Masravi",
-      "sedad": "Sedad"
+      "masravi": "Masrvi",
+      "sedad": "Sedad",
+      "bimBank": "BimBank",
+      "bciPay": "BCI Pay",
+      "amanty": "Amanty"
     },
     "errors": {
       "chooseProvider": "Choisissez un fournisseur Mobile Money pour continuer.",
@@ -602,8 +605,11 @@
       "cardSubtitle": "Visa ou Mastercard",
       "instant": "Instantane",
       "bankily": "Bankily",
-      "masravi": "Masravi",
-      "seddad": "Seddad",
+      "masravi": "Masrvi",
+      "seddad": "Sedad",
+      "bim_bank": "BimBank",
+      "bci_pay": "BCI Pay",
+      "amanty": "Amanty",
       "mobileMoney": "Paiement mobile money",
       "localWallet": "Transfert portefeuille local",
       "mobileWallet": "Paiement portefeuille mobile",
@@ -1075,6 +1081,32 @@
       "customerPrice": "Prix client",
       "courierShare": "Livreur 80 %",
       "platformShare": "YALA 20 %"
+    },
+    "home":     {
+      "todaysEarnings": "Gains du jour",
+      "online": "EN LIGNE",
+      "offline": "HORS LIGNE",
+      "goOnline": "PASSER EN LIGNE",
+      "goOffline": "PASSER HORS LIGNE",
+      "updating": "Mise à jour…",
+      "reviewDelivery": "Vérifier la livraison",
+      "confirmDelivery": "CONFIRMER LA LIVRAISON",
+      "additionalInstructions": "Instructions supplémentaires",
+      "instructionsPlaceholder": "Repère, bâtiment, étage ou autre indication",
+      "packageType": "Type de colis",
+      "packageSize": "Taille du colis",
+      "deliveryMethod": "Mode de livraison",
+      "recipientName": "Nom du destinataire",
+      "recipientPhone": "Téléphone du destinataire",
+      "documents": "Documents",
+      "food": "Nourriture",
+      "groceries": "Courses",
+      "parcels": "Colis",
+      "other": "Autre",
+      "small": "Petit",
+      "medium": "Moyen",
+      "large": "Grand",
+      "notEnoughRequests": "Pas encore assez de demandes"
     }
   },
   "riderHome": {
@@ -1093,5 +1125,17 @@
     "gpsUnsupported": "La position actuelle n'est pas prise en charge sur cet appareil.",
     "gpsSelected": "Position actuelle sélectionnée.",
     "gpsPermission": "L'autorisation de localisation est requise pour utiliser votre position."
+  },
+  "updates": {
+    "title": "Une nouvelle mise à jour est disponible",
+    "versionLabel": "Version {{version}}",
+    "important": "Mise à jour recommandée",
+    "critical": "Mise à jour de sécurité requise",
+    "defaultNotes": "Corrections de bugs et améliorations des performances.",
+    "downloaded": "Mise à jour téléchargée. Redémarrez pour terminer l'installation.",
+    "updateNow": "Mettre à jour",
+    "later": "Plus tard",
+    "updating": "Ouverture du store…",
+    "restart": "Redémarrer"
   }
 }

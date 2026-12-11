@@ -5,10 +5,13 @@ import { beginMoosylCheckout, isMoosylMethod } from "./moosylCheckout";
 export const DELIVERY_METHOD_LABELS = {
   card: { label: "Debit/Credit Card", payLabel: "Pay with Card" },
   bankily: { label: "Bankily", payLabel: "Pay with Bankily" },
-  masravi: { label: "Masravi", payLabel: "Pay with Masravi" },
-  masrvi: { label: "Masravi", payLabel: "Pay with Masravi" },
+  masravi: { label: "Masrvi", payLabel: "Pay with Masrvi" },
+  masrvi: { label: "Masrvi", payLabel: "Pay with Masrvi" },
   sedad: { label: "Sedad", payLabel: "Pay with Sedad" },
   seddad: { label: "Sedad", payLabel: "Pay with Sedad" },
+  bim_bank: { label: "BimBank", payLabel: "Pay with BimBank" },
+  bci_pay: { label: "BCI Pay", payLabel: "Pay with BCI Pay" },
+  amanty: { label: "Amanty", payLabel: "Pay with Amanty" },
   cash: { label: "Cash", payLabel: "Pay with Cash" },
 };
 
@@ -62,7 +65,7 @@ export async function submitDeliveryPayment({
   }
 
   if (isMoosylMethod(method)) {
-    const checkout = await beginMoosylCheckout({ deliveryId, phoneNumber });
+    const checkout = await beginMoosylCheckout({ deliveryId, method, phoneNumber });
     return {
       payment: null,
       checkout,

@@ -18,46 +18,23 @@
  */
 
 export const SIDEBAR_NAV_ITEMS = [
-  // ── HOME ────────────────────────────────────────────────────────────────────
+  // Nine management sections. Every path below already exists. Pages are
+  // regrouped, not copied.
   {
     id: "home",
     module: "home",
-    label: "Home Dashboard",
+    label: "National Overview",
     icon: "🏠",
-    // `/admin` is the routed admin home (Operations Console inside AdminShell).
-    // The backend's `home_route` currently returns `/admin/home/ceo`, which is
-    // NOT registered in App.js, so linking it would render the public landing
-    // page. Point at the real route instead.
     path: "/admin",
-  },
-
-  // ── EXECUTIVE COMMAND CENTER ────────────────────────────────────────────────
-  {
-    id: "ceo",
-    module: "ceo",
-    label: "Executive Command Center",
-    icon: "👔",
     children: [
+      { id: "national-home", module: "home", label: "National dashboard", path: "/admin", icon: "🏠" },
       { id: "ceo-master", module: "ceo", label: "CEO Command Center", path: "/admin/ceo-master", icon: "🎯" },
       { id: "ceo-dashboard", module: "ceo", label: "Executive Dashboard", path: "/admin/ceo", icon: "📊" },
       { id: "executive", module: "ceo", label: "Executive Overview", path: "/admin/executive", icon: "🧭" },
       { id: "ceo-control", module: "ceo", label: "CEO Control Center", path: "/admin/ceo-control", icon: "🛡" },
       { id: "ceo-signature", module: "ceo", label: "Signature & Stamp", path: "/admin/ceo-signature", icon: "✒" },
       { id: "ceo-reports", module: "ceo", label: "CEO Reports", path: "/admin/ceo-reports", icon: "📄" },
-      { id: "board", module: "ceo", label: "Board Reports", path: "/admin/board-reports", icon: "📑" },
-      { id: "cities", module: "ceo", label: "City Management", path: "/admin/cities", icon: "🏙" },
-    ],
-  },
-
-  // ── 2. OPERATIONS MANAGEMENT ────────────────────────────────────────────────
-  {
-    id: "ops",
-    module: "ops",
-    label: "Operations Management",
-    icon: "📡",
-    children: [
       { id: "ops-control", module: "ops", label: "Operations Control Center", path: "/admin/operations-control", icon: "🎛" },
-
       { id: "ops-overview", module: "ops", label: "Operations Overview", path: "/admin/operations", icon: "🗂" },
       { id: "ops-center", module: "ops", label: "Ops Center Home", path: "/admin/ops-center", icon: "🧮" },
       { id: "ops-live", module: "ops", label: "Live Operations", path: "/admin/ops-center/live", icon: "📍" },
@@ -65,9 +42,23 @@ export const SIDEBAR_NAV_ITEMS = [
       { id: "rides", module: "rides", label: "Ride Management", path: "/admin/rides", icon: "🚕" },
       { id: "rides-live", module: "rides", label: "Live Rides", path: "/admin/rides/live", icon: "🛰" },
       { id: "rides-reports", module: "rides", label: "Ride Reports", path: "/admin/rides/reports", icon: "📈" },
-      { id: "smart-pricing", module: "ops", label: "Smart Pricing Dispatch", path: "/admin/smart-pricing", icon: "💹" },
-      { id: "multi-city", module: "ops", label: "Multi-City Operations", path: "/admin/multi-city", icon: "🌍", featureFlag: "multi_city" },
       { id: "ai-ops", module: "ops", label: "AI Operations", path: "/admin/ai-operations", icon: "🤖" },
+      { id: "smart-pricing", module: "ops", label: "Smart Pricing Dispatch", path: "/admin/smart-pricing", icon: "💹" },
+      { id: "pricing-config", module: "ops", label: "Pricing & Dispatch Configuration", path: "/admin/pricing-dispatch", icon: "💹" },
+      { id: "business-intelligence", module: "analytics", label: "Reports & Analytics", path: "/admin/business-intelligence", icon: "🧠" },
+      { id: "bi", module: "analytics", label: "BI Warehouse", path: "/admin/bi", icon: "📊" },
+    ],
+  },
+
+  {
+    id: "cities",
+    module: "ceo",
+    label: "City Management",
+    icon: "🏙",
+    children: [
+      { id: "cities-center", module: "ceo", label: "City Management", path: "/admin/cities", icon: "🏙" },
+      { id: "multi-city", module: "ops", label: "Multi-City Operations", path: "/admin/multi-city", icon: "🌍", featureFlag: "multi_city" },
+      { id: "delivery-cities", module: "delivery", label: "City Analytics", path: "/admin/delivery/cities", icon: "📍" },
     ],
   },
 
@@ -75,7 +66,7 @@ export const SIDEBAR_NAV_ITEMS = [
   {
     id: "drivers-fleet",
     module: "drivers",
-    label: "Drivers & Fleet Management",
+    label: "Driver Management",
     icon: "🚕",
     children: [
       // Driver Management dropdown, ordered per the YALA admin brief. Existing
@@ -103,7 +94,7 @@ export const SIDEBAR_NAV_ITEMS = [
   {
     id: "riders",
     module: "riders",
-    label: "Rider & Customer Management",
+    label: "Rider Management",
     icon: "👥",
     children: [
       { id: "riders-dashboard", module: "riders", label: "Riders Dashboard", path: "/admin/riders/dashboard", icon: "📊" },
@@ -111,48 +102,6 @@ export const SIDEBAR_NAV_ITEMS = [
       { id: "customer-profiles", module: "riders", label: "Customer Profiles", path: "/admin/customer-profiles", icon: "🪪" },
       { id: "customer-growth", module: "marketing", label: "Customer Growth", path: "/admin/customer-growth", icon: "🌱" },
       { id: "marketing", module: "marketing", label: "Marketing & Promotions", path: "/admin/growth", icon: "📣" },
-    ],
-  },
-
-  // ── 5. YALA DELIVERY MANAGEMENT ─────────────────────────────────────────────
-  {
-    id: "delivery",
-    module: "delivery",
-    label: "YALA Delivery Management",
-    icon: "📦",
-    children: [
-      { id: "delivery-dashboard", module: "delivery", label: "Delivery Dashboard", path: "/admin/delivery", icon: "🚚" },
-      { id: "delivery-directory", module: "delivery", label: "Delivery Directory", path: "/admin/delivery/directory", icon: "📋" },
-      { id: "delivery-cities", module: "delivery", label: "City Analytics", path: "/admin/delivery/cities", icon: "🏙" },
-      { id: "delivery-couriers", module: "delivery", label: "Courier Management", path: "/admin/delivery/couriers", icon: "🧑‍🔧" },
-      { id: "delivery-merchants", module: "delivery", label: "Merchant Management", path: "/admin/delivery/merchants", icon: "🏪" },
-      { id: "delivery-support", module: "delivery", label: "Delivery Support", path: "/admin/delivery/support", icon: "🎧" },
-      { id: "merchant-platform", module: "business", label: "Merchant Platform", path: "/admin/merchant-platform", icon: "🤝" },
-    ],
-  },
-
-  // ── 7. EMPLOYEES & HUMAN RESOURCES ──────────────────────────────────────────
-  {
-    id: "employees",
-    module: "employees",
-    label: "Employees & Human Resources",
-    icon: "🧑‍💼",
-    children: [
-      { id: "employees-directory", module: "employees", label: "Employees", path: "/admin/employees", icon: "🗂" },
-      { id: "hr", module: "employees", label: "HR Management", path: "/admin/hr", icon: "📋" },
-      { id: "attendance", module: "employees", label: "Attendance Management", path: "/admin/attendance", icon: "⏰" },
-      { id: "verification", module: "employees", label: "Employee Verification", path: "/admin/verification", icon: "🪪" },
-      { id: "break-notifications", module: "employees", label: "Break Notifications", path: "/admin/break-notifications", icon: "🔔" },
-      { id: "employee-recognition", module: "ceo", label: "Employee Recognition", path: "/admin/employee-recognition", icon: "🏅" },
-    ],
-  },
-  // ── 8. CUSTOMER SUPPORT ─────────────────────────────────────────────────────
-  {
-    id: "support",
-    module: "support",
-    label: "Customer Support",
-    icon: "🎧",
-    children: [
       { id: "support-console", module: "support", label: "Support Dashboard", path: "/admin/support", icon: "📞" },
       { id: "contact-messages", module: "support", label: "Contact Messages", path: "/admin/contact-messages", icon: "✉️" },
       { id: "beta-feedback", module: "support", label: "Beta Feedback", path: "/admin/beta-feedback", icon: "💬" },
@@ -160,11 +109,36 @@ export const SIDEBAR_NAV_ITEMS = [
     ],
   },
 
-  // ── 6. FINANCE & ACCOUNTING ─────────────────────────────────────────────────
+  {
+    id: "delivery",
+    module: "delivery",
+    label: "Delivery Management",
+    icon: "📦",
+    children: [
+      { id: "delivery-dashboard", module: "delivery", label: "Delivery Dashboard", path: "/admin/delivery", icon: "🚚" },
+      { id: "delivery-directory", module: "delivery", label: "Delivery Directory", path: "/admin/delivery/directory", icon: "📋" },
+      { id: "delivery-couriers", module: "delivery", label: "Courier Management", path: "/admin/delivery/couriers", icon: "🧑‍🔧" },
+      { id: "delivery-merchants", module: "delivery", label: "Merchant Management", path: "/admin/delivery/merchants", icon: "🏪" },
+      { id: "delivery-support", module: "delivery", label: "Delivery Support", path: "/admin/delivery/support", icon: "🎧" },
+      { id: "merchant-platform", module: "business", label: "Merchant Platform", path: "/admin/merchant-platform", icon: "🤝" },
+    ],
+  },
+
+  {
+    id: "ambassadors",
+    module: "ceo",
+    label: "Ambassador Management",
+    icon: "🎖",
+    children: [
+      { id: "ambassadors", module: "ceo", label: "YALA Ambassador", path: "/admin/ambassadors", icon: "🎖" },
+      { id: "share-analytics", module: "analytics", label: "Share & Referral Analytics", path: "/admin/share-analytics", icon: "🔗" },
+    ],
+  },
+
   {
     id: "finance",
     module: "finance",
-    label: "Finance & Accounting",
+    label: "Financial Management",
     icon: "💰",
     children: [
       { id: "financial-overview", module: "finance", label: "Financial Overview", path: "/admin/ops-center/finance", icon: "💵" },
@@ -174,17 +148,7 @@ export const SIDEBAR_NAV_ITEMS = [
       { id: "withdrawals", module: "finance", label: "Driver & Courier Payouts", path: "/admin/withdrawals", icon: "🏦" },
       { id: "withdrawal-accounts", module: "finance", label: "Settlement Accounts", path: "/admin/withdrawal-accounts", icon: "🏛" },
       { id: "incentives", module: "finance", label: "Driver Incentives", path: "/admin/incentives", icon: "🎁" },
-    ],
-  },
-
-  // YALA Zawaj membership finance. Separate ledger from taxi payments.
-  // Visible to the CEO role only; it does not sit inside Finance & Accounting.
-  {
-    id: "zawaj-finance",
-    module: "ceo",
-    label: "YALA Zawaj",
-    icon: "💍",
-    children: [
+      { id: "board", module: "ceo", label: "Board Reports", path: "/admin/board-reports", icon: "📑" },
       {
         id: "zawaj-finance-center",
         module: "ceo",
@@ -211,50 +175,27 @@ export const SIDEBAR_NAV_ITEMS = [
     ],
   },
 
-  // ── 10. REPORTS & ANALYTICS ─────────────────────────────────────────────────
   {
-    id: "reports",
-    module: "analytics",
-    label: "Reports & Analytics",
-    icon: "📈",
-    children: [
-      { id: "business-intelligence", module: "analytics", label: "Reports & Analytics", path: "/admin/business-intelligence", icon: "🧠" },
-      { id: "bi", module: "analytics", label: "BI Warehouse", path: "/admin/bi", icon: "📊" },
-      { id: "share-analytics", module: "analytics", label: "Share & Referral Analytics", path: "/admin/share-analytics", icon: "🔗" },
-    ],
-  },
-
-  // ── 11. PLATFORM ADMINISTRATION ─────────────────────────────────────────────
-  {
-    id: "platform",
+    id: "system",
     module: "system",
-    label: "Platform Administration",
+    label: "System Administration",
     icon: "⚙",
     children: [
+      { id: "employees-directory", module: "employees", label: "Employees", path: "/admin/employees", icon: "🗂" },
+      { id: "hr", module: "employees", label: "HR Management", path: "/admin/hr", icon: "📋" },
+      { id: "attendance", module: "employees", label: "Attendance Management", path: "/admin/attendance", icon: "⏰" },
+      { id: "verification", module: "employees", label: "Employee Verification", path: "/admin/verification", icon: "🪪" },
+      { id: "break-notifications", module: "employees", label: "Break Notifications", path: "/admin/break-notifications", icon: "🔔" },
+      { id: "employee-recognition", module: "ceo", label: "Employee Recognition", path: "/admin/employee-recognition", icon: "🏅" },
       { id: "launch", module: "launch", label: "Launch Hub", path: "/admin/launch", icon: "🚀" },
       { id: "command", module: "launch", label: "Launch Command", path: "/admin/command", icon: "🧭" },
       { id: "operations-command", module: "launch", label: "Launch Operations Command", path: "/admin/operations-command", icon: "🎯" },
       { id: "business", module: "business", label: "Business Hub", path: "/admin/business", icon: "🏢" },
       { id: "business-accounts", module: "business", label: "Business Accounts", path: "/admin/business-accounts", icon: "🧾" },
       { id: "partner-platform", module: "business", label: "Partner Platform", path: "/admin/partner-platform", icon: "🔗" },
-    ],
-  },
-
-  // ── 12. SETTINGS & CONFIGURATION ────────────────────────────────────────────
-  // Platform configuration surfaces. Every path here is an existing, registered
-  // page; nothing is invented. Roles & Permissions and Pricing & Dispatch keep
-  // their own RBAC modules, so `filterNavItems` shows each entry only to a role
-  // that has been granted it (the CEO/elevated bypass is unchanged).
-  {
-    id: "settings",
-    module: "system",
-    label: "Settings & Configuration",
-    icon: "🛠",
-    children: [
       { id: "status", module: "system", label: "System Status", path: "/admin/status", icon: "🩺" },
       { id: "api-gateway", module: "system", label: "API Gateway", path: "/admin/api-gateway", icon: "🔌" },
       { id: "roles", module: "employees", label: "Roles & Permissions", path: "/admin/roles", icon: "🔑" },
-      { id: "pricing-config", module: "ops", label: "Pricing & Dispatch Configuration", path: "/admin/pricing-dispatch", icon: "💹" },
     ],
   },
 ];

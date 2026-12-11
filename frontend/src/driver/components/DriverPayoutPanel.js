@@ -387,7 +387,7 @@ export default function DriverPayoutPanel({
         selectedMethodId={selectedWithdrawalMethod}
         onSelectMethod={handleWithdrawalMethodSelect}
         title="Withdrawal provider"
-        subtitle="Choose Bankily, Sedad, or Masravi. Enter your own mobile money number below."
+        subtitle="Choose Bankily, Sedad, or Masrvi. Sedad is a manual payout until a verified payout API exists. Enter your own mobile money number below."
       />
 
       <form className="driver-payout-form" onSubmit={savePayoutMethod}>

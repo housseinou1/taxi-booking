@@ -22,6 +22,30 @@ from payments.providers import (
 )
 
 
+# These tests describe an unconfigured provider. Blank the keys for the test
+# only, so a developer machine with real Moosyl or bank credentials stays intact.
+ISOLATED_PROVIDER_SETTINGS = {
+    "PAYMENTS_LIVE_MODE": False,
+    "MOOSYL_ALLOW_SANDBOX_SETTLEMENT": False,
+    "MOOSYL_ENVIRONMENT": "",
+    "MOOSYL_API_BASE_URL": "",
+    "MOOSYL_SECRET_KEY": "",
+    "MOOSYL_WEBHOOK_SECRET": "",
+    "BANKILY_API_BASE_URL": "",
+    "BANKILY_MERCHANT_ID": "",
+    "BANKILY_API_KEY": "",
+    "BANKILY_WEBHOOK_SECRET": "",
+    "MASRAVI_API_BASE_URL": "",
+    "MASRAVI_MERCHANT_ID": "",
+    "MASRAVI_API_KEY": "",
+    "MASRAVI_WEBHOOK_SECRET": "",
+    "SEDAD_API_BASE_URL": "",
+    "SEDAD_MERCHANT_ID": "",
+    "SEDAD_API_KEY": "",
+    "SEDAD_WEBHOOK_SECRET": "",
+}
+
+
 class ProviderRegistryTests(TestCase):
     def test_default_mode_is_mock_and_live_is_off(self):
         self.assertEqual(provider_mode(), MODE_MOCK)
@@ -83,6 +107,7 @@ class ProviderRegistryTests(TestCase):
             self.assertEqual(provider.mode, MODE_MOCK)
             self.assertIn("mock", provider.display_name.lower())
 
+    @override_settings(**ISOLATED_PROVIDER_SETTINGS)
     def test_moosyl_is_the_real_adapter_and_is_inert_without_credentials(self):
         """Moosyl is real by design, and completely inert until it is configured."""
         provider = get_provider("moosyl")
@@ -141,7 +166,7 @@ class MockProviderBehaviourTests(TestCase):
 
 
 class RealAdapterGuardTests(TestCase):
-    @override_settings(PAYMENT_PROVIDER_MODE="live")
+    @override_settings(PAYMENT_PROVIDER_MODE="live", **ISOLATED_PROVIDER_SETTINGS)
     def test_real_adapters_report_missing_configuration(self):
         readiness = provider_readiness()
         self.assertEqual(readiness["provider_mode"], MODE_LIVE)

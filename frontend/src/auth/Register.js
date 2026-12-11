@@ -195,6 +195,7 @@ function Register() {
     city: "",
     password: "",
     user_type: getLockedRegistrationUserType(),
+    referral_code: new URLSearchParams(window.location.search).get("ref") || "",
   });
   const [cities, setCities] = useState([]);
   const [citiesLoading, setCitiesLoading] = useState(true);
@@ -704,6 +705,15 @@ function Register() {
           onChange={handleChange}
         />
         {fieldErrors.national_id_number && <span className="auth-register-field-error">{fieldErrors.national_id_number}</span>}
+
+        <input
+          name="referral_code"
+          placeholder="Referral code (optional)"
+          value={formData.referral_code}
+          onChange={handleChange}
+          autoCapitalize="characters"
+        />
+        {fieldErrors.referral_code && <span className="auth-register-field-error">{fieldErrors.referral_code}</span>}
 
         <label className="auth-register-city">
           <strong>City</strong>

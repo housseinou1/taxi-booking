@@ -109,7 +109,13 @@ class PaymentOptionsTests(OptionsBase):
     def test_moosyl_bank_apps_are_offered_once_configured(self):
         body = self.client.get(OPTIONS_URL).json()
         self.assertTrue(body["moosyl"]["available"])
-        self.assertEqual(body["moosyl"]["methods"], ["bankily", "masravi", "sedad"])
+        self.assertEqual(
+            body["moosyl"]["methods"],
+            ["bankily", "sedad", "masravi", "bim_bank", "bci_pay", "amanty"],
+        )
+        self.assertIn("bim_bank", body["delivery_methods"])
+        self.assertIn("amanty", body["ride_methods"])
+        self.assertNotIn("cash", body["moosyl"]["methods"])
         self.assertEqual(body["moosyl"]["environment"], "sandbox")
         self.assertFalse(body["moosyl"]["settlement_enabled"])
 

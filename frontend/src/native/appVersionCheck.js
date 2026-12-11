@@ -83,7 +83,7 @@ export async function checkAppVersionRequired() {
 
   try {
     const response = await fetch(
-      `${API_URL}/health/app-version/?app=${encodeURIComponent(appType)}`,
+      `${API_URL}/api/health/app-version/?app=${encodeURIComponent(appType)}`,
       { signal: controller.signal }
     );
 

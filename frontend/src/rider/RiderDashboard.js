@@ -1350,6 +1350,11 @@ export default function RiderDashboard() {
               <span style={profileMenuLabelStyle}>Trip History</span>
               <span style={profileMenuArrowStyle}>→</span>
             </button>
+            <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/invite"; }}>
+              <span style={profileMenuIconStyle}>🎁</span>
+              <span style={profileMenuLabelStyle}>Invite & Earn</span>
+              <span style={profileMenuArrowStyle}>→</span>
+            </button>
             <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/saved-places"; }}>
               <span style={profileMenuIconStyle}>📍</span>
               <span style={profileMenuLabelStyle}>Saved Places</span>

@@ -1,0 +1,157 @@
+/* Mauritanian flag palette for the Delivery courier home. Scoped so Rider and Driver stay unchanged. */
+.delivery-uber--mauritania {
+  --mr-green: #00a95c;
+  --mr-gold: #ffd700;
+  --mr-red: #d01c1f;
+  --mr-white: #ffffff;
+  --mr-dark: #064e3b;
+  --yala-bg: #ffffff;
+  --yala-surface: #ffffff;
+  background: #e7f6ee;
+}
+
+.delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania .delivery-uber__map-layer {
+  background: #d7efe4;
+}
+
+.delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania .delivery-uber__map-layer .leaflet-container {
+  filter: none;
+}
+
+.delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania .delivery-uber__map-layer::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, transparent 18%);
+}
+
+.delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania .cce-topbar {
+  display: grid;
+  grid-template-columns: 48px 1fr auto auto;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--mr-dark);
+  box-shadow: 0 1px 0 rgba(6, 78, 59, 0.08);
+}
+
+.delivery-uber--mauritania .cce-earnings {
+  border: 0;
+  background: transparent;
+  text-align: center;
+  color: var(--mr-dark);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.delivery-uber--mauritania .cce-earnings span,
+.delivery-uber--mauritania .cce-earnings em {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.delivery-uber--mauritania .cce-earnings strong {
+  display: block;
+  font-size: 22px;
+  color: #8a6a00;
+}
+
+.delivery-uber--mauritania .cce-earnings em.is-online { color: var(--mr-green); font-weight: 800; }
+.delivery-uber--mauritania .cce-earnings em.is-offline { color: var(--mr-red); font-weight: 800; }
+
+.delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania .cce-glass-btn {
+  background: var(--mr-white);
+  color: var(--mr-dark);
+  border: 1px solid rgba(6, 78, 59, 0.12);
+}
+
+.delivery-uber--mauritania .cce-go {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  z-index: 120;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.delivery-uber--mauritania .cce-go__btn {
+  pointer-events: auto;
+  width: min(100%, 420px);
+  min-height: 56px;
+  border: 0;
+  border-radius: 16px;
+  color: white;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.delivery-uber--mauritania .cce-go__btn.is-online { background: var(--mr-green); }
+.delivery-uber--mauritania .cce-go__btn.is-offline { background: var(--mr-red); }
+.delivery-uber--mauritania .cce-go__btn:disabled { opacity: 0.6; }
+
+.delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania .cce-nav {
+  background: var(--mr-white);
+  color: var(--mr-dark);
+  border: 1px solid rgba(6, 78, 59, 0.1);
+  z-index: 130;
+}
+
+.delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania .bottom-sheet {
+  background: #ffffff !important;
+  color: #064e3b;
+}
+
+.delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania .cce-nav__btn.is-active {
+  color: var(--mr-dark);
+}
+
+.delivery-dash__confirm-btn,
+.delivery-dash__confirm-btn--pay {
+  background: #00a95c;
+  color: #ffffff;
+}
+
+.delivery-dash__form-screen {
+  background: #ffffff;
+  color: #064e3b;
+}
+
+.delivery-dash__choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.delivery-dash__choice {
+  border: 1px solid rgba(6, 78, 59, 0.16);
+  background: #ffffff;
+  color: #064e3b;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font: inherit;
+}
+
+.delivery-dash__choice.is-selected {
+  background: #00a95c;
+  color: #ffffff;
+  border-color: #00a95c;
+}
+
+.delivery-dash__field {
+  display: block;
+  margin-top: 12px;
+}
+
+.delivery-dash__field input,
+.delivery-dash__field select,
+.delivery-dash__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  border: 1px solid rgba(6, 78, 59, 0.18);
+  border-radius: 12px;
+  padding: 12px;
+  font: inherit;
+  background: #ffffff;
+}

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 import LegalCenter from "../../legal/LegalCenter";
 import DeliveryCourierCityTransfer from "./DeliveryCourierCityTransfer";
@@ -42,12 +42,29 @@ const SETTINGS = [
   },
 ];
 
+const AUTO_ACCEPT_KEY = "yala_delivery_auto_accept";
+
 export default function DeliveryCourierSettingsPanel() {
+  const [autoAccept, setAutoAccept] = useState(() => localStorage.getItem(AUTO_ACCEPT_KEY) === "1");
+
+  function toggleAutoAccept() {
+    const next = !autoAccept;
+    setAutoAccept(next);
+    localStorage.setItem(AUTO_ACCEPT_KEY, next ? "1" : "0");
+  }
+
   return (
     <div className="delivery-uber__earnings">
       <div className="delivery-uber-card">
         <h2>Yala Delivery settings</h2>
         <p>Manage only your Delivery courier account. Taxi Driver settings are separate.</p>
+        <label style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 16 }}>
+          <span>
+            <strong>Auto Accept</strong>
+            <p>Accept eligible delivery requests automatically while you are online.</p>
+          </span>
+          <input type="checkbox" checked={autoAccept} onChange={toggleAutoAccept} />
+        </label>
       </div>
 
       <DeliveryCourierPhoneVerification />

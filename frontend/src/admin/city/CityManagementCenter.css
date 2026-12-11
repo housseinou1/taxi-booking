@@ -1,3 +1,16 @@
+.cmc-op { display: flex; flex-direction: column; gap: 12px; }
+.cmc-op-head, .cmc-op-grid, .cmc-op-cities { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cmc-op-stat { min-width: 140px; padding: 10px 12px; background: #fff; border: 1px solid rgba(6, 78, 59, 0.12); border-radius: 12px; }
+.cmc-op-stat span { display: block; color: #064e3b; font-size: 12px; }
+.cmc-op-stat strong { color: #064e3b; }
+.cmc-op-cities { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; align-items: stretch; }
+.cmc-city-card { display: grid; gap: 2px; border: 1px solid rgba(6, 78, 59, 0.12); background: #fff; border-radius: 12px; padding: 12px; text-align: left; color: #1f2933; }
+.cmc-city-card strong { color: #064e3b; }
+.cmc-city-card span { font-size: 12px; color: #3d4a45; }
+.cmc-city-card.is-selected { outline: 2px solid #d4a017; }
+.cmc-city-card--unassigned { background: #f7f6f2; }
+.cmc-op-loading { color: #064e3b; }
+
 /* City Management — Yala Admin → CEO Command Center */
 
 .cmc-root {

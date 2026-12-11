@@ -55,6 +55,7 @@ from .moosyl_views import (
     moosyl_admin_overview,
     moosyl_checkout,
     moosyl_payment_methods,
+    moosyl_set_method,
     payment_options,
 )
 
@@ -75,6 +76,7 @@ urlpatterns = [
     path("moosyl/checkout/", moosyl_checkout),
     path("moosyl/methods/", moosyl_payment_methods),
     path("admin/moosyl/", moosyl_admin_overview),
+    path("admin/moosyl/methods/", moosyl_set_method),
     # Single source of truth for every checkout UI (cash availability, Moosyl bank
     # apps, commission split). The apps render exactly what the backend allows.
     path("options/", payment_options),

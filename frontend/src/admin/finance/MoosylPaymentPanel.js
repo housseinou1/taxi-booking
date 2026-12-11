@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 
-import { fetchMoosylOverview } from "./moosylApi";
+import { fetchMoosylOverview, setMoosylMethod } from "./moosylApi";
 
 /**
  * Admin Finance Dashboard panel for the Moosyl aggregator (read-only).
@@ -97,7 +97,40 @@ export default function MoosylPaymentPanel() {
 
         <dt>Bank apps</dt>
         <dd>{(data?.bank_apps || []).join(", ") || "—"}</dd>
+
+        <dt>BPM merchant settlement</dt>
+        <dd>
+          {data?.merchant_settlement?.status === "pending_confirmation"
+            ? "Prepared, not active — waiting for Moosyl and BPM"
+            : data?.merchant_settlement?.status || "Not active"}
+        </dd>
       </dl>
+
+      <h3>Collection methods</h3>
+      <p>These methods collect customer payments. None of them can pay a driver, courier, or ambassador.</p>
+      <ul data-testid="moosyl-methods">
+        {(data?.methods || []).map((method) => (
+          <li key={method.code}>
+            <strong>{method.label}</strong>
+            {" — "}
+            {method.active ? "Active" : "Inactive"}
+            {method.collection ? " · collection" : ""}
+            {method.payouts ? " · withdrawal" : " · no withdrawal"}
+            {data?.can_manage_methods ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setMoosylMethod(method.code, !method.active)
+                    .then(() => load())
+                    .catch((err) => setError(err?.message || "Could not update this method."))
+                }
+              >
+                {method.active ? `Deactivate ${method.label}` : `Activate ${method.label}`}
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
 
       <h3>Webhook results</h3>
       <ul data-testid="moosyl-outcomes">

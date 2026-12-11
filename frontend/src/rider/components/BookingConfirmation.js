@@ -18,8 +18,11 @@ const RIDE_TYPE_LABELS = {
 const BASE_PAYMENT_OPTIONS = [
   { id: 'cash', label: 'Cash' },
   { id: 'bankily', label: 'Bankily' },
-  { id: 'masrvi', label: 'Masravi' },
+  { id: 'masrvi', label: 'Masrvi' },
   { id: 'seddad', label: 'Sedad' },
+  { id: 'bim_bank', label: 'BimBank' },
+  { id: 'bci_pay', label: 'BCI Pay' },
+  { id: 'amanty', label: 'Amanty' },
   { id: 'card', label: 'Card' },
 ];
 

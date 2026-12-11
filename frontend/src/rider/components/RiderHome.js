@@ -28,6 +28,7 @@ import { useRiderLegalAcceptance } from '../../legal/components/RiderTermsAccept
 import { MARKET } from '../../marketConfig';
 import RouteTimeline, { buildBookingRoutePoints } from '../../components/RouteTimeline';
 import { getNextPendingStop } from '../../driver/components/MultiStopProgress';
+import { setYalaTransactionActive } from '../../native/appUpdate';
 import './RiderHome.css';
 
 const ACTIVE_RIDE_STATUSES = new Set([
@@ -151,6 +152,16 @@ function RiderHome() {
   const tripMonitoringEnabled = Boolean(
     currentRide?.id && ACTIVE_RIDE_STATUSES.has(currentRide.status)
   );
+
+  // Suppress store-update prompts while the rider is booking or on a trip.
+  useEffect(() => {
+    const inBookingFlow = bookingStep !== 'idle';
+    const inRide = Boolean(
+      currentRide?.id && ACTIVE_RIDE_STATUSES.has(currentRide.status)
+    );
+    setYalaTransactionActive('rider-booking-or-ride', inBookingFlow || inRide);
+    return () => setYalaTransactionActive('rider-booking-or-ride', false);
+  }, [bookingStep, currentRide]);
   const { openEvent: safetyEvent, respond: respondSafetyEvent } = useTripSafetyMonitor({
     rideId: currentRide?.id,
     enabled: tripMonitoringEnabled,
@@ -660,7 +671,7 @@ function RiderHome() {
     }
   }, [city, destination, dispatch, pickup]);
 
-  const useCurrentLocation = useCallback(() => {
+  const locateCurrentPosition = useCallback(() => {
     setLocationMessage(t('riderHome.gpsFinding', 'Finding your current location...'));
     if (!navigator.geolocation) {
       setLocationMessage(t('riderHome.gpsUnsupported', 'Current location is not supported on this device.'));
@@ -698,8 +709,8 @@ function RiderHome() {
     }
     if (gpsAutoDetectRef.current || hasValidLocation(pickup)) return;
     gpsAutoDetectRef.current = true;
-    useCurrentLocation();
-  }, [bookingStep, pickup, useCurrentLocation]);
+    locateCurrentPosition();
+  }, [bookingStep, pickup, locateCurrentPosition]);
 
   const handlePickupSelect = useCallback(
     (location) => {

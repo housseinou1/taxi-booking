@@ -10,12 +10,13 @@ from taxi.drivers.urls import admin_document_urlpatterns, admin_qr_urlpatterns
 from taxi.drivers.views_verification import VerifyDriverView
 from taxi.rides.share_admin_views import share_analytics, share_analytics_chart
 from taxi.ai_support import support_ai
-from health.views import readiness
+from health.views import app_version, readiness
 from payments.withdrawal_accounts_views import admin_withdrawal_accounts_view
 
 
 urlpatterns = [
     path("health/", readiness, name="health"),
+    path("health/app-version/", app_version, name="health-app-version-alias"),
     path("api/health/", include("health.urls")),
     # Account deletion endpoints (legacy path kept for existing links)
     path("yala-account-deletion/", account_deletion_page, name="yala-account-deletion"),
@@ -91,6 +92,7 @@ urlpatterns = [
     path("incentives/", include("incentives.urls")),
 
     path("referrals/", include("referrals.urls")),
+    path("ambassadors/", include("ambassadors.urls")),
 
     path("loyalty/", include("loyalty.urls")),
 

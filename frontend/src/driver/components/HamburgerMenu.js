@@ -12,6 +12,7 @@ const MENU_ITEMS = [
   { icon: "📍", label: "Working City", subtitle: "Your operating city", path: "/driver/profile/edit" },
   { icon: "🚕", label: "Trip History", subtitle: "View completed trips", path: "/driver/history" },
   { icon: "�", label: "Earnings & Payments", subtitle: "Track your income", path: "/driver/earnings" },
+  { icon: "🎁", label: "Invite & Earn", subtitle: "YALA Ambassador Program", path: "/invite" },
   { icon: "👛", label: "Wallet & Payouts", subtitle: "Balance and withdrawals", path: "/driver/wallet" },
   { icon: "🆔", label: "Driver Code", subtitle: "Your unique driver QR code", path: "/driver/code" },
   { icon: "🏆", label: "Driver Level", subtitle: "Progress and rewards", path: "/driver/achievements" },

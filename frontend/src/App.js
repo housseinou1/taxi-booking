@@ -69,6 +69,8 @@ import BetaFeedbackCenter from "./admin/beta/BetaFeedbackCenter";
 import FleetPerformanceCenter from "./admin/fleet/FleetPerformanceCenter";
 import VehicleManagementCenter from "./admin/fleet/VehicleManagementCenter";
 import CityManagementCenter from "./admin/city/CityManagementCenter";
+import AmbassadorAdmin from "./admin/ambassador/AmbassadorAdmin";
+import AmbassadorDashboard from "./ambassador/AmbassadorDashboard";
 import CityTransferApprovalsCenter from "./admin/city/CityTransferApprovalsCenter";
 import EmployeeManagementCenter from "./admin/employees/EmployeeManagementCenter";
 import AttendanceManagementCenter from "./admin/employees/AttendanceManagementCenter";
@@ -160,6 +162,7 @@ import {
   isDeliveryCourierApp,
   isDeliveryCourierPath,
   isDeliveryNativeApp,
+  isNative,
   isTaxiDriverContext,
   markDeliveryCourierSession,
   shouldShowInstallButton,
@@ -172,6 +175,13 @@ import {
 } from './native/push';
 import { getSplashBackgroundColor, hideNativeSplash } from './native/splash';
 import { STARTUP_GATE_TIMEOUT_MS, createStartupGate } from './auth/startupGate';
+import AppUpdatePrompt from './components/AppUpdatePrompt';
+import {
+  checkForAppUpdate,
+  isUpdateSuppressed,
+  runUpdate,
+  snoozeUpdate,
+} from './native/appUpdate';
 
 const LOGO_SRC = "/yala-logo.png";
 const DELIVERY_LOGO_SRC = "/yala-delivery-logo.png";
@@ -234,9 +244,9 @@ function websitePath(route) {
 
 
 // Route filtering for native apps — only show relevant routes per app type
-const RIDER_ROUTES = ['/rider', '/rider-dashboard', '/rider/legal', '/rider-history', '/history', '/rider-reviews', '/saved-places', '/rider-profile', '/rider-payments', '/wallet', '/ride/share', '/delivery', '/merchant', '/merchant/register', '/services', '/login', '/register', '/settings', '/support', '/terms', '/privacy'];
-const DRIVER_ROUTES = ['/driver', '/driver/sign', '/driver/profile', '/driver/profile/edit', '/driver/documents', '/driver/code', '/driver/earnings', '/driver/wallet', '/driver/feedback', '/driver/support', '/driver/achievements', '/driver/hall-of-fame', '/driver/history', '/driver/notifications', '/services', '/login', '/register', '/settings', '/support', '/terms', '/privacy', '/payment-setup', '/driver-vehicle-setup'];
-const DELIVERY_ROUTES = ['/delivery/courier', '/delivery/account', '/delivery/bank', '/delivery/wallet', '/delivery/history', '/delivery/profile-setup', '/delivery/vehicle-setup', '/delivery/earnings', '/delivery/documents', '/delivery/profile/edit', '/delivery/support', '/delivery/settings', '/delivery/courier/terms', '/delivery/courier/sign', '/delivery/customer/terms', '/delivery/customer/settings', '/driver/deliveries', '/login', '/register', '/settings', '/support', '/terms', '/privacy'];
+const RIDER_ROUTES = ['/rider', '/rider-dashboard', '/rider/legal', '/rider-history', '/history', '/rider-reviews', '/saved-places', '/rider-profile', '/rider-payments', '/wallet', '/invite', '/ride/share', '/delivery', '/merchant', '/merchant/register', '/services', '/login', '/register', '/settings', '/support', '/terms', '/privacy'];
+const DRIVER_ROUTES = ['/driver', '/driver/sign', '/driver/profile', '/driver/profile/edit', '/driver/documents', '/driver/code', '/driver/earnings', '/driver/wallet', '/invite', '/driver/feedback', '/driver/support', '/driver/achievements', '/driver/hall-of-fame', '/driver/history', '/driver/notifications', '/services', '/login', '/register', '/settings', '/support', '/terms', '/privacy', '/payment-setup', '/driver-vehicle-setup'];
+const DELIVERY_ROUTES = ['/delivery/courier', '/delivery/account', '/delivery/bank', '/delivery/wallet', '/delivery/history', '/invite', '/delivery/profile-setup', '/delivery/vehicle-setup', '/delivery/earnings', '/delivery/documents', '/delivery/profile/edit', '/delivery/support', '/delivery/settings', '/delivery/courier/terms', '/delivery/courier/sign', '/delivery/customer/terms', '/delivery/customer/settings', '/driver/deliveries', '/login', '/register', '/settings', '/support', '/terms', '/privacy'];
 
 const TAXI_DRIVER_ONLY_PAGES = new Set([
   "driver",
@@ -386,6 +396,9 @@ function App() {
   // "network"): the app then offers a retry instead of a dashboard, and the
   // stored session is left untouched so a later retry can restore it.
   const [sessionCheckIssue, setSessionCheckIssue] = useState(null);
+  const [appUpdate, setAppUpdate] = useState(null);
+  const [appUpdateBusy, setAppUpdateBusy] = useState(false);
+  const [appUpdateDownloaded, setAppUpdateDownloaded] = useState(false);
   const [, forceUpdate] = useState(0);
 
   // Listen for pushState-based navigation (SPA tab switches)
@@ -508,6 +521,8 @@ function App() {
     else if (currentPath === "/delivery/profile/edit") setPage("delivery-profile-edit");
     else if (currentPath === "/delivery/support") setPage("delivery-support");
     else if (currentPath === "/delivery/settings") setPage("delivery-settings");
+    else if (currentPath === "/invite") setPage("invite");
+    else if (currentPath === "/admin/ambassadors") setPage("admin-ambassadors");
     else if (currentPath === "/delivery/courier/terms") setPage("delivery-courier-terms");
     else if (currentPath === "/delivery/courier/sign") setPage("delivery-courier-legal-sign");
     else if (currentPath === "/delivery/customer/terms") setPage("delivery-customer-terms");
@@ -828,6 +843,80 @@ function App() {
     };
   }, [sessionChecked]);
 
+  // Store update check — runs once the session verdict is in, then again on
+  // every resume (the manager throttles internally). Fails open: a device
+  // that cannot reach the version service simply sees no prompt.
+  useEffect(() => {
+    if (!sessionChecked || appUpdate) return undefined;
+    let cancelled = false;
+
+    checkForAppUpdate()
+      .then((info) => {
+        if (!cancelled && info) setAppUpdate(info);
+      })
+      .catch(() => {
+        // fail-open: never block the app on the update check
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionChecked, appUpdate]);
+
+  useEffect(() => {
+    let handle;
+    let cancelled = false;
+    const attach = async () => {
+      if (!isNative()) return;
+      try {
+        const { App } = await import("@capacitor/app");
+        if (cancelled) return;
+        handle = await App.addListener("appStateChange", async ({ isActive }) => {
+          if (!isActive || cancelled) return;
+          try {
+            const info = await checkForAppUpdate();
+            if (!cancelled && info) setAppUpdate(info);
+          } catch {
+            // fail-open
+          }
+        });
+      } catch {
+        // @capacitor/app unavailable — resume checks are best-effort
+      }
+    };
+    attach();
+    return () => {
+      cancelled = true;
+      try {
+        handle?.remove?.();
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
+
+  const handleUpdateNow = async () => {
+    if (!appUpdate || appUpdateBusy) return;
+    setAppUpdateBusy(true);
+    try {
+      const outcome = await runUpdate(appUpdate, {
+        onDownloaded: () => setAppUpdateDownloaded(true),
+      });
+      if (outcome === "cancelled" && appUpdate.severity !== "critical") {
+        // User backed out of the store flow — treat like "Later" without the snooze.
+        setAppUpdate(null);
+      }
+    } finally {
+      setAppUpdateBusy(false);
+    }
+  };
+
+  const handleUpdateLater = () => {
+    if (!appUpdate) return;
+    snoozeUpdate(appUpdate.latestVersion, appUpdate.severity);
+    setAppUpdate(null);
+  };
+
   const fetchSelectedRide = async () => {
     try {
       const token = localStorage.getItem("access");
@@ -881,6 +970,15 @@ function App() {
       {content}
       {options.showNotifications !== false && isAuthenticated && <NotificationCenter />}
       {shouldShowInstallButton() && <InstallAppButton />}
+      {appUpdate && !isUpdateSuppressed() && (
+        <AppUpdatePrompt
+          info={appUpdate}
+          busy={appUpdateBusy}
+          downloaded={appUpdateDownloaded}
+          onUpdate={handleUpdateNow}
+          onLater={handleUpdateLater}
+        />
+      )}
     </>
   );
 
@@ -962,6 +1060,8 @@ function App() {
     else if (resolvedPath === "/delivery/earnings") setPage("delivery-earnings");
     else if (resolvedPath === "/delivery/history") setPage("delivery-history");
     else if (resolvedPath === "/delivery/settings") setPage("delivery-settings");
+    else if (resolvedPath === "/invite") setPage("invite");
+    else if (resolvedPath === "/admin/ambassadors") setPage("admin-ambassadors");
     else if (resolvedPath === "/delivery/courier/terms") setPage("delivery-courier-terms");
     else if (resolvedPath === "/delivery/courier/sign") setPage("delivery-courier-legal-sign");
     else if (resolvedPath === "/delivery/customer/terms") setPage("delivery-customer-terms");
@@ -1130,6 +1230,18 @@ function App() {
 
   if (page === "delivery-account") {
     return withInstall(<DeliveryCourierProfile />);
+  }
+
+  if (page === "invite") {
+    return withInstall(<AmbassadorDashboard />);
+  }
+
+  if (page === "admin-ambassadors") {
+    return withInstall(
+      <AdminShellPage pathname="/admin/ambassadors" title="YALA Ambassador">
+        <AmbassadorAdmin />
+      </AdminShellPage>
+    );
   }
 
   if (page === "delivery-bank") {
@@ -2283,6 +2395,7 @@ function isProtectedPage(page) {
     "delivery-profile-setup",
     "delivery-vehicle-setup",
     "delivery-account",
+    "invite",
     "delivery-bank",
     "delivery-wallet",
     "delivery-earnings",

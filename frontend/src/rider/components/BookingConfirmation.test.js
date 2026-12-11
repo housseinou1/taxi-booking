@@ -241,10 +241,10 @@ describe('BookingConfirmation component', () => {
     const paymentGroup = () =>
       within(screen.getByRole('group', { name: /payment method/i }));
 
-    it('renders all five payment options', () => {
+    it('renders the electronic payment options', () => {
       render(<BookingConfirmation {...defaultProps} />);
       const group = paymentGroup();
-      ['Cash', 'Bankily', 'Masravi', 'Sedad', 'Card'].forEach((label) => {
+      ['Cash', 'Bankily', 'Masrvi', 'Sedad', 'BimBank', 'BCI Pay', 'Amanty', 'Card'].forEach((label) => {
         expect(group.getByRole('button', { name: label })).toBeInTheDocument();
       });
     });
@@ -259,7 +259,7 @@ describe('BookingConfirmation component', () => {
     it('reflects a non-default selected payment method via the paymentMethod prop', () => {
       render(<BookingConfirmation {...defaultProps} paymentMethod="masrvi" />);
       const group = paymentGroup();
-      expect(group.getByRole('button', { name: 'Masravi' })).toHaveAttribute('aria-pressed', 'true');
+      expect(group.getByRole('button', { name: 'Masrvi' })).toHaveAttribute('aria-pressed', 'true');
       expect(group.getByRole('button', { name: 'Cash' })).toHaveAttribute('aria-pressed', 'false');
     });
 
@@ -277,7 +277,7 @@ describe('BookingConfirmation component', () => {
       fireEvent.click(group.getByRole('button', { name: 'Bankily' }));
       expect(onPaymentMethodChange).toHaveBeenCalledWith('bankily');
 
-      fireEvent.click(group.getByRole('button', { name: 'Masravi' }));
+      fireEvent.click(group.getByRole('button', { name: 'Masrvi' }));
       expect(onPaymentMethodChange).toHaveBeenCalledWith('masrvi');
 
       fireEvent.click(group.getByRole('button', { name: 'Sedad' }));
