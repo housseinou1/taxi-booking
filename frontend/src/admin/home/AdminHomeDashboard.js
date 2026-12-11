@@ -472,11 +472,6 @@ export default function AdminHomeDashboard({
             </span>
           </div>
 
-          <div className="yah-search">
-            <Icon name="search" />
-            <input type="search" placeholder="Global search (rides, drivers, riders, orders…)" aria-label="Global search" />
-            <span className="yah-kbd">Ctrl + K</span>
-          </div>
 
           <div className="yah-top__right">
             <span className="yah-city">

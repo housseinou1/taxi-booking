@@ -318,3 +318,347 @@ def build_city_operations(*, user, include_test: bool = False) -> dict:
         "cities": cities,
         "unassigned": unassigned,
     }
+
+
+ATTRIBUTION = (
+    "Financial columns attribute each completed ride once: the rider's operating city, "
+    "otherwise the driver's operating city, otherwise Unassigned. "
+    "Each delivered delivery is attributed once: the courier's operating city, "
+    "otherwise the customer's operating city, otherwise Unassigned. "
+    "Ambassador reward expenses follow the referrer's operating city, otherwise Unassigned. "
+    "Refunds follow the customer's operating city, otherwise Unassigned. "
+    "A transaction is never added to two cities. "
+    "National financial totals equal the 13 city totals plus Unassigned. "
+    "Registered people and who is online are current figures. "
+    "Completed work, revenue, commissions, rewards, refunds and new registrations follow the selected period. "
+    "Historical fares and commissions are reported as stored. They are not recalculated. "
+    "Taxi remains 70 percent driver and 30 percent YALA. Delivery remains 80 percent courier and 20 percent YALA. "
+    "Payment processing costs and other operating expenses are not stored, so net profit is not shown."
+)
+
+
+def _canonical_city_ids():
+    mapping = {}
+    order = []
+    for row in _selected_cities():
+        city_id = row["city"].pk
+        order.append(city_id)
+        mapping[city_id] = city_id
+        for hidden in row["hidden_duplicate_ids"]:
+            mapping[hidden] = city_id
+    return mapping, order
+
+
+def _period_bounds(period, start, end):
+    from datetime import datetime, time, timedelta
+
+    from django.utils import timezone
+    from django.utils.dateparse import parse_date
+
+    now = timezone.localtime()
+    today = now.date()
+    key = (period or "all").strip().lower().replace(" ", "_")
+    if key in {"all", "all_time"}:
+        return "all", None, None, "All time"
+    if key == "today":
+        start_date, end_date, label = today, today, "Today"
+    elif key == "yesterday":
+        start_date = today - timedelta(days=1)
+        end_date, label = start_date, "Yesterday"
+    elif key == "week":
+        start_date, end_date, label = today - timedelta(days=today.weekday()), today, "This week"
+    elif key == "month":
+        start_date, end_date, label = today.replace(day=1), today, "This month"
+    elif key == "year":
+        start_date, end_date, label = today.replace(month=1, day=1), today, "This year"
+    elif key == "custom":
+        start_date = parse_date(start or "")
+        end_date = parse_date(end or "")
+        if not start_date or not end_date or end_date < start_date:
+            raise ValueError("A custom period needs a start date and an end date.")
+        label = f"{start_date.isoformat()} to {end_date.isoformat()}"
+    else:
+        raise ValueError("Unknown reporting period.")
+    zone = timezone.get_current_timezone()
+    return (
+        key,
+        timezone.make_aware(datetime.combine(start_date, time.min), zone),
+        timezone.make_aware(datetime.combine(end_date, time.max), zone),
+        label,
+    )
+
+
+def _in_period(stamp, start_dt, end_dt) -> bool:
+    if start_dt is None:
+        return True
+    if stamp is None:
+        return False
+    return start_dt <= stamp <= end_dt
+
+
+def _blank_finance():
+    return {
+        "taxi_revenue": Decimal("0"),
+        "driver_earnings": Decimal("0"),
+        "taxi_commission": Decimal("0"),
+        "delivery_revenue": Decimal("0"),
+        "courier_earnings": Decimal("0"),
+        "delivery_commission": Decimal("0"),
+        "ambassador_rewards": Decimal("0"),
+        "refunds": Decimal("0"),
+        "completed_rides": 0,
+        "completed_deliveries": 0,
+    }
+
+
+def _place(canonical, city_id):
+    if city_id in canonical:
+        return canonical[city_id]
+    return "unassigned"
+
+
+def build_city_performance(*, user, include_test: bool = False, period: str = "all", start=None, end=None) -> dict:
+    """Exclusive city finance. Each transaction is counted in one city."""
+    from ambassadors.models import AmbassadorReward
+    from deliveries.models import Delivery, DriverDeliverySettings
+    from payments.models import RefundRequest
+    from taxi.drivers.models import DriverProfile
+    from taxi.rides.models import Ride
+
+    period_key, start_dt, end_dt, label = _period_bounds(period, start, end)
+    canonical, order = _canonical_city_ids()
+    allowed = assigned_operating_keys(user)
+    selected = _selected_cities()
+    if allowed is not None:
+        selected = [row for row in selected if operating_key(row["city"].name) in allowed]
+        order = [row["city"].pk for row in selected]
+    names = {row["city"].pk: row["operating_name"] for row in selected}
+    users = _users(include_test)
+    courier_ids = set(DriverDeliverySettings.objects.values_list("driver_id", flat=True))
+    online_driver_ids = set(
+        DriverProfile.objects.filter(
+            status="approved", is_available=True, user__is_active=True
+        ).values_list("user_id", flat=True)
+    )
+    online_courier_ids = set(
+        DriverDeliverySettings.objects.filter(delivery_mode_enabled=True).values_list("driver_id", flat=True)
+    )
+
+    people = {}
+    finance = {}
+
+    def people_bucket(key):
+        return people.setdefault(
+            key,
+            {
+                "drivers": 0,
+                "riders": 0,
+                "couriers": 0,
+                "online_drivers": 0,
+                "online_couriers": 0,
+                "new_drivers": 0,
+                "new_riders": 0,
+                "new_couriers": 0,
+            },
+        )
+
+    def finance_bucket(key):
+        return finance.setdefault(key, _blank_finance())
+
+    for city_id in order:
+        people_bucket(city_id)
+        finance_bucket(city_id)
+    if allowed is None:
+        people_bucket("unassigned")
+        finance_bucket("unassigned")
+
+    for row in users.values("id", "city_id", "user_type", "date_joined"):
+        key = _place(canonical, row["city_id"])
+        if allowed is not None and key not in names:
+            continue
+        if key == "unassigned" and allowed is not None:
+            continue
+        bucket = people_bucket(key)
+        recent = _in_period(row["date_joined"], start_dt, end_dt)
+        if row["user_type"] == "rider":
+            bucket["riders"] += 1
+            if recent:
+                bucket["new_riders"] += 1
+        elif row["user_type"] == "driver" and row["id"] in courier_ids:
+            bucket["couriers"] += 1
+            if row["id"] in online_courier_ids:
+                bucket["online_couriers"] += 1
+            if recent:
+                bucket["new_couriers"] += 1
+        elif row["user_type"] == "driver":
+            bucket["drivers"] += 1
+            if row["id"] in online_driver_ids:
+                bucket["online_drivers"] += 1
+            if recent:
+                bucket["new_drivers"] += 1
+
+    rides = Ride.objects.filter(status="completed")
+    if not include_test:
+        rides = rides.exclude(
+            Q(rider__email__iendswith="@yala.test") | Q(rider__email__iendswith="@example.com")
+        )
+    for ride in rides.values(
+        "fare", "app_fee", "completed_at", "created_at", "rider__city_id", "driver__city_id"
+    ):
+        stamp = ride["completed_at"] or ride["created_at"]
+        if not _in_period(stamp, start_dt, end_dt):
+            continue
+        key = _place(canonical, ride["rider__city_id"])
+        if key == "unassigned":
+            key = _place(canonical, ride["driver__city_id"])
+        if allowed is not None and key not in names:
+            continue
+        fare = ride["fare"] or Decimal("0")
+        fee = ride["app_fee"] or Decimal("0")
+        bucket = finance_bucket(key)
+        bucket["taxi_revenue"] += fare
+        bucket["taxi_commission"] += fee
+        bucket["driver_earnings"] += fare - fee
+        bucket["completed_rides"] += 1
+
+    deliveries = Delivery.objects.filter(status="delivered")
+    if not include_test:
+        deliveries = deliveries.exclude(
+            Q(customer__email__iendswith="@yala.test") | Q(customer__email__iendswith="@example.com")
+        )
+    for delivery in deliveries.values(
+        "fare",
+        "driver_earning",
+        "platform_commission",
+        "delivered_at",
+        "created_at",
+        "driver__city_id",
+        "customer__city_id",
+    ):
+        stamp = delivery["delivered_at"] or delivery["created_at"]
+        if not _in_period(stamp, start_dt, end_dt):
+            continue
+        key = _place(canonical, delivery["driver__city_id"])
+        if key == "unassigned":
+            key = _place(canonical, delivery["customer__city_id"])
+        if allowed is not None and key not in names:
+            continue
+        fare = delivery["fare"] or Decimal("0")
+        courier = delivery["driver_earning"] or Decimal("0")
+        platform = delivery["platform_commission"] or Decimal("0")
+        bucket = finance_bucket(key)
+        bucket["delivery_revenue"] += fare
+        bucket["courier_earnings"] += courier
+        bucket["delivery_commission"] += platform
+        bucket["completed_deliveries"] += 1
+
+    rewards = AmbassadorReward.objects.all()
+    if not include_test:
+        rewards = rewards.exclude(
+            Q(user__email__iendswith="@yala.test") | Q(user__email__iendswith="@example.com")
+        )
+    for reward in rewards.values("amount_mru", "created_at", "user__city_id"):
+        if not _in_period(reward["created_at"], start_dt, end_dt):
+            continue
+        key = _place(canonical, reward["user__city_id"])
+        if allowed is not None and key not in names:
+            continue
+        finance_bucket(key)["ambassador_rewards"] += reward["amount_mru"] or Decimal("0")
+
+    refunds = RefundRequest.objects.filter(status="refunded")
+    if not include_test:
+        refunds = refunds.exclude(
+            Q(customer__email__iendswith="@yala.test") | Q(customer__email__iendswith="@example.com")
+        )
+    for refund in refunds.values("amount", "resolved_at", "created_at", "customer__city_id"):
+        stamp = refund["resolved_at"] or refund["created_at"]
+        if not _in_period(stamp, start_dt, end_dt):
+            continue
+        key = _place(canonical, refund["customer__city_id"])
+        if allowed is not None and key not in names:
+            continue
+        finance_bucket(key)["refunds"] += refund["amount"] or Decimal("0")
+
+    def serialize(key, name):
+        head = people.get(key) or people_bucket(key)
+        money = finance.get(key) or _blank_finance()
+        commission = money["taxi_commission"] + money["delivery_commission"]
+        recorded = commission - money["ambassador_rewards"] - money["refunds"]
+        return {
+            "city_id": None if key == "unassigned" else key,
+            "name": name,
+            "drivers": head["drivers"],
+            "riders": head["riders"],
+            "couriers": head["couriers"],
+            "online_drivers": head["online_drivers"],
+            "online_couriers": head["online_couriers"],
+            "new_registrations": head["new_drivers"] + head["new_riders"] + head["new_couriers"],
+            "completed_rides": money["completed_rides"],
+            "completed_deliveries": money["completed_deliveries"],
+            "service_revenue_mru": mru(money["taxi_revenue"] + money["delivery_revenue"]),
+            "driver_earnings_mru": mru(money["driver_earnings"]),
+            "courier_earnings_mru": mru(money["courier_earnings"]),
+            "yala_commission_mru": mru(commission),
+            "ambassador_rewards_mru": mru(money["ambassador_rewards"]),
+            "finance": {
+                "taxi_revenue_mru": mru(money["taxi_revenue"]),
+                "driver_earnings_mru": mru(money["driver_earnings"]),
+                "taxi_commission_mru": mru(money["taxi_commission"]),
+                "delivery_revenue_mru": mru(money["delivery_revenue"]),
+                "courier_earnings_mru": mru(money["courier_earnings"]),
+                "delivery_commission_mru": mru(money["delivery_commission"]),
+                "ambassador_rewards_mru": mru(money["ambassador_rewards"]),
+                "refunds_mru": mru(money["refunds"]),
+                "processing_expenses_mru": None,
+                "other_expenses_mru": None,
+                "net_earnings_mru": None,
+                "recorded_result_mru": mru(recorded),
+                "net_available": False,
+                "net_note": (
+                    "Net profit is withheld because payment processing costs and other "
+                    "operating expenses are not recorded. Recorded result is YALA commission "
+                    "minus ambassador rewards and refunds."
+                ),
+            },
+        }
+
+    rows = [serialize(city_id, names[city_id]) for city_id in order if city_id in names]
+    unassigned = serialize("unassigned", "Unassigned") if allowed is None else None
+    total_rows = rows + ([unassigned] if unassigned else [])
+
+    def total_number(field):
+        return sum(row[field] for row in total_rows)
+
+    def total_money(field):
+        return mru(sum(Decimal(row[field]) for row in total_rows))
+
+    national = {
+        "name": "National total",
+        "drivers": total_number("drivers"),
+        "riders": total_number("riders"),
+        "couriers": total_number("couriers"),
+        "online_drivers": total_number("online_drivers"),
+        "online_couriers": total_number("online_couriers"),
+        "new_registrations": total_number("new_registrations"),
+        "completed_rides": total_number("completed_rides"),
+        "completed_deliveries": total_number("completed_deliveries"),
+        "service_revenue_mru": total_money("service_revenue_mru"),
+        "driver_earnings_mru": total_money("driver_earnings_mru"),
+        "courier_earnings_mru": total_money("courier_earnings_mru"),
+        "yala_commission_mru": total_money("yala_commission_mru"),
+        "ambassador_rewards_mru": total_money("ambassador_rewards_mru"),
+    }
+    return {
+        "currency": "MRU",
+        "period": period_key,
+        "period_label": label,
+        "include_test": include_test,
+        "attribution": ATTRIBUTION,
+        "commission_policy": {
+            "taxi": "70% driver / 30% YALA Technologies",
+            "delivery": "80% courier / 20% YALA Technologies",
+        },
+        "rows": rows,
+        "unassigned": unassigned,
+        "national": national,
+    }

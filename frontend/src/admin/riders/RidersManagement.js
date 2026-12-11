@@ -88,8 +88,9 @@ export default function RidersManagement({
   onRejectRider,
   onBlockUser,
   onRefresh,
+  lockedCity = "",
 }) {
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState(lockedCity);
   const [includeTest, setIncludeTest] = useState(false);
   const [query, setQuery] = useState("");
   const [verification, setVerification] = useState("");
@@ -304,6 +305,7 @@ export default function RidersManagement({
 
   const filtersNode = (
     <>
+      {lockedCity ? null : (
       <Select
         label="City"
         value={city}
@@ -316,6 +318,7 @@ export default function RidersManagement({
           label: value === "" ? "All cities" : value === "__unassigned__" ? "Unassigned city" : value,
         }))}
       />
+      )}
       <label className="drivers-test-toggle">
         <input type="checkbox" checked={includeTest} onChange={(event) => setIncludeTest(event.target.checked)} />
         Include test accounts

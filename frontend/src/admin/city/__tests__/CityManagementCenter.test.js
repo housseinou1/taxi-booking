@@ -23,6 +23,7 @@ import {
 
 jest.mock("../cityManagementApi", () => ({
   fetchCities: jest.fn(),
+  fetchCityOperations: jest.fn(() => Promise.resolve({ data: { cities: [], rows: [] } })),
   fetchCity: jest.fn(),
   fetchCityPerformance: jest.fn(),
   fetchCityPeople: jest.fn(),

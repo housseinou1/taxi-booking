@@ -10,6 +10,27 @@
 .cmc-city-card.is-selected { outline: 2px solid #d4a017; }
 .cmc-city-card--unassigned { background: #f7f6f2; }
 .cmc-op-loading { color: #064e3b; }
+.cmc-perf { display: flex; flex-direction: column; gap: 12px; }
+.cmc-perf-periods, .cmc-perf-tabs, .cmc-perf-dates { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmc-perf-periods button, .cmc-perf-tabs button {
+  border: 1px solid rgba(6, 78, 59, 0.2);
+  background: #fff;
+  color: #064e3b;
+  border-radius: 999px;
+  padding: 6px 10px;
+}
+.cmc-perf-periods button.is-selected, .cmc-perf-tabs button.is-selected { background: #064e3b; color: #fff; }
+.cmc-perf-rule { margin: 0; max-width: 920px; color: #3d4a45; font-size: 13px; line-height: 1.45; }
+.cmc-perf-scroll { overflow-x: auto; }
+.cmc-perf-summary { width: 100%; }
+.cmc-perf-summary caption { caption-side: top; text-align: left; font-weight: 700; color: #064e3b; padding-bottom: 8px; }
+.cmc-perf-table { min-width: 1100px; }
+.cmc-perf-rank { display: grid; gap: 8px; max-width: 720px; }
+.cmc-perf-bar { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; align-items: center; }
+.cmc-perf-bar div { background: rgba(6, 78, 59, 0.08); border-radius: 999px; height: 8px; }
+.cmc-perf-bar i { display: block; height: 8px; border-radius: 999px; background: #d4a017; }
+.cmc-perf-city { display: flex; flex-direction: column; gap: 10px; }
+.cmc-perf-dates input { margin-left: 6px; }
 
 /* City Management — Yala Admin → CEO Command Center */
 

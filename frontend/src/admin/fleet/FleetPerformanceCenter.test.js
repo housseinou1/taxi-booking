@@ -500,17 +500,6 @@ describe("FleetPerformanceCenter", () => {
     });
   });
 
-  it("documents unsupported report families instead of faking them", async () => {
-    await renderCenter();
-    openTab("Reports");
-
-    expect(await screen.findByText("Report coverage gaps")).toBeInTheDocument();
-    expect(screen.getByText(/Trip activity/)).toBeInTheDocument();
-    expect(screen.getByText(/Cancellation analysis/)).toBeInTheDocument();
-    expect(screen.getByText(/Vehicle activity/)).toBeInTheDocument();
-    expect(screen.getByText(/Date-range filtering/)).toBeInTheDocument();
-  });
-
   it("surfaces a dashboard error with a retry action", async () => {
     fetchFleetDashboard.mockRejectedValue({ response: { data: { detail: "Permission denied" } } });
 

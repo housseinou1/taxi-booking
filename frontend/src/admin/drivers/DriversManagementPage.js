@@ -46,7 +46,7 @@ function extractError(err, fallback) {
   return err?.message || fallback;
 }
 
-export default function DriversManagementPage() {
+export default function DriversManagementPage({ lockedCity = "" }) {
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -158,6 +158,7 @@ export default function DriversManagementPage() {
         onApproveDriver={requestApprove}
         onRejectDriver={requestReject}
         onBlockUser={handleBlockUser}
+        lockedCity={lockedCity}
       />
 
       <ConfirmationDialog

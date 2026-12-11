@@ -618,14 +618,6 @@ export default function CityManagementCenter() {
         }}
       />
       <header className="cmc-header">
-        <div>
-          <h2>City Management</h2>
-          <p>
-            Register and operate cities dynamically across Mauritania. Adding a city never
-            requires a source change or a redeploy, and a new city is never live until the
-            Founder/CEO opens it.
-          </p>
-        </div>
         <div className="cmc-header-actions">
           <button
             type="button"
@@ -711,10 +703,6 @@ export default function CityManagementCenter() {
                   </table>
                 </div>
               ))}
-              <p className="cmc-hint">
-                Read-only report. Nothing on this page deletes, merges or edits these rows —
-                consolidation is a backend decision.
-              </p>
             </div>
           )}
         </div>
@@ -723,10 +711,6 @@ export default function CityManagementCenter() {
       {showAdd && (
         <section className="cmc-card">
           <h3>Add City</h3>
-          <p className="cmc-hint">
-            English name is the canonical key. The French and Arabic spellings are the
-            official display names. Use validated coordinates only.
-          </p>
           <div className="cmc-grid">
             {[
               ["name", "City name (English) *"],
@@ -904,15 +888,6 @@ export default function CityManagementCenter() {
           <h3 className="cmc-hierarchy-title">
             <span aria-hidden="true">🗺️</span> Location &amp; service selection
           </h3>
-          <p className="cmc-hint">
-            Country → Region / Wilaya → City → Borough → Service → Category → Status.
-            The identification code is generated from the location you select.
-          </p>
-          <p className="cmc-hint">
-            Mauritania is the only country with a live YALA region set, so the country control
-            is fixed. Adding another country requires its wilayas and cities in the registry
-            first — this control does not imply that any other country is operational.
-          </p>
 
           <div className="cmc-hierarchy">
             <SearchableSelect
@@ -927,7 +902,6 @@ export default function CityManagementCenter() {
                   value: "MR",
                   label: "Mauritania",
                   hint: "MR",
-                  description: "The only country with a live YALA region set",
                 },
               ]}
               placeholder="Mauritania"
@@ -1073,16 +1047,7 @@ export default function CityManagementCenter() {
                 {hierarchy.status ? ` · ${hierarchy.status}` : ""}
               </span>
             ) : null}
-            {hierarchyIdentity && !hierarchyIdentity.code && hierarchy.region ? (
-              <span className="cmc-hierarchy__path">
-                Select a city to generate the full code.
-              </span>
-            ) : null}
           </div>
-          <p className="cmc-hint">
-            Read-only selector. Activating a service or opening live operations stays
-            Founder/CEO-only and is never triggered from here.
-          </p>
         </section>
 
 

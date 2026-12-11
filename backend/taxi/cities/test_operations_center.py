@@ -2,7 +2,11 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from cities.models import City, Region
-from cities.operations_center import build_city_operations, can_access_operating_city
+from cities.operations_center import (
+    build_city_operations,
+    build_city_performance,
+    can_access_operating_city,
+)
 
 
 class CityOperationsTests(TestCase):
@@ -121,6 +125,47 @@ class CityOperationsTests(TestCase):
         city_sum = sum(row["drivers"]["completed_rides"] for row in payload["cities"])
         self.assertEqual(payload["national"]["completed_rides"], city_sum - 1)
         self.assertEqual(payload["national"]["cross_city_rides"], 1)
+
+    def test_financial_totals_attribute_a_cross_city_ride_once(self):
+        from decimal import Decimal
+
+        from taxi.rides.models import Ride
+
+        User = get_user_model()
+        rosso_driver = User.objects.create_user(
+            email="rosso-driver-finance@yala.mr",
+            password="testpass123",
+            phone_number="+22245001018",
+            national_id_number="CITY0018",
+            user_type="driver",
+            city=self.rosso,
+        )
+        rider = User.objects.get(email="rider-nkc@yala.mr")
+        Ride.objects.create(
+            rider=rider,
+            driver=rosso_driver,
+            pickup="Nouakchott",
+            destination="Rosso",
+            fare=Decimal("100.00"),
+            app_fee=Decimal("30.00"),
+            status="completed",
+        )
+        report = build_city_performance(user=self.ceo, include_test=False, period="all")
+        by_name = {row["name"]: row for row in report["rows"]}
+        self.assertEqual(by_name["Nouakchott"]["service_revenue_mru"], "100.00")
+        self.assertEqual(by_name["Nouakchott"]["driver_earnings_mru"], "70.00")
+        self.assertEqual(by_name["Nouakchott"]["yala_commission_mru"], "30.00")
+        self.assertEqual(by_name["Rosso"]["service_revenue_mru"], "0.00")
+        self.assertEqual(by_name["Nouakchott"]["finance"]["net_earnings_mru"], None)
+        city_revenue = sum(Decimal(row["service_revenue_mru"]) for row in report["rows"])
+        city_revenue += Decimal(report["unassigned"]["service_revenue_mru"])
+        self.assertEqual(Decimal(report["national"]["service_revenue_mru"]), city_revenue)
+        yesterday = build_city_performance(user=self.ceo, include_test=False, period="yesterday")
+        yesterday_nkc = next(row for row in yesterday["rows"] if row["name"] == "Nouakchott")
+        self.assertEqual(yesterday_nkc["completed_rides"], 0)
+        scoped = build_city_performance(user=self.rosso_admin, include_test=False, period="all")
+        self.assertEqual([row["name"] for row in scoped["rows"]], ["Rosso"])
+        self.assertIsNone(scoped["unassigned"])
 
     def test_city_admin_cannot_see_another_city(self):
         self.assertFalse(can_access_operating_city(self.rosso_admin, self.nouakchott))

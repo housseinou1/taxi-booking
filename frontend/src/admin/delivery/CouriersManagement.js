@@ -94,9 +94,10 @@ export const COURIER_COLUMNS = [
   { id: "delivery_rating", label: "Rating", sortable: true },
 ];
 
-function Filters({ filters, cities = [], onChange, onClear }) {
+function Filters({ filters, cities = [], onChange, onClear, lockCity = false }) {
   return (
     <div className="admin-filters">
+      {lockCity ? null : (
       <label className="admin-filters__field">
         City
         <select value={filters.city} onChange={(e) => onChange("city", e.target.value)}>
@@ -109,6 +110,7 @@ function Filters({ filters, cities = [], onChange, onClear }) {
           ))}
         </select>
       </label>
+      )}
       <label className="admin-filters__field">
         Queue
         <select value={filters.queue} onChange={(e) => onChange("queue", e.target.value)}>
@@ -147,7 +149,7 @@ function Filters({ filters, cities = [], onChange, onClear }) {
   );
 }
 
-export default function CouriersManagement({ pathname = "/admin/delivery/couriers" } = {}) {
+export default function CouriersManagement({ pathname = "/admin/delivery/couriers", lockedCity = "", embedded = false } = {}) {
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState(null);
   const [meta, setMeta] = useState({ count: 0, page: 1, total_pages: 1, page_size: PAGE_SIZE });
@@ -156,7 +158,7 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [cities, setCities] = useState([]);
-  const [filters, setFilters] = useState({ queue: "all", vehicle_type: "", city: "", include_test: false });
+  const [filters, setFilters] = useState({ queue: "all", vehicle_type: "", city: lockedCity, include_test: false });
   const [sort, setSort] = useState({ key: "", direction: "asc" });
 
   const load = useCallback(async () => {
@@ -210,18 +212,18 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
         filters={filters}
         cities={cities}
         onChange={onFilterChange}
+        lockCity={Boolean(lockedCity)}
         onClear={() => {
           setPage(1);
-          setFilters({ queue: "all", vehicle_type: "", city: "", include_test: false });
+          setFilters({ queue: "all", vehicle_type: "", city: lockedCity, include_test: false });
           setSearch("");
         }}
       />
     ),
-    [filters]
+    [filters, lockedCity]
   );
 
-  return (
-    <AdminShellPage pathname={pathname} title="Courier Management">
+  const body = (
       <div className="admin-delivery">
         <div className="admin-kpi-row">
           <KPICard
@@ -261,7 +263,7 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
           />
         </div>
 
-        <WalkingCourierPanel />
+        {embedded ? null : <WalkingCourierPanel />}
 
         <DataTable
           title="Couriers"
@@ -298,6 +300,12 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
           )}
         />
       </div>
+  );
+
+  if (embedded) return body;
+  return (
+    <AdminShellPage pathname={pathname} title="Courier Management">
+      {body}
     </AdminShellPage>
   );
 }

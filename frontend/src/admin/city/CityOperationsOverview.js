@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import authenticatedApi from "../../auth/authenticatedApi";
 import { API_URL } from "../../apiConfig";
+import CityPerformanceBoard from "./CityPerformanceBoard";
 import { fetchCityOperations } from "./cityManagementApi";
 import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
 
@@ -52,10 +53,6 @@ export default function CityOperationsOverview({ onOpenCity }) {
       <div className="cmc-op-head">
         <div>
           <h3>National overview</h3>
-          <p>
-            The 13 approved cities. Test accounts stay out of these figures unless you include them.
-            {national?.counting ? ` ${national.counting}` : ""}
-          </p>
         </div>
         <label className="cmc-op-test">
           <input
@@ -100,6 +97,14 @@ export default function CityOperationsOverview({ onOpenCity }) {
           <Stat label="YALA commission" value={`${national.platform_commission_mru} MRU`} />
         </div>
       ) : null}
+      <CityPerformanceBoard
+        includeTest={includeTest}
+        selectedCity={city}
+        onOpenCity={(cityId) => {
+          setSelected(cityId);
+          onOpenCity?.(cityId);
+        }}
+      />
       <div className="cmc-op-cities">
         <button type="button" className={!selected ? "is-selected" : ""} onClick={() => setSelected(null)}>
           All cities

@@ -7,7 +7,7 @@ import { useAdminTheme } from "./theme/AdminThemeContext";
 import { useOperatingCityOptions } from "./useOperatingCityOptions";
 import AdminTopNavIcon from "./AdminTopNavIcons";
 
-export default function AdminHeader({ onOpenMobileNav, onOpenSearch }) {
+export default function AdminHeader({ onOpenMobileNav }) {
   const { permissions, logout, cityId, setCity, notifications, hasFeature } = usePermissions();
   const { mode, setMode } = useAdminTheme();
   const [profileOpen, setProfileOpen] = useState(false);
@@ -50,19 +50,7 @@ export default function AdminHeader({ onOpenMobileNav, onOpenSearch }) {
         </div>
       </div>
 
-      <div className="admin-shell__header-center">
-        <button
-          type="button"
-          className="admin-shell__search admin-shell__search--pending"
-          onClick={onOpenSearch}
-          title="Global search is not available yet"
-        >
-          <AdminTopNavIcon name="search" className="admin-shell__header-icon" />
-          <span className="admin-shell__search-label">Search for rides, drivers…</span>
-          <span className="admin-shell__search-soon">Soon</span>
-          <kbd>Ctrl K</kbd>
-        </button>
-      </div>
+      <div className="admin-shell__header-center" />
 
       <div className="admin-shell__header-right">
         <div className="admin-shell__city-select-wrap">

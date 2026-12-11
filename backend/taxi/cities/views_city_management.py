@@ -111,9 +111,21 @@ class CityOperationsView(CityManagementBaseView):
     """GET — national and per-city operations for the approved cities."""
 
     def get(self, request):
-        from .operations_center import build_city_operations
+        from .operations_center import build_city_operations, build_city_performance
 
         include_test = request.query_params.get("include_test") == "1"
+        if request.query_params.get("report") == "performance":
+            try:
+                payload = build_city_performance(
+                    user=request.user,
+                    include_test=include_test,
+                    period=request.query_params.get("period") or "all",
+                    start=request.query_params.get("start"),
+                    end=request.query_params.get("end"),
+                )
+            except ValueError as exc:
+                return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(payload)
         payload = build_city_operations(user=request.user, include_test=include_test)
         if request.query_params.get("export") == "csv":
             import csv

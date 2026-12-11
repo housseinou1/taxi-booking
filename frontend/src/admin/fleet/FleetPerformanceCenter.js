@@ -7,8 +7,6 @@ import {
   DOCUMENT_STATE_LABELS,
   DRIVER_STATUS_LABELS,
   FLEET_REPORT_CATALOG,
-  UNAVAILABLE_OVERVIEW_METRICS,
-  UNSUPPORTED_REPORTS,
   approveFleetDocument,
   assignFleetTraining,
   exportFleetReport,
@@ -34,7 +32,6 @@ import {
   SectionHead,
   SortHeader,
   StatusPill,
-  UnavailableKpi,
   formatCount,
   formatDate,
   formatDateTime,
@@ -806,10 +803,7 @@ export default function FleetPerformanceCenter() {
           </section>
 
           <section className="fleet-section">
-            <SectionHead
-              title="Utilisation &amp; reported gaps"
-              hint="Fleet utilisation is the share of approved drivers currently online. Metrics the fleet API does not expose are listed explicitly rather than estimated."
-            />
+            <SectionHead title="Utilisation" />
             <div className="fleet-kpis">
               <KpiCard
                 label="Fleet utilisation"
@@ -833,11 +827,6 @@ export default function FleetPerformanceCenter() {
                 tone="warn"
                 sub={`Summed across the ${formatCount(drivers.length)} loaded drivers`}
               />
-            </div>
-            <div className="fleet-kpis">
-              {UNAVAILABLE_OVERVIEW_METRICS.map((metric) => (
-                <UnavailableKpi key={metric.id} label={metric.label} reason={metric.reason} />
-              ))}
             </div>
           </section>
 
@@ -1706,36 +1695,6 @@ export default function FleetPerformanceCenter() {
             ))}
           </section>
 
-          <section className="fleet-section">
-            <SectionHead
-              title="Report coverage gaps"
-              hint="Report families that are not implemented by the backend. They are listed here so the interface never offers a control that cannot work."
-            />
-            <div className="fleet-stack">
-              {UNSUPPORTED_REPORTS.map((gap) => (
-                <div key={gap.label} className="fleet-gap">
-                  <span>
-                    <strong>{gap.label}</strong> â€” {gap.reason}
-                  </span>
-                </div>
-              ))}
-              <div className="fleet-gap">
-                <span>
-                  <strong>Date-range filtering</strong> â€” the export endpoint accepts only{" "}
-                  <code>type</code>, <code>export_format</code> and <code>city_id</code>. Report
-                  windows are fixed by the backend (for example, the Weekly Driver Report uses the
-                  current week), so no date picker is shown.
-                </span>
-              </div>
-              <div className="fleet-gap">
-                <span>
-                  <strong>In-page report preview</strong> â€” the backend returns report rows only as a
-                  file download. There is no JSON preview endpoint, so no preview table is rendered
-                  here.
-                </span>
-              </div>
-            </div>
-          </section>
         </>
       ) : null}
 

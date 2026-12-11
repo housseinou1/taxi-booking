@@ -36,7 +36,6 @@ function AdminShellInner({ pathname, title, children }) {
     extendSession,
   } = usePermissions();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
 
   const crumbs = buildBreadcrumbs(pathname);
   const goHome = useCallback(() => {
@@ -47,12 +46,7 @@ function AdminShellInner({ pathname, title, children }) {
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setSearchOpen(true);
-      }
       if (event.key === "Escape") {
-        setSearchOpen(false);
         setMobileNavOpen(false);
       }
     };
@@ -91,7 +85,6 @@ function AdminShellInner({ pathname, title, children }) {
       <div className="admin-shell__flag-band admin-shell__flag-band--top" aria-hidden="true" />
       <AdminHeader
         onOpenMobileNav={() => setMobileNavOpen(true)}
-        onOpenSearch={() => setSearchOpen(true)}
       />
       <AdminTopNav pathname={pathname} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="admin-shell__body admin-shell__body--full admin-shell__flag-field">
@@ -116,7 +109,6 @@ function AdminShellInner({ pathname, title, children }) {
             ) : (
               <AdminModuleLayout
                 title={title || crumbs[crumbs.length - 1]?.label || "Admin"}
-                subtitle="YALA Technologies — secure operations console"
                 className="admin-shell__enterprise-module"
               >
                 {children}
@@ -126,27 +118,6 @@ function AdminShellInner({ pathname, title, children }) {
         </main>
       </div>
       <AdminFooter />
-
-      {searchOpen ? (
-        <div className="admin-shell__modal-overlay" role="presentation" onClick={() => setSearchOpen(false)}>
-          <div
-            className="admin-shell__search-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Global search"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="admin-shell__search-modal-label">Global search</p>
-            <p className="admin-shell__search-hint">
-              Global search is <strong>not implemented yet</strong> — no records are searched
-              here. Use the module pages (Rides, Riders, Support, Finance…) to find records.
-            </p>
-            <button type="button" className="admin-shell__btn admin-shell__btn--ghost" onClick={() => setSearchOpen(false)}>
-              Close
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       <AdminSessionWarningModal
         open={sessionWarningOpen}

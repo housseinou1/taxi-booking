@@ -101,11 +101,12 @@ export default function DriversManagement({
   // Deep-link support: when the URL carries ?driver=<profile id or user id>
   // (e.g. from Vehicle Management), open that driver's drawer automatically.
   initialDriverId = "",
+  lockedCity = "",
   // Note: AdminDashboard also passes onReintegrate for parity with the legacy
   // handlers, but Stage 1 routes Suspend/Reactivate through the block/unblock
   // account workflow (onBlockUser), so it is intentionally not destructured.
 }) {
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState(lockedCity);
   const [includeTest, setIncludeTest] = useState(false);
   const [query, setQuery] = useState("");
   const [verification, setVerification] = useState("");
@@ -389,6 +390,7 @@ export default function DriversManagement({
         options={ACCOUNT_OPTIONS}
         placeholder="All accounts"
       />
+      {lockedCity ? null : (
       <Select
         label="City"
         value={city}
@@ -401,6 +403,7 @@ export default function DriversManagement({
           label: value === "" ? "All cities" : value === "__unassigned__" ? "Unassigned city" : value,
         }))}
       />
+      )}
       <label className="drivers-test-toggle">
         <input type="checkbox" checked={includeTest} onChange={(event) => setIncludeTest(event.target.checked)} />
         Include test accounts

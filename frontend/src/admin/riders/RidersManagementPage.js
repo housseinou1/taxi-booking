@@ -19,7 +19,7 @@ import "./riders.css";
  *   POST /auth/users/<id>/reject-rider/    — reason required (>=5 chars), audited
  *   POST /auth/users/<id>/block|unblock/   — login suspend/reactivate, audited
  */
-export default function RidersManagementPage() {
+export default function RidersManagementPage({ lockedCity = "" }) {
   const [riders, setRiders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -61,6 +61,7 @@ export default function RidersManagementPage() {
         onRejectRider={(id) => requestReject(riders.find((r) => String(r.id) === String(id)) || { id })}
         onBlockUser={handleBlockUser}
         onRefresh={load}
+        lockedCity={lockedCity}
       />
       <ActionDialogs />
     </div>
