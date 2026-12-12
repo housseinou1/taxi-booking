@@ -99,10 +99,10 @@ describe("DriverProfilePage button behavior", () => {
 
   it("navigates when edit and menu action buttons are clicked", async () => {
     const restoreLocation = setupLocationMock();
-    await renderProfile();
+    await renderProfile({ view: "account" });
 
     fireEvent.click(screen.getByRole("button", { name: /Account settings/i }));
-    expect(navigateInApp).toHaveBeenCalledWith("/driver/profile/edit");
+    expect(navigateInApp).toHaveBeenCalledWith("/driver/profile/edit?section=account");
 
     fireEvent.click(screen.getByLabelText("Open driver settings"));
     expect(navigateInApp).toHaveBeenCalledWith("/settings");
@@ -255,7 +255,7 @@ describe("DriverProfilePage personal information details", () => {
 
   it("shows a Personal information section and hides missing optional rows", async () => {
     const restoreLocation = setupLocationMock();
-    await renderProfile();
+    await renderProfile({ view: "account" });
 
     expect(screen.getByText("Personal information")).toBeInTheDocument();
     // Present optional value renders its labeled row
@@ -299,15 +299,22 @@ describe("DriverProfilePage vehicle & document summaries", () => {
     });
   }
 
-  async function renderReady() {
-    await act(async () => { render(<DriverProfilePage />); });
-    await waitFor(() => { expect(screen.getByText("Ahmed Driver")).toBeInTheDocument(); });
+  async function renderReady(view) {
+    await act(async () => { render(<DriverProfilePage view={view} />); });
+    await waitFor(() => {
+      // account/vehicle views do not render the hero name
+      if (view === "vehicle") {
+        expect(screen.getByLabelText("Vehicle summary")).toBeInTheDocument();
+      } else {
+        expect(screen.getByText("Ahmed Driver")).toBeInTheDocument();
+      }
+    });
   }
 
   it("renders a vehicle summary with complete data", async () => {
     const restore = setupLocationMock();
     mockWith({ vehicle: { make: "Toyota", model: "Corolla", color: "White", plate_number: "NKC-1234", car_type: "economy" } });
-    await renderReady();
+    await renderReady("vehicle");
     expect(screen.getByLabelText("Vehicle summary")).toBeInTheDocument();
     expect(screen.getByText("Color")).toBeInTheDocument();
     expect(screen.getByText("White")).toBeInTheDocument();
@@ -319,7 +326,7 @@ describe("DriverProfilePage vehicle & document summaries", () => {
   it("hides missing vehicle fields with partial data", async () => {
     const restore = setupLocationMock();
     mockWith({ vehicle: { make: "Toyota", model: "Corolla", plate_number: "NKC-1234" } });
-    await renderReady();
+    await renderReady("vehicle");
     expect(screen.getByText("Make")).toBeInTheDocument();
     expect(screen.queryByText("Color")).not.toBeInTheDocument();
     expect(screen.queryByText("Type")).not.toBeInTheDocument();
@@ -329,7 +336,7 @@ describe("DriverProfilePage vehicle & document summaries", () => {
   it("omits Year and Category rows when the backend does not supply them", async () => {
     const restore = setupLocationMock();
     mockWith({ vehicle: { make: "Toyota", model: "Corolla", plate_number: "NKC-1234" } });
-    await renderReady();
+    await renderReady("vehicle");
     expect(screen.queryByText("Year")).not.toBeInTheDocument();
     expect(screen.queryByText("Category")).not.toBeInTheDocument();
     restore();
@@ -338,7 +345,7 @@ describe("DriverProfilePage vehicle & document summaries", () => {
   it("shows a Verified badge only when the backend supplies an explicit verification boolean", async () => {
     const restore = setupLocationMock();
     mockWith({ vehicle: { make: "Toyota", model: "Corolla", plate_number: "NKC-1234", is_verified: true } });
-    await renderReady();
+    await renderReady("vehicle");
     expect(screen.getByText("Verified")).toBeInTheDocument();
     restore();
   });
@@ -346,7 +353,7 @@ describe("DriverProfilePage vehicle & document summaries", () => {
   it("does not show a verification badge when the backend omits verification", async () => {
     const restore = setupLocationMock();
     mockWith({ vehicle: { make: "Toyota", model: "Corolla", plate_number: "NKC-1234" } });
-    await renderReady();
+    await renderReady("vehicle");
     expect(screen.queryByText("Verified")).not.toBeInTheDocument();
     expect(screen.queryByText("Pending")).not.toBeInTheDocument();
     restore();
@@ -363,7 +370,7 @@ describe("DriverProfilePage vehicle & document summaries", () => {
         plate_number: "NKC-1234",
       },
     });
-    await renderReady();
+    await renderReady("vehicle");
     expect(screen.queryByText("Make")).not.toBeInTheDocument();
     expect(screen.queryByText("Color")).not.toBeInTheDocument();
     expect(screen.queryByText("Category")).not.toBeInTheDocument();
@@ -371,212 +378,22 @@ describe("DriverProfilePage vehicle & document summaries", () => {
     restore();
   });
 
-  it("shows an all-approved document summary", async () => {
-    const restore = setupLocationMock();
-    mockWith({ vehicle: profileResponse.vehicle, documents: ALL_TYPES.map(approvedDoc) });
-    await renderReady();
-    expect(screen.getByText("Document status")).toBeInTheDocument();
-    expect(screen.getByText("All approved")).toBeInTheDocument();
-    restore();
-  });
-
-  it("shows a pending document summary", async () => {
-    const restore = setupLocationMock();
-    const documents = ALL_TYPES.map((t) =>
-      t === "insurance" ? { document_type: t, file: "f.jpg", status: "pending_review" } : approvedDoc(t)
-    );
-    mockWith({ vehicle: profileResponse.vehicle, documents });
-    await renderReady();
-    expect(screen.getByText("Pending review")).toBeInTheDocument();
-    restore();
-  });
-
-  it("shows an expired document summary", async () => {
-    const restore = setupLocationMock();
-    const documents = [{ document_type: "license", file: "f.jpg", status: "approved", days_until_expiry: -3 }];
-    mockWith({ vehicle: profileResponse.vehicle, documents });
-    await renderReady();
-    expect(screen.getByText("Action needed")).toBeInTheDocument();
-    expect(screen.getByText("1 document expired")).toBeInTheDocument();
-    restore();
-  });
-
-  it("shows an incomplete summary when documents are missing", async () => {
+  it("does not render document upload controls outside My Documents", async () => {
     const restore = setupLocationMock();
     mockWith({ vehicle: profileResponse.vehicle, documents: [] });
     await renderReady();
-    expect(screen.getByText("Incomplete")).toBeInTheDocument();
-    expect(screen.getByText("7 documents missing")).toBeInTheDocument();
+    expect(document.querySelector('input[type="file"]')).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /View Driver License/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Replace Driver License/i })).not.toBeInTheDocument();
     restore();
   });
 
-  it("renders shared StatusChip labels for document statuses", async () => {
+  it("routes eligibility actions to My Documents", async () => {
     const restore = setupLocationMock();
-    mockWith({
-      vehicle: profileResponse.vehicle,
-      documents: [
-        { document_type: "license", file: "f.jpg", status: "approved" },
-        { document_type: "insurance", file: "f.jpg", status: "rejected", rejection_reason: "Too blurry" },
-        { document_type: "national_id", file: "f.jpg", status: "pending_review" },
-      ],
-    });
+    mockWith({ vehicle: profileResponse.vehicle, documents: [], status: "approved" });
     await renderReady();
-    expect(screen.getAllByText(/Valid/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Rejected").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Pending Review").length).toBeGreaterThanOrEqual(1);
-    restore();
-  });
-
-  it("displays the backend rejection reason when provided", async () => {
-    const restore = setupLocationMock();
-    mockWith({
-      vehicle: profileResponse.vehicle,
-      documents: [{ document_type: "insurance", file: "f.jpg", status: "rejected", rejection_reason: "Too blurry" }],
-    });
-    await renderReady();
-    expect(screen.getByText("Rejected: Too blurry")).toBeInTheDocument();
-    restore();
-  });
-
-  it("shows expiration days for expiring soon documents", async () => {
-    const restore = setupLocationMock();
-    mockWith({
-      vehicle: profileResponse.vehicle,
-      documents: [{ document_type: "insurance", file: "f.jpg", status: "approved", days_until_expiry: 5 }],
-    });
-    await renderReady();
-    expect(screen.getByText("Expiring in 5 days")).toBeInTheDocument();
-    restore();
-  });
-
-  it("exposes accessible labels on document action buttons", async () => {
-    const restore = setupLocationMock();
-    mockWith({
-      vehicle: profileResponse.vehicle,
-      documents: [{ document_type: "license", file: "f.jpg", status: "approved" }],
-    });
-    await renderReady();
-    expect(screen.getByRole("link", { name: /View Driver License/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Replace Driver License/i })).toBeInTheDocument();
-    restore();
-  });
-
-  it("shows the required-to-go-online note for rejected documents", async () => {
-    const restore = setupLocationMock();
-    mockWith({
-      vehicle: profileResponse.vehicle,
-      documents: [{ document_type: "insurance", file: "f.jpg", status: "rejected", rejection_reason: "Too blurry" }],
-    });
-    await renderReady();
-    expect(screen.getAllByText("Required to go online").length).toBeGreaterThanOrEqual(1);
-    restore();
-  });
-
-  it("shows an uploading state while the document is being submitted", async () => {
-    const restore = setupLocationMock();
-    mockWith({ vehicle: profileResponse.vehicle, documents: [] });
-    axios.post.mockReturnValue(new Promise(() => {}));
-    await renderReady();
-
-    fireEvent.click(screen.getByRole("button", { name: /Upload Driver License/i }));
-    const fileInput = document.querySelector('input[type="file"]');
-    const file = new File(["content"], "license.jpg", { type: "image/jpeg" });
-    fireEvent.change(fileInput, { target: { files: [file] } });
-
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Uploading Driver License/i })).toBeInTheDocument();
-      expect(screen.getByText("Uploading...")).toBeInTheDocument();
-    });
-    restore();
-  });
-
-  it("displays a success message after a successful document upload", async () => {
-    const restore = setupLocationMock();
-    mockWith({ vehicle: profileResponse.vehicle, documents: [] });
-    axios.post.mockResolvedValueOnce({ data: { documents_under_review: false } });
-    await renderReady();
-
-    fireEvent.click(screen.getByRole("button", { name: /Upload Driver License/i }));
-    const fileInput = document.querySelector('input[type="file"]');
-    fireEvent.change(fileInput, { target: { files: [new File(["x"], "license.jpg", { type: "image/jpeg" })] } });
-
-    await waitFor(() => {
-      expect(screen.getByText("Document uploaded successfully.")).toBeInTheDocument();
-    });
-    restore();
-  });
-
-  it("displays the upload error and a retry action on failure", async () => {
-    const restore = setupLocationMock();
-    mockWith({ vehicle: profileResponse.vehicle, documents: [] });
-    axios.post.mockRejectedValueOnce({ response: { data: { error: "File too large" } } });
-    await renderReady();
-
-    fireEvent.click(screen.getByRole("button", { name: /Upload Driver License/i }));
-    const fileInput = document.querySelector('input[type="file"]');
-    fireEvent.change(fileInput, { target: { files: [new File(["x"], "license.jpg", { type: "image/jpeg" })] } });
-
-    await waitFor(() => {
-      expect(screen.getAllByText("File too large").length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByRole("button", { name: /Retry upload for Driver License/i })).toBeInTheDocument();
-    });
-    restore();
-  });
-
-  it("does not render a fake progress indicator", async () => {
-    const restore = setupLocationMock();
-    mockWith({ vehicle: profileResponse.vehicle, documents: [] });
-    axios.post.mockReturnValue(new Promise(() => {}));
-    await renderReady();
-
-    fireEvent.click(screen.getByRole("button", { name: /Upload Driver License/i }));
-    const fileInput = document.querySelector('input[type="file"]');
-    fireEvent.change(fileInput, { target: { files: [new File(["x"], "license.jpg", { type: "image/jpeg" })] } });
-
-    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(screen.queryByText(/0%|50%|100%/)).not.toBeInTheDocument();
-    restore();
-  });
-
-  it("invokes the existing upload handler with the selected file", async () => {
-    const restore = setupLocationMock();
-    mockWith({ vehicle: profileResponse.vehicle, documents: [] });
-    axios.post.mockResolvedValueOnce({ data: { documents_under_review: false } });
-    await renderReady();
-
-    fireEvent.click(screen.getByRole("button", { name: /Upload Driver License/i }));
-    const fileInput = document.querySelector('input[type="file"]');
-    fireEvent.change(fileInput, { target: { files: [new File(["x"], "license.jpg", { type: "image/jpeg" })] } });
-
-    await waitFor(() => {
-      expect(axios.post).toHaveBeenCalledTimes(1);
-      expect(axios.post).toHaveBeenCalledWith(
-        expect.stringContaining("/drivers/me/documents/upload/"),
-        expect.any(FormData),
-        expect.objectContaining({
-          headers: expect.objectContaining({ Authorization: "Bearer test-token" }),
-        })
-      );
-    });
-    restore();
-  });
-
-  it("retry action submits the same document type again", async () => {
-    const restore = setupLocationMock();
-    mockWith({ vehicle: profileResponse.vehicle, documents: [] });
-    axios.post
-      .mockRejectedValueOnce({ response: { data: { error: "Network error" } } })
-      .mockResolvedValueOnce({ data: { documents_under_review: false } });
-    await renderReady();
-
-    const fileInput = document.querySelector('input[type="file"]');
-    fireEvent.click(screen.getByRole("button", { name: /Upload Driver License/i }));
-    fireEvent.change(fileInput, { target: { files: [new File(["x"], "license.jpg", { type: "image/jpeg" })] } });
-    await waitFor(() => expect(screen.getAllByText("Network error").length).toBeGreaterThanOrEqual(1));
-
-    fireEvent.click(screen.getByRole("button", { name: /Retry upload for Driver License/i }));
-    fireEvent.change(fileInput, { target: { files: [new File(["x"], "license.jpg", { type: "image/jpeg" })] } });
-    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: /Driver License: Upload/i }));
+    expect(navigateInApp).toHaveBeenCalledWith("/driver/documents");
     restore();
   });
 
@@ -637,16 +454,6 @@ describe("DriverProfilePage vehicle & document summaries", () => {
     restore();
   });
 
-  it("highlights blocked document cards", async () => {
-    const restore = setupLocationMock();
-    mockWith({ vehicle: profileResponse.vehicle, documents: [], status: "approved" });
-    await renderReady();
-    const card = document.querySelector(".dp-doc-card--blocked");
-    expect(card).toBeInTheDocument();
-    expect(card).toHaveClass("dp-doc-card--blocked");
-    restore();
-  });
-
   it("drives eligibility from backend document status", async () => {
     const restore = setupLocationMock();
     const documents = ALL_TYPES.map((t) =>
@@ -688,9 +495,6 @@ describe("DriverProfilePage release-readiness guards", () => {
     // Removed placeholder rates (92% / 96% / 4%) must not appear
     expect(screen.queryByText("92%")).not.toBeInTheDocument();
     expect(screen.queryByText("96%")).not.toBeInTheDocument();
-    expect(screen.getByText("Acceptance")).toBeInTheDocument();
-    // Unavailable rates render the no-data marker
-    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(3);
     restoreLocation();
   });
 

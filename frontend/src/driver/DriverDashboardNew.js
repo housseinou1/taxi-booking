@@ -2004,6 +2004,7 @@ function DriverDashboardContentView() {
           first_name: driverProfile?.user?.first_name || driverProfile?.first_name || "",
           last_name: driverProfile?.user?.last_name || driverProfile?.last_name || "",
           profile_picture: driverProfile?.driver_photo || driverProfile?.profile_picture || "",
+          status: driverProfile?.status || driverProfile?.driver_status || "",
           level: driverProfile?.driver_level || "bronze",
           points: driverProfile?.level_points || 0,
           nextLevelPoints: driverProfile?.next_level_points || 3000,

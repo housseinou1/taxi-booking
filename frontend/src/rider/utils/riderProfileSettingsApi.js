@@ -62,6 +62,14 @@ export function formatMemberSince(dateJoined) {
   return date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
+export function getVerificationKey(user) {
+  if (!user) return "unknown";
+  if (user.rider_status === "approved") return "verified";
+  if (user.phone_verified) return "phoneVerified";
+  if (user.rider_status === "rejected") return "actionRequired";
+  return "pending";
+}
+
 export function getVerificationLabel(user) {
   if (!user) return "Unknown";
   if (user.rider_status === "approved") return "Verified";

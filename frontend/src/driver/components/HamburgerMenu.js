@@ -1,38 +1,70 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import Icon from "../../design-system/components/Icon";
+import MauritaniaFlag from "../../admin/employees/MauritaniaFlag";
 import DriverAvatar from "./DriverAvatar";
 import DriverLevelBadge from "./DriverLevelBadge";
 import "./DriverAvatar.css";
 import "./HamburgerMenu.css";
 
-const MENU_ITEMS = [
-  { icon: "👤", label: "My Profile", subtitle: "View your driver profile", path: "/driver/profile" },
-  { icon: "🧾", label: "Account Information", subtitle: "Name, phone and account details", path: "/driver/account" },
-  { icon: "�", label: "Vehicle Information", subtitle: "Car make, model and plate", path: "/driver-vehicle-setup" },
-  { icon: "📄", label: "My Documents", subtitle: "License, insurance, registration", path: "/driver/documents" },
-  { icon: "📍", label: "Working City", subtitle: "Your operating city", path: "/driver/profile/edit" },
-  { icon: "🚕", label: "Trip History", subtitle: "View completed trips", path: "/driver/history" },
-  { icon: "�", label: "Earnings & Payments", subtitle: "Track your income", path: "/driver/earnings" },
-  { icon: "🎁", label: "Invite & Earn", subtitle: "YALA Ambassador Program", path: "/invite" },
-  { icon: "👛", label: "Wallet & Payouts", subtitle: "Balance and withdrawals", path: "/driver/wallet" },
-  { icon: "🆔", label: "Driver Code", subtitle: "Your unique driver QR code", path: "/driver/code" },
-  { icon: "🏆", label: "Driver Level", subtitle: "Progress and rewards", path: "/driver/achievements" },
-  { icon: "🔔", label: "Notifications", subtitle: "Alerts and updates", path: "/driver/notifications" },
-  { icon: "⚙", label: "Settings", subtitle: "App and account preferences", path: "/settings" },
-  { icon: "❓", label: "Help & Support", subtitle: "Get help from the Yala team", path: "/driver/support" },
-  { icon: "↪", label: "Logout", subtitle: null, path: null, danger: true },
+const MENU_SECTIONS = [
+  {
+    titleKey: "driverMenu.account",
+    items: [
+      { id: "account", icon: "idCard", labelKey: "driverMenu.accountInfo", path: "/driver/account" },
+      { id: "city", icon: "navigation", labelKey: "driverMenu.city", path: "/driver/profile/edit?section=account" },
+      { id: "settings", icon: "settings", labelKey: "driverMenu.settings", path: "/settings" },
+    ],
+  },
+  {
+    titleKey: "driverMenu.vehicle",
+    items: [
+      { id: "vehicle", icon: "vehicle", labelKey: "driverMenu.vehicleInfo", path: "/driver/vehicle" },
+    ],
+  },
+  {
+    titleKey: "driverMenu.documents",
+    items: [
+      { id: "documents", icon: "documents", labelKey: "driverMenu.myDocuments", path: "/driver/documents" },
+    ],
+  },
+  {
+    titleKey: "driverMenu.work",
+    items: [
+      { id: "history", icon: "trips", labelKey: "driverMenu.history", path: "/driver/history" },
+      { id: "code", icon: "qrCode", labelKey: "driverMenu.code", path: "/driver/code" },
+      { id: "level", icon: "star", labelKey: "driverMenu.level", path: "/driver/achievements" },
+    ],
+  },
+  {
+    titleKey: "driverMenu.money",
+    items: [
+      { id: "earnings", icon: "earnings", labelKey: "driverMenu.earnings", path: "/driver/earnings" },
+      { id: "wallet", icon: "wallet", labelKey: "driverMenu.wallet", path: "/driver/wallet" },
+    ],
+  },
+  {
+    titleKey: "driverMenu.inviteSection",
+    items: [
+      { id: "invite", icon: "gift", labelKey: "driverMenu.invite", path: "/invite" },
+    ],
+  },
+  {
+    titleKey: "driverMenu.help",
+    items: [
+      { id: "notifications", icon: "notifications", labelKey: "driverMenu.notifications", path: "/driver/notifications" },
+      { id: "support", icon: "support", labelKey: "driverMenu.support", path: "/driver/support" },
+      { id: "logout", icon: "logout", labelKey: "driverMenu.logout", path: null, danger: true },
+    ],
+  },
 ];
 
-/**
- * HamburgerMenu - Sliding drawer from the left with Uber-style green Yala theme.
- *
- * Props:
- * - isOpen: boolean
- * - onClose: function
- * - driverProfile: { first_name, last_name, profile_picture, level, points, nextLevelPoints,
- *                    rating, is_online, documents_alert, documents_alert_level, payment_alert, account_alert }
- * - onNavigate: function(path)
- * - onLogout: function
- */
+function verificationKey(status) {
+  if (status === "approved") return "verified";
+  if (status === "rejected") return "actionRequired";
+  return "pending";
+}
+
 export default function HamburgerMenu({
   isOpen,
   onClose,
@@ -40,6 +72,7 @@ export default function HamburgerMenu({
   onNavigate,
   onLogout,
 }) {
+  const { t } = useTranslation();
   const {
     first_name = "",
     last_name = "",
@@ -49,77 +82,45 @@ export default function HamburgerMenu({
     nextLevelPoints = 2000,
     rating = 0,
     is_online = false,
+    status = "",
     documents_alert = false,
     documents_alert_level = null,
     payment_alert = false,
     account_alert = false,
   } = driverProfile;
 
-  const fullName = `${first_name} ${last_name}`.trim() || "Yala Driver";
-
-  const levelTitle = {
-    bronze: "Bronze", silver: "Silver", gold: "Gold",
-    platinum: "Platinum", elite: "Elite", diamond: "Diamond",
-  }[level] || "Bronze";
-
-  // Determine which items should show alert badges
-  const documentsAlertLevel =
-    documents_alert_level || (documents_alert ? "error" : null);
+  const fullName = `${first_name} ${last_name}`.trim() || t("common.driver", "YALA Driver");
+  const documentsAlertLevel = documents_alert_level || (documents_alert ? "error" : null);
 
   const getItemAlertLevel = (item) => {
-    if (item.label === "My Documents") return documentsAlertLevel;
-    if (item.label === "Wallet & Payouts" || item.label === "Earnings & Payments") {
-      return payment_alert ? "error" : null;
-    }
-    if (
-      item.label === "My Profile" ||
-      item.label === "Account Information" ||
-      item.label === "Settings"
-    ) {
-      return account_alert ? "error" : null;
-    }
+    if (item.id === "documents") return documentsAlertLevel;
+    if (item.id === "wallet" || item.id === "earnings") return payment_alert ? "error" : null;
+    if (item.id === "account" || item.id === "settings") return account_alert ? "error" : null;
     return null;
   };
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const handleItemClick = (item) => {
-    if (item.label === "Logout") {
+    if (item.id === "logout") {
       setShowLogoutConfirm(true);
-      return; // Don't close the menu yet — show confirmation first
-    } else if (item.path) {
-      onNavigate && onNavigate(item.path);
+      return;
     }
-    onClose && onClose();
-  };
-
-  const handleLogoutConfirm = () => {
-    setShowLogoutConfirm(false);
-    onClose && onClose();
-    onLogout && onLogout();
-  };
-
-  const handleLogoutCancel = () => {
-    setShowLogoutConfirm(false);
-  };
-
-  const handleItemKeyDown = (event, item) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    handleItemClick(item);
+    if (item.path) onNavigate?.(item.path);
+    onClose?.();
   };
 
   return (
-    <div
-      className={`hm ${isOpen ? "hm--open" : "hm--closed"}`}
-      aria-hidden={!isOpen}
-    >
-      <div className="hm-backdrop" onClick={onClose} aria-label="Close menu" />
+    <div className={`hm ${isOpen ? "hm--open" : "hm--closed"}`} aria-hidden={!isOpen}>
+      <div className="hm-backdrop" onClick={onClose} aria-label={t("driverMenu.close", "Close menu")} />
 
-      <nav className="hm-drawer" role="navigation" aria-label="Main menu">
-        {/* Menu Header */}
+      <nav className="hm-drawer" role="navigation" aria-label={t("driverMenu.label", "Driver menu")}>
         <header className="hm-header">
-          <button className="hm-close" onClick={onClose} aria-label="Close menu" type="button">×</button>
+          <button className="hm-close" onClick={onClose} aria-label={t("driverMenu.close", "Close menu")} type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path fill="currentColor" d="M18.3 5.71a1 1 0 00-1.41 0L12 10.59 7.11 5.7A1 1 0 005.7 7.11L10.59 12 5.7 16.89a1 1 0 101.41 1.41L12 13.41l4.89 4.89a1 1 0 001.41-1.41L13.41 12l4.89-4.89a1 1 0 000-1.4z" />
+            </svg>
+          </button>
           <div className="hm-profile">
             <DriverAvatar
               src={profile_picture}
@@ -134,81 +135,79 @@ export default function HamburgerMenu({
             <div className="hm-profile-info">
               <div className="hm-name-row">
                 <h2 className="hm-name">{fullName}</h2>
-                <span className="hm-verified" aria-label="Verified driver" title="Verified driver" role="img">
-                  <span aria-hidden="true">✓</span>
-                </span>
+                <MauritaniaFlag className="hm-flag" title={t("driverMenu.flag", "Mauritania")} />
               </div>
+              <p className={`hm-verify hm-verify--${verificationKey(status)}`}>
+                {t(`riderMenu.status.${verificationKey(status)}`)}
+              </p>
               <div className="hm-meta">
-                <span className="hm-level-badge">{levelTitle}</span>
-                {rating > 0 && <span className="hm-rating">★ {Number(rating).toFixed(1)}</span>}
+                <span className="hm-level-badge">{level}</span>
+                {rating > 0 ? <span className="hm-rating">{Number(rating).toFixed(1)}</span> : null}
               </div>
               <span className={`hm-status ${is_online ? "online" : ""}`}>
                 <span className="hm-status-dot" aria-hidden="true" />
-                {is_online ? "Online" : "Offline"}
+                {is_online ? t("driverMenu.online", "Online") : t("driverMenu.offline", "Offline")}
               </span>
             </div>
           </div>
         </header>
 
-        {/* Progress Card */}
         <section className="hm-progress">
-          <DriverLevelBadge
-            level={level}
-            points={points}
-            nextLevelPoints={nextLevelPoints}
-          />
+          <DriverLevelBadge level={level} points={points} nextLevelPoints={nextLevelPoints} />
         </section>
 
-        {/* Menu Items */}
-        <ul className="hm-items">
-          {MENU_ITEMS.map((item) => (
-            <li
-              key={item.label}
-              className={`hm-item${item.danger ? " hm-item--danger" : ""}`}
-              onClick={() => handleItemClick(item)}
-              onKeyDown={(event) => handleItemKeyDown(event, item)}
-              role="menuitem"
-              tabIndex={isOpen ? 0 : -1}
-            >
-              <span className="hm-item-icon" aria-hidden="true">{item.icon}</span>
-              <span className="hm-item-text">
-                <strong>{item.label}</strong>
-                {item.subtitle && <small>{item.subtitle}</small>}
-              </span>
-              {getItemAlertLevel(item) ? (
-                <span
-                  className={`hm-item-alert hm-item-alert--${getItemAlertLevel(item)}`}
-                  aria-label={
-                    getItemAlertLevel(item) === "warning"
-                      ? "Document expiring soon"
-                      : "Documents need attention"
-                  }
-                />
-              ) : null}
-              {!item.danger && <span className="hm-item-arrow">›</span>}
-            </li>
-          ))}
-        </ul>
+        {MENU_SECTIONS.map((section) => (
+          <div key={section.titleKey}>
+            <p className="hm-section">{t(section.titleKey)}</p>
+            <ul className="hm-items">
+              {section.items.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`hm-item${item.danger ? " hm-item--danger" : ""}`}
+                    onClick={() => handleItemClick(item)}
+                  >
+                    <span className="hm-item-icon" aria-hidden="true">
+                      <Icon name={item.icon} size="18px" />
+                    </span>
+                    <span className="hm-item-text">
+                      <strong>{t(item.labelKey)}</strong>
+                    </span>
+                    {getItemAlertLevel(item) ? (
+                      <span className={`hm-item-alert hm-item-alert--${getItemAlertLevel(item)}`} />
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
 
-      {/* Logout Confirmation Dialog */}
-      {showLogoutConfirm && (
+      {showLogoutConfirm ? (
         <div className="hm-logout-overlay" role="presentation">
-          <div className="hm-logout-backdrop" onClick={handleLogoutCancel} />
-          <div className="hm-logout-dialog" role="alertdialog" aria-modal="true" aria-labelledby="hm-logout-title" aria-describedby="hm-logout-desc">
-            <h3 id="hm-logout-title" className="hm-logout-title">Are you sure you want to logout?</h3>
-            <p id="hm-logout-desc" className="hm-logout-desc">You will need to sign in again to go online and accept rides.</p>
+          <div className="hm-logout-backdrop" onClick={() => setShowLogoutConfirm(false)} />
+          <div className="hm-logout-dialog" role="alertdialog" aria-modal="true" aria-labelledby="hm-logout-title">
+            <h3 id="hm-logout-title" className="hm-logout-title">{t("driverMenu.logoutTitle", "Log out?")}</h3>
             <div className="hm-logout-actions">
-              <button type="button" className="hm-logout-btn hm-logout-btn--cancel" onClick={handleLogoutCancel}>
-                Cancel
+              <button type="button" className="hm-logout-btn hm-logout-btn--cancel" onClick={() => setShowLogoutConfirm(false)}>
+                {t("driverMenu.cancel", "Cancel")}
               </button>
-              <button type="button" className="hm-logout-btn hm-logout-btn--confirm" onClick={handleLogoutConfirm}>
-                Logout
+              <button
+                type="button"
+                className="hm-logout-btn hm-logout-btn--confirm"
+                onClick={() => {
+                  setShowLogoutConfirm(false);
+                  onClose?.();
+                  onLogout?.();
+                }}
+              >
+                {t("driverMenu.logout", "Log out")}
               </button>
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

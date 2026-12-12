@@ -10,6 +10,9 @@
   --line: #e6ebe8;
   --soft: #f6f8f7;
   --danger: #d7193f;
+  --mr-red: #d01c1f;
+  --mr-gold: #ffc400;
+  --mr-gold-dark: #a16207;
   --card-radius: 20px;
   --shadow-card: 0 2px 12px rgba(16, 24, 39, 0.05);
   --safe-top: env(safe-area-inset-top, 0px);
@@ -1563,5 +1566,104 @@
   .dp-photo-ring {
     width: 96px;
     height: 96px;
+  }
+}
+
+/* === Mauritanian National Theme ===
+   Red + gold flag stripes across the top; deep-green dominant bottom
+   navigation with gold active tab; gold achievement/highlights; red danger. */
+.dp-shell .dp-topbar {
+  border-top: 5px solid var(--mr-red);
+  box-shadow: inset 0 3px 0 var(--mr-gold), 0 -2px 10px rgba(208, 28, 31, 0.15);
+  padding-top: calc(12px + var(--safe-top));
+}
+
+.dp-topbar-title {
+  color: var(--yala-green-dark);
+}
+
+.dp-section-title {
+  color: var(--yala-green-dark);
+  position: relative;
+  padding-inline-start: 14px;
+}
+
+.dp-section-title::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--mr-gold);
+}
+
+.dp-hero-id {
+  margin: 6px 0 0;
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgba(8, 122, 69, 0.08);
+  border: 1px solid rgba(8, 122, 69, 0.25);
+  color: var(--yala-green-dark);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.dp-hero-rating {
+  margin: 6px 0 0;
+  color: var(--mr-gold-dark);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.dp-hero-rating [aria-hidden="true"] {
+  color: var(--mr-gold);
+}
+
+/* Achievements: gold progress on the green level card */
+.dp-level-bar-fill {
+  background: linear-gradient(90deg, var(--mr-gold-dark), var(--mr-gold));
+}
+
+.dp-level-label {
+  color: var(--mr-gold);
+}
+
+/* Green-dominant navigation */
+.dp-bottom-nav {
+  background: linear-gradient(180deg, #04331f 0%, var(--yala-green-deep) 100%);
+  border-top: 3px solid var(--mr-gold);
+  box-shadow: 0 -5px 0 var(--mr-red), 0 -2px 12px rgba(1, 45, 28, 0.35);
+}
+
+.dp-bottom-nav .dp-nav-tab {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.dp-bottom-nav .dp-nav-tab--active {
+  color: var(--mr-gold);
+}
+
+.dp-nav-online-btn {
+  background: #fff;
+  color: var(--yala-green-dark);
+  border-color: var(--yala-green-deep);
+}
+
+.dp-nav-online-btn span.online {
+  color: var(--yala-green);
+}
+
+@media (prefers-color-scheme: dark) {
+  .dp-shell .dp-topbar {
+    box-shadow: inset 0 3px 0 var(--mr-gold), 0 -2px 10px rgba(208, 28, 31, 0.25);
+  }
+
+  .dp-topbar-title {
+    color: var(--mr-gold);
   }
 }

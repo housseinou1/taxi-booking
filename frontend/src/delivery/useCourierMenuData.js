@@ -58,6 +58,7 @@ export function useCourierMenuData(open) {
           courierTypeLabel: account?.courier_type_label || "Courier",
           courierId: account?.courier_id || (storedUser.id ? `YDL-${storedUser.id}` : ""),
           online: Boolean(account?.online),
+          accountStatus: account?.account_status || "",
           completedDeliveries: lifetime.completed_deliveries || 0,
           totalDeliveries: lifetime.total_deliveries || 0,
         });
@@ -74,6 +75,7 @@ export function useCourierMenuData(open) {
             courierTypeLabel: "Courier",
             courierId: userId ? `YDL-${userId}` : "",
             online: false,
+            accountStatus: "",
             completedDeliveries: 0,
             totalDeliveries: 0,
           });

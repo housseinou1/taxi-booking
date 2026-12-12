@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import axios from "axios";
 
 import { API_URL } from "../apiConfig";
+import { operatingChoicesFromGroupedCities } from "../admin/city/majorOperatingCities";
 import { isDeliveryUberUI } from "../native/platform";
 import DeliveryCourierOnboardingDocCard from "./components/DeliveryCourierOnboardingDocCard";
 import DeliveryCourierProfilePhotoField from "./components/DeliveryCourierProfilePhotoField";
@@ -253,7 +254,10 @@ export default function DeliveryCourierProfileSetup() {
       const user = profile.user || {};
       const vehicleType = onboarding.delivery_vehicle_type || "";
       const groupedCities = cityResponse.data?.results || cityResponse.data || [];
-      const availableCities = groupedCities.flatMap((region) => region.cities || []);
+      const availableCities = operatingChoicesFromGroupedCities(
+        groupedCities,
+        user.city_id || profile.city_id || ""
+      );
       const currentCityName = user.city_name || profile.city_name || "";
       const currentCity = availableCities.find(
         (city) => String(city.name).toLowerCase() === String(currentCityName).toLowerCase()
@@ -841,7 +845,7 @@ export default function DeliveryCourierProfileSetup() {
                 <option value="">Select city</option>
                 {cities.map((city) => (
                   <option key={city.id} value={city.id}>
-                    {city.name}
+                    {city.place_kind === "village" ? `${city.name} (village)` : city.name}
                   </option>
                 ))}
               </select>

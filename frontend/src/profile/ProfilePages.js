@@ -130,6 +130,15 @@ function ProfilePage({ role }) {
 
   const isRiderLyft = !isDriver && isRiderLyftUI();
 
+  if (!isDriver && !loading && !message) {
+    return (
+      <main className="sx-rider-account">
+        <ProfileStyles />
+        <RiderAccountView user={user} methods={methods} t={t} />
+      </main>
+    );
+  }
+
   return (
     <main className={`sx-profile-page ${isRiderLyft ? "sx-profile-page--lyft" : ""}`}>
       <ProfileStyles />
@@ -267,6 +276,91 @@ function ProfilePage({ role }) {
         </>
       )}
     </main>
+  );
+}
+
+function paymentSummary(method) {
+  if (method.card_last4) return `•••• ${method.card_last4}`;
+  return method.display_name || method.payment_type || "";
+}
+
+function RiderAccountView({ user, methods, t }) {
+  const name =
+    user?.full_name ||
+    `${user?.first_name || ""} ${user?.last_name || ""}`.trim() ||
+    t("common.rider");
+  const initials = name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+  const statusKey = user?.rider_status === "approved"
+    ? "verified"
+    : user?.phone_verified
+      ? "phoneVerified"
+      : user?.rider_status === "rejected"
+        ? "actionRequired"
+        : "pending";
+  const photo = user?.profile_picture;
+
+  return (
+    <>
+      <header className="sx-rider-account__header">
+        <div className="sx-rider-account__photo">
+          {photo ? <img src={photo} alt="" /> : <span>{initials || "YR"}</span>}
+        </div>
+        <div>
+          <h1>{name}</h1>
+          <p className={`sx-rider-account__status sx-rider-account__status--${statusKey}`}>
+            {t(`riderMenu.status.${statusKey}`)}
+          </p>
+        </div>
+      </header>
+
+      <section className="sx-rider-account__section" aria-labelledby="rider-personal">
+        <h2 id="rider-personal">{t("riderMenu.personal")}</h2>
+        <dl>
+          <div><dt>{t("riderMenu.name")}</dt><dd>{name}</dd></div>
+          <div><dt>{t("profile.phoneNumber")}</dt><dd>{user?.phone_number || t("profile.noPhone")}</dd></div>
+          <div><dt>{t("profile.email")}</dt><dd>{user?.email || t("profile.noEmail")}</dd></div>
+          <div><dt>{t("profile.memberSince")}</dt><dd>{user?.member_since_year || t("profile.na")}</dd></div>
+        </dl>
+        <button type="button" onClick={() => { window.location.href = "/rider-profile/edit"; }}>
+          {t("riderMenu.editPersonal")}
+        </button>
+      </section>
+
+      <section className="sx-rider-account__section" aria-labelledby="rider-payments">
+        <h2 id="rider-payments">{t("riderMenu.payments")}</h2>
+        {methods.length ? (
+          <ul>
+            {methods.slice(0, 4).map((method) => (
+              <li key={method.id}>{paymentSummary(method)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>{t("riderMenu.noMethods")}</p>
+        )}
+        <button type="button" onClick={() => { window.location.href = "/wallet"; }}>
+          {t("riderMenu.openWallet")}
+        </button>
+        <button type="button" onClick={() => { window.location.href = "/rider-payments"; }}>
+          {t("riderMenu.paymentHistory")}
+        </button>
+      </section>
+
+      <section className="sx-rider-account__section" aria-labelledby="rider-settings">
+        <h2 id="rider-settings">{t("riderMenu.settings")}</h2>
+        <button type="button" onClick={() => { window.location.href = "/settings"; }}>
+          {t("riderMenu.settings")}
+        </button>
+        <button type="button" onClick={() => { window.location.href = "/privacy"; }}>
+          {t("riderMenu.privacy")}
+        </button>
+      </section>
+    </>
   );
 }
 
@@ -630,6 +724,121 @@ function ProfileStyles() {
         width: 100%;
         border-radius: 12px;
         text-align: left;
+      }
+
+      .sx-rider-account {
+        min-height: 100vh;
+        background: #ffffff;
+        color: #111827;
+        font-family: Inter, "Plus Jakarta Sans", Arial, sans-serif;
+        padding: 20px 16px 32px;
+      }
+
+      .sx-rider-account__header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .sx-rider-account__photo,
+      .sx-rider-account__photo img,
+      .sx-rider-account__photo span {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+      }
+
+      .sx-rider-account__photo {
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        border: 2px solid #00a651;
+        background: #ecfdf3;
+        color: #006233;
+        font-weight: 800;
+      }
+
+      .sx-rider-account__photo img {
+        object-fit: cover;
+      }
+
+      .sx-rider-account h1 {
+        margin: 0;
+        font-size: 22px;
+        line-height: 1.2;
+      }
+
+      .sx-rider-account__status {
+        margin: 4px 0 0;
+        color: #92400e;
+        font-weight: 700;
+      }
+
+      .sx-rider-account__status--verified,
+      .sx-rider-account__status--phoneVerified {
+        color: #006233;
+      }
+
+      .sx-rider-account__section {
+        margin-top: 14px;
+        padding: 16px;
+        border: 1px solid #e5e7eb;
+        border-top: 3px solid #00a651;
+        border-radius: 16px;
+        background: #ffffff;
+      }
+
+      .sx-rider-account__section h2 {
+        margin: 0 0 12px;
+        color: #006233;
+        font-size: 16px;
+      }
+
+      .sx-rider-account__section dl {
+        margin: 0;
+      }
+
+      .sx-rider-account__section dl div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid #f3f4f6;
+      }
+
+      .sx-rider-account__section dt {
+        color: #6b7280;
+      }
+
+      .sx-rider-account__section dd {
+        margin: 0;
+        font-weight: 700;
+        text-align: end;
+      }
+
+      .sx-rider-account__section ul {
+        margin: 0 0 12px;
+        padding: 0;
+        list-style: none;
+      }
+
+      .sx-rider-account__section li {
+        padding: 8px 0;
+        border-bottom: 1px solid #f3f4f6;
+        font-weight: 700;
+      }
+
+      .sx-rider-account__section button {
+        margin: 8px 8px 0 0;
+        min-height: 40px;
+        padding: 0 14px;
+        border: 1px solid #d4a017;
+        border-radius: 999px;
+        background: #fffbeb;
+        color: #111827;
+        font-weight: 700;
+        cursor: pointer;
       }
 
       @media (max-width: 820px) {

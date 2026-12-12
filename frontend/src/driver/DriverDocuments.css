@@ -29,7 +29,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--dd-primary) 0%, var(--dd-gold) 50%, var(--dd-primary) 100%);
+  background: linear-gradient(90deg, var(--dd-primary) 0%, var(--dd-gold) 55%, var(--dd-error) 100%);
 }
 
 .dd-hidden-input {
@@ -93,9 +93,16 @@
 }
 
 /* === Header === */
-.dd-header {
+/* Scoped to .dd-container: driver-theme.css also defines a global .dd-header
+   (white sticky bar) that would otherwise leak into this page. */
+.dd-container .dd-header {
   margin-bottom: 20px;
-  padding-top: 12px;
+  padding: 12px 0 0;
+  background: transparent;
+  border-bottom: none;
+  box-shadow: none;
+  display: block;
+  position: static;
 }
 
 .dd-title {

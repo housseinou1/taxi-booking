@@ -115,6 +115,7 @@ import AddPaymentMethod from "./payments/AddPaymentMethod";
 import SavedPaymentMethods from "./payments/SavedPaymentMethods";
 import RiderPayments from "./payments/PaymentPage";
 import { DriverProfilePage, RiderProfilePage } from "./profile/ProfilePages";
+import RiderProfileEditPage from "./rider/RiderProfileEditPage";
 import SupportCenter from "./support/SupportCenter";
 import LandingPage from "./landing/LandingPage";
 import WebsiteApp from "./website/WebsiteApp";
@@ -244,8 +245,8 @@ function websitePath(route) {
 
 
 // Route filtering for native apps — only show relevant routes per app type
-const RIDER_ROUTES = ['/rider', '/rider-dashboard', '/rider/legal', '/rider-history', '/history', '/rider-reviews', '/saved-places', '/rider-profile', '/rider-payments', '/wallet', '/invite', '/ride/share', '/delivery', '/merchant', '/merchant/register', '/services', '/login', '/register', '/settings', '/support', '/terms', '/privacy'];
-const DRIVER_ROUTES = ['/driver', '/driver/sign', '/driver/profile', '/driver/profile/edit', '/driver/documents', '/driver/code', '/driver/earnings', '/driver/wallet', '/invite', '/driver/feedback', '/driver/support', '/driver/achievements', '/driver/hall-of-fame', '/driver/history', '/driver/notifications', '/services', '/login', '/register', '/settings', '/support', '/terms', '/privacy', '/payment-setup', '/driver-vehicle-setup'];
+const RIDER_ROUTES = ['/rider', '/rider-dashboard', '/rider/legal', '/rider-history', '/history', '/rider-reviews', '/saved-places', '/rider-profile', '/rider-profile/edit', '/rider-payments', '/wallet', '/invite', '/ride/share', '/delivery', '/merchant', '/merchant/register', '/services', '/login', '/register', '/settings', '/support', '/terms', '/privacy', '/safety'];
+const DRIVER_ROUTES = ['/driver', '/driver/sign', '/driver/profile', '/driver/profile/edit', '/driver/account', '/driver/vehicle', '/driver/documents', '/driver/code', '/driver/earnings', '/driver/wallet', '/invite', '/driver/feedback', '/driver/support', '/driver/achievements', '/driver/hall-of-fame', '/driver/history', '/driver/notifications', '/services', '/login', '/register', '/settings', '/support', '/terms', '/privacy', '/payment-setup', '/driver-vehicle-setup'];
 const DELIVERY_ROUTES = ['/delivery/courier', '/delivery/account', '/delivery/bank', '/delivery/wallet', '/delivery/history', '/invite', '/delivery/profile-setup', '/delivery/vehicle-setup', '/delivery/earnings', '/delivery/documents', '/delivery/profile/edit', '/delivery/support', '/delivery/settings', '/delivery/courier/terms', '/delivery/courier/sign', '/delivery/customer/terms', '/delivery/customer/settings', '/driver/deliveries', '/login', '/register', '/settings', '/support', '/terms', '/privacy'];
 
 const TAXI_DRIVER_ONLY_PAGES = new Set([
@@ -265,6 +266,7 @@ const TAXI_DRIVER_ONLY_PAGES = new Set([
   "driver-hall-of-fame",
   "driver-history",
   "driver-notifications",
+  "driver-vehicle",
   "driver-vehicle-setup",
 ]);
 
@@ -361,6 +363,7 @@ const LazyDriverCodePage = React.lazy(() => import("./driver/DriverCodePage"));
 const LazyDriverDashboardNew = React.lazy(() => import("./driver/DriverDashboardNew"));
 const LazyDriverProfilePage = React.lazy(() => import("./driver/DriverProfilePage"));
 const LazyDriverProfileEditPage = React.lazy(() => import("./driver/DriverProfileEditPage"));
+const LazyDriverDocuments = React.lazy(() => import("./driver/DriverDocuments"));
 const LazyDriverWallet = React.lazy(() => import("./driver/DriverWallet"));
 const LazyDriverNotificationsPage = React.lazy(() => import("./driver/DriverNotificationsPage"));
 
@@ -506,6 +509,7 @@ function App() {
     else if (currentPath === "/rider-history" || currentPath === "/history") setPage("rider-ride-history");
     else if (currentPath === "/rider-reviews") setPage("rider-reviews");
     else if (currentPath === "/saved-places") setPage("saved-places");
+    else if (currentPath === "/rider-profile/edit") setPage("rider-profile-edit");
     else if (currentPath === "/rider-profile") setPage("rider-profile");
     else if (currentPath === "/rider-payments") setPage("rider-payments");
     else if (currentPath === "/wallet") setPage("wallet");
@@ -557,6 +561,7 @@ function App() {
     else if (currentPath === "/rider") setPage("rider");
     else if (currentPath === "/driver-profile") setPage("driver-profile");
     else if (currentPath === "/driver/account") setPage("driver-account");
+    else if (currentPath === "/driver/vehicle") setPage("driver-vehicle");
     else if (currentPath === "/driver/profile/edit") setPage("driver-profile-edit");
     else if (currentPath === "/driver/documents") setPage("driver-documents");
     else if (currentPath === "/driver/code") setPage("driver-code");
@@ -1164,6 +1169,14 @@ function App() {
     return withInstall(
       <RiderShell title="Profile" backTo="/rider-dashboard">
         <RiderProfilePage />
+      </RiderShell>
+    );
+  }
+
+  if (page === "rider-profile-edit") {
+    return withInstall(
+      <RiderShell title="Personal information" backTo="/rider-profile">
+        <RiderProfileEditPage />
       </RiderShell>
     );
   }
@@ -2099,15 +2112,31 @@ function App() {
   if (page === "driver-account") {
     return withInstall(
       <Suspense fallback={<div style={{ minHeight: "100vh", backgroundColor: "#0B1220" }} />}>
-        <LazyDriverProfilePage />
+        <LazyDriverProfilePage view="account" />
       </Suspense>
     );
   }
 
-  if (page === "driver-premium-profile" || page === "driver-documents") {
+  if (page === "driver-vehicle") {
     return withInstall(
       <Suspense fallback={<div style={{ minHeight: "100vh", backgroundColor: "#eef3ef" }} />}>
-        <LazyDriverProfilePage />
+        <LazyDriverProfilePage view="vehicle" />
+      </Suspense>
+    );
+  }
+
+  if (page === "driver-premium-profile") {
+    return withInstall(
+      <Suspense fallback={<div style={{ minHeight: "100vh", backgroundColor: "#eef3ef" }} />}>
+        <LazyDriverProfilePage view="profile" />
+      </Suspense>
+    );
+  }
+
+  if (page === "driver-documents") {
+    return withInstall(
+      <Suspense fallback={<div style={{ minHeight: "100vh", backgroundColor: "#eef3ef" }} />}>
+        <LazyDriverDocuments />
       </Suspense>
     );
   }
@@ -4918,6 +4947,7 @@ const RIDER_TOP_BAR_PATHS = [
   "/rider-dashboard",
   "/rider",
   "/rider-profile",
+  "/rider-profile/edit",
   "/rider-history",
   "/rider-ride-history",
   "/rider-reviews",

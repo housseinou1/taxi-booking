@@ -541,6 +541,7 @@ export default function DriverDashboard() {
           first_name: profile?.first_name || "",
           last_name: profile?.last_name || "",
           profile_picture: profile?.profile_picture || profile?.driver_photo || "",
+          status: profile?.status || profile?.driver_status || "",
           level: profile?.driver_level || profile?.driver_category || "bronze",
           points: profile?.points || 0,
           nextLevelPoints: profile?.next_level_points || 2000,

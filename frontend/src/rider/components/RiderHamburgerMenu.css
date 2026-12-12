@@ -64,30 +64,54 @@
   width: 56px;
   height: 56px;
   border: 2px solid #00a651;
+  border-radius: 50%;
   background: #ecfdf3;
-  color: #047857;
+  color: #006233;
   font-size: 18px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  overflow: hidden;
 }
 
-.rider-menu .hamburger-menu__eyebrow {
-  color: #6b7280;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.rider-menu .hamburger-menu__drawer {
+  border-top: 5px solid #d01c1f;
+  box-shadow: inset 0 -3px 0 #ffc400, 18px 0 44px rgba(15, 23, 42, 0.24);
 }
 
 .rider-menu .hamburger-menu__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
   font-size: 20px;
   font-weight: 800;
+  line-height: 1.2;
   color: #111827;
 }
 
-.rider-menu .hamburger-menu__profile-info p {
-  margin: 2px 0 0;
-  color: #6b7280;
+.rider-menu .hamburger-menu__flag {
+  width: 28px;
+  height: 18px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.rider-menu .hamburger-menu__status {
+  margin: 4px 0 0;
+  color: #92400e;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
+}
+
+.rider-menu .hamburger-menu__status--verified,
+.rider-menu .hamburger-menu__status--phoneVerified {
+  color: #006233;
+}
+
+.rider-menu .hamburger-menu__status--actionRequired {
+  color: #b91c1c;
 }
 
 .rider-menu .hamburger-menu__close {
@@ -107,7 +131,7 @@
 .rider-menu .hamburger-menu__section {
   padding: 14px 20px 6px;
   margin: 0;
-  color: #9ca3af;
+  color: #006233;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -124,12 +148,17 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  width: calc(100% - 20px);
   min-height: 52px;
   margin: 0 10px;
   padding: 0 12px;
+  border: 0;
   border-radius: 12px;
+  background: transparent;
+  font: inherit;
   font-size: 15px;
   font-weight: 600;
+  text-align: start;
   color: #111827;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -161,11 +190,17 @@
   color: #dc2626;
 }
 
-.rider-menu .hamburger-menu__footer {
-  margin-top: auto;
-  padding: 12px 20px max(20px, env(safe-area-inset-bottom));
-  border-top: 1px solid #eceff1;
-  color: #9ca3af;
-  font-size: 12px;
-  font-weight: 500;
+[dir="rtl"] .rider-menu .hamburger-menu__drawer {
+  inset: 0 0 0 auto;
+  box-shadow: -18px 0 44px rgba(15, 23, 42, 0.24);
+  transform: translateX(104%);
+}
+
+[dir="rtl"] .rider-menu.hamburger-menu--open .hamburger-menu__drawer,
+[dir="rtl"] .rider-menu.hamburger-menu--closed .hamburger-menu__drawer {
+  transform: translateX(104%);
+}
+
+[dir="rtl"] .rider-menu.hamburger-menu--open .hamburger-menu__drawer {
+  transform: translateX(0);
 }

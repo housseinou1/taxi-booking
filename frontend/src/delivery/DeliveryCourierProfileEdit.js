@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import { API_URL } from "../apiConfig";
+import { operatingChoicesFromGroupedCities } from "../admin/city/majorOperatingCities";
 import authenticatedApi from "../auth/authenticatedApi";
 import { DeliveryUberPage } from "./DeliveryUberLayout";
 import { getDeliveryVehicleLabel } from "./deliveryVehicleTypes";
@@ -33,7 +34,10 @@ export default function DeliveryCourierProfileEdit() {
       const profile = profileResponse.data || {};
       const user = profile.user || {};
       const groupedCities = cityResponse.data?.results || cityResponse.data || [];
-      const availableCities = groupedCities.flatMap((region) => region.cities || []);
+      const availableCities = operatingChoicesFromGroupedCities(
+        groupedCities,
+        user.city_id || profile.city_id || ""
+      );
       const currentCityName = user.city_name || profile.city_name || "";
       const currentCity = availableCities.find(
         (city) => String(city.name).toLowerCase() === String(currentCityName).toLowerCase()
@@ -125,7 +129,7 @@ export default function DeliveryCourierProfileEdit() {
             <option value="">Select city</option>
             {cities.map((city) => (
               <option key={city.id} value={city.id}>
-                {city.name}
+                {city.place_kind === "village" ? `${city.name} (village)` : city.name}
               </option>
             ))}
           </select>

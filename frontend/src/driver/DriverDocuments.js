@@ -6,6 +6,7 @@ import { isDeliveryCourierApp } from "../native/platform";
 import "./DriverDocuments.css";
 import "./components/DocumentsUnderReviewBanner.css";
 import DocumentsUnderReviewBanner from "./components/DocumentsUnderReviewBanner";
+import Icon from "../design-system/components/Icon";
 import {
   DOCUMENTS_UNDER_REVIEW_MESSAGE,
   DOCUMENT_EXPIRATION_ALERT_DAYS,
@@ -299,7 +300,7 @@ export default function DriverDocuments() {
     return (
       <main className="dd-container">
         <div className="dd-state" role="status" aria-live="polite">
-          <span className="dd-state__icon" aria-hidden="true">⏳</span>
+          <span className="dd-state__icon" aria-hidden="true"><Icon name="clock" size="24px" /></span>
           <p className="dd-state__text">Loading documents...</p>
         </div>
       </main>
@@ -338,7 +339,7 @@ export default function DriverDocuments() {
 
       {documentAlerts.length > 0 && (
         <div className="dd-alert dd-alert--danger" role="alert" aria-live="assertive">
-          <span className="dd-alert__icon" aria-hidden="true">●</span>
+          <span className="dd-alert__icon" aria-hidden="true"><Icon name="error" size="20px" /></span>
           <div className="dd-alert__content">
             <strong className="dd-alert__title">Action Required</strong>
             <p className="dd-alert__message">
@@ -356,7 +357,7 @@ export default function DriverDocuments() {
 
       {documentAlerts.length === 0 && expiringSoonDocuments.length > 0 && (
         <div className="dd-alert dd-alert--warning" role="status" aria-live="polite">
-          <span className="dd-alert__icon" aria-hidden="true">⚠</span>
+          <span className="dd-alert__icon" aria-hidden="true"><Icon name="warning" size="20px" /></span>
           <div className="dd-alert__content">
             <strong className="dd-alert__title dd-alert__title--warning">
               Documents expiring soon
@@ -376,7 +377,7 @@ export default function DriverDocuments() {
 
       <header className="dd-header">
         <h1 className="dd-title">
-          <span aria-hidden="true">📄</span>
+          <Icon name="documents" size="24px" />
           {isDeliveryCourier ? "Courier documents" : "Document Center"}
         </h1>
         <p className="dd-subtitle">
@@ -392,12 +393,12 @@ export default function DriverDocuments() {
 
       {uploadError && (
         <div className="dd-feedback dd-feedback--error" role="status" aria-live="assertive">
-          <span aria-hidden="true">❌</span> {uploadError}
+          <Icon name="error" size="18px" /> {uploadError}
         </div>
       )}
       {uploadSuccess && (
         <div className="dd-feedback dd-feedback--success" role="status" aria-live="polite">
-          <span aria-hidden="true">✅</span> {uploadSuccess}
+          <Icon name="check" size="18px" /> {uploadSuccess}
         </div>
       )}
 
@@ -508,16 +509,18 @@ function DocumentCard({
 
       {showExpirationWarning && (
         <div className="dd-expiration-warning" role="status" aria-live="polite">
-          <span aria-hidden="true">⚠</span>
+          <Icon name="warning" size="16px" />
           <span>
-            Expires in {daysRemaining} day{daysRemaining !== 1 ? "s" : ""}
+            {daysRemaining != null && daysRemaining > 0
+              ? `Expires in ${daysRemaining} day${daysRemaining !== 1 ? "s" : ""}`
+              : "Expires soon"}
           </span>
         </div>
       )}
 
       {showExpiredBadge && (
         <div className="dd-expired-badge" aria-label="Expired">
-          <span aria-hidden="true">🚫</span>
+          <Icon name="error" size="16px" />
           <span>Expired</span>
         </div>
       )}

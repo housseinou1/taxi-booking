@@ -1,34 +1,73 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 import { resetAuthRedirectFlag } from "../auth/authenticatedApi";
 import { stopBackgroundLocationTracking } from "../native/location";
+import Icon from "../design-system/components/Icon";
+import MauritaniaFlag from "../admin/employees/MauritaniaFlag";
 import { useCourierMenuData } from "./useCourierMenuData";
 import "./delivery-courier-profile.css";
 
-const MENU_ITEMS = [
-  { icon: "👤", label: "Courier Profile", path: "/delivery/account" },
-  { icon: "💰", label: "Earnings", path: "/delivery/earnings" },
-  { icon: "📦", label: "Delivery History", path: "/delivery/history" },
+const MENU_SECTIONS = [
   {
-    icon: "📄",
-    label: "Documents",
-    path: "/delivery/documents",
-    badgeKey: "documents",
+    titleKey: "deliveryMenu.account",
+    items: [
+      { id: "profile", icon: "profile", labelKey: "deliveryMenu.profile", path: "/delivery/account" },
+      { id: "settings", icon: "settings", labelKey: "deliveryMenu.settings", path: "/delivery/settings" },
+    ],
   },
-  { icon: "🔢", label: "Courier Code", path: "/delivery/account#courier-code" },
-  { icon: "🏦", label: "Payment / Withdrawals", path: "/delivery/bank" },
-  { icon: "👛", label: "Wallet", path: "/delivery/wallet" },
-  { icon: "🎁", label: "Invite & Earn", path: "/invite" },
-  { icon: "🛵", label: "Delivery Type", path: "/delivery/account#delivery-type" },
-  { icon: "⚙️", label: "Settings", path: "/delivery/settings" },
-  { icon: "💬", label: "Help & Support", path: "/delivery/support" },
-  { icon: "🆘", label: "Safety / SOS", path: "/delivery/support" },
-  { icon: "🔔", label: "Notifications", action: "notifications" },
+  {
+    titleKey: "deliveryMenu.vehicle",
+    items: [
+      { id: "type", icon: "vehicle", labelKey: "deliveryMenu.type", path: "/delivery/account#delivery-type" },
+    ],
+  },
+  {
+    titleKey: "deliveryMenu.documents",
+    items: [
+      { id: "documents", icon: "documents", labelKey: "deliveryMenu.documents", path: "/delivery/documents", badgeKey: "documents" },
+    ],
+  },
+  {
+    titleKey: "deliveryMenu.work",
+    items: [
+      { id: "history", icon: "delivery", labelKey: "deliveryMenu.history", path: "/delivery/history" },
+      { id: "code", icon: "documents", labelKey: "deliveryMenu.code", path: "/delivery/account#courier-code" },
+    ],
+  },
+  {
+    titleKey: "deliveryMenu.money",
+    items: [
+      { id: "earnings", icon: "earnings", labelKey: "deliveryMenu.earnings", path: "/delivery/earnings" },
+      { id: "wallet", icon: "wallet", labelKey: "deliveryMenu.wallet", path: "/delivery/wallet" },
+      { id: "payouts", icon: "wallet", labelKey: "deliveryMenu.payouts", path: "/delivery/bank" },
+    ],
+  },
+  {
+    titleKey: "deliveryMenu.inviteSection",
+    items: [
+      { id: "invite", icon: "earnings", labelKey: "deliveryMenu.invite", path: "/invite" },
+    ],
+  },
+  {
+    titleKey: "deliveryMenu.help",
+    items: [
+      { id: "notifications", icon: "notifications", labelKey: "deliveryMenu.notifications", action: "notifications" },
+      { id: "support", icon: "support", labelKey: "deliveryMenu.support", path: "/delivery/support" },
+    ],
+  },
 ];
+
+function statusKey(accountStatus) {
+  if (accountStatus === "verified") return "verified";
+  if (accountStatus === "rejected" || accountStatus === "suspended" || accountStatus === "expired_documents") {
+    return "actionRequired";
+  }
+  return "pending";
+}
 
 function courierLogout() {
   resetAuthRedirectFlag();
-  // The Android foreground location service must not outlive the session.
   stopBackgroundLocationTracking().catch(() => {});
   ["access", "refresh", "user", "selectedRideId", "needs_payment_setup", "needs_vehicle_setup"]
     .forEach((key) => localStorage.removeItem(key));
@@ -41,6 +80,7 @@ export default function DeliveryCourierMenu({
   onOpenNotifications,
   notificationCount = 0,
 }) {
+  const { t } = useTranslation();
   const { profile, documentAlertCount, loading } = useCourierMenuData(open);
   const currentPath = (window.location.pathname || "").replace(/\/+$/, "") || "/";
 
@@ -52,96 +92,79 @@ export default function DeliveryCourierMenu({
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
 
-  const handleItemClick = (item) => {
-    if (item.action === "notifications") {
-      onOpenNotifications?.();
-      return;
-    }
-    navigate(item.path);
-  };
-
   const initials = (profile?.fullName || "C")
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join("");
+  const verification = statusKey(profile?.accountStatus);
 
   return (
     <>
-      <button type="button" className="delivery-uber__menu-scrim" aria-label="Close menu" onClick={onClose} />
-      <aside className="delivery-uber__menu delivery-uber__menu--courier-dark" aria-label="Courier menu">
-        <header className="delivery-uber__menu-brand">
-          <img src="/yala-delivery-logo.png" alt="Yala Delivery" className="delivery-uber__menu-logo" />
-          <strong>YALA DELIVERY</strong>
-          <span>Courier menu</span>
-        </header>
-
+      <button type="button" className="delivery-uber__menu-scrim" aria-label={t("deliveryMenu.close", "Close menu")} onClick={onClose} />
+      <aside className="delivery-uber__menu delivery-uber__menu--national" aria-label={t("deliveryMenu.label", "Courier menu")}>
         <header className="delivery-uber__menu-profile">
-          <div className="delivery-uber__menu-avatar" aria-hidden>
-            {profile?.photoUrl ? (
-              <img src={profile.photoUrl} alt="" />
-            ) : (
-              <span>{initials || "C"}</span>
-            )}
+          <div className="delivery-uber__menu-avatar" aria-hidden="true">
+            {profile?.photoUrl ? <img src={profile.photoUrl} alt="" /> : <span>{initials || "C"}</span>}
           </div>
           <div className="delivery-uber__menu-profile-body">
-            <strong>{loading && !profile ? "Loading..." : profile?.fullName || "Courier"}</strong>
-            <span className="delivery-uber__menu-profile-meta">Professional delivery courier account</span>
-            <span
-              className={`delivery-uber__menu-status ${
-                profile?.online ? "is-online" : "is-offline"
-              }`}
-            >
-              {profile?.online ? "Online" : "Offline"}
+            <strong>
+              {loading && !profile ? t("deliveryMenu.loading", "Loading") : profile?.fullName || t("deliveryMenu.courier", "Courier")}
+              <MauritaniaFlag className="delivery-uber__menu-flag" title={t("deliveryMenu.flag", "Mauritania")} />
+            </strong>
+            <span className={`delivery-uber__menu-verify delivery-uber__menu-verify--${verification}`}>
+              {t(`riderMenu.status.${verification}`)}
+            </span>
+            <span className={`delivery-uber__menu-status ${profile?.online ? "is-online" : "is-offline"}`}>
+              {profile?.online ? t("deliveryMenu.online", "Online") : t("deliveryMenu.offline", "Offline")}
             </span>
           </div>
         </header>
 
-        {profile?.courierTypeLabel ? (
-          <div className="delivery-uber__menu-level-card">
-            <strong>{profile.courierTypeLabel}</strong>
-            <small>{profile.completedDeliveries || 0} completed deliveries</small>
-            <small>{profile.courierId || "Yala Delivery courier"}</small>
-          </div>
-        ) : null}
-
         <nav className="delivery-uber__menu-nav">
-          <span className="delivery-uber__menu-subtitle">Menu</span>
-          {MENU_ITEMS.map((item) => {
-            const badgeCount =
-              item.action === "notifications"
-                ? notificationCount
-                : item.badgeKey === "documents"
-                  ? documentAlertCount
-                  : 0;
-            const isActive =
-              item.path &&
-              (currentPath === item.path ||
-                (item.path.startsWith("/delivery/account") && currentPath === "/delivery/account"));
-
-            return (
-              <button
-                key={`${item.label}-${item.path || item.action || "item"}`}
-                type="button"
-                className={`delivery-uber__menu-item ${isActive ? "is-active" : ""}`}
-                onClick={() => handleItemClick(item)}
-              >
-                <span className="delivery-uber__menu-item-icon">{item.icon}</span>
-                <span className="delivery-uber__menu-item-label">{item.label}</span>
-                {badgeCount > 0 ? (
-                  <span className="delivery-uber__menu-badge" aria-label={`${badgeCount} document alerts`}>
-                    {badgeCount}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
+          {MENU_SECTIONS.map((section) => (
+            <div key={section.titleKey}>
+              <span className="delivery-uber__menu-subtitle">{t(section.titleKey)}</span>
+              {section.items.map((item) => {
+                const badgeCount = item.action === "notifications"
+                  ? notificationCount
+                  : item.badgeKey === "documents"
+                    ? documentAlertCount
+                    : 0;
+                const isActive = item.path && currentPath === item.path.split("#")[0];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`delivery-uber__menu-item ${isActive ? "is-active" : ""}`}
+                    onClick={() => {
+                      if (item.action === "notifications") {
+                        onOpenNotifications?.();
+                        return;
+                      }
+                      navigate(item.path);
+                    }}
+                  >
+                    <span className="delivery-uber__menu-item-icon" aria-hidden="true">
+                      <Icon name={item.icon} size="18px" />
+                    </span>
+                    <span className="delivery-uber__menu-item-label">{t(item.labelKey)}</span>
+                    {badgeCount > 0 ? (
+                      <span className="delivery-uber__menu-badge" aria-label={`${badgeCount}`}>
+                        {badgeCount}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <footer className="delivery-uber__menu-footer">
           <button type="button" className="delivery-uber__menu-signout" onClick={courierLogout}>
-            Logout
+            {t("deliveryMenu.logout", "Log out")}
           </button>
         </footer>
       </aside>

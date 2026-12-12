@@ -1408,3 +1408,58 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.delivery-uber__menu--national {
+  background: #fff;
+  color: #111827;
+  border-top: 5px solid #d01c1f;
+  box-shadow: inset 0 -3px 0 #ffc400, 8px 0 32px rgba(0, 98, 51, 0.12);
+}
+
+.delivery-uber__menu--national .delivery-uber__menu-subtitle {
+  color: #006233;
+}
+
+.delivery-uber__menu--national .delivery-uber__menu-item,
+.delivery-uber__menu--national .delivery-uber__menu-profile-body strong {
+  color: #111827;
+}
+
+.delivery-uber__menu--national .delivery-uber__menu-avatar {
+  border: 2px solid #ff6b00;
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.delivery-uber__menu-flag {
+  width: 28px;
+  height: 18px;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+
+.delivery-uber__menu-verify {
+  font-size: 13px;
+  font-weight: 800;
+  color: #92400e;
+}
+
+.delivery-uber__menu-verify--verified { color: #006233; }
+.delivery-uber__menu-verify--actionRequired { color: #d01c1f; }
+
+.delivery-uber__menu--national .delivery-uber__menu-signout {
+  color: #d01c1f;
+  font-weight: 800;
+}
+
+[dir="rtl"] .delivery-uber__menu--national {
+  left: auto;
+  right: 0;
+  box-shadow: inset 0 -3px 0 #ffc400, -8px 0 32px rgba(0, 98, 51, 0.12);
+}
+
+[dir="rtl"] .delivery-uber__menu-item,
+[dir="rtl"] .delivery-uber__menu-signout {
+  text-align: start;
+}

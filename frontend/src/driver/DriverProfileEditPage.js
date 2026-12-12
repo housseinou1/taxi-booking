@@ -11,6 +11,8 @@ const PERSONAL_FILES = [
   ["national_id_document", "National ID", "image/jpeg,image/png,image/webp,application/pdf"],
 ];
 
+const DRIVER_PERSONAL_FILES = [PERSONAL_FILES[0]];
+
 const VEHICLE_FILES = [
   ["license_file", "Driving license", "image/jpeg,image/png,image/webp,application/pdf"],
   ["insurance_document", "Insurance", "image/jpeg,image/png,image/webp,application/pdf"],
@@ -37,6 +39,8 @@ const getValue = (...values) =>
 
 export default function DriverProfileEditPage() {
   const isDeliveryCourier = isDeliveryCourierApp();
+  const sectionParam = new URLSearchParams(window.location.search).get("section");
+  const section = !isDeliveryCourier && ["account", "vehicle"].includes(sectionParam) ? sectionParam : null;
   const token = localStorage.getItem("access");
   const [form, setForm] = useState(emptyForm);
   const [files, setFiles] = useState({});
@@ -163,7 +167,13 @@ export default function DriverProfileEditPage() {
           type="button"
           className="driver-edit-back"
           onClick={() => {
-            window.location.href = isDeliveryCourier ? "/delivery/account" : "/driver/profile";
+            window.location.href = isDeliveryCourier
+              ? "/delivery/account"
+              : section === "vehicle"
+                ? "/driver/vehicle"
+                : section === "account"
+                  ? "/driver/account"
+                  : "/driver/profile";
           }}
           aria-label="Back to profile"
         >
@@ -171,11 +181,15 @@ export default function DriverProfileEditPage() {
         </button>
         <div>
           <span>{isDeliveryCourier ? "Yala Delivery" : "Driver management center"}</span>
-          <h1>Edit profile</h1>
+          <h1>{section === "vehicle" ? "Edit vehicle information" : section === "account" ? "Edit account details" : "Edit profile"}</h1>
           <p>
             {isDeliveryCourier
               ? "Keep your courier profile, vehicle, and compliance information current."
-              : "Keep your personal, vehicle, and compliance information current."}
+              : section === "vehicle"
+                ? "Update your vehicle details. Documents are managed in My Documents."
+                : section === "account"
+                  ? "Update your account details. Documents are managed in My Documents."
+                  : "Keep your personal and vehicle information current."}
           </p>
         </div>
       </header>
@@ -184,7 +198,7 @@ export default function DriverProfileEditPage() {
       {error && <div className="driver-edit-message error" role="alert" aria-live="assertive">{String(error)}</div>}
 
       <form onSubmit={saveChanges}>
-        <EditSection
+        {section !== "vehicle" && <EditSection
           title="Personal information"
           description={
             isDeliveryCourier
@@ -206,10 +220,10 @@ export default function DriverProfileEditPage() {
             </label>
             <Field label="National ID number" name="national_id_number" value={form.national_id_number} onChange={updateField} />
           </div>
-          <FileFields fields={PERSONAL_FILES} files={files} onChange={updateFile} />
-        </EditSection>
+          <FileFields fields={isDeliveryCourier ? PERSONAL_FILES : DRIVER_PERSONAL_FILES} files={files} onChange={updateFile} />
+        </EditSection>}
 
-        <EditSection
+        {section !== "account" && <EditSection
           title="Vehicle information"
           description={
             isDeliveryCourier
@@ -243,11 +257,26 @@ export default function DriverProfileEditPage() {
               </label>
             ) : null}
           </div>
-        </EditSection>
+        </EditSection>}
 
-        <EditSection title="Documents" description="Upload replacements when documents change or expire.">
-          <FileFields fields={VEHICLE_FILES} files={files} onChange={updateFile} />
-        </EditSection>
+        {(isDeliveryCourier || !section) && (
+          <EditSection title="Documents" description="Upload replacements when documents change or expire.">
+            <FileFields fields={VEHICLE_FILES} files={files} onChange={updateFile} />
+          </EditSection>
+        )}
+        {!isDeliveryCourier && (
+          <EditSection title="Documents" description="Verification documents are uploaded and renewed in My Documents.">
+            <div className="driver-edit-actions">
+              <button
+                type="button"
+                className="driver-edit-cancel"
+                onClick={() => { window.location.href = "/driver/documents"; }}
+              >
+                Open My Documents
+              </button>
+            </div>
+          </EditSection>
+        )}
 
         <div className="driver-edit-actions">
           <button

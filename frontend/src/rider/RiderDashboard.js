@@ -1332,57 +1332,6 @@ export default function RiderDashboard() {
           </form>
         )}
 
-        {/* Profile Navigation Menu (Task 4) */}
-        {showAccountPanel && (
-          <nav style={profileMenuNavStyle}>
-            <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/rider-profile"; }}>
-              <span style={profileMenuIconStyle}>👤</span>
-              <span style={profileMenuLabelStyle}>Personal Information</span>
-              <span style={profileMenuArrowStyle}>→</span>
-            </button>
-            <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/payment-setup"; }}>
-              <span style={profileMenuIconStyle}>💳</span>
-              <span style={profileMenuLabelStyle}>Payment Methods</span>
-              <span style={profileMenuArrowStyle}>→</span>
-            </button>
-            <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/rider-profile"; }}>
-              <span style={profileMenuIconStyle}>📋</span>
-              <span style={profileMenuLabelStyle}>Trip History</span>
-              <span style={profileMenuArrowStyle}>→</span>
-            </button>
-            <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/invite"; }}>
-              <span style={profileMenuIconStyle}>🎁</span>
-              <span style={profileMenuLabelStyle}>Invite & Earn</span>
-              <span style={profileMenuArrowStyle}>→</span>
-            </button>
-            <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/saved-places"; }}>
-              <span style={profileMenuIconStyle}>📍</span>
-              <span style={profileMenuLabelStyle}>Saved Places</span>
-              <span style={profileMenuArrowStyle}>→</span>
-            </button>
-            <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/notifications"; }}>
-              <span style={profileMenuIconStyle}>🔔</span>
-              <span style={profileMenuLabelStyle}>Notifications</span>
-              <span style={profileMenuArrowStyle}>→</span>
-            </button>
-            <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/support"; }}>
-              <span style={profileMenuIconStyle}>❓</span>
-              <span style={profileMenuLabelStyle}>Support</span>
-              <span style={profileMenuArrowStyle}>→</span>
-            </button>
-            <button type="button" style={profileMenuItemStyle} onClick={() => { window.location.href = "/support?topic=lost"; }}>
-              <span style={profileMenuIconStyle}>🧳</span>
-              <span style={profileMenuLabelStyle}>Lost Items</span>
-              <span style={profileMenuArrowStyle}>→</span>
-            </button>
-            <button type="button" style={{ ...profileMenuItemStyle, borderBottom: "none", color: "#ef4444" }} onClick={() => { localStorage.removeItem("access"); localStorage.removeItem("refresh"); window.location.href = "/login"; }}>
-              <span style={profileMenuIconStyle}>🚪</span>
-              <span style={profileMenuLabelStyle}>Logout</span>
-              <span style={profileMenuArrowStyle}>→</span>
-            </button>
-          </nav>
-        )}
-
         {/* Active Ride Scrollable Container */}
         {currentRide && activeRideStatuses.has(currentRide.status) && (
           <div className="sx-active-ride-container" style={activeRideContainerStyle}>
@@ -3352,34 +3301,6 @@ const vehicleCardMetaStyle = {
   paddingLeft: "34px",
 };
 
-
-// Profile Menu styles (Task 4)
-const profileMenuNavStyle = {
-  display: "flex",
-  flexDirection: "column",
-  background: "rgba(255,255,255,0.04)",
-  borderRadius: 12,
-  overflow: "hidden",
-  marginTop: 16,
-};
-const profileMenuItemStyle = {
-  display: "flex",
-  alignItems: "center",
-  gap: 12,
-  padding: "14px 16px",
-  border: "none",
-  borderBottom: "1px solid rgba(255,255,255,0.08)",
-  background: "transparent",
-  color: "#f1f5f9",
-  fontSize: 14,
-  fontWeight: 600,
-  cursor: "pointer",
-  textAlign: "left",
-  width: "100%",
-};
-const profileMenuIconStyle = { fontSize: 18, width: 24, textAlign: "center" };
-const profileMenuLabelStyle = { flex: 1 };
-const profileMenuArrowStyle = { color: "#64748b", fontSize: 14 };
 
 // Payment Selector styles (Task 5)
 const paymentSelectorStyle = {
