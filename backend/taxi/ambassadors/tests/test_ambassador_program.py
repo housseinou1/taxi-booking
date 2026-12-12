@@ -9,6 +9,7 @@ from ambassadors.services import (
     AmbassadorError,
     achievement_level,
     acquisition_cost,
+    admin_summary,
     approve_withdrawal,
     attribute_referral,
     dashboard,
@@ -22,6 +23,7 @@ from ambassadors.services import (
     review_referral,
     try_validate_user,
 )
+from cities.operating_catalog import APPROVED_OPERATING_CITIES
 
 User = get_user_model()
 
@@ -479,3 +481,12 @@ def test_unverified_results_cannot_mark_paid_and_sedad_needs_an_external_referen
     assert paid.transaction_reference == "SEDAD-BANK-88421"
     assert AmbassadorAudit.objects.filter(action="withdrawal_paid", payload__withdrawal=sedad.id).exists()
     assert AmbassadorAudit.objects.filter(action="withdrawal_manual_processing").exists()
+
+
+@pytest.mark.django_db
+def test_admin_summary_lists_every_operating_city():
+    summary = admin_summary()
+    names = [row["city"] for row in summary["by_city"]]
+    assert names[:13] == [spec["name"] for spec in APPROVED_OPERATING_CITIES]
+    assert isinstance(summary["by_category"], list)
+    assert len(summary["by_category"]) == 3

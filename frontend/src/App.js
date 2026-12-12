@@ -1867,8 +1867,11 @@ function App() {
   if (page === "admin-trust-safety") {
     // Phase C - unified shell (pre-checked: does not self-wrap).
     return withInstall(
-      <AdminShellPage pathname="/admin/safety" title="Trust Safety Center">
-        <TrustSafetyCenter />
+      <AdminShellPage
+        pathname={currentPath}
+        title={currentPath === "/admin/safety" ? "Incidents" : "Trust & Safety"}
+      >
+        <TrustSafetyCenter initialTab={currentPath === "/admin/safety" ? "incidents" : "overview"} />
       </AdminShellPage>
     );
   }
@@ -1967,7 +1970,7 @@ function App() {
   if (page === "admin-bi") {
     // Phase C - unified shell (pre-checked: does not self-wrap).
     return withInstall(
-      <AdminShellPage pathname="/admin/business-intelligence" title="BIAnalytics Center">
+      <AdminShellPage pathname="/admin/business-intelligence" title="Business Intelligence">
         <BIAnalyticsCenter />
       </AdminShellPage>
     );
@@ -1997,7 +2000,7 @@ function App() {
   if (page === "admin-support") {
     // Phase C - unified shell (pre-checked: does not self-wrap).
     return withInstall(
-      <AdminShellPage pathname="/admin/support" title="Beta Feedback Center">
+      <AdminShellPage pathname="/admin/support" title="Support">
         <BetaFeedbackCenter />
       </AdminShellPage>
     );

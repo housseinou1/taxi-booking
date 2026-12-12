@@ -138,13 +138,21 @@ export default function LiveOperationsCenter() {
     () => new Set(FILTERS.map((f) => f.id))
   );
   const [selectedMarker, setSelectedMarker] = useState(null);
+  const [unavailable, setUnavailable] = useState(false);
   const intervalRef = useRef(null);
 
   const load = useCallback(async () => {
-    const result = await fetchLiveData();
+    const result = await Promise.race([
+      fetchLiveData(),
+      new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
+    ]);
     if (result) {
       setData(result);
       setLastUpdated(new Date());
+      setUnavailable(false);
+    } else {
+      setData((current) => current || {});
+      setUnavailable(true);
     }
     setLoading(false);
   }, []);
@@ -236,7 +244,7 @@ export default function LiveOperationsCenter() {
     <div className="ops-live">
       {/* ─── Top Bar ───────────────────────────────────────── */}
       <header className="ops-live__topbar">
-        <h1 className="ops-live__topbar-title">Live Operations Center</h1>
+        {unavailable ? <p className="ops-live__topbar-time">Live positions could not be loaded.</p> : null}
         <div className="ops-live__topbar-meta">
           {lastUpdated && (
             <time className="ops-live__topbar-time">

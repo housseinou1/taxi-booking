@@ -173,3 +173,15 @@ class CityOperationsTests(TestCase):
         scoped = build_city_operations(user=self.rosso_admin)
         self.assertEqual([row["name"] for row in scoped["cities"]], ["Rosso"])
         self.assertTrue(can_access_operating_city(self.ceo, self.nouakchott))
+
+    def test_admin_permissions_limit_a_city_administrator(self):
+        from operations.admin_permissions_service import build_admin_permissions
+
+        restricted = build_admin_permissions(self.rosso_admin)
+        self.assertFalse(restricted["national_city_access"])
+        self.assertEqual(restricted["authorized_city_names"], ["Rosso"])
+
+        national = build_admin_permissions(self.ceo)
+        self.assertTrue(national["national_city_access"])
+        self.assertEqual(len(national["authorized_city_names"]), 13)
+        self.assertIn("Nouakchott", national["authorized_city_names"])

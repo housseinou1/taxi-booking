@@ -14,6 +14,8 @@ import {
   fetchPaymentsOversight,
 } from "../payments/paymentApi";
 import MoosylPaymentPanel from "./finance/MoosylPaymentPanel";
+import { useOptionalPermissions } from "./permissions/PermissionContext";
+import { officialCityNamesForAccess, UNASSIGNED_CITY_VALUE } from "./city/officialCityOptions";
 import { moosylUiEnabled } from "../config/backendFeatureGates";
 import "./AdminPaymentCenter.css";
 
@@ -174,13 +176,16 @@ export default function AdminPaymentDashboard() {
   // block). The selector only re-scopes the aggregates that the backend already
   // computes per city — no extra request and no client-side money maths.
   const cityBlocks = oversight?.cities || [];
-  const cityOptions = cityBlocks.filter((block) => block?.city && block.city !== "Combined");
+  const cityChoices = officialCityNamesForAccess(useOptionalPermissions()?.permissions);
   const selectedCityBlock =
     city === ALL_CITIES
       ? cityBlocks.find((block) => block?.city === "Combined") || null
-      : cityBlocks.find((block) => block?.city === city) || null;
+      : city === UNASSIGNED_CITY_VALUE
+        ? cityBlocks.find((block) => !block?.city || /unassigned/i.test(String(block.city))) || null
+        : cityBlocks.find((block) => block?.city === city) || null;
   const cityPayments = selectedCityBlock?.payments || null;
-  const cityScopeLabel = city === ALL_CITIES ? "All cities" : city;
+  const cityScopeLabel =
+    city === ALL_CITIES ? "All cities" : city === UNASSIGNED_CITY_VALUE ? "Unassigned city" : city;
 
   // ── Payment performance (derived strictly from backend aggregates) ────────
   const performanceMetrics = [
@@ -685,10 +690,6 @@ export default function AdminPaymentDashboard() {
             block adds the subtitle and the page-level controls only. */}
         <div className="admin-payment-center__header">
           <div className="admin-payment-center__heading">
-            <p className="admin-payment-center__subtitle">
-              Monitor transactions, manage payouts, track refunds, and oversee payment
-              providers.
-            </p>
             <p className="payment-center__section-hint">
               {loading
                 ? "Refreshing financial data…"
@@ -722,12 +723,12 @@ export default function AdminPaymentDashboard() {
                 onChange={(e) => setCity(e.target.value)}
                 className="admin-payment-center__select"
                 aria-label="Select city"
-                disabled={cityOptions.length === 0}
               >
                 <option value={ALL_CITIES}>All cities</option>
-                {cityOptions.map((block) => (
-                  <option key={block.city} value={block.city}>
-                    {block.city}
+                <option value={UNASSIGNED_CITY_VALUE}>Unassigned city</option>
+                {cityChoices.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
                   </option>
                 ))}
               </select>

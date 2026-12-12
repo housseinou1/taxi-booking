@@ -121,9 +121,7 @@ describe("AdminPaymentDashboard — Payment Management Center", () => {
     render(<AdminPaymentDashboard />);
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Monitor transactions, manage payouts, track refunds/i)
-      ).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
     });
 
     // The shell owns the single page title, so the page must not repeat it.
@@ -185,6 +183,8 @@ describe("AdminPaymentDashboard — Payment Management Center", () => {
 
     expect(screen.getByRole("option", { name: "Nouakchott" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "All cities" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Unassigned city" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Zouérat" })).toBeInTheDocument();
   });
 
   it("supports keyboard navigation between tabs", async () => {

@@ -187,14 +187,6 @@ export default function CustomerProfilesPage() {
 
   return (
     <section className="riders-management" aria-label="Customer profiles">
-      <header className="riders-management__header">
-        <h2>Customer Profiles</h2>
-        <p>
-          Search registered customers and open a full profile — identity
-          documents, verification status, history and audited account actions.
-        </p>
-      </header>
-
       {notice ? (
         <p className="riders-detail__empty" role="status" style={{ margin: "0 0 8px" }}>
           {notice}

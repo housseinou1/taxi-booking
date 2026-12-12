@@ -3,7 +3,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import CouriersManagement from "../delivery/CouriersManagement";
 import DriversManagementPage from "../drivers/DriversManagementPage";
 import RidersManagementPage from "../riders/RidersManagementPage";
+import { officialCityNamesForAccess } from "./officialCityOptions";
 import { fetchCityOperations } from "./cityManagementApi";
+import { useOptionalPermissions } from "../permissions/PermissionContext";
 import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
 
 const PERIODS = [
@@ -47,6 +49,26 @@ function numberValue(row, key) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function blankPerformanceRow(name) {
+  return {
+    city_id: `catalog-${name}`,
+    name,
+    drivers: 0,
+    riders: 0,
+    couriers: 0,
+    online_drivers: 0,
+    online_couriers: 0,
+    new_registrations: 0,
+    completed_rides: 0,
+    completed_deliveries: 0,
+    service_revenue_mru: "0.00",
+    driver_earnings_mru: "0.00",
+    courier_earnings_mru: "0.00",
+    yala_commission_mru: "0.00",
+    ambassador_rewards_mru: "0.00",
+  };
+}
+
 export default function CityPerformanceBoard({ includeTest, selectedCity, onOpenCity }) {
   const [period, setPeriod] = useState("all");
   const [start, setStart] = useState("");
@@ -81,7 +103,12 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
     };
   }, [period, start, end, includeTest]);
 
-  const rows = report?.rows || [];
+  const allowedCityNames = officialCityNamesForAccess(useOptionalPermissions()?.permissions);
+  const rows = useMemo(() => {
+    const source = Array.isArray(report?.rows) ? report.rows : [];
+    const byName = new Map(source.map((row) => [row.name, row]));
+    return allowedCityNames.map((name) => byName.get(name) || blankPerformanceRow(name));
+  }, [report, allowedCityNames]);
   const ranked = useMemo(() => {
     return [...rows].sort((left, right) => numberValue(right, rank) - numberValue(left, rank));
   }, [rows, rank]);

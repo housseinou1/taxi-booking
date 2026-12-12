@@ -252,12 +252,7 @@ export default function FinanceAnalyticsCenter() {
     <div className="fin-center">
       {/* Header */}
       <header className="fin-center__header">
-        <div className="fin-center__heading">
-          {/* The shell owns the single page title ("Financial Overview"). */}
-          <p className="fin-center__subtitle">
-            Monitor platform revenue, financial activity, settlements, and payment performance.
-          </p>
-        </div>
+        <div className="fin-center__heading" />
         <div className="fin-center__actions">
           <nav className="fin-center__periods" aria-label="Date range">
             {PERIODS.map((p) => (
@@ -316,10 +311,6 @@ export default function FinanceAnalyticsCenter() {
             subtitle="Retained by Yala — not driver or courier earnings"
           />
         </div>
-        <p className="fin-unavailable">
-          Gross transaction value, ride revenue and delivery revenue are not reported by this
-          endpoint — see <strong>Payment Management</strong> and <strong>Finance Operations</strong>.
-        </p>
       </section>
 
       <section className="fin-section" aria-label="Driver and courier finances">
@@ -349,11 +340,6 @@ export default function FinanceAnalyticsCenter() {
         <div className="fin-kpi-grid">
           <KpiCard icon="↩️" label="Refunds" value={formatMoneyOrDash(refunds)} tone="red" />
         </div>
-        <p className="fin-unavailable">
-          Successful and failed transaction counts and pending refunds are not reported by this
-          endpoint — see <strong>Payment Management</strong> (Transactions) and{" "}
-          <strong>Finance Operations</strong> (Failed Transactions).
-        </p>
       </section>
 
       <section className="fin-section" aria-label="Wallets">
@@ -361,10 +347,6 @@ export default function FinanceAnalyticsCenter() {
         <div className="fin-kpi-grid">
           <KpiCard icon="💳" label="Wallet balances" value={formatMoneyOrDash(walletBalances)} tone="blue" />
         </div>
-        <p className="fin-unavailable">
-          Wallet deposits and wallet withdrawals are not reported by this endpoint — see{" "}
-          <strong>Finance Operations</strong> (Daily Reconciliation → Wallets).
-        </p>
       </section>
         </>
       ) : null}

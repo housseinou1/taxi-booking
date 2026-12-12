@@ -35,6 +35,9 @@ jest.mock("../../permissions/PermissionContext", () => ({
     canApprove: () => true,
     canExport: () => true,
   }),
+  useOptionalPermissions: () => ({
+    permissions: { role: "ceo", modules: ["riders"], actions: {}, feature_flags: {} },
+  }),
 }));
 
 const RIDERS = [

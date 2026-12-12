@@ -2,6 +2,7 @@ import {
   filterMajorOperatingLocationCities,
   isMajorOperatingCityName,
   MAJOR_OPERATING_CITIES,
+  operatingCityKey,
 } from "../majorOperatingCities";
 
 describe("majorOperatingCities", () => {
@@ -11,7 +12,9 @@ describe("majorOperatingCities", () => {
     expect(isMajorOperatingCityName("Kaedi")).toBe(true);
     expect(isMajorOperatingCityName("Aïoun el-Atrouss")).toBe(true);
     expect(isMajorOperatingCityName("Ouadane")).toBe(false);
-    expect(isMajorOperatingCityName("Nouakchott Ouest")).toBe(true);
+    expect(isMajorOperatingCityName("Nouakchott")).toBe(true);
+    expect(isMajorOperatingCityName("Nouakchott Ouest")).toBe(false);
+    expect(operatingCityKey("Nouakchott Ouest")).toBe("nouakchott");
   });
 
   it("filters location rows to majors and collapses Nouakchott", () => {
@@ -22,6 +25,7 @@ describe("majorOperatingCities", () => {
       { id: 4, name: "Nouakchott Sud", is_active: true },
       { id: 5, name: "Rosso", is_active: true },
     ]);
-    expect(rows.map((r) => r.name)).toEqual(["Nouakchott", "Rosso", "Kiffa"]);
+    expect(rows.map((r) => r.name)).toEqual(["Kiffa", "Nouakchott", "Rosso"]);
+    expect(rows.find((row) => row.name === "Nouakchott").registry_name).toBe("Nouakchott Nord");
   });
 });

@@ -35,6 +35,9 @@ jest.mock("../../permissions/PermissionContext", () => ({
     sessionWarningOpen: false,
     extendSession: () => {},
   }),
+  useOptionalPermissions: () => ({
+    permissions: { role: "ceo", modules: ["delivery"], actions: {}, feature_flags: {} },
+  }),
 }));
 
 const COURIERS = [

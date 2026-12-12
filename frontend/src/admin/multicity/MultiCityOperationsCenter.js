@@ -6,6 +6,7 @@ import {
   fetchMultiCityDashboard,
   updateMultiCityProfile,
 } from "./multiCityApi";
+import { operatingCityKey, PRINCIPAL_WORKING_CITY_NAMES } from "../city/majorOperatingCities";
 import "../beta/BetaDashboard.css";
 import "./MultiCityOperationsCenter.css";
 
@@ -66,6 +67,15 @@ export default function MultiCityOperationsCenter() {
 
   const permissions = data?.permissions || {};
   const cities = data?.city_administration || [];
+  const recordedKeys = new Set(cities.map((city) => operatingCityKey(city.name)));
+  const displayCities = [
+    ...cities,
+    ...PRINCIPAL_WORKING_CITY_NAMES.filter((name) => !recordedKeys.has(operatingCityKey(name))).map((name) => ({
+      city_id: `catalog-${name}`,
+      name,
+      missing: true,
+    })),
+  ];
   const cityDetails = data?.cities || [];
   const ceo = data?.ceo_overview || {};
   const selectedCity = cityDetails[0] || {};
@@ -93,10 +103,6 @@ export default function MultiCityOperationsCenter() {
   return (
     <div className="beta">
       <header className="beta__header">
-        <div>
-          <h1>Multi-City Operations Platform</h1>
-          <p className="beta__subtitle">Mauritania-wide city administration and performance</p>
-        </div>
         <div className="multicity-toolbar">
           {permissions.national ? (
             <>
@@ -118,10 +124,10 @@ export default function MultiCityOperationsCenter() {
 
       <div className="multicity-city-picker">
         <select value={selectedCityId} onChange={(e) => setSelectedCityId(e.target.value)}>
-          <option value="">All accessible cities</option>
-          {cities.map((city) => (
-            <option key={city.city_id} value={city.city_id}>
-              {city.name} ({city.status})
+          <option value="">All cities</option>
+          {displayCities.map((city) => (
+            <option key={city.city_id} value={city.missing ? city.city_id : city.city_id} disabled={!!city.missing}>
+              {city.missing ? city.name : `${city.name} (${city.status})`}
             </option>
           ))}
         </select>
@@ -157,26 +163,28 @@ export default function MultiCityOperationsCenter() {
               </tr>
             </thead>
             <tbody>
-              {cities.map((city) => (
+              {displayCities.map((city) => (
                 <tr key={city.city_id}>
                   <td>{city.name}</td>
-                  <td><StatusPill status={city.status} /></td>
+                  <td>{city.missing ? "Not recorded" : <StatusPill status={city.status} />}</td>
                   <td>{city.operations_manager_email || "—"}</td>
                   <td>{city.finance_manager_email || "—"}</td>
                   <td>{city.support_manager_email || "—"}</td>
-                  <td>{city.timezone}</td>
-                  <td>{city.currency}</td>
+                  <td>{city.timezone || "—"}</td>
+                  <td>{city.currency || "—"}</td>
                   <td>{city.service_zones?.length || 0}</td>
                   {permissions.city_admin ? (
                     <td>
-                      <select
-                        value={city.status}
-                        onChange={(e) => handleStatusChange(city.city_id, e.target.value)}
-                      >
-                        <option value="pilot">Pilot</option>
-                        <option value="active">Active</option>
-                        <option value="suspended">Suspended</option>
-                      </select>
+                      {city.missing ? "—" : (
+                        <select
+                          value={city.status}
+                          onChange={(e) => handleStatusChange(city.city_id, e.target.value)}
+                        >
+                          <option value="pilot">Pilot</option>
+                          <option value="active">Active</option>
+                          <option value="suspended">Suspended</option>
+                        </select>
+                      )}
                     </td>
                   ) : null}
                 </tr>

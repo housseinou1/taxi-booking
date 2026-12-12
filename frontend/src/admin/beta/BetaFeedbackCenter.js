@@ -112,14 +112,7 @@ export default function BetaFeedbackCenter() {
 
   return (
     <div className="beta">
-      <a href="/admin" className="beta__back">
-        ← Admin
-      </a>
       <div className="beta__header">
-        <div>
-          <h1 className="beta__title">Support Center</h1>
-          <p className="beta__subtitle">In-app support queue for rider, driver, and delivery closed beta</p>
-        </div>
         <button type="button" className="beta__btn" onClick={load}>
           Refresh
         </button>

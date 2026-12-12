@@ -260,8 +260,6 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
 
   const revenue = deliveries?.delivered_fare;
   const hasRevenue = hasValue(revenue);
-  const activeCount = deliveries?.active;
-
   // Task 7 additive block. `busy + available + offline === eligible_pool`, and the
   // pre-existing `couriers.online` counts delivery-mode-on couriers *including* busy ones —
   // it is not the same metric as `available`.
@@ -485,14 +483,6 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
           <h2 className="dlvops-section__title" id="delivery-live-heading">
             Live delivery monitoring
           </h2>
-          <p className="dlvops-section__hint">
-            Positions come from the read-only administrative tracking endpoint
-            (<code>/deliveries/admin/deliveries/&lt;id&gt;/tracking/</code>), which never re-runs
-            dispatch. The delivery API exposes no active-delivery collection, so this panel lists
-            the non-terminal records among the ten most recent deliveries
-            {hasValue(activeCount) ? ` (the API reports ${activeCount} active in total).` : "."}
-          </p>
-
           {activeRows.length === 0 ? (
             <p className="delivery-detail__empty">No active deliveries to monitor right now.</p>
           ) : (
@@ -593,7 +583,7 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
           onRefresh={load}
         />
 
-        <AdminModuleHub hubKey="delivery" />
+        <AdminModuleHub hubKey="delivery" compact />
       </div>
     </AdminShellPage>
   );

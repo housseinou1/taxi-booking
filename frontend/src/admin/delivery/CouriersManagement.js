@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AdminShellPage } from "../layouts/AdminShell";
 import { DataTable, KPICard, StatusChip } from "../components/library";
+import { useOfficialCityFilterOptions } from "../city/officialCityOptions";
 import { fetchAdminCouriers } from "./deliveryApi";
 import WalkingCourierPanel from "./WalkingCourierPanel";
 
@@ -94,18 +95,16 @@ export const COURIER_COLUMNS = [
   { id: "delivery_rating", label: "Rating", sortable: true },
 ];
 
-function Filters({ filters, cities = [], onChange, onClear, lockCity = false }) {
+function Filters({ filters, cityOptions = [], onChange, onClear, lockCity = false }) {
   return (
     <div className="admin-filters">
       {lockCity ? null : (
       <label className="admin-filters__field">
         City
         <select value={filters.city} onChange={(e) => onChange("city", e.target.value)}>
-          <option value="">All cities</option>
-          <option value="__unassigned__">Unassigned city</option>
-          {cities.map((name) => (
-            <option key={name} value={name}>
-              {name}
+          {cityOptions.map((option) => (
+            <option key={option.value || "all-cities"} value={option.value}>
+              {option.label}
             </option>
           ))}
         </select>
@@ -157,7 +156,7 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [cities, setCities] = useState([]);
+  const cityOptions = useOfficialCityFilterOptions();
   const [filters, setFilters] = useState({ queue: "all", vehicle_type: "", city: lockedCity, include_test: false });
   const [sort, setSort] = useState({ key: "", direction: "asc" });
 
@@ -177,7 +176,6 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
       });
       setRows(data.results || []);
       setSummary(data.summary || null);
-      setCities(data.cities || []);
       setMeta({
         count: data.count || 0,
         page: data.page || 1,
@@ -210,7 +208,7 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
     () => (
       <Filters
         filters={filters}
-        cities={cities}
+        cityOptions={cityOptions}
         onChange={onFilterChange}
         lockCity={Boolean(lockedCity)}
         onClear={() => {
@@ -220,7 +218,7 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
         }}
       />
     ),
-    [filters, lockedCity]
+    [filters, lockedCity, cityOptions]
   );
 
   const body = (
@@ -272,7 +270,7 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
           rowKey="id"
           loading={loading}
           error={error}
-          emptyLabel="No couriers match these filters."
+          emptyLabel={filters.city ? "No couriers in this city." : "No couriers match these filters."}
           serverMode
           searchValue={search}
           onSearchChange={(value) => {

@@ -2,8 +2,12 @@ import React, { useEffect, useState } from "react";
 
 import authenticatedApi from "../../auth/authenticatedApi";
 import { API_URL } from "../../apiConfig";
+import { operatingCityKey } from "../city/majorOperatingCities";
+import { officialCityNamesForAccess } from "../city/officialCityOptions";
+import { useOptionalPermissions } from "../permissions/PermissionContext";
 
 export default function AmbassadorAdmin() {
+  const cityNames = officialCityNamesForAccess(useOptionalPermissions()?.permissions);
   const [summary, setSummary] = useState(null);
   const [referrals, setReferrals] = useState([]);
   const [withdrawals, setWithdrawals] = useState([]);
@@ -53,7 +57,6 @@ export default function AmbassadorAdmin() {
 
   return (
     <section>
-      <h2>YALA Ambassador Management</h2>
       <p>Amounts are MRU. Rewards are company-funded promotional expenses.</p>
       <p>
         Ambassadors {summary.ambassadors} · Active {summary.active_ambassadors} ·
@@ -84,11 +87,14 @@ export default function AmbassadorAdmin() {
       </ul>
       <h3>Performance by city</h3>
       <ul>
-        {(summary.by_city || []).map((row) => (
-          <li key={row.city || "unspecified"}>
-            {row.city || "Unassigned"}: {row.referred_drivers || 0} drivers, {row.referred_riders || 0} riders, {row.referred_couriers || 0} couriers, pending {row.pending || 0}, validated {row.validated}, points {row.points_earned || 0}
-          </li>
-        ))}
+        {cityNames.map((name) => {
+          const row = (summary.by_city || []).find((item) => operatingCityKey(item.city) === operatingCityKey(name)) || {};
+          return (
+            <li key={name}>
+              {name}: {row.referred_drivers || 0} drivers, {row.referred_riders || 0} riders, {row.referred_couriers || 0} couriers, pending {row.pending || 0}, validated {row.validated || 0}, points {row.points_earned || 0}
+            </li>
+          );
+        })}
       </ul>
       <p>
         <a href={`${API_URL}/ambassadors/admin/export.csv`}>Export financial report</a>

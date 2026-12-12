@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import authenticatedApi from "../../auth/authenticatedApi";
 import { API_URL } from "../../apiConfig";
+import { MAJOR_OPERATING_CITIES } from "./majorOperatingCities";
+import { officialCityNamesForAccess } from "./officialCityOptions";
+import { useOptionalPermissions } from "../permissions/PermissionContext";
 import CityPerformanceBoard from "./CityPerformanceBoard";
 import { fetchCityOperations } from "./cityManagementApi";
 import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
@@ -23,6 +26,7 @@ function Stat({ label, value }) {
 }
 
 export default function CityOperationsOverview({ onOpenCity }) {
+  const allowedCityNames = officialCityNamesForAccess(useOptionalPermissions()?.permissions);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [includeTest, setIncludeTest] = useState(false);
@@ -46,7 +50,34 @@ export default function CityOperationsOverview({ onOpenCity }) {
   }, [includeTest]);
 
   const national = data?.national;
-  const city = data?.cities?.find((row) => row.city_id === selected) || null;
+  const cityCards = useMemo(() => {
+    const allowed = new Set(allowedCityNames);
+    const byName = new Map((data?.cities || []).map((row) => [row.name, row]));
+    return MAJOR_OPERATING_CITIES
+      .filter((spec) => allowed.has(spec.name))
+      .map((spec) => byName.get(spec.name) || {
+        city_id: `catalog-${spec.name}`,
+        name: spec.name,
+        region: spec.region,
+        drivers: { total: 0, approved: 0, pending: 0, online: 0 },
+        riders: { total: 0, verified: 0, pending: 0, payments_mru: "0.00" },
+        couriers: {
+          total: 0,
+          pending: 0,
+          online: 0,
+          earnings_mru: "0.00",
+          commission_mru: "0.00",
+          methods: { walking: 0, bicycle: 0, motorcycle: 0, car: 0 },
+        },
+        ambassadors: {
+          ambassadors: 0,
+          validated: 0,
+          rewards_earned_mru: "0.00",
+          outstanding_liability_mru: "0.00",
+        },
+      });
+  }, [data, allowedCityNames]);
+  const city = cityCards.find((row) => row.city_id === selected) || null;
 
   return (
     <section className="cmc-op" aria-label="City operations">
@@ -109,7 +140,7 @@ export default function CityOperationsOverview({ onOpenCity }) {
         <button type="button" className={!selected ? "is-selected" : ""} onClick={() => setSelected(null)}>
           All cities
         </button>
-        {(data?.cities || []).map((row) => {
+        {cityCards.map((row) => {
           const pending = (row.drivers.pending || 0) + (row.riders.pending || 0) + (row.couriers.pending || 0);
           const active = (row.drivers.online || 0) + (row.couriers.online || 0);
           return (

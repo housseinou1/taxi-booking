@@ -63,7 +63,7 @@ export function isNouakchottBoroughName(name) {
   return NOUAKCHOTT_BOROUGHS.has(normalizeCityNameKey(name));
 }
 
-function majorKeyForName(name) {
+export function operatingCityKey(name) {
   const key = normalizeCityNameKey(name);
   if (!key) return null;
   if (isNouakchottBoroughName(name) || key.startsWith("nouakchott")) return "nouakchott";
@@ -77,13 +77,13 @@ function majorKeyForName(name) {
 export function isMajorOperatingCityName(name) {
   // Borough rows collapse into Nouakchott but are not selectable labels themselves.
   if (isNouakchottBoroughName(name)) return false;
-  const key = majorKeyForName(name);
+  const key = operatingCityKey(name);
   return key != null && ORDER_INDEX.has(key);
 }
 
 export function compareMajorCityNames(a, b) {
-  const ka = majorKeyForName(a);
-  const kb = majorKeyForName(b);
+  const ka = operatingCityKey(a);
+  const kb = operatingCityKey(b);
   const ia = ka != null ? ORDER_INDEX.get(ka) ?? 999 : 999;
   const ib = kb != null ? ORDER_INDEX.get(kb) ?? 999 : 999;
   if (ia !== ib) return ia - ib;
@@ -124,7 +124,7 @@ export function collapseOperationalRegistry(cities, { includeInactive = true } =
   const groups = new Map();
   for (const city of list) {
     if (!includeInactive && city?.is_active === false) continue;
-    const key = majorKeyForName(city?.name);
+    const key = operatingCityKey(city?.name);
     if (!key) continue;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(city);
@@ -179,16 +179,16 @@ export function buildWorkingCitySelectOptions(
 ) {
   const flat = flattenCityCatalog(cities);
   const operating = filterMajorOperatingLocationCities(flat);
-  const currentKey = majorKeyForName(currentCityName);
+  const currentKey = operatingCityKey(currentCityName);
   const currentId = currentCityId != null && currentCityId !== "" ? String(currentCityId) : null;
 
   const options = operating.map((city) => {
     const value = String(city.id);
     const label = city.name;
-    const isNouakchott = majorKeyForName(label) === "nouakchott";
+    const isNouakchott = operatingCityKey(label) === "nouakchott";
     const sameById = currentId != null && value === currentId;
     const sameByName =
-      currentKey != null && majorKeyForName(label) === currentKey;
+      currentKey != null && operatingCityKey(label) === currentKey;
     const isCurrent = sameById || sameByName;
     if (disableCurrent && isCurrent) {
       const disabledReason = isNouakchott
@@ -213,12 +213,12 @@ export function buildWorkingCitySelectOptions(
 
   const hasCurrent =
     (currentId && options.some((opt) => opt.value === currentId)) ||
-    (currentKey && options.some((opt) => majorKeyForName(opt.label) === currentKey));
+    (currentKey && options.some((opt) => operatingCityKey(opt.label) === currentKey));
 
   if (currentCityName && !hasCurrent && !isMajorOperatingCityName(currentCityName)) {
     const preserved =
       (currentId && flat.find((city) => String(city.id) === currentId)) ||
-      flat.find((city) => majorKeyForName(city?.name) === currentKey) ||
+      flat.find((city) => operatingCityKey(city?.name) === currentKey) ||
       { id: currentId || "preserved", name: currentCityName };
     const disabledReason =
       "Current working city is not a principal regional city (preserved; choose a principal city to change)";

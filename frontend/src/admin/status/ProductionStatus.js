@@ -64,10 +64,6 @@ export default function ProductionStatus() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#0b0f14", color: "#f8fafc", padding: 24, fontFamily: "Plus Jakarta Sans, Inter, sans-serif" }}>
-      <a href="/admin" style={{ color: "#94a3b8", fontSize: 13 }}>← Admin</a>
-      <h1 style={{ marginTop: 8 }}>Production Status</h1>
-      <p style={{ color: "#94a3b8" }}>Live infrastructure health for launch certification</p>
-
       {loading && !data && <p>Loading…</p>}
       {error && <p style={{ color: "#fca5a5" }}>{error}</p>}
 
@@ -83,15 +79,9 @@ export default function ProductionStatus() {
                 marginBottom: 20,
               }}
             >
-              <strong style={{ color: "#fbbf24" }}>Local development</strong>
+              <strong style={{ color: "#fbbf24" }}>Local environment</strong>
               <div style={{ color: "#fcd34d", fontSize: 13, marginTop: 4 }}>
-                These figures describe <strong>this local machine only</strong> — not production.
-                {data.environment?.broker_transport
-                  ? ` Broker transport: ${data.environment.broker_transport}.`
-                  : ""}
-                {data.environment?.cache_backend
-                  ? ` Cache backend: ${data.environment.cache_backend}.`
-                  : ""}
+                These figures describe this workstation. They are not the production service.
               </div>
             </div>
           )}
@@ -129,26 +119,6 @@ export default function ProductionStatus() {
             })}
           </div>
 
-          {data.celery_broker && (
-            <p style={{ color: "#64748b", fontSize: 12, marginTop: 20 }}>
-              Celery broker: <code style={{ color: "#cbd5e1" }}>{data.celery_broker}</code>
-            </p>
-          )}
-
-          {Array.isArray(data.notes) && data.notes.length > 0 && (
-            <div style={{ maxWidth: 720, marginTop: 12 }}>
-              <div style={{ color: "#94a3b8", fontSize: 12, marginBottom: 6 }}>Notes</div>
-              <ul style={{ color: "#cbd5e1", fontSize: 13, margin: 0, paddingLeft: 18 }}>
-                {data.notes.map((note) => (
-                  <li key={note} style={{ marginBottom: 4 }}>{note}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <p style={{ color: "#64748b", fontSize: 12, marginTop: 24 }}>
-            Public health: <a href="https://api.yalataxi.live/health/" style={{ color: "#93c5fd" }}>https://api.yalataxi.live/health/</a>
-          </p>
         </>
       )}
 

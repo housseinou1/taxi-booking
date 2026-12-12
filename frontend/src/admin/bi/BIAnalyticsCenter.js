@@ -300,15 +300,6 @@ export default function BIAnalyticsCenter() {
 
   return (
     <div className="beta__container">
-      <header className="beta__header">
-        <div>
-          <h1 className="beta__title">Business Intelligence & Data Warehouse</h1>
-          <p className="beta__subtitle">
-            Unified analytics layer for operational, financial, and predictive insights.
-          </p>
-        </div>
-      </header>
-
       {error ? <p className="beta__error">{error}</p> : null}
       {loading && !data ? <p>Loading BI analytics…</p> : null}
 

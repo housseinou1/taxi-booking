@@ -109,13 +109,6 @@ function EmployeeManagementCenterInner() {
 
   return (
     <div className="beta emp-center">
-      <div className="beta__header">
-        <div>
-          <h1 className="beta__title">YALA TECHNOLOGIES — Employees &amp; HR</h1>
-          <p className="beta__subtitle">Employee ID cards, directory, and HR records</p>
-        </div>
-      </div>
-
       <div className="emp-tabs" role="tablist" aria-label="Employee management sections">
         {TABS.filter((item) => item.id !== "dashboard" || idCardAdminUiEnabled()).map((item) => (
           <button

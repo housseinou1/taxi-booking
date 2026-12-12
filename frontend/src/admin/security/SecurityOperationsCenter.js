@@ -301,13 +301,6 @@ export default function SecurityOperationsCenter({ pathname: pathnameProp } = {}
   return (
     <AdminShellPage pathname={pathname} title="Security Operations Center">
       <div className={`sec-console sec-console--focus-${focus}`}>
-        <p className="sec-console__route-hint" data-focus={focus}>
-          {focus === "audit"
-            ? "Audit stream focus — filters below apply to the administrative audit log."
-            : focus === "fraud"
-              ? "Fraud & access focus — review flagged administrators and outstanding items."
-              : "Security posture overview — read-only supervision."}
-        </p>
         {overviewError ? (
           <AlertBanner tone="warning" title="Posture unavailable">
             {overviewError}

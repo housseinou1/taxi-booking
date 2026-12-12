@@ -8,6 +8,7 @@ import {
   StatusChip,
 } from "../components/library";
 import { formatTimestamp } from "../components/library/utils/formatters";
+import { recordMatchesCity, useOfficialCityFilterOptions } from "../city/officialCityOptions";
 import RiderDetailsDrawer from "./RiderDetailsDrawer";
 import {
   computeRiderSummary,
@@ -108,15 +109,11 @@ export default function RidersManagement({
     () => riders.filter((rider) => includeTest || !confirmedTest(rider)),
     [riders, includeTest]
   );
-  const cityOptions = useMemo(() => {
-    const names = new Set(operationalRiders.map((rider) => rider.city_name).filter(Boolean));
-    return ["", "__unassigned__", ...Array.from(names).sort()];
-  }, [operationalRiders]);
-  const cityScoped = useMemo(() => {
-    if (!city) return operationalRiders;
-    if (city === "__unassigned__") return operationalRiders.filter((rider) => !rider.city_name);
-    return operationalRiders.filter((rider) => String(rider.city_name || "").toLowerCase() === city.toLowerCase());
-  }, [operationalRiders, city]);
+  const cityOptions = useOfficialCityFilterOptions();
+  const cityScoped = useMemo(
+    () => operationalRiders.filter((rider) => recordMatchesCity(rider.city_name, city)),
+    [operationalRiders, city]
+  );
   const summary = useMemo(() => computeRiderSummary(cityScoped), [cityScoped]);
 
   const visibleRows = useMemo(() => {
@@ -313,10 +310,7 @@ export default function RidersManagement({
           setCity(value);
           resetToFirstPage();
         }}
-        options={cityOptions.map((value) => ({
-          value,
-          label: value === "" ? "All cities" : value === "__unassigned__" ? "Unassigned city" : value,
-        }))}
+        options={cityOptions}
       />
       )}
       <label className="drivers-test-toggle">
@@ -348,11 +342,6 @@ export default function RidersManagement({
 
   return (
     <section className="riders-management" aria-label="Riders management">
-      <header className="riders-management__header">
-        <h2>Riders Management</h2>
-        <p>Review rider accounts, identity verification, and account access.</p>
-      </header>
-
       <div className="riders-management__summary">
         <KPICard label="Total Riders" value={loading ? null : summary.total} loading={loading} />
         <KPICard label="Active Riders" value={loading ? null : summary.active} tone="success" loading={loading} />
@@ -369,7 +358,11 @@ export default function RidersManagement({
         loading={loading}
         error={error}
         emptyLabel={
-          query || verification || account ? "No riders match your filters" : "No riders found"
+          city
+            ? "No riders in this city"
+            : query || verification || account
+              ? "No riders match your filters"
+              : "No riders found"
         }
         searchPlaceholder="Search name, email, or phone"
         searchValue={query}

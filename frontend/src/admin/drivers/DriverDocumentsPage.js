@@ -16,7 +16,7 @@ import {
   getDriverApprovalQueue,
   getDriverDirectory,
 } from "./driverAdminApi";
-import { useOperatingCityOptions } from "../layouts/useOperatingCityOptions";
+import { recordMatchesCity, useOfficialCityFilterOptions } from "../city/officialCityOptions";
 import DriverProfileModal from "./DriverProfileModal";
 import "./driverDocuments.css";
 
@@ -278,7 +278,7 @@ function DriverDocumentsInner({ mode }) {
     const query = search.trim().toLowerCase();
     return allRows.filter((row) => {
       if (mode === "verification" && row.status === "approved") return false;
-      if (filters.city && row.city !== filters.city) return false;
+      if (filters.city && !recordMatchesCity(row.city, filters.city)) return false;
       if (filters.category && row.driver_category !== filters.category) return false;
       if (filters.status) {
         const status = String(row.status || "").toLowerCase();
@@ -301,7 +301,7 @@ function DriverDocumentsInner({ mode }) {
     [directory.rows, allRows]
   );
 
-  const { nameFilterOptions: cityOptions } = useOperatingCityOptions();
+  const cityOptions = useOfficialCityFilterOptions();
 
   const categoryOptions = useMemo(() => {
     const categories = new Set();
@@ -321,12 +321,9 @@ function DriverDocumentsInner({ mode }) {
     <div className="driver-docs">
       <header className="driver-docs__head">
         <div>
-          <h2>{mode === "verification" ? "Document Verification" : "Driver Documents"}</h2>
-          <p>
-            {mode === "verification"
-              ? "Review queue for documents awaiting a decision. Every approval and rejection is audited."
-              : "Central register of every driver document on file, with expiry monitoring."}
-          </p>
+          {mode === "verification" ? (
+            <p>Every approval and rejection is audited.</p>
+          ) : null}
         </div>
         <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={load}>
           Refresh

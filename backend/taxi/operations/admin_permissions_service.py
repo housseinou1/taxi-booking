@@ -360,6 +360,18 @@ def get_required_module_for_path(path: str) -> str | None:
     return PATH_MODULE_MAP.get(normalized)
 
 
+def _city_access(user):
+    """Official city names this admin may open. Does not change city assignments."""
+    from cities.operating_catalog import APPROVED_OPERATING_CITIES, operating_key
+    from cities.operations_center import assigned_operating_keys
+
+    allowed = assigned_operating_keys(user)
+    names = [spec["name"] for spec in APPROVED_OPERATING_CITIES]
+    if allowed is None:
+        return True, names
+    return False, [name for name in names if operating_key(name) in allowed]
+
+
 def build_admin_permissions(user) -> dict:
     role = resolve_admin_role(user)
     groups = sorted(_user_group_names(user))
@@ -386,6 +398,7 @@ def build_admin_permissions(user) -> dict:
     except Exception:
         totp_confirmed = False
 
+    national_city_access, authorized_city_names = _city_access(user)
     return {
         "profile": profile,
         "role": role,
@@ -413,5 +426,7 @@ def build_admin_permissions(user) -> dict:
         }
         if profile["city_id"]
         else None,
+        "national_city_access": national_city_access,
+        "authorized_city_names": authorized_city_names,
         "cache_ttl_seconds": 900,
     }

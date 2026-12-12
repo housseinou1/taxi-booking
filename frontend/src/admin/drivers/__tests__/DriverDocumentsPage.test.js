@@ -35,6 +35,9 @@ jest.mock("../../permissions/PermissionContext", () => ({
     canApprove: () => true,
     canExport: () => true,
     canAccessCurrentPath: true,
+  }),
+  useOptionalPermissions: () => ({
+    permissions: { role: "ceo", elevated: true, national_city_access: true },
     routeDenial: null,
     sessionWarningOpen: false,
     extendSession: () => {},

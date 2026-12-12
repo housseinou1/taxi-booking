@@ -9,6 +9,7 @@ import {
 } from "../components/library";
 import AdminActionGuard from "../components/guards/AdminActionGuard";
 import { formatTimestamp } from "../components/library/utils/formatters";
+import { recordMatchesCity, useOfficialCityFilterOptions } from "../city/officialCityOptions";
 import DriverDetailsDrawer from "./DriverDetailsDrawer";
 import {
   computeDriverSummary,
@@ -121,15 +122,11 @@ export default function DriversManagement({
     () => drivers.filter((driver) => isTaxiDriver(driver) && (includeTest || !isConfirmedTestAccount(driver))),
     [drivers, includeTest]
   );
-  const cityOptions = useMemo(() => {
-    const names = new Set(operationalDrivers.map((driver) => driver.city_name).filter(Boolean));
-    return ["", "__unassigned__", ...Array.from(names).sort()];
-  }, [operationalDrivers]);
-  const cityScoped = useMemo(() => {
-    if (!city) return operationalDrivers;
-    if (city === "__unassigned__") return operationalDrivers.filter((driver) => !driver.city_name);
-    return operationalDrivers.filter((driver) => String(driver.city_name || "").toLowerCase() === city.toLowerCase());
-  }, [operationalDrivers, city]);
+  const cityOptions = useOfficialCityFilterOptions();
+  const cityScoped = useMemo(
+    () => operationalDrivers.filter((driver) => recordMatchesCity(driver.city_name, city)),
+    [operationalDrivers, city]
+  );
   const summary = useMemo(() => computeDriverSummary(cityScoped), [cityScoped]);
 
   const visibleRows = useMemo(() => {
@@ -398,10 +395,7 @@ export default function DriversManagement({
           setCity(value);
           resetToFirstPage();
         }}
-        options={cityOptions.map((value) => ({
-          value,
-          label: value === "" ? "All cities" : value === "__unassigned__" ? "Unassigned city" : value,
-        }))}
+        options={cityOptions}
       />
       )}
       <label className="drivers-test-toggle">
@@ -423,11 +417,6 @@ export default function DriversManagement({
 
   return (
     <section className="drivers-management" aria-label="Drivers management">
-      <header className="drivers-management__header">
-        <h2>Drivers Management</h2>
-        <p>Review driver accounts, identity verification, vehicle documents, and account access.</p>
-      </header>
-
       <div className="drivers-management__summary">
         <KPICard label="Total Drivers" value={loading ? null : summary.total} loading={loading} />
         <KPICard label="Approved" value={loading ? null : summary.approved} tone="success" loading={loading} />
@@ -452,9 +441,11 @@ export default function DriversManagement({
         loading={loading}
         error={error}
         emptyLabel={
-          query || verification || account || online
-            ? "No drivers match your filters"
-            : "No drivers found"
+          city
+            ? "No drivers in this city"
+            : query || verification || account || online
+              ? "No drivers match your filters"
+              : "No drivers found"
         }
         searchPlaceholder="Search name, email, phone, ID, or plate"
         searchValue={query}

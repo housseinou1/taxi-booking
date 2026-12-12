@@ -300,16 +300,6 @@ export default function RidesManagement({ pathname = "/admin/rides" } = {}) {
   return (
     <AdminShellPage pathname={pathname} title="Rides Management">
       <div className="admin-rides">
-        {/* Ride Management Overview */}
-        <section className="admin-section" aria-label="Ride management overview">
-          <p className="admin-section__intro">
-            Ride directory, live status monitoring and fare/commission inspection for
-            every ride on the platform. Read-only: this backend exposes the admin ride
-            list and ride detail as GET-only endpoints, so no administrative action on
-            this page mutates a ride.
-          </p>
-        </section>
-
         {/* Ride Statistics */}
         <section className="admin-section" aria-label="Ride statistics">
           <h2 className="admin-section__title">Ride statistics</h2>
@@ -321,7 +311,6 @@ export default function RidesManagement({ pathname = "/admin/rides" } = {}) {
             <KPICard
               label="Completed fare"
               value={fareValue}
-              subtitle="Real completed-ride fares for the current filter"
               loading={loading}
               error={error}
               onRefresh={load}
@@ -412,29 +401,6 @@ export default function RidesManagement({ pathname = "/admin/rides" } = {}) {
             </button>
           )}
         />
-
-        {/* Backend dependencies — stated in the UI so the gap is visible to an
-            operator instead of silently missing. */}
-        <section className="admin-section admin-section--muted" aria-label="Unavailable filters">
-          <h2 className="admin-section__title">Filters awaiting backend support</h2>
-          <p className="admin-section__note">
-            City / wilaya, Driver, Rider, Payment status and Cancellation reason cannot
-            be filtered yet: the admin ride list endpoint accepts only status, ride
-            type, free-text search, date range and ordering. These controls are
-            intentionally omitted rather than shown as no-ops.
-          </p>
-          <p className="admin-section__note">
-            <strong>Known data issue affecting the Ride category filter:</strong> the
-            stored <code>ride_type</code> values are inconsistent — both
-            <code> regular</code> and <code>Regular</code> exist in the database — while
-            the list endpoint only accepts the capitalised spelling
-            (<code>Regular</code>, <code>XL</code>, <code>Comfort</code>,
-            <code>Share</code>) and rejects the lowercase form with HTTP 400. Selecting
-            a category therefore returns a subset of the matching rides rather than all
-            of them. This is a backend data-normalisation problem, not a display bug,
-            and it is reported to the backend owner.
-          </p>
-        </section>
 
         <RideDetailsDrawer
           ride={drawer.ride}

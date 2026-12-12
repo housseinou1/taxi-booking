@@ -51,8 +51,8 @@ function scoreClass(score) {
   return "trust-safety-score--high";
 }
 
-export default function TrustSafetyCenter() {
-  const [tab, setTab] = useState("overview");
+export default function TrustSafetyCenter({ initialTab = "overview" }) {
+  const [tab, setTab] = useState(initialTab);
   const [data, setData] = useState(null);
   const [ceoData, setCeoData] = useState(null);
   const [reportData, setReportData] = useState(null);
@@ -137,13 +137,6 @@ export default function TrustSafetyCenter() {
   return (
     <div className="beta">
       <header className="beta__header">
-        <div>
-          <p className="beta__eyebrow">Phase 29 · Closed Beta</p>
-          <h1>Trust & Safety Center</h1>
-          <p className="beta__subtitle">
-            Emergency SOS, safety monitoring, incident management, profiles, CEO metrics, and reporting.
-          </p>
-        </div>
         <div className={`trust-safety-score ${scoreClass(data?.safety_score)}`}>
           Safety score: {data?.safety_score ?? "—"}
         </div>

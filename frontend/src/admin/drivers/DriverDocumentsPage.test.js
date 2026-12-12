@@ -12,6 +12,9 @@ jest.mock("../permissions/PermissionContext", () => ({
     canApprove: () => true,
     canExport: () => true,
   }),
+  useOptionalPermissions: () => ({
+    permissions: { role: "ceo", elevated: true, national_city_access: true },
+  }),
 }));
 
 jest.mock("../layouts/useOperatingCityOptions", () => ({
@@ -162,7 +165,7 @@ describe("computeDocumentKpis", () => {
 describe("DriverDocumentsPage", () => {
   it("renders the register with real backend rows", async () => {
     render(<DriverDocumentsPage mode="documents" />);
-    expect(await screen.findByText("Driver Documents")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Refresh" })).toBeInTheDocument();
     expect(await screen.findAllByText("Awa Diallo")).not.toHaveLength(0);
     expect(screen.getByText("Missing required documents")).toBeInTheDocument();
     expect(screen.getByText(/1 pending/)).toBeInTheDocument();
@@ -232,7 +235,7 @@ describe("DriverDocumentsPage", () => {
       { ...QUEUE[0], status: "approved", documents: [{ ...QUEUE[0].documents[0], status: "approved" }] },
     ]);
     render(<DriverDocumentsPage mode="verification" />);
-    expect(await screen.findByText("Document Verification")).toBeInTheDocument();
+    expect(await screen.findByText("Every approval and rejection is audited.")).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByText("No drivers are waiting for document review.")).toBeInTheDocument()
     );

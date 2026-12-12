@@ -551,15 +551,9 @@ export default function AdminHomeDashboard({
 
         <main className="yah-main">
           <header className="yah-exec-head">
-            <div>
-              <h1 className="yah-exec-title">Operations Console</h1>
-              <p className="yah-exec-sub">
-                Live KPIs, finance, and approvals — scoped to your role and operating city. Data refreshes automatically;
-                figures are never estimated when the API is silent.
-              </p>
-            </div>
+            <h1 className="yah-exec-title">Operations Console</h1>
             <div className="yah-exec-head__controls">
-              <span className="yah-exec-range" title="Dates from the executive dashboard API for the selected period">
+              <span className="yah-exec-range">
                 {rangeLabel}
               </span>
               {canExportExecutive ? (
@@ -674,7 +668,6 @@ export default function AdminHomeDashboard({
               action={embedded ? revenuePanelAction : null}
             >
               <RevenueSparkline points={data.financeChart || []} loading={data.loading} />
-              <p className="yah-hint">Daily totals from paid transactions for the selected period (MRU).</p>
             </Panel>
             <Panel title="Rides & deliveries" icon="layers" className="yah-panel--chart">
               <OrdersDonut mix={data.ordersMix} loading={data.loading} />
@@ -712,10 +705,6 @@ export default function AdminHomeDashboard({
                     ))}
                   </div>
                 )}
-                <p className="yah-hint">
-                  Rows combine the operations command snapshot, CEO daily summary (when present), and executive queue counts. Percent-style trends are
-                  not shown without a prior-period baseline from the API.
-                </p>
               </Panel>
             ) : null}
           </div>
@@ -753,7 +742,7 @@ export default function AdminHomeDashboard({
               {data.loading ? (
                 <Loading rows={4} />
               ) : !data.cityPerformance?.length ? (
-                <Empty text="Multi-city revenue breakdown is unavailable for your role or not loaded." />
+                <Empty text="No city revenue recorded for this period." />
               ) : (
                 <div className="yah-city-bars">
                   {data.cityPerformance.map((c) => (
@@ -769,7 +758,6 @@ export default function AdminHomeDashboard({
                   ))}
                 </div>
               )}
-              <p className="yah-hint">Share of revenue by city from the multi-city overview (when permitted).</p>
             </Panel>
 
             {embedded ? (
@@ -777,7 +765,7 @@ export default function AdminHomeDashboard({
                 {data.loading ? (
                   <Loading rows={5} />
                 ) : health.length === 0 ? (
-                  <Empty text="Infrastructure status is not available from the operations command feed." />
+                  <Empty text="System status is unavailable." />
                 ) : (
                   <div className="yah-rows">
                     {health.map((h) => (
@@ -791,7 +779,6 @@ export default function AdminHomeDashboard({
                     ))}
                   </div>
                 )}
-                <p className="yah-hint">Statuses from live operations infrastructure checks. Uptime is not recorded.</p>
               </Panel>
             ) : (
               <div className="yah-stack">
@@ -819,7 +806,7 @@ export default function AdminHomeDashboard({
                   {data.loading ? (
                     <Loading rows={5} />
                   ) : health.length === 0 ? (
-                    <Empty text="Infrastructure status is not available from the operations command feed." />
+                    <Empty text="System status is unavailable." />
                   ) : (
                     <div className="yah-rows">
                       {health.map((h) => (
@@ -833,7 +820,6 @@ export default function AdminHomeDashboard({
                       ))}
                     </div>
                   )}
-                  <p className="yah-hint">Statuses from live operations infrastructure checks. Uptime is not recorded.</p>
                 </Panel>
               </div>
             )}

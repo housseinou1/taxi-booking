@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { officialCityNamesForAccess } from "../city/officialCityOptions";
+import { operatingCityKey } from "../city/majorOperatingCities";
+import { useOptionalPermissions } from "../permissions/PermissionContext";
 import { formatMoneyOrDash } from "../components/library/utils/formatters";
 import { DataTable, KPICard, StatusChip } from "../components/library";
 import {
@@ -137,7 +140,31 @@ function downloadBlob(response, filename) {
   window.URL.revokeObjectURL(url);
 }
 
+function officialRevenueRows(rows, permissions) {
+  const names = officialCityNamesForAccess(permissions);
+  const buckets = names.map((name) => ({
+    city: name,
+    revenue: 0,
+    volume: 0,
+    seen: false,
+  }));
+  const byKey = new Map(buckets.map((row) => [operatingCityKey(row.city), row]));
+  (rows || []).forEach((row) => {
+    const bucket = byKey.get(operatingCityKey(row.city));
+    if (!bucket) return;
+    bucket.seen = true;
+    bucket.revenue += Number(row.revenue) || 0;
+    bucket.volume += Number(row.trips || row.deliveries || 0) || 0;
+  });
+  return buckets.map((row) => ({
+    city: row.city,
+    revenue: row.seen ? row.revenue.toFixed(2) : "0.00",
+    volume: row.volume,
+  }));
+}
+
 export default function FinanceOperationsCenter() {
+  const cityAccess = useOptionalPermissions()?.permissions;
   const [tab, setTab] = useState("reconciliation");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -980,23 +1007,13 @@ export default function FinanceOperationsCenter() {
               </tr>
             </thead>
             <tbody>
-              {(charts.by_city || []).length === 0 ? (
-                <tr>
-                  <td className="finance-table__empty" colSpan={3}>
-                    No city revenue recorded for this period.
-                  </td>
+              {officialRevenueRows(charts.by_city, cityAccess).map((row) => (
+                <tr key={row.city}>
+                  <td>{row.city}</td>
+                  <td className="finance-table__cell--right">{formatMoneyOrDash(row.revenue)}</td>
+                  <td className="finance-table__cell--right">{row.volume}</td>
                 </tr>
-              ) : (
-                (charts.by_city || []).map((row, index) => (
-                  <tr key={`${row.city}-${index}`}>
-                    <td>{row.city}</td>
-                    <td className="finance-table__cell--right">{formatMoneyOrDash(row.revenue)}</td>
-                    <td className="finance-table__cell--right">
-                      {row.trips || row.deliveries || "—"}
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
         </div>
@@ -1354,10 +1371,6 @@ export default function FinanceOperationsCenter() {
           subtitle and the reporting controls only (no duplicate heading). */}
       <div className="finance-ops__header">
         <div className="finance-ops__heading">
-          <p className="finance-ops__subtitle">
-            Accounting, reconciliation and CEO financial oversight across rides, deliveries,
-            wallets and payouts.
-          </p>
           <p className="finance-ops__section-hint">
             {loading ? "Refreshing financial data…" : `Reporting period: ${reportingPeriod}`}
           </p>

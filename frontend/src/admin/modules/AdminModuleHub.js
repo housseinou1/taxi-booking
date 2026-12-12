@@ -13,7 +13,7 @@ import { getModuleHub } from "./moduleHubConfig";
  * and does not belong in the administrator's interface; it previously appeared here as a
  * "Backend endpoints for this section" panel.
  */
-export default function AdminModuleHub({ hubKey }) {
+export default function AdminModuleHub({ hubKey, compact = false }) {
   const hub = getModuleHub(hubKey);
 
   if (!hub) {
@@ -26,16 +26,20 @@ export default function AdminModuleHub({ hubKey }) {
 
   return (
     <div className="admin-hub">
-      <header className="admin-hub__head">
-        <h2 className="admin-hub__title">{hub.title}</h2>
-        <p className="admin-hub__subtitle">{hub.subtitle}</p>
-      </header>
+      {compact ? null : (
+        <header className="admin-hub__head">
+          <h2 className="admin-hub__title">{hub.title}</h2>
+          <p className="admin-hub__subtitle">{hub.subtitle}</p>
+        </header>
+      )}
 
       {hub.links?.length ? (
-        <section aria-labelledby="admin-hub-links">
-          <h3 className="admin-hub__section-title" id="admin-hub-links">
-            Open a module
-          </h3>
+        <section aria-labelledby={compact ? undefined : "admin-hub-links"}>
+          {compact ? null : (
+            <h3 className="admin-hub__section-title" id="admin-hub-links">
+              Open a module
+            </h3>
+          )}
           <div className="admin-hub__grid">
             {hub.links.map((link) => (
               <a className="admin-hub__card" href={link.path} key={link.path + link.label}>
