@@ -177,6 +177,15 @@ jobs:
           fi
           xcodebuild -version
 
+      # Info.plist stores literal versions. The xcodebuild setting does not replace them.
+      - name: Set bundle version in Info.plist
+        working-directory: ${{ env.APP_DIR }}/ios/App/App
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ steps.ver.outputs.version }}" Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ steps.ver.outputs.build_number }}" Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Info.plist
+
       # ── Archive & export IPA ────────────────────────────────────────────────
       - name: Build & archive
         working-directory: ${{ env.APP_DIR }}
