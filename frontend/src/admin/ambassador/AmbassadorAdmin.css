@@ -38,6 +38,18 @@
   gap: 10px;
 }
 
+.ambassador-admin__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ambassador-admin__city-select {
+  width: min(100%, 280px);
+}
+
 .ambassador-admin__title {
   margin: 0;
   font-size: 0.95rem;

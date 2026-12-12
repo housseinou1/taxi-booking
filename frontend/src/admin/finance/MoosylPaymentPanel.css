@@ -1,0 +1,133 @@
+.moosyl-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.moosyl-panel__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.moosyl-panel__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.moosyl-panel__kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.moosyl-panel .admin-kpi {
+  min-height: 0;
+  padding: 10px 12px;
+  border-top: 3px solid var(--yala-mr-flag-gold, #ffc400);
+}
+
+.moosyl-panel .admin-kpi__value {
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.moosyl-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.moosyl-mark__badge {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--yala-mr-flag-green, #006233);
+  color: var(--yala-mr-flag-gold, #ffc400);
+  border: 1px solid var(--yala-mr-flag-gold, #ffc400);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.moosyl-mark__name {
+  font-weight: 700;
+}
+
+.moosyl-settlement {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.moosyl-settlement div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 196, 0, 0.28);
+  border-top: 3px solid var(--yala-mr-flag-red, #d01c1f);
+  background: rgba(0, 66, 37, 0.35);
+}
+
+.moosyl-settlement dt {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--yala-mr-flag-gold, #ffc400);
+}
+
+.moosyl-settlement dd {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.moosyl-technical {
+  border: 1px solid rgba(255, 196, 0, 0.28);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.moosyl-technical summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.moosyl-technical p {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}
+
+.moosyl-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.moosyl-event-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 1100px) {
+  .moosyl-panel__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .moosyl-panel__kpis {
+    grid-template-columns: 1fr;
+  }
+}

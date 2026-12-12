@@ -2,15 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { API_URL } from "../../apiConfig";
 import authenticatedApi from "../../auth/authenticatedApi";
-import { useOptionalPermissions } from "../permissions/PermissionContext";
 import { fetchCityOperations } from "../city/cityManagementApi";
-import { operatingCityKey, operatingPlaceKind } from "../city/majorOperatingCities";
-import { officialCityNamesForAccess } from "../city/officialCityOptions";
+import { MAJOR_OPERATING_CITIES, operatingCityKey, operatingCityLabel } from "../city/majorOperatingCities";
 import {
   AlertBanner,
   ConfirmationDialog,
   KPICard,
   Modal,
+  SearchableSelect,
   StatusChip,
   WarningBanner,
 } from "../components/library";
@@ -23,6 +22,11 @@ const CATEGORY_LABELS = { driver: "Driver", rider: "Rider", courier: "Delivery" 
 
 function money(value) {
   if (value === null || value === undefined || value === "") return "—";
+  return formatMoneyOrDash(value);
+}
+
+function cityMoney(value, catalog) {
+  if (value === null || value === undefined || value === "") return catalog ? formatMoneyOrDash("0") : "—";
   return formatMoneyOrDash(value);
 }
 
@@ -87,7 +91,8 @@ function asList(payload) {
 }
 
 export default function AmbassadorAdmin() {
-  const cityNames = officialCityNamesForAccess(useOptionalPermissions()?.permissions);
+  const cityNames = useMemo(() => MAJOR_OPERATING_CITIES.map((spec) => spec.name), []);
+  const [selectedCity, setSelectedCity] = useState("");
   const [summary, setSummary] = useState(null);
   const [referrals, setReferrals] = useState([]);
   const [withdrawals, setWithdrawals] = useState([]);
@@ -145,7 +150,8 @@ export default function AmbassadorAdmin() {
       if (match) used.add(match);
       return {
         key: operatingCityKey(name),
-        name: operatingPlaceKind(name) === "village" ? `${name} (village)` : name,
+        name: operatingCityLabel(name),
+        catalog: true,
         source: match || EMPTY_CITY,
         finance: financeByCity.get(operatingCityKey(name)) || null,
       };
@@ -194,6 +200,23 @@ export default function AmbassadorAdmin() {
     });
     return rows;
   }, [categories, cityFinance, cityNames, financeByCity, summary]);
+
+  const citySelectOptions = useMemo(
+    () => [
+      { value: "", label: "All cities" },
+      ...MAJOR_OPERATING_CITIES.map((spec) => ({
+        value: spec.name,
+        label: operatingCityLabel(spec.name),
+      })),
+    ],
+    []
+  );
+
+  const visibleCityRows = useMemo(() => {
+    if (!selectedCity) return cityRows;
+    const key = operatingCityKey(selectedCity);
+    return cityRows.filter((row) => row.total || row.key === key);
+  }, [cityRows, selectedCity]);
 
   const auditRows = useMemo(() => {
     const referralRows = referrals
@@ -358,7 +381,20 @@ export default function AmbassadorAdmin() {
       </section>
 
       <section className="ambassador-admin__section" aria-labelledby="ambassador-city-heading">
-        <h2 className="ambassador-admin__title" id="ambassador-city-heading">Performance by city</h2>
+        <div className="ambassador-admin__section-head">
+          <h2 className="ambassador-admin__title" id="ambassador-city-heading">Performance by city</h2>
+          <div className="ambassador-admin__city-select">
+            <SearchableSelect
+              label="City"
+              value={selectedCity}
+              onChange={setSelectedCity}
+              options={citySelectOptions}
+              placeholder="All cities"
+              searchPlaceholder="Search city…"
+              name="ambassador-city"
+            />
+          </div>
+        </div>
         <div className="admin-table-scroll">
           <table className="admin-table">
             <thead>
@@ -375,7 +411,7 @@ export default function AmbassadorAdmin() {
               </tr>
             </thead>
             <tbody>
-              {cityRows.map((row) => (
+              {visibleCityRows.map((row) => (
                 <tr key={row.key} className={row.total ? "ambassador-admin__total" : undefined}>
                   <td>{row.name}</td>
                   <td>{row.source.referred_drivers == null ? "—" : count(row.source.referred_drivers)}</td>
@@ -384,8 +420,8 @@ export default function AmbassadorAdmin() {
                   <td>{count(row.source.pending)}</td>
                   <td>{count(row.source.validated)}</td>
                   <td>{row.source.points_earned == null ? "—" : count(row.source.points_earned)}</td>
-                  <td>{row.total ? money(row.nationalRewards) : money(row.finance?.ambassador_rewards_mru)}</td>
-                  <td>{row.total ? money(row.nationalEarnings) : "—"}</td>
+                  <td>{row.total ? money(row.nationalRewards) : cityMoney(row.finance?.ambassador_rewards_mru, row.catalog)}</td>
+                  <td>{row.total ? money(row.nationalEarnings) : cityMoney(row.catalog ? "0" : null, row.catalog)}</td>
                 </tr>
               ))}
             </tbody>

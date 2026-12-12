@@ -20,6 +20,7 @@ export default function DataTable({
   loading,
   error,
   emptyLabel = "No records found",
+  emptyMessage,
   title,
   searchable = true,
   searchPlaceholder = "Search…",
@@ -44,11 +45,21 @@ export default function DataTable({
   onRefresh,
 }) {
   const [localSearch, setLocalSearch] = useState("");
+  const [internalPage, setInternalPage] = useState(page);
   const [visibleColumns, setVisibleColumns] = useState(() => columns.map((c) => c.id));
   const [selected, setSelected] = useState(() => new Set());
 
   const search = searchValue ?? localSearch;
-  const setSearch = onSearchChange || setLocalSearch;
+  const setSearch = (value) => {
+    if (onSearchChange) onSearchChange(value);
+    else setLocalSearch(value);
+    if (!onPageChange) setInternalPage(1);
+  };
+  const currentPage = onPageChange ? page : internalPage;
+  const changePage = (next) => {
+    if (onPageChange) onPageChange(next);
+    else setInternalPage(next);
+  };
 
   const filteredRows = useMemo(() => {
     if (serverMode) return rows;
@@ -70,9 +81,10 @@ export default function DataTable({
 
   const totalCount = serverMode ? total ?? rows.length : filteredRows.length;
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+  const safePage = Math.min(currentPage, pageCount);
   const pagedRows = serverMode
     ? rows
-    : filteredRows.slice((page - 1) * pageSize, page * pageSize);
+    : filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const visibleCols = columns.filter((col) => visibleColumns.includes(col.id));
 
@@ -189,7 +201,7 @@ export default function DataTable({
                       Records could not be loaded. See the error above.
                     </p>
                   ) : (
-                    <p className="admin-table__empty">{emptyLabel}</p>
+                    <p className="admin-table__empty">{emptyMessage || emptyLabel}</p>
                   )}
                 </td>
               </tr>
@@ -241,22 +253,22 @@ export default function DataTable({
 
       <div className="admin-table-pagination">
         <span>
-          Page {page} of {pageCount} · {totalCount} rows
+          Page {safePage} of {pageCount} · {totalCount} rows
         </span>
         <div className="admin-table-pagination__controls">
           <button
             type="button"
             className="admin-lib-btn admin-lib-btn--ghost"
-            disabled={page <= 1}
-            onClick={() => onPageChange?.(page - 1)}
+            disabled={safePage <= 1}
+            onClick={() => changePage(safePage - 1)}
           >
             Previous
           </button>
           <button
             type="button"
             className="admin-lib-btn admin-lib-btn--ghost"
-            disabled={page >= pageCount}
-            onClick={() => onPageChange?.(page + 1)}
+            disabled={safePage >= pageCount}
+            onClick={() => changePage(safePage + 1)}
           >
             Next
           </button>

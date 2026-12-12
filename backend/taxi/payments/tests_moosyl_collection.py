@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from authapp.models import User
-from payments.models import DriverPayoutMethod, MoosylMethodSetting
+from payments.models import DriverPayoutMethod, MoosylMethodSetting, ProviderWebhookEvent
 from payments.withdrawal_service import WithdrawalError, validate_payout_method
 
 OPTIONS_URL = "/payments/options/"
@@ -82,6 +82,44 @@ class MethodActivationTests(TestCase):
         self.assertNotIn("amanty", methods)
         self.assertIn("bankily", methods)
         self.assertIn("bim_bank", methods)
+
+    def test_overview_hides_placeholder_account_and_splits_sandbox(self):
+        ProviderWebhookEvent.objects.create(
+            provider="moosyl",
+            delivery_id="live-overview-1",
+            event_type="payment-created",
+            environment="production",
+            transaction_id="LIVE-1",
+            status="completed",
+            amount="100.00",
+            outcome="settled",
+        )
+        ProviderWebhookEvent.objects.create(
+            provider="moosyl",
+            delivery_id="sand-overview-1",
+            event_type="payment-created",
+            environment="sandbox",
+            transaction_id="SAND-1",
+            status="completed",
+            amount="50.00",
+            outcome="settled",
+        )
+        self.client.force_authenticate(user=self.ceo)
+        response = self.client.get("/payments/admin/moosyl/")
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertNotIn("settles_to", payload)
+        self.assertNotIn("yala_iban", str(payload))
+        self.assertFalse(payload["account_linked"])
+        self.assertFalse(payload["merchant_settlement"]["account_linked"])
+        self.assertFalse(payload["merchant_settlement"]["settlement_enabled"])
+        self.assertEqual(payload["merchant_settlement"]["status"], "pending_confirmation")
+        self.assertEqual(payload["statistics"]["live"]["successful"], 1)
+        self.assertEqual(payload["statistics"]["live"]["collected_mru"], "100.00")
+        self.assertEqual(payload["statistics"]["sandbox"]["successful"], 1)
+        self.assertIsNone(payload["merchant_settlement"]["outstanding_mru"])
+        self.assertIsNone(payload["merchant_settlement"]["last_settlement_at"])
+        self.assertEqual(payload["merchant_settlement"]["settled_mru"], "0.00")
 
     def test_finance_staff_cannot_change_activation(self):
         self.client.force_authenticate(user=self.finance)

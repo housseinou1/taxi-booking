@@ -8,7 +8,7 @@ import {
 } from "./operatingCitySelect";
 
 /**
- * YALA operating metros (13 cities) — ids from ``GET /locations/operating-cities/``.
+ * Official operating locations — ids from ``GET /locations/operating-cities/`` when present.
  */
 export function useOperatingCityOptions({ includeAll = true } = {}) {
   const [cities, setCities] = useState([]);

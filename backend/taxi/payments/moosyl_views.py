@@ -25,6 +25,7 @@ import logging
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
+from django.db.models import Count, Q, Sum
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -425,6 +426,61 @@ def moosyl_payment_methods(request):
     return Response(payload, status=status.HTTP_200_OK)
 
 
+_SANDBOX_ENVIRONMENTS = ("sandbox", "test", "simulated")
+_SUCCESS_STATUSES = ("completed",)
+_PENDING_STATUSES = ("pending", "processing", "created")
+_FAILED_STATUSES = ("failed", "cancelled", "canceled", "expired")
+_PLACEHOLDER_ACCOUNTS = {"", "yala_iban", "iban", "placeholder", "none", "null", "tbd", "n/a"}
+
+
+def _status_q(names):
+    query = Q()
+    for name in names:
+        query |= Q(status__iexact=name)
+    return query
+
+
+def _sandbox_q():
+    query = Q()
+    for name in _SANDBOX_ENVIRONMENTS:
+        query |= Q(environment__iexact=name)
+    return query
+
+
+def _mru(value) -> str:
+    amount = value if isinstance(value, Decimal) else Decimal(str(value or 0))
+    return str(amount.quantize(Decimal("0.01")))
+
+
+def _outcome_counts(events) -> dict:
+    rows = dict(events.values_list("outcome").annotate(total=Count("id")))
+    return {key: int(rows.get(key) or 0) for key in ("settled", "duplicate", "ignored", "rejected", "error")}
+
+
+def _payment_figures(events) -> dict:
+    """Read-only counts. Sandbox rows are excluded by the caller. Nothing is written."""
+    successful = events.filter(outcome="settled").filter(_status_q(_SUCCESS_STATUSES))
+    pending = events.filter(_status_q(_PENDING_STATUSES)).exclude(
+        outcome__in=["settled", "rejected", "error", "duplicate"]
+    )
+    failed = events.filter(Q(outcome="rejected") | _status_q(_FAILED_STATUSES))
+    refunded = events.filter(_status_q(("refunded",)))
+    collected = successful.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+    return {
+        "successful": successful.count(),
+        "pending": pending.count(),
+        "failed": failed.count(),
+        "refunded": refunded.count(),
+        "collected_mru": _mru(collected),
+        "processing_fees_mru": None,
+    }
+
+
+def _account_is_linked(value) -> bool:
+    token = str(value or "").strip().lower().replace(" ", "")
+    return bool(token) and token not in _PLACEHOLDER_ACCOUNTS and "iban" not in token
+
+
 @api_view(["GET"])
 @permission_classes([require_admin_module("finance")])
 def moosyl_admin_overview(request):
@@ -434,32 +490,35 @@ def moosyl_admin_overview(request):
     (settled / duplicate / ignored / rejected). It never triggers a payment, and it
     never touches driver payouts — Moosyl cannot disburse to a driver.
     """
-    from django.db.models import Count
-
     from .models import ProviderWebhookEvent
 
     provider, error = _provider_or_error()
     if error:
         return error
 
-    outcomes = dict(
-        ProviderWebhookEvent.objects.filter(provider="moosyl")
-        .values_list("outcome")
-        .annotate(total=Count("id"))
-    )
-    recent = list(
-        ProviderWebhookEvent.objects.filter(provider="moosyl")
-        .order_by("-created_at")
-        .values(
-            "event_type",
-            "environment",
-            "transaction_id",
-            "status",
-            "amount",
-            "outcome",
-            "created_at",
-        )[:20]
-    )
+    events = ProviderWebhookEvent.objects.filter(provider="moosyl")
+    live_events = events.exclude(_sandbox_q()).exclude(Q(environment="") | Q(environment__isnull=True))
+    sandbox_events = events.filter(_sandbox_q())
+    recent = []
+    for row in events.order_by("-created_at").values(
+        "event_type",
+        "environment",
+        "transaction_id",
+        "payment_reference",
+        "status",
+        "amount",
+        "outcome",
+        "created_at",
+    )[:100]:
+        item = dict(row)
+        item["sandbox"] = str(item.get("environment") or "").strip().lower() in _SANDBOX_ENVIRONMENTS
+        if item.get("amount") is not None:
+            item["amount"] = _mru(item["amount"])
+        recent.append(item)
+
+    readiness = dict(provider.readiness())
+    readiness.pop("settles_to", None)
+    account_linked = _account_is_linked(readiness.get("payout_account"))
 
     return Response(
         {
@@ -468,22 +527,28 @@ def moosyl_admin_overview(request):
             "bank_apps": list(active_collection_codes()),
             "methods": method_rows(),
             "fee_percent": str(getattr(settings, "MOOSYL_FEE_PERCENT", "1")),
-            "settles_to": "yala_iban",
+            "account_linked": account_linked,
             "merchant_settlement": {
                 "bank": "BPM",
                 "status": "pending_confirmation",
-                "note": (
-                    "YALA is opening its corporate account at BPM. "
-                    "Merchant settlement stays off until Moosyl and BPM confirm it."
-                ),
+                "account_linked": account_linked,
+                "settlement_enabled": False,
+                "settled_mru": "0.00",
+                "outstanding_mru": None,
+                "last_settlement_at": None,
+            },
+            "statistics": {
+                "live": _payment_figures(live_events),
+                "sandbox": _payment_figures(sandbox_events),
             },
             "can_manage_methods": _is_payment_ceo(request.user),
             "driver_payout_via_moosyl": False,
             "refunds_via_api": False,
             "webhook_url": "/payments/webhooks/moosyl/",
-            "events": outcomes,
+            "events": _outcome_counts(live_events),
+            "events_sandbox": _outcome_counts(sandbox_events),
             "recent_events": recent,
-            "readiness": provider.readiness(),
+            "readiness": readiness,
             **_environment_payload(provider),
         },
         status=status.HTTP_200_OK,

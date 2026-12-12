@@ -66,6 +66,11 @@ export function operatingPlaceKind(name) {
   return spec?.kind || "city";
 }
 
+export function operatingCityLabel(name) {
+  if (!name) return "";
+  return operatingPlaceKind(name) === "village" ? `${name} (village)` : name;
+}
+
 export function isNouakchottBoroughName(name) {
   return NOUAKCHOTT_BOROUGHS.has(normalizeCityNameKey(name));
 }

@@ -1,36 +1,147 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 
+import {
+  AlertBanner,
+  ConfirmationDialog,
+  DataTable,
+  KPICard,
+  StatusChip,
+  WarningBanner,
+} from "../components/library";
+import { formatMoneyOrDash } from "../components/library/utils/formatters";
 import { fetchMoosylOverview, setMoosylMethod } from "./moosylApi";
 
-/**
- * Admin Finance Dashboard panel for the Moosyl aggregator (read-only).
- *
- * Shows the environment, whether settlement is enabled, the 1% fee, the webhook URL and
- * the webhook audit trail, so finance can see whether payments are actually being
- * confirmed by Moosyl rather than inferred from an app redirect.
- *
- * It is deliberately explicit about the money flow, because it is the fact most likely
- * to be misread: Moosyl pays out to YALA's own IBAN and does NOT pay drivers.
- */
+import "./MoosylPaymentPanel.css";
+
+const PROVIDERS = [
+  { code: "bankily", label: "Bankily", withdrawal: "Separate YALA payout flow" },
+  { code: "sedad", label: "Sedad", withdrawal: "Manual only" },
+  { code: "masravi", label: "Masrvi", withdrawal: "Separate YALA payout flow" },
+  { code: "bim_bank", label: "BimBank", withdrawal: "Not supported" },
+  { code: "bci_pay", label: "BCI Pay", withdrawal: "Not supported" },
+  { code: "amanty", label: "Amanty", withdrawal: "Not supported" },
+];
+
+const EMPTY_FIGURES = {
+  successful: 0,
+  pending: 0,
+  failed: 0,
+  refunded: 0,
+  collected_mru: "0.00",
+  processing_fees_mru: null,
+};
+
+const OUTCOME_LABELS = {
+  settled: "Settled",
+  duplicate: "Duplicate",
+  ignored: "Ignored",
+  rejected: "Rejected",
+  error: "Processing error",
+};
+
+function environmentLabel(data) {
+  const raw = String(data?.environment || data?.mode || "").toLowerCase();
+  if (data?.sandbox === true || raw === "sandbox" || raw === "test" || raw === "simulated") return "Sandbox";
+  if (data?.live === true || raw === "production" || raw === "live") return "Production";
+  return "Unknown";
+}
+
+function isSandboxPanel(data) {
+  return environmentLabel(data) === "Sandbox";
+}
+
+function eventIsSandbox(event, panelSandbox) {
+  if (event?.sandbox === true) return true;
+  const raw = String(event?.environment || "").trim().toLowerCase();
+  if (["sandbox", "test", "simulated"].includes(raw)) return true;
+  if (!raw && panelSandbox) return true;
+  return false;
+}
+
+function merchantLabel(status) {
+  if (status === "pending_confirmation") return "Awaiting confirmation";
+  if (status === "approved" || status === "active") return "Approved";
+  if (!status) return "Not confirmed";
+  return String(status).replaceAll("_", " ");
+}
+
+function transactionStatus(status, sandbox) {
+  const key = String(status || "").trim().toLowerCase();
+  if (!key) return "Unverified";
+  if (key === "paid" || key === "completed" || key === "success" || key === "successful") {
+    return sandbox ? "Completed · sandbox" : "Completed";
+  }
+  if (key === "pending" || key === "processing" || key === "created") return "Pending";
+  if (key === "failed" || key === "cancelled" || key === "canceled" || key === "expired") return "Failed";
+  if (key === "refunded") return "Refunded";
+  return key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+function statusTone(label) {
+  if (label.startsWith("Completed") && !label.includes("sandbox")) return "success";
+  if (label.includes("sandbox") || label === "Pending" || label === "Unverified") return "warning";
+  if (label === "Failed") return "danger";
+  if (label === "Refunded") return "info";
+  return "neutral";
+}
+
+function outcomeTone(outcome) {
+  if (outcome === "settled") return "success";
+  if (outcome === "duplicate" || outcome === "ignored") return "warning";
+  if (outcome === "rejected" || outcome === "error") return "danger";
+  return "neutral";
+}
+
+function formatWhen(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).replace("T", " ").slice(0, 16);
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function ProviderMark({ label }) {
+  return (
+    <span className="moosyl-mark">
+      <span className="moosyl-mark__badge" aria-hidden="true">
+        {label.slice(0, 1)}
+      </span>
+      <span className="moosyl-mark__name">{label}</span>
+    </span>
+  );
+}
+
+function recordedMoney(value) {
+  if (value === null || value === undefined || value === "") return "Not recorded";
+  return formatMoneyOrDash(value);
+}
+
 export default function MoosylPaymentPanel() {
   const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(null);
+  const [eventScope, setEventScope] = useState("all");
+  const [page, setPage] = useState(1);
 
   const load = useCallback(() => {
     let active = true;
     setLoading(true);
     fetchMoosylOverview()
       .then((response) => {
-        if (active) {
-          setData(response?.data ?? response);
-          setError("");
-        }
+        if (!active) return;
+        setData(response?.data ?? response);
+        setLoadError("");
       })
       .catch((err) => {
-        if (active) {
-          setError(err?.message || "Could not load Moosyl status.");
-        }
+        if (active) setLoadError(err?.response?.data?.error || err?.message || "Could not load Moosyl status.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -42,132 +153,333 @@ export default function MoosylPaymentPanel() {
 
   useEffect(() => load(), [load]);
 
-  if (loading) {
-    return <div data-testid="moosyl-panel">Loading Moosyl status…</div>;
+  const panelSandbox = isSandboxPanel(data);
+  const figures = data?.statistics?.live || EMPTY_FIGURES;
+  const liveEvents = data?.statistics
+    ? data?.events || {}
+    : panelSandbox
+      ? { settled: 0, duplicate: 0, ignored: 0, rejected: 0, error: 0 }
+      : data?.events || {};
+  const settlement = data?.merchant_settlement || {};
+  const environment = environmentLabel(data);
+  const settlementOn = settlement.settlement_enabled === true;
+
+  const methods = useMemo(() => {
+    const reported = new Map((data?.methods || []).map((method) => [method.code, method]));
+    return PROVIDERS.map((provider) => {
+      const row = reported.get(provider.code);
+      return {
+        ...provider,
+        active: row ? Boolean(row.active) : null,
+      };
+    });
+  }, [data]);
+
+  const eventRows = useMemo(() => {
+    const recent = Array.isArray(data?.recent_events) ? data.recent_events : [];
+    return recent
+      .map((event, index) => {
+        const sandbox = eventIsSandbox(event, panelSandbox);
+        const statusLabel = transactionStatus(event.status, sandbox);
+        return {
+          id: `${event.transaction_id || "event"}-${index}`,
+          when: formatWhen(event.created_at),
+          provider: "Moosyl",
+          reference: event.transaction_id || event.payment_reference || "—",
+          amount: formatMoneyOrDash(event.amount),
+          statusLabel,
+          statusTone: statusTone(statusLabel),
+          outcome: OUTCOME_LABELS[event.outcome] || event.outcome || "—",
+          outcomeKey: event.outcome || "",
+          sandbox,
+          scope: sandbox ? "sandbox" : "live",
+        };
+      })
+      .filter((row) => eventScope === "all" || row.scope === eventScope);
+  }, [data, eventScope, panelSandbox]);
+
+  const methodColumns = [
+    {
+      id: "label",
+      label: "Payment provider",
+      render: (row) => <ProviderMark label={row.label} />,
+    },
+    { id: "collection", label: "Collection", render: () => "Supported" },
+    { id: "withdrawal", label: "Withdrawal" },
+    {
+      id: "active",
+      label: "Status",
+      render: (row) => (
+        <StatusChip
+          label={row.active === null ? "Not reported" : row.active ? "Active" : "Inactive"}
+          tone={row.active ? "success" : "neutral"}
+        />
+      ),
+    },
+  ];
+
+  const eventColumns = [
+    { id: "when", label: "Date and time" },
+    {
+      id: "provider",
+      label: "Payment provider",
+      render: (row) => (
+        <span className="moosyl-event-provider">
+          Moosyl
+          {row.sandbox ? <StatusChip label="Sandbox" tone="warning" /> : null}
+        </span>
+      ),
+    },
+    { id: "reference", label: "Transaction reference" },
+    { id: "amount", label: "Amount", align: "right" },
+    {
+      id: "statusLabel",
+      label: "Transaction status",
+      render: (row) => <StatusChip label={row.statusLabel} tone={row.statusTone} />,
+    },
+    {
+      id: "outcome",
+      label: "Processing outcome",
+      render: (row) => <StatusChip label={row.outcome} tone={outcomeTone(row.outcomeKey)} />,
+    },
+  ];
+
+  const confirmToggle = async () => {
+    if (!pending || busy) return;
+    setBusy(true);
+    setActionError("");
+    try {
+      await setMoosylMethod(pending.code, !pending.active);
+      setPending(null);
+      load();
+    } catch (err) {
+      setActionError(err?.response?.data?.error || err?.message || "Could not update this method.");
+      setPending(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading && !data) {
+    return (
+      <div className="moosyl-panel" data-testid="moosyl-panel">
+        Loading Moosyl status…
+      </div>
+    );
   }
 
-  if (error) {
+  if (loadError && !data) {
     return (
-      <div data-testid="moosyl-panel">
-        <p role="alert">{error}</p>
-        <button type="button" onClick={load}>
+      <div className="moosyl-panel" data-testid="moosyl-panel">
+        <AlertBanner tone="danger" title="Moosyl status unavailable">
+          {loadError}
+        </AlertBanner>
+        <button type="button" className="admin-lib-btn" onClick={load}>
           Retry
         </button>
       </div>
     );
   }
 
-  const events = data?.events || {};
-  const recent = Array.isArray(data?.recent_events) ? data.recent_events : [];
-
   return (
-    <section data-testid="moosyl-panel">
-      <h2>Moosyl payments</h2>
+    <section className="moosyl-panel" data-testid="moosyl-panel">
+      <WarningBanner title="Live movement of money is disabled">
+        Live payments, withdrawals and BPM settlement stay off until they are separately authorized.
+        Moosyl does not pay drivers, couriers or ambassadors, and it has no refund API.
+      </WarningBanner>
 
-      <dl>
-        <dt>Environment</dt>
-        <dd data-testid="moosyl-environment">{data?.environment || "unknown"}</dd>
+      {panelSandbox ? (
+        <AlertBanner tone="warning" title="Sandbox">
+          Sandbox and test events are excluded from the figures below.
+        </AlertBanner>
+      ) : null}
 
-        <dt>Provider mode</dt>
-        <dd data-testid="moosyl-mode">{data?.mode || "unknown"}</dd>
+      {actionError ? (
+        <AlertBanner tone="danger" title="Payment method was not changed">
+          {actionError}
+        </AlertBanner>
+      ) : null}
 
-        <dt>Settlement enabled</dt>
-        <dd data-testid="moosyl-settlement">
-          {data?.settlement_enabled ? "Yes" : "No — events are recorded only"}
-        </dd>
+      <section className="moosyl-panel__section" aria-labelledby="moosyl-overview-heading">
+        <h2 className="moosyl-panel__title" id="moosyl-overview-heading">
+          Payment overview
+        </h2>
+        <div className="moosyl-panel__kpis">
+          <KPICard label="Payment environment" value={environment} tone={environment === "Production" ? "success" : "warning"} />
+          <div data-testid="moosyl-environment" hidden>
+            {environment}
+          </div>
+          <KPICard
+            label="Merchant activation"
+            value={merchantLabel(settlement.status)}
+            tone={settlement.status === "approved" ? "success" : "warning"}
+          />
+          <KPICard label="Successful payments" value={Number(figures.successful || 0).toLocaleString()} tone="success" />
+          <KPICard label="Pending payments" value={Number(figures.pending || 0).toLocaleString()} tone="warning" />
+          <KPICard label="Failed payments" value={Number(figures.failed || 0).toLocaleString()} tone="danger" />
+          <KPICard label="Refunded payments" value={Number(figures.refunded || 0).toLocaleString()} />
+          <KPICard label="Total collected" value={recordedMoney(figures.collected_mru)} />
+          <KPICard
+            label="Processing fees"
+            value={recordedMoney(figures.processing_fees_mru)}
+            subtitle={data?.fee_percent ? `Configured rate ${data.fee_percent}%` : undefined}
+          />
+          <KPICard
+            label="BPM settlement"
+            value={settlementOn ? "Active" : merchantLabel(settlement.status)}
+            tone={settlementOn ? "success" : "warning"}
+          />
+          <div data-testid="moosyl-settlement" hidden>
+            {settlementOn ? "Active" : "Disabled"}
+          </div>
+        </div>
+      </section>
 
-        <dt>Processing fee</dt>
-        <dd>{data?.fee_percent ? `${data.fee_percent}%` : "—"}</dd>
+      <section className="moosyl-panel__section" aria-labelledby="moosyl-methods-heading">
+        <h2 className="moosyl-panel__title" id="moosyl-methods-heading">
+          Electronic payment providers
+        </h2>
+        <div data-testid="moosyl-methods">
+          <DataTable
+            title="Collection methods"
+            columns={methodColumns}
+            rows={methods}
+            rowKey="code"
+            searchable
+            searchPlaceholder="Search providers…"
+            emptyMessage="No payment providers configured."
+            pageSize={10}
+            rowActions={(row) =>
+              data?.can_manage_methods && row.active !== null ? (
+                <button
+                  type="button"
+                  className="admin-lib-btn admin-lib-btn--primary"
+                  onClick={() => setPending(row)}
+                >
+                  Manage
+                </button>
+              ) : (
+                <StatusChip label="CEO only" tone="neutral" />
+              )
+            }
+          />
+        </div>
+      </section>
 
-        <dt>Payments settle to</dt>
-        <dd>{data?.settles_to || "—"}</dd>
+      <section className="moosyl-panel__section" aria-labelledby="moosyl-bpm-heading">
+        <h2 className="moosyl-panel__title" id="moosyl-bpm-heading">
+          BPM corporate bank settlement
+        </h2>
+        <dl className="moosyl-settlement">
+          <div>
+            <dt>Bank</dt>
+            <dd>BPM</dd>
+          </div>
+          <div>
+            <dt>Merchant approval</dt>
+            <dd>
+              <StatusChip label={merchantLabel(settlement.status)} tone="warning" />
+            </dd>
+          </div>
+          <div>
+            <dt>Corporate account</dt>
+            <dd>
+              <StatusChip label={settlement.account_linked || data?.account_linked ? "Linked" : "Not linked"} tone="neutral" />
+            </dd>
+          </div>
+          <div>
+            <dt>Settlement activation</dt>
+            <dd>
+              <StatusChip label={settlementOn ? "Active" : "Disabled"} tone={settlementOn ? "success" : "danger"} />
+            </dd>
+          </div>
+          <div>
+            <dt>Total settled</dt>
+            <dd>{recordedMoney(settlement.settled_mru ?? (settlementOn ? null : "0.00"))}</dd>
+          </div>
+          <div>
+            <dt>Outstanding settlements</dt>
+            <dd>{recordedMoney(settlement.outstanding_mru)}</dd>
+          </div>
+          <div>
+            <dt>Last successful settlement</dt>
+            <dd>{settlement.last_settlement_at ? formatWhen(settlement.last_settlement_at) : "None recorded"}</dd>
+          </div>
+        </dl>
+      </section>
 
-        <dt>Driver payouts via Moosyl</dt>
-        <dd>
-          {data?.driver_payout_via_moosyl
-            ? "Yes"
-            : "No — drivers are paid through YALA's own withdrawal flow"}
-        </dd>
+      <section className="moosyl-panel__section" aria-labelledby="moosyl-webhook-heading">
+        <h2 className="moosyl-panel__title" id="moosyl-webhook-heading">
+          Webhook monitoring
+        </h2>
+        <div className="moosyl-panel__kpis moosyl-panel__kpis--monitor" data-testid="moosyl-outcomes">
+          <KPICard label="Successfully settled" value={Number(liveEvents.settled || 0).toLocaleString()} tone="success" />
+          <KPICard label="Duplicate events" value={Number(liveEvents.duplicate || 0).toLocaleString()} tone="warning" />
+          <KPICard label="Ignored events" value={Number(liveEvents.ignored || 0).toLocaleString()} />
+          <KPICard label="Rejected events" value={Number(liveEvents.rejected || 0).toLocaleString()} tone="danger" />
+          <KPICard label="Processing errors" value={Number(liveEvents.error || 0).toLocaleString()} tone="danger" />
+        </div>
+        <details className="moosyl-technical">
+          <summary>Technical details</summary>
+          <p>
+            Webhook endpoint <span data-testid="moosyl-webhook-url">{data?.webhook_url || "—"}</span>
+          </p>
+        </details>
+      </section>
 
-        <dt>Refunds via Moosyl API</dt>
-        <dd>{data?.refunds_via_api ? "Yes" : "No — not available from Moosyl"}</dd>
-
-        <dt>Webhook endpoint</dt>
-        <dd data-testid="moosyl-webhook-url">{data?.webhook_url || "—"}</dd>
-
-        <dt>Bank apps</dt>
-        <dd>{(data?.bank_apps || []).join(", ") || "—"}</dd>
-
-        <dt>BPM merchant settlement</dt>
-        <dd>
-          {data?.merchant_settlement?.status === "pending_confirmation"
-            ? "Prepared, not active — waiting for Moosyl and BPM"
-            : data?.merchant_settlement?.status || "Not active"}
-        </dd>
-      </dl>
-
-      <h3>Collection methods</h3>
-      <p>These methods collect customer payments. None of them can pay a driver, courier, or ambassador.</p>
-      <ul data-testid="moosyl-methods">
-        {(data?.methods || []).map((method) => (
-          <li key={method.code}>
-            <strong>{method.label}</strong>
-            {" — "}
-            {method.active ? "Active" : "Inactive"}
-            {method.collection ? " · collection" : ""}
-            {method.payouts ? " · withdrawal" : " · no withdrawal"}
-            {data?.can_manage_methods ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setMoosylMethod(method.code, !method.active)
-                    .then(() => load())
-                    .catch((err) => setError(err?.message || "Could not update this method."))
-                }
+      <section className="moosyl-panel__section" aria-labelledby="moosyl-events-heading">
+        <h2 className="moosyl-panel__title" id="moosyl-events-heading">
+          Recent transactions and events
+        </h2>
+        <DataTable
+          title="Webhook events"
+          columns={eventColumns}
+          rows={eventRows}
+          page={page}
+          pageSize={8}
+          onPageChange={setPage}
+          searchPlaceholder="Search events…"
+          emptyMessage={
+            eventScope === "live"
+              ? "No live events in the current records."
+              : "No Moosyl webhooks received yet."
+          }
+          filters={
+            <label className="moosyl-filter">
+              <span>Events</span>
+              <select
+                className="admin-lib-select"
+                value={eventScope}
+                aria-label="Filter events"
+                onChange={(event) => {
+                  setEventScope(event.target.value);
+                  setPage(1);
+                }}
               >
-                {method.active ? `Deactivate ${method.label}` : `Activate ${method.label}`}
-              </button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+                <option value="all">All events</option>
+                <option value="live">Live only</option>
+                <option value="sandbox">Sandbox only</option>
+              </select>
+            </label>
+          }
+        />
+      </section>
 
-      <h3>Webhook results</h3>
-      <ul data-testid="moosyl-outcomes">
-        {["settled", "duplicate", "ignored", "rejected", "error"].map((key) => (
-          <li key={key}>
-            {key}: {events[key] || 0}
-          </li>
-        ))}
-      </ul>
-
-      <h3>Recent events</h3>
-      {recent.length === 0 ? (
-        <p>No Moosyl webhooks received yet.</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Event</th>
-              <th>Transaction</th>
-              <th>Status</th>
-              <th>Amount</th>
-              <th>Outcome</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recent.map((event, index) => (
-              <tr key={`${event.transaction_id}-${index}`}>
-                <td>{event.event_type}</td>
-                <td>{event.transaction_id}</td>
-                <td>{event.status}</td>
-                <td>{event.amount}</td>
-                <td>{event.outcome}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <ConfirmationDialog
+        open={Boolean(pending)}
+        title={pending?.active ? `Deactivate ${pending.label}` : `Activate ${pending?.label || "method"}`}
+        message={
+          pending
+            ? `${pending.active ? "Deactivate" : "Activate"} ${pending.label} for customer collection? Live settlement and withdrawals stay disabled.`
+            : ""
+        }
+        confirmLabel={busy ? "Saving…" : pending?.active ? "Deactivate" : "Activate"}
+        tone={pending?.active ? "danger" : "primary"}
+        onCancel={() => {
+          if (!busy) setPending(null);
+        }}
+        onConfirm={confirmToggle}
+      />
     </section>
   );
 }
