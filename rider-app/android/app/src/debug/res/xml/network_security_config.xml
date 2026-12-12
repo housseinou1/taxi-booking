@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: permits cleartext so internal test builds can reach a
+     local backend (10.0.2.2 on emulators). Overrides the release config via
+     debug source-set resource merging; release builds keep cleartext off. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

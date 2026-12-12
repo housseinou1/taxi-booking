@@ -5,7 +5,6 @@ const config: CapacitorConfig = {
   appName: 'Yala Driver',
   webDir: 'www',
   server: {
-    androidScheme: 'http', // INTERNAL TEST BUILDS ONLY — revert to https for release.
     allowNavigation: ['api.yalataxi.live', '*.yalataxi.live'],
   },
   plugins: {
