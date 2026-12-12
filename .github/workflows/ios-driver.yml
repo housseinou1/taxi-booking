@@ -11,6 +11,10 @@ on:
         required: false
         default: '1.0.0'
         type: string
+      build_number:
+        description: 'CFBundleVersion override (defaults to run number)'
+        required: false
+        type: string
       upload_testflight:
         description: 'Upload to TestFlight after build?'
         required: false
@@ -140,15 +144,27 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             v="${GITHUB_REF_NAME#driver-v}"
+            case "$v" in
+              *-b[0-9]*)
+                suffix="${v##*-b}"
+                if echo "$suffix" | grep -Eq '^[0-9]+$'; then bn="$suffix"; fi
+                ;;
+            esac
             v="${v%%-*}"
           else
             v="${{ inputs.version || '1.0.0' }}"
+            bn="${{ inputs.build_number || '' }}"
           fi
           if ! echo "$v" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; then
             echo "Invalid marketing version: $v (expected N.N.N)" >&2
             exit 1
           fi
+          if [ -n "$bn" ] && ! echo "$bn" | grep -Eq '^[0-9]+$'; then
+            echo "Invalid build number: $bn (expected integer)" >&2
+            exit 1
+          fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "build_number=${bn:-${{ github.run_number }}}" >> "$GITHUB_OUTPUT"
 
       - name: Select Xcode
         run: |
@@ -176,7 +192,7 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_DRIVER_PROFILE_NAME }}" \
             DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
             MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.ver.outputs.build_number }}" \
             archive
 
       - name: Prepare ExportOptions.plist
@@ -199,7 +215,7 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Yala-Driver-${{ steps.ver.outputs.version }}-${{ github.run_number }}.ipa
+          name: Yala-Driver-${{ steps.ver.outputs.version }}-${{ steps.ver.outputs.build_number }}.ipa
           path: ${{ runner.temp }}/Driver-ipa/*.ipa
           retention-days: 14
 
