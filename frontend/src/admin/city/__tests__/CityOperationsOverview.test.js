@@ -123,5 +123,7 @@ test("national overview lists every approved city and keeps unassigned separate"
   expect(screen.getAllByText("Zouérat").length).toBeGreaterThan(0);
   expect(screen.getByText("Unassigned")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Nouakchott/i })).toBeTruthy();
-  expect(screen.getAllByText("Pending 0")).toHaveLength(13);
+  expect(screen.getAllByText("Toulel").length).toBeGreaterThan(0);
+  expect(screen.getByText("Gorgol · Village")).toBeTruthy();
+  expect(screen.getAllByText("Pending 0")).toHaveLength(14);
 });

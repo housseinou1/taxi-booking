@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import CouriersManagement from "../delivery/CouriersManagement";
 import DriversManagementPage from "../drivers/DriversManagementPage";
 import RidersManagementPage from "../riders/RidersManagementPage";
+import { operatingPlaceKind } from "./majorOperatingCities";
 import { officialCityNamesForAccess } from "./officialCityOptions";
 import { fetchCityOperations } from "./cityManagementApi";
 import { useOptionalPermissions } from "../permissions/PermissionContext";
@@ -170,7 +171,7 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
                   <tr key={`summary-${row.city_id}`}>
                     <td>
                       <button type="button" className="cmc-link" onClick={() => onOpenCity?.(row.city_id)}>
-                        {row.name}
+                        {operatingPlaceKind(row.name) === "village" ? `${row.name} (village)` : row.name}
                       </button>
                     </td>
                     <td>{row.drivers}</td>
@@ -225,7 +226,7 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
                   <tr key={row.city_id}>
                     <td>
                       <button type="button" className="cmc-link" onClick={() => onOpenCity?.(row.city_id)}>
-                        {row.name}
+                        {operatingPlaceKind(row.name) === "village" ? `${row.name} (village)` : row.name}
                       </button>
                     </td>
                     <td>{row.drivers}</td>

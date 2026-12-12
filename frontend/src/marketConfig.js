@@ -210,12 +210,12 @@ export const MARKET = {
     { city: "Maghama", label: "Maghama Hospital", position: [15.5080, -12.8540] },
     { city: "Maghama", label: "Maghama Gare Routiere", position: [15.5140, -12.8460] },
     { city: "Maghama", label: "Maghama Mosque", position: [15.5110, -12.8500] },
-    // ── Toulel ──
-    { city: "Toulel", label: "Toulel Village", position: [15.4850, -12.8200] },
-    { city: "Toulel", label: "Toulel Mosque", position: [15.4855, -12.8190] },
-    { city: "Toulel", label: "Toulel School", position: [15.4845, -12.8210] },
-    { city: "Toulel", label: "Toulel Market", position: [15.4860, -12.8180] },
-    { city: "Toulel", label: "Toulel Road Stop", position: [15.4870, -12.8160] },
+    // ── Toulel (published commune centre 15°20′15″N, 12°49′28″W) ──
+    { city: "Toulel", label: "Toulel Village", position: [15.3375, -12.82444] },
+    { city: "Toulel", label: "Toulel Mosque", position: [15.3380, -12.82344] },
+    { city: "Toulel", label: "Toulel School", position: [15.3370, -12.82544] },
+    { city: "Toulel", label: "Toulel Market", position: [15.3385, -12.82244] },
+    { city: "Toulel", label: "Toulel Road Stop", position: [15.3395, -12.82044] },
   ],
   fare: {
     // Approved national structure (CEO directive, effective 2026-12-05):

@@ -487,6 +487,7 @@ def test_unverified_results_cannot_mark_paid_and_sedad_needs_an_external_referen
 def test_admin_summary_lists_every_operating_city():
     summary = admin_summary()
     names = [row["city"] for row in summary["by_city"]]
-    assert names[:13] == [spec["name"] for spec in APPROVED_OPERATING_CITIES]
+    assert names[: len(APPROVED_OPERATING_CITIES)] == [spec["name"] for spec in APPROVED_OPERATING_CITIES]
+    assert "Toulel" in names
     assert isinstance(summary["by_category"], list)
     assert len(summary["by_category"]) == 3

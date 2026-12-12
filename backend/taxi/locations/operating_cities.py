@@ -1,7 +1,8 @@
-"""YALA initial operating metros — resolves ``locations.City`` rows by name (not hardcoded PKs).
+"""YALA operating locations — resolves ``locations.City`` rows by name (not hardcoded PKs).
 
-Smaller towns remain in the database for future expansion but are excluded from the
-operating-city catalog returned to admin UIs and from dispatch eligibility for new offers.
+The catalog is the 13 wilaya capitals plus the village of Toulel. Smaller towns
+remain in the database but are excluded from admin operating lists and from
+dispatch eligibility for new offers.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ OPERATING_METRO_SPECS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Sélibaby", ("selibaby", "sélibaby")),
     ("Zouerate", ("zouerate", "zouerat", "zouérat")),
     ("Akjoujt", ("akjoujt",)),
+    ("Toulel", ("toulel", "touleli", "toulél")),
 )
 
 _ORDER_BY_CANONICAL = {spec[0]: index for index, spec in enumerate(OPERATING_METRO_SPECS)}

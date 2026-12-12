@@ -75,8 +75,10 @@ class CityOperationsTests(TestCase):
     def test_national_counts_exclude_test_and_keep_unassigned(self):
         payload = build_city_operations(user=self.ceo, include_test=False)
         by_name = {row["name"]: row for row in payload["cities"]}
-        self.assertEqual(len(by_name), 13)
+        self.assertEqual(len(by_name), 14)
         self.assertIn("Nouakchott", by_name)
+        self.assertEqual(by_name["Toulel"]["place_kind"], "village")
+        self.assertEqual(by_name["Toulel"]["drivers"]["total"], 0)
         self.assertIn("Rosso", by_name)
         self.assertGreaterEqual(by_name["Nouakchott"]["drivers"]["total"], 1)
         self.assertGreaterEqual(by_name["Nouakchott"]["riders"]["total"], 1)
@@ -183,5 +185,6 @@ class CityOperationsTests(TestCase):
 
         national = build_admin_permissions(self.ceo)
         self.assertTrue(national["national_city_access"])
-        self.assertEqual(len(national["authorized_city_names"]), 13)
+        self.assertEqual(len(national["authorized_city_names"]), 14)
+        self.assertIn("Toulel", national["authorized_city_names"])
         self.assertIn("Nouakchott", national["authorized_city_names"])

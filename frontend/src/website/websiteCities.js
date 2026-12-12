@@ -23,8 +23,13 @@ export const CITY_DATA_VERSION = cityData.version;
 /** `/coverage` — the 13-city hub page. */
 export const COVERAGE_HUB_PATH = company.coverage.hubPath;
 
-/** Approved operating-city names, straight from the operational configuration. */
-export const APPROVED_OPERATING_CITY_NAMES = MAJOR_OPERATING_CITIES.map((row) => row.name);
+/**
+ * Public coverage pages stay the 13 wilaya capitals.
+ * Toulel is an operational village and is not a separate marketing page.
+ */
+export const APPROVED_OPERATING_CITY_NAMES = MAJOR_OPERATING_CITIES
+  .filter((row) => row.kind !== "village")
+  .map((row) => row.name);
 
 /** Ordered marketing pages, in the order the company presents its coverage. */
 export const CITY_PAGES = cityData.cities.map((entry) => ({

@@ -2,7 +2,9 @@ import { officialCityFilterOptions, officialCityNamesForAccess } from "../offici
 
 describe("officialCityNamesForAccess", () => {
   it("gives the CEO every official city", () => {
-    expect(officialCityNamesForAccess({ role: "ceo", national_city_access: true })).toHaveLength(13);
+    const names = officialCityNamesForAccess({ role: "ceo", national_city_access: true });
+    expect(names).toHaveLength(14);
+    expect(names).toContain("Toulel");
   });
 
   it("limits a city administrator to authorized operating cities", () => {

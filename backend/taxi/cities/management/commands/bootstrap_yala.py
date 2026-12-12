@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
 from cities.models import City, Region
+from locations.toulel_geography import TOULEL_LATITUDE, TOULEL_LONGITUDE
 
 from features.airports import ensure_default_airports
 
@@ -34,7 +35,7 @@ WILAYA_SERVICE_CITIES = [
     ("Brakna", "M'Bagne", "امباغن", 16.0167, -13.9667),
     ("Gorgol", "Kaedi", "كيهيدي", 16.1503, -13.5037),
     ("Gorgol", "Maghama", "مغامة", 15.5101, -12.851),
-    ("Gorgol", "Toulel", "تولل", 15.485, -12.82),
+    ("Gorgol", "Toulel", "تولل", TOULEL_LATITUDE, TOULEL_LONGITUDE),
     ("Gorgol", "M'Bout", "امبوت", 16.0167, -12.5833),
     ("Gorgol", "Monguel", "مونكل", 15.9167, -12.7833),
     ("Guidimakha", "Selibaby", "سيلبابي", 15.15846, -12.1843),

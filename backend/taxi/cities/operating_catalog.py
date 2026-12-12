@@ -1,16 +1,17 @@
 """Operational city catalog for YALA.
 
 The registry can contain smaller towns and more than one row for the same
-place. Operational lists expose one row for each of the 13 approved cities.
-Rows that are not selected stay in the database. This module never deletes
-or rewrites a city.
+place. Operational lists expose one row for each approved location: the 13
+wilaya capitals and the village of Toulel. Rows that are not selected stay
+in the database. This module never deletes or rewrites a city.
 """
 
 from __future__ import annotations
 
 import unicodedata
 
-# Principal regional cities only — display names match CEO-approved selector list.
+# Display names match the CEO-approved selector list. Toulel is a village in
+# Gorgol, not a fourteenth wilaya capital. ``kind`` is "city" when omitted.
 APPROVED_OPERATING_CITIES: tuple[dict, ...] = (
     {"name": "Aioun", "region": "Hodh El Gharbi"},
     {"name": "Akjoujt", "region": "Inchiri"},
@@ -25,6 +26,7 @@ APPROVED_OPERATING_CITIES: tuple[dict, ...] = (
     {"name": "Sélibaby", "region": "Guidimakha"},
     {"name": "Tidjikja", "region": "Tagant"},
     {"name": "Zouérat", "region": "Tiris Zemmour"},
+    {"name": "Toulel", "region": "Gorgol", "kind": "village"},
 )
 
 _BOROUGHS = frozenset({"nouakchott nord", "nouakchott ouest", "nouakchott sud"})
@@ -77,7 +79,7 @@ def operating_key(name) -> str | None:
 
 
 def is_approved_operating_city_name(name) -> bool:
-    """True when ``name`` is one of the 13 principal regional cities (or alias)."""
+    """True when ``name`` is an approved operating location (or a known alias)."""
     key = operating_key(name)
     if not key:
         return False
@@ -168,6 +170,7 @@ def select_operational_cities(cities) -> list[dict]:
                 "city": pick,
                 "operating_name": spec["name"],
                 "operating_region": spec["region"],
+                "place_kind": spec.get("kind") or "city",
                 "hidden_duplicate_ids": hidden,
             }
         )

@@ -535,20 +535,50 @@ def admin_summary():
             "commission_revenue_mru": mru(commission),
             "profit_after_rewards_mru": mru(commission - reward_total),
         })
-    by_city = []
-    for name in referrals.order_by("city").values_list("city", flat=True).distinct().exclude(city__isnull=True).exclude(city=""):
+    from cities.operating_catalog import APPROVED_OPERATING_CITIES, operating_key
+
+    def _blank_city(name):
+        return {
+            "city": name,
+            "validated": 0,
+            "pending": 0,
+            "referred_drivers": 0,
+            "referred_riders": 0,
+            "referred_couriers": 0,
+            "points_earned": 0,
+        }
+
+    by_city = [_blank_city(spec["name"]) for spec in APPROVED_OPERATING_CITIES]
+    by_key = {
+        operating_key(spec["name"]): row
+        for spec, row in zip(APPROVED_OPERATING_CITIES, by_city)
+    }
+    extras = []
+    referral_cities = (
+        referrals.order_by("city")
+        .values_list("city", flat=True)
+        .distinct()
+        .exclude(city__isnull=True)
+        .exclude(city="")
+    )
+    for name in referral_cities:
         rows = referrals.filter(city=name)
         validated_rows = rows.filter(status="validated")
-        by_city.append({
-            "city": name,
+        payload = {
             "validated": validated_rows.count(),
             "pending": rows.filter(status__in=["pending", "flagged"]).count(),
             "referred_drivers": rows.filter(category="driver").count(),
             "referred_riders": rows.filter(category="rider").count(),
             "referred_couriers": rows.filter(category="courier").count(),
             "points_earned": validated_rows.aggregate(total=Sum("points_awarded"))["total"] or 0,
-        })
-    by_city.sort(key=lambda row: row["validated"], reverse=True)
+        }
+        target = by_key.get(operating_key(name))
+        if target is None:
+            extras.append({"city": name, **payload})
+            continue
+        for field, value in payload.items():
+            target[field] += value
+    by_city.extend(extras)
     issued = rewards.aggregate(total=Sum("amount_mru"))["total"] or Decimal("0")
     withdrawn = withdrawals.filter(status="paid").aggregate(total=Sum("amount_mru"))["total"] or Decimal("0")
     reserved = withdrawals.filter(status__in=AmbassadorWithdrawal.OPEN_STATUSES).aggregate(total=Sum("amount_mru"))["total"] or Decimal("0")

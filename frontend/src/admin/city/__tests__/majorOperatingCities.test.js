@@ -7,7 +7,9 @@ import {
 
 describe("majorOperatingCities", () => {
   it("recognises the 13 primary metros and common spellings", () => {
-    expect(MAJOR_OPERATING_CITIES).toHaveLength(13);
+    expect(MAJOR_OPERATING_CITIES).toHaveLength(14);
+    expect(MAJOR_OPERATING_CITIES[13]).toMatchObject({ name: "Toulel", region: "Gorgol", kind: "village" });
+    expect(isMajorOperatingCityName("Toulel")).toBe(true);
     expect(isMajorOperatingCityName("Kaédi")).toBe(true);
     expect(isMajorOperatingCityName("Kaedi")).toBe(true);
     expect(isMajorOperatingCityName("Aïoun el-Atrouss")).toBe(true);

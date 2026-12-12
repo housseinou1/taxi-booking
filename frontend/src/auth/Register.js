@@ -732,7 +732,7 @@ function Register() {
               <optgroup key={regionName} label={regionName}>
                 {regionCities.map((city) => (
                   <option key={city.id} value={city.id}>
-                    {city.name}
+                    {city.place_kind === "village" ? `${city.name} (village)` : city.name}
                   </option>
                 ))}
               </optgroup>

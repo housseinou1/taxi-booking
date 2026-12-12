@@ -124,7 +124,8 @@ class CityRegistrationTests(TestCase):
             self.assertEqual(found.pk, city.pk)
 
     def test_new_city_is_not_live_and_has_no_active_service(self):
-        city, _ = ensure_city(name="Zouerat", region_name="Tiris Zemmour")
+        city, created = ensure_city(name="Nbeika", region_name="Tagant", name_ar="انبيكة")
+        self.assertTrue(created)
         ensure_service_catalog(city)
         profile = CityProfile.objects.get(city=city)
         self.assertFalse(profile.is_live)
@@ -206,11 +207,13 @@ class CityActivationTests(TestCase):
         self.assertEqual(self.city.name, "Atar", "the canonical name must not change")
 
     def test_city_cannot_go_live_without_an_active_service(self):
+        town, _created = ensure_city(name="Chinguetti", region_name="Adrar")
         with self.assertRaises(ServiceUnavailable):
-            set_city_live(self.city, True)
+            set_city_live(town, True)
 
     def test_city_can_go_live_once_a_service_is_active(self):
         set_service_active(self.city, SERVICE_RIDER, "standard", True)
+        set_city_live(self.city, False)
         _city, changed = set_city_live(self.city, True)
         self.assertTrue(changed)
         self.assertTrue(CityProfile.objects.get(city=self.city).is_live)
@@ -227,7 +230,7 @@ class IndependentServiceActivationTests(TestCase):
     """Cases 9-10 and 15: rides without delivery, delivery without rides."""
 
     def setUp(self):
-        self.city, _ = ensure_city(name="Kaedi", region_name="Gorgol")
+        self.city, _ = ensure_city(name="Boutilimit", region_name="Trarza")
         ensure_service_catalog(self.city)
 
     def test_rides_can_be_active_while_delivery_stays_inactive(self):
@@ -721,7 +724,7 @@ class PublicCityAvailabilityTests(TestCase):
 
     def setUp(self):
         self.client = APIClient()
-        self.city, _ = ensure_city(name="Zouerate", region_name="Tiris Zemmour")
+        self.city, _ = ensure_city(name="Boutilimit", region_name="Trarza")
         ensure_service_catalog(self.city)
 
     def test_availability_endpoint_is_public(self):

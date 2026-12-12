@@ -222,6 +222,7 @@ def build_city_operations(*, user, include_test: bool = False) -> dict:
                 "city_id": city.pk,
                 "name": row["operating_name"],
                 "region": row["operating_region"],
+                "place_kind": row.get("place_kind") or "city",
                 "registry_name": city.name,
                 "ambassadors": _ambassador(names, None, include_test),
             }

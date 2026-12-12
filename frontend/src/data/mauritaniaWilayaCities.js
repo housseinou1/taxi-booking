@@ -61,7 +61,7 @@ export const MAURITANIA_WILAYAS = [
     cities: [
       { label: "Kaedi", center: [16.1503, -13.5037], capital: true },
       { label: "Maghama", center: [15.5101, -12.851] },
-      { label: "Toulel", center: [15.485, -12.82] },
+      { label: "Toulel", center: [15.3375, -12.82444], kind: "village" },
       { label: "M'Bout", center: [16.0167, -12.5833] },
       { label: "Monguel", center: [15.9167, -12.7833] },
     ],

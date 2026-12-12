@@ -55,26 +55,33 @@ export default function CityOperationsOverview({ onOpenCity }) {
     const byName = new Map((data?.cities || []).map((row) => [row.name, row]));
     return MAJOR_OPERATING_CITIES
       .filter((spec) => allowed.has(spec.name))
-      .map((spec) => byName.get(spec.name) || {
-        city_id: `catalog-${spec.name}`,
-        name: spec.name,
-        region: spec.region,
-        drivers: { total: 0, approved: 0, pending: 0, online: 0 },
-        riders: { total: 0, verified: 0, pending: 0, payments_mru: "0.00" },
-        couriers: {
-          total: 0,
-          pending: 0,
-          online: 0,
-          earnings_mru: "0.00",
-          commission_mru: "0.00",
-          methods: { walking: 0, bicycle: 0, motorcycle: 0, car: 0 },
-        },
-        ambassadors: {
-          ambassadors: 0,
-          validated: 0,
-          rewards_earned_mru: "0.00",
-          outstanding_liability_mru: "0.00",
-        },
+      .map((spec) => {
+        const existing = byName.get(spec.name) || {
+          city_id: `catalog-${spec.name}`,
+          name: spec.name,
+          drivers: { total: 0, approved: 0, pending: 0, online: 0 },
+          riders: { total: 0, verified: 0, pending: 0, payments_mru: "0.00" },
+          couriers: {
+            total: 0,
+            pending: 0,
+            online: 0,
+            earnings_mru: "0.00",
+            commission_mru: "0.00",
+            methods: { walking: 0, bicycle: 0, motorcycle: 0, car: 0 },
+          },
+          ambassadors: {
+            ambassadors: 0,
+            validated: 0,
+            rewards_earned_mru: "0.00",
+            outstanding_liability_mru: "0.00",
+          },
+        };
+        return {
+          ...existing,
+          name: spec.name,
+          region: spec.region,
+          place_kind: spec.kind || "city",
+        };
       });
   }, [data, allowedCityNames]);
   const city = cityCards.find((row) => row.city_id === selected) || null;
@@ -154,7 +161,7 @@ export default function CityOperationsOverview({ onOpenCity }) {
               }}
             >
               <strong>{row.name}</strong>
-              <span>{row.region}</span>
+              <span>{row.place_kind === "village" ? `${row.region} · Village` : row.region}</span>
               <span>Drivers {row.drivers.total}</span>
               <span>Riders {row.riders.total}</span>
               <span>Couriers {row.couriers.total}</span>

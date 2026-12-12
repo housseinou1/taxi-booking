@@ -1,7 +1,7 @@
 /**
- * YALA principal regional cities. Selectors show only these 13 metros.
- * Smaller towns and duplicate registry rows stay in the database and are hidden
- * from operational working-city lists.
+ * YALA operating locations. Selectors show the 13 wilaya capitals and the
+ * village of Toulel. Smaller towns and duplicate registry rows stay in the
+ * database and are hidden from operational working-city lists.
  */
 export const MAJOR_OPERATING_CITIES = [
   { name: "Aioun", region: "Hodh El Gharbi" },
@@ -17,6 +17,7 @@ export const MAJOR_OPERATING_CITIES = [
   { name: "Sélibaby", region: "Guidimakha" },
   { name: "Tidjikja", region: "Tagant" },
   { name: "Zouérat", region: "Tiris Zemmour" },
+  { name: "Toulel", region: "Gorgol", kind: "village" },
 ];
 
 export const PRINCIPAL_WORKING_CITY_NAMES = MAJOR_OPERATING_CITIES.map((row) => row.name);
@@ -59,6 +60,12 @@ const MAJOR_ALIASES = new Map([
   ["nema", "nema"],
 ]);
 
+export function operatingPlaceKind(name) {
+  const key = operatingCityKey(name);
+  const spec = MAJOR_OPERATING_CITIES.find((row) => operatingCityKey(row.name) === key);
+  return spec?.kind || "city";
+}
+
 export function isNouakchottBoroughName(name) {
   return NOUAKCHOTT_BOROUGHS.has(normalizeCityNameKey(name));
 }
@@ -73,7 +80,7 @@ export function operatingCityKey(name) {
   return null;
 }
 
-/** True for one of the 13 principal regional cities. Boroughs/towns are false. */
+/** True for an approved operating location. Boroughs and other towns are false. */
 export function isMajorOperatingCityName(name) {
   // Borough rows collapse into Nouakchott but are not selectable labels themselves.
   if (isNouakchottBoroughName(name)) return false;
@@ -141,6 +148,7 @@ export function collapseOperationalRegistry(cities, { includeInactive = true } =
       ...pick,
       name: spec.name,
       region: spec.region,
+      place_kind: spec.kind || "city",
       registry_name: pick.registry_name || pick.name,
       registry_region: pick.registry_region || pick.region,
       hidden_duplicate_count: Math.max(matches.length - 1, fromIds, Number(pick.hidden_duplicate_count) || 0),

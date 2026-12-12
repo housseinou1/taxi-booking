@@ -14,11 +14,14 @@ import {
 import { MAJOR_OPERATING_CITIES, normalizeCityNameKey } from "../../admin/city/majorOperatingCities";
 
 describe("public city pages", () => {
-  test("covers exactly the 13 approved operating cities", () => {
+  test("covers the 13 wilaya capitals and keeps Toulel off the public city pages", () => {
     expect(CITY_PAGES).toHaveLength(13);
     expect(APPROVED_OPERATING_CITY_NAMES).toHaveLength(13);
+    const metros = MAJOR_OPERATING_CITIES.filter((row) => row.kind !== "village");
+    expect(metros).toHaveLength(13);
+    expect(MAJOR_OPERATING_CITIES.some((row) => row.name === "Toulel" && row.kind === "village")).toBe(true);
 
-    const approved = MAJOR_OPERATING_CITIES.map((row) => normalizeCityNameKey(row.name)).sort();
+    const approved = metros.map((row) => normalizeCityNameKey(row.name)).sort();
     const published = CITY_PAGES.map((city) => normalizeCityNameKey(city.city)).sort();
     expect(published).toEqual(approved);
   });

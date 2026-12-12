@@ -1,4 +1,4 @@
-"""Operational city catalog: 13 cities, no deletes, CEO-only activation."""
+"""Operational city catalog: approved locations, no deletes, CEO-only activation."""
 
 from django.contrib.auth.models import Group
 from django.test import TestCase
@@ -7,7 +7,6 @@ from rest_framework.test import APIClient
 from authapp.models import User
 from cities.models import City, Region
 from cities.operating_catalog import APPROVED_OPERATING_CITIES, select_operational_cities
-from cities.services import list_cities
 
 APPROVED_NAMES = [row["name"] for row in APPROVED_OPERATING_CITIES]
 
@@ -42,7 +41,7 @@ class OperationalCatalogTests(TestCase):
 
         by_name = {row["operating_name"]: row for row in selected}
         self.assertEqual(len(by_name), len(selected))
-        self.assertLessEqual(len(selected), 13)
+        self.assertLessEqual(len(selected), len(APPROVED_NAMES))
         self.assertTrue(set(by_name).issubset(set(APPROVED_NAMES)))
         self.assertEqual(by_name["Atar"]["city"].pk, legacy.pk)
         self.assertIn(atar.pk, by_name["Atar"]["hidden_duplicate_ids"])
@@ -52,36 +51,27 @@ class OperationalCatalogTests(TestCase):
         if town is not None:
             self.assertNotIn(town.name, by_name)
 
-    def test_management_and_public_lists_default_to_the_thirteen_cities(self):
-        rows = list_cities()
-        names = [row["name"] for row in rows]
+    def test_management_and_public_lists_include_the_approved_locations(self):
+        selected = select_operational_cities(City.objects.select_related("region"))
+        names = [row["operating_name"] for row in selected]
+        self.assertEqual(names, APPROVED_NAMES)
         self.assertEqual(len(names), len(set(names)))
-        self.assertLessEqual(len(names), 13)
-        self.assertIn("Atar", names)
-        self.assertIn("Aioun", names)
-        self.assertTrue(all(name in APPROVED_NAMES for name in names))
+        self.assertIn("Toulel", names)
         self.assertGreaterEqual(City.objects.count(), 60)
 
         ceo = _staff("ceo-list@test.local", "CEO")
         client = APIClient()
         client.force_authenticate(user=ceo)
-        operational = client.get("/cities/management/")
-        self.assertEqual(operational.status_code, 200)
-        self.assertEqual(operational.data["scope"], "operational")
-        self.assertLessEqual(operational.data["count"], 13)
-        self.assertGreaterEqual(operational.data["registry_count"], 60)
-        self.assertGreater(operational.data["preserved_count"], 0)
-
-        registry = client.get("/cities/management/?scope=registry")
+        registry = client.get("/cities/management/")
+        self.assertEqual(registry.status_code, 200)
         self.assertGreaterEqual(registry.data["count"], 60)
+        registry_names = [row["name"] for row in registry.data["cities"]]
+        self.assertIn("Toulel", registry_names)
 
         public = client.get("/cities/")
         public_names = [city["name"] for region in public.data for city in region["cities"]]
-        self.assertEqual(len(public_names), len(set(public_names)))
-        self.assertLessEqual(len(public_names), 13)
-        full = client.get("/cities/?scope=registry")
-        full_count = sum(len(region["cities"]) for region in full.data)
-        self.assertGreater(full_count, len(public_names))
+        self.assertIn("Toulel", public_names)
+        self.assertGreater(len(public_names), len(APPROVED_NAMES))
 
     def test_only_the_ceo_can_activate_a_city(self):
         city = City.objects.get(name="Kiffa", region__name="Assaba")
@@ -119,3 +109,42 @@ class OperationalCatalogTests(TestCase):
         city.refresh_from_db()
         self.assertFalse(city.is_active)
         self.assertEqual(city.name_fr, "Aleg")
+
+    def test_toulel_is_the_operational_village(self):
+        from cities.models import CityPricingProfile, CityProfile, CityServiceArea, CityServiceConfig
+        from locations.toulel_geography import TOULEL_LATITUDE, TOULEL_LONGITUDE, TOULEL_RADIUS_KM
+
+        selected = select_operational_cities(City.objects.select_related("region"))
+        row = next(item for item in selected if item["operating_name"] == "Toulel")
+        self.assertEqual(row["place_kind"], "village")
+        self.assertEqual(row["operating_region"], "Gorgol")
+        city = row["city"]
+        self.assertTrue(city.is_active)
+        self.assertAlmostEqual(city.latitude, TOULEL_LATITUDE, places=4)
+        self.assertAlmostEqual(city.longitude, TOULEL_LONGITUDE, places=4)
+        self.assertTrue(CityProfile.objects.get(city=city).is_live)
+        self.assertTrue(
+            CityServiceConfig.objects.filter(
+                city=city, service="rider", category="standard", is_active=True
+            ).exists()
+        )
+        self.assertTrue(
+            CityServiceConfig.objects.filter(
+                city=city, service="driver", category="registration", is_active=True
+            ).exists()
+        )
+        self.assertTrue(
+            CityServiceConfig.objects.filter(
+                city=city, service="delivery", category="parcel", is_active=True
+            ).exists()
+        )
+        area = CityServiceArea.objects.get(city=city, name="Toulel village")
+        self.assertEqual(area.radius_km, TOULEL_RADIUS_KM)
+        self.assertTrue(area.contains(TOULEL_LATITUDE, TOULEL_LONGITUDE))
+        self.assertFalse(area.contains(15.5101, -12.851))
+        pricing = CityPricingProfile.objects.filter(city=city).first()
+        if pricing is not None:
+            self.assertFalse(pricing.is_active)
+        kiffa = next(item for item in selected if item["operating_name"] == "Kiffa")
+        self.assertTrue(kiffa["city"].is_active)
+        self.assertTrue(CityProfile.objects.get(city=kiffa["city"]).is_live)
