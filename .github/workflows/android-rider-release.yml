@@ -67,7 +67,7 @@ jobs:
         shell: pwsh
         run: |
           $props = @(
-            "YALA_ANDROID_KEYSTORE=$env:GITHUB_WORKSPACE\yala-release.keystore",
+            "YALA_ANDROID_KEYSTORE=$(($env:GITHUB_WORKSPACE -replace '\\','/'))/yala-release.keystore",
             "YALA_ANDROID_KEY_ALIAS=$env:KEY_ALIAS",
             "YALA_ANDROID_STORE_PASSWORD=$env:STORE_PASSWORD",
             "YALA_ANDROID_KEY_PASSWORD=$env:KEY_PASSWORD"
@@ -93,11 +93,11 @@ jobs:
         run: |
           $aab = Get-ChildItem "$env:GITHUB_WORKSPACE\rider-app\android\app\build\outputs\bundle\release\*.aab" | Select-Object -First 1
           if (-not $aab) { throw "AAB not found" }
-          $apksigner = Get-ChildItem "$env:ANDROID_SDK_ROOT\build-tools\*\apksigner.bat" | Sort-Object FullName -Descending | Select-Object -First 1
-          $out = & $apksigner.FullName verify --print-certs $aab.FullName
+          $out = & keytool -printcert -jarfile $aab.FullName
           Write-Output $out
-          $sha256 = ($out | Select-String 'SHA-256 digest:\s+([0-9a-f]+)').Matches.Groups[1].Value
-          if ($sha256.ToUpper() -ne $env:EXPECTED_CERT_SHA256) {
+          $sha256 = (($out | Select-String 'SHA256:\s*([0-9A-Fa-f:]+)').Matches.Groups[1].Value -replace ':','').ToUpper()
+          if (-not $sha256) { throw "No SHA256 certificate fingerprint in the AAB" }
+          if ($sha256 -ne $env:EXPECTED_CERT_SHA256) {
             throw "Signing certificate mismatch: got $sha256, expected $env:EXPECTED_CERT_SHA256"
           }
           Write-Output "Certificate verified: $sha256"

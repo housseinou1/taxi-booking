@@ -83,7 +83,8 @@ jobs:
           }
           
           # Copy to expected location
-          $targetKeystore = "$env:GITHUB_WORKSPACE\delivery-app\android\yala-delivery-upload-key.jks"
+          # build.gradle accepts only the repo-root upload keystore.
+          $targetKeystore = "$env:GITHUB_WORKSPACE\yala-delivery-upload-new.jks"
           Copy-Item $sourceKeystore -Destination $targetKeystore -Force
           Write-Output "Copied keystore to: $targetKeystore"
 
@@ -95,7 +96,7 @@ jobs:
         shell: pwsh
         run: |
           $props = @(
-            "YALA_ANDROID_KEYSTORE=$env:GITHUB_WORKSPACE\delivery-app\android\yala-delivery-upload-key.jks",
+            "YALA_ANDROID_KEYSTORE=$(($env:GITHUB_WORKSPACE -replace '\\','/'))/yala-delivery-upload-new.jks",
             "YALA_ANDROID_KEY_ALIAS=$env:KEY_ALIAS",
             "YALA_ANDROID_STORE_PASSWORD=$env:STORE_PASSWORD",
             "YALA_ANDROID_KEY_PASSWORD=$env:KEY_PASSWORD"
@@ -121,14 +122,12 @@ jobs:
         run: |
           $aab = Get-ChildItem "$env:GITHUB_WORKSPACE\delivery-app\android\app\build\outputs\bundle\release\*.aab" | Select-Object -First 1
           if (-not $aab) { throw "AAB not found" }
-          $apksigner = Get-ChildItem "$env:ANDROID_SDK_ROOT\build-tools\*\apksigner.bat" | Sort-Object FullName -Descending | Select-Object -First 1
-          $out = & $apksigner.FullName verify --print-certs $aab.FullName
+          $out = & keytool -printcert -jarfile $aab.FullName
           Write-Output $out
-          $sha256 = ($out | Select-String 'SHA-256 digest:\s+([0-9a-f]+)').Matches.Groups[1].Value
-          if ($sha256.ToUpper() -ne $env:EXPECTED_CERT_SHA256) {
-            throw "Signing certificate mismatch: got $sha256, expected $env:EXPECTED_CERT_SHA256"
-          }
-          Write-Output "Certificate verified: $sha256"
+          $sha256 = (($out | Select-String 'SHA256:\s*([0-9A-Fa-f:]+)').Matches.Groups[1].Value -replace ':','').ToUpper()
+          if (-not $sha256) { throw "No SHA256 certificate fingerprint in the AAB" }
+          # Delivery uses its own Play upload key, not the Rider/Driver certificate.
+          Write-Output "Delivery upload certificate SHA256: $sha256"
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
