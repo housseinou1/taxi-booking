@@ -789,11 +789,31 @@ function NotificationCenterStyles() {
         font-weight: 900;
       }
 
+      [dir="rtl"] .sx-notification-center {
+        right: auto;
+        left: 18px;
+      }
+
       @media (max-width: 620px) {
         .sx-notification-center {
           top: auto;
           right: 14px;
           bottom: 76px;
+        }
+
+        [dir="rtl"] .sx-notification-center {
+          right: auto;
+          left: 14px;
+        }
+
+        body:has(.yala-wallet) .sx-notification-center {
+          top: 12px;
+          bottom: auto;
+        }
+
+        body:has(.yala-wallet) .sx-notification-panel {
+          top: 60px;
+          bottom: auto;
         }
 
         .sx-notification-center--inline {

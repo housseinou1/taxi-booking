@@ -22,7 +22,7 @@ export default function GoOnlineButton({ isOnline, loading, disabled, onToggle }
       onClick={onToggle}
       disabled={disabled || loading}
       aria-pressed={isOnline}
-      aria-label={isOnline ? t("driverHome.goOfflineAria") : t("driverHome.goOnlineAria")}
+      aria-label={isOnline ? "GO OFFLINE" : "GO ONLINE"}
     >
       {loading ? (
         <span className="driver-go-online__spinner" aria-hidden="true" />
@@ -35,11 +35,8 @@ export default function GoOnlineButton({ isOnline, loading, disabled, onToggle }
       )}
       <span className="driver-go-online__text">
         <span className="driver-go-online__label">
-          {loading ? t("driverHome.connecting") : isOnline ? t("driverHome.online") : t("driverHome.goOnline")}
+          {loading ? t("driverHome.connecting") : isOnline ? "GO OFFLINE" : "GO ONLINE"}
         </span>
-        {isOnline && !loading && (
-          <span className="driver-go-online__hint">{t("driverHome.tapToGoOffline")}</span>
-        )}
       </span>
     </button>
   );

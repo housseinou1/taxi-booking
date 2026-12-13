@@ -1008,6 +1008,12 @@ function App() {
     }
 
     if (appType === 'rider') {
+      const riderNext = new URLSearchParams(window.location.search || "").get("next") || "";
+      if (riderNext === "/delivery" || (riderNext.startsWith("/delivery?") && !riderNext.startsWith("/delivery/courier"))) {
+        window.history.replaceState(null, "", riderNext);
+        setNavCounter((n) => n + 1);
+        return;
+      }
       setPage("rider");
       window.history.replaceState(null, "", "/rider");
       return;

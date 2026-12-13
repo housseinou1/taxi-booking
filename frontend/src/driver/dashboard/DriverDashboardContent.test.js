@@ -89,15 +89,15 @@ describe("DriverDashboardContent", () => {
     expect(screen.getByText(/You are offline/)).toBeInTheDocument();
     const control = screen.getByRole("button", { name: /go online/i });
     expect(control).toHaveAttribute("aria-pressed", "false");
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("OFFLINE");
   });
 
   it("displays online status, ONLINE pill and the same button in online mode", () => {
     const { container } = render(<DriverDashboardContent {...baseProps} isOnline />);
     expect(screen.getByText(/You are online/)).toBeInTheDocument();
-    const control = screen.getByRole("button", { name: /tap to go offline/i });
+    const control = screen.getByRole("button", { name: /go offline/i });
     expect(control).toHaveAttribute("aria-pressed", "true");
-    expect(control).toHaveTextContent("Online");
+    expect(control).toHaveTextContent("GO OFFLINE");
     expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
   });
 
@@ -109,7 +109,7 @@ describe("DriverDashboardContent", () => {
 
   it("calls onToggleAvailability when pressing the button while online", () => {
     render(<DriverDashboardContent {...baseProps} isOnline />);
-    fireEvent.click(screen.getByRole("button", { name: /tap to go offline/i }));
+    fireEvent.click(screen.getByRole("button", { name: /go offline/i }));
     expect(baseProps.onToggleAvailability).toHaveBeenCalled();
   });
 
@@ -117,13 +117,13 @@ describe("DriverDashboardContent", () => {
     const { container, rerender } = render(
       <DriverDashboardContent {...baseProps} isOnline={false} />
     );
-    expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeNull();
+    expect(container.querySelector(".driver-dashboard-content__online-pill.is-offline")).toBeInTheDocument();
     expect(screen.getByText(/You are offline/)).toBeInTheDocument();
 
     rerender(<DriverDashboardContent {...baseProps} isOnline />);
     expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
     expect(screen.getByText(/You are online/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /tap to go offline/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /go offline/i })).toBeInTheDocument();
   });
 
   it("transitions online -> offline when the server reports the driver unavailable", () => {
@@ -131,7 +131,7 @@ describe("DriverDashboardContent", () => {
     expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
 
     rerender(<DriverDashboardContent {...baseProps} isOnline={false} />);
-    expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeNull();
+    expect(container.querySelector(".driver-dashboard-content__online-pill.is-offline")).toBeInTheDocument();
     expect(screen.getByText(/You are offline/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /go online/i })).toHaveAttribute("aria-pressed", "false");
   });
@@ -140,7 +140,7 @@ describe("DriverDashboardContent", () => {
     const { container, unmount } = render(<DriverDashboardContent {...baseProps} isOnline />);
     unmount();
     const offline = render(<DriverDashboardContent {...baseProps} isOnline={false} />);
-    expect(offline.container.querySelector(".driver-dashboard-content__online-pill")).toBeNull();
+    expect(offline.container.querySelector(".driver-dashboard-content__online-pill.is-offline")).toBeInTheDocument();
     offline.unmount();
     const online = render(<DriverDashboardContent {...baseProps} isOnline />);
     expect(online.container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();

@@ -50,6 +50,21 @@
   transform: translateX(-104%);
 }
 
+[dir="rtl"] .rider-menu .hamburger-menu__drawer {
+  inset: 0 0 0 auto;
+  transform: translateX(104%);
+  box-shadow: -18px 0 44px rgba(15, 23, 42, 0.24);
+}
+
+[dir="rtl"] .rider-menu.hamburger-menu--open .hamburger-menu__drawer,
+[dir="rtl"] .rider-menu.hamburger-menu--closed .hamburger-menu__drawer {
+  transform: translateX(104%);
+}
+
+[dir="rtl"] .rider-menu.hamburger-menu--open .hamburger-menu__drawer {
+  transform: translateX(0);
+}
+
 .rider-menu .hamburger-menu__header {
   display: grid;
   align-items: center;

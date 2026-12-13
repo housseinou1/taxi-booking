@@ -13,6 +13,7 @@ from .models import (
     MerchantWithdrawalRequest,
     PaymentRecord,
     RefundRequest,
+    WalletTransaction,
     WithdrawalRequest,
 )
 from .wallet_ledger import apply_wallet_transaction, get_or_create_wallet
@@ -332,29 +333,48 @@ def _credit_merchant_wallet(merchant_user, amount, order_id):
 
 
 @transaction.atomic
-def wallet_top_up(user, amount, method="bankily", provider_token=""):
+def wallet_top_up(user, amount, method="bankily", provider_token="", idempotency_key=""):
+    """Record a top-up request. A customer token is not payment confirmation.
+
+    The available balance changes only after an independently verified provider
+    callback. The token argument is accepted so older clients do not error, and
+    it is never stored or returned.
+    """
+    del provider_token
     amount = _quantize(amount)
     if amount <= 0:
         raise SettlementError("Amount must be positive.", code="invalid_amount")
     method = _normalize_method(method)
     wallet = get_or_create_wallet(user)
-    status = "paid" if method in MOBILE_METHODS and provider_token else "pending"
-    wallet_tx = None
-    if status == "paid":
-        wallet_tx = apply_wallet_transaction(
-            wallet,
-            amount,
-            True,
-            "top_up",
-            reference=_generate_transaction_id("TOP"),
-            note=f"Top up via {method}",
-        )
+    reference = str(idempotency_key or "").strip()[:120]
+    if reference:
+        existing = WalletTransaction.objects.filter(wallet=wallet, reference=reference).first()
+        if existing:
+            return {
+                "status": existing.status,
+                "amount": str(existing.amount),
+                "wallet_balance": str(wallet.balance),
+                "transaction": existing,
+                "credited": False,
+            }
+    else:
+        reference = _generate_transaction_id("TOP")
+    wallet_tx = WalletTransaction.objects.create(
+        wallet=wallet,
+        transaction_type="top_up",
+        status="pending",
+        amount=amount,
+        is_credit=True,
+        balance_after=wallet.balance,
+        reference=reference,
+        note=f"Top up requested via {method}. Awaiting verified payment confirmation.",
+    )
     return {
-        "status": status,
+        "status": "pending",
         "amount": str(amount),
         "wallet_balance": str(wallet.balance),
         "transaction": wallet_tx,
-        "provider_token": (provider_token or "")[:255],
+        "credited": False,
     }
 
 

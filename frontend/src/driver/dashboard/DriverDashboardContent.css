@@ -93,6 +93,16 @@
   white-space: nowrap;
 }
 
+.driver-dashboard-content__online-pill.is-offline {
+  background: #6b7280;
+  box-shadow: none;
+}
+
+.driver-dashboard-content__online-pill.is-offline .driver-dashboard-content__online-dot {
+  animation: none;
+  opacity: 0.85;
+}
+
 .driver-dashboard-content__online-dot {
   width: 9px;
   height: 9px;

@@ -4,7 +4,7 @@ import { API_URL } from "../apiConfig";
 import { persistAuthTokens } from "../auth/session";
 import { resetAuthRedirectFlag } from "../auth/authenticatedApi";
 import { getDeliveryCategoryIcon, getDeliveryCategoryLabel } from "./deliveryCategories";
-import { isDeliveryUberUI } from "../native/platform";
+import { isDeliveryCourierApp, isDeliveryCourierPath, isDeliveryUberUI } from "../native/platform";
 
 export const STATUS_ORDER = [
   "requested",
@@ -18,6 +18,18 @@ export const STATUS_ORDER = [
 ];
 
 let refreshPromise = null;
+
+function customerSessionLoginPath() {
+  const path = window.location.pathname || "";
+  const next = `${path}${window.location.search || ""}`;
+  if (isDeliveryCourierApp() || isDeliveryCourierPath(path)) {
+    return "/login?next=/delivery/courier";
+  }
+  if (path === "/delivery" || path.startsWith("/delivery/")) {
+    return `/login?next=${encodeURIComponent(next || "/delivery")}`;
+  }
+  return `/login?next=${encodeURIComponent(next || "/rider-dashboard")}`;
+}
 
 async function refreshAccessToken() {
   if (refreshPromise) return refreshPromise;
@@ -72,7 +84,7 @@ async function fetchWithAuth(url, options = {}, allowRefresh = true) {
     localStorage.removeItem("refresh");
     localStorage.removeItem("user");
     if (window.location.pathname !== "/login") {
-      window.location.replace("/login?next=/delivery/courier");
+      window.location.replace(customerSessionLoginPath());
     }
     return response;
   }

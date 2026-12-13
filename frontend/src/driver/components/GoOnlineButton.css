@@ -1,16 +1,16 @@
 /* Large Lyft-style availability button — YALA green */
 .driver-go-online {
   width: 100%;
-  min-height: 62px;
+  min-height: 56px;
   margin: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--yds-space-3);
   padding: var(--yds-space-3) var(--yds-space-5);
-  background: linear-gradient(160deg, #02b85c 0%, var(--yds-primary) 45%, var(--yds-primary-strong) 100%);
+  background: #006233;
   color: #fff;
   font-family: inherit;
   font-size: 1.125rem;
@@ -44,10 +44,10 @@
 
 /* Online state — light surface with green ring + pulsing dot */
 .driver-go-online--online {
-  background: #fff;
-  color: var(--yds-color-text-primary);
-  border: 2px solid var(--yds-primary);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  background: #d01c1f;
+  color: #ffffff;
+  border: 0;
+  box-shadow: 0 12px 28px rgba(208, 28, 31, 0.32);
 }
 
 .driver-go-online--online:active {
@@ -79,8 +79,8 @@
 }
 
 .driver-go-online--online .driver-go-online__spinner {
-  border-color: rgba(0, 166, 81, 0.25);
-  border-top-color: var(--yds-primary);
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
 }
 
 .driver-go-online__text {

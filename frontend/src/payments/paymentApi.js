@@ -38,13 +38,13 @@ export function fetchWalletHistory() {
   return paymentRequest("/wallet/history/");
 }
 
-export function topUpWallet(amount, method = "bankily", providerToken = "") {
+export function topUpWallet(amount, method = "bankily", idempotencyKey = "") {
   return paymentRequest("/wallet/top-up/", {
     method: "POST",
     body: JSON.stringify({
       amount,
       method,
-      provider_token: providerToken,
+      idempotency_key: idempotencyKey,
     }),
   });
 }

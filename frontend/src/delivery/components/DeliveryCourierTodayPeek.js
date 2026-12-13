@@ -31,7 +31,7 @@ export default function DeliveryCourierTodayPeek({
           </span>
           <span>Today</span>
           <span className={`cce-today-peek__status ${statusOnline ? "is-online" : ""}`}>
-            {statusOnline ? "Online" : "Offline"}
+            {statusOnline ? "ONLINE" : "OFFLINE"}
           </span>
         </div>
         <div className="cce-today-peek__header-right">

@@ -47,16 +47,59 @@ from .wallet_ledger import get_or_create_wallet
 from operations.admin_module_permissions import require_admin_module
 
 
+def _wallet_recharge_operational():
+    """True only when the owner has enabled live settlement and Moosyl can confirm it.
+
+    Sandbox configuration must not present wallet recharge as operational.
+    """
+    from django.conf import settings
+
+    from .providers.registry import get_provider
+
+    if not getattr(settings, "PAYMENTS_LIVE_MODE", False):
+        return False
+    provider = get_provider("moosyl")
+    return bool(provider.is_configured() and provider.may_settle)
+
+
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def wallet_top_up_view(request):
+    if not _wallet_recharge_operational():
+        return Response(
+            {
+                "error": "Electronic wallet recharge is not operational until the payment provider can confirm it.",
+                "code": "provider_not_operational",
+                "status": "pending",
+                "credited": False,
+            },
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
     try:
         result = wallet_top_up(
             request.user,
             request.data.get("amount"),
             method=request.data.get("method", "bankily"),
-            provider_token=request.data.get("provider_token", ""),
+            idempotency_key=request.data.get("idempotency_key")
+            or request.headers.get("Idempotency-Key", ""),
         )
+        log_from_request(
+            request,
+            action="payment_change",
+            entity_type="payment",
+            entity_id=str(request.user.id),
+            summary=f"Wallet top-up requested for {result.get('amount')} MRU",
+        )
+        transaction_row = result.get("transaction")
+        if transaction_row is not None and not isinstance(transaction_row, dict):
+            result["transaction"] = {
+                "id": transaction_row.id,
+                "reference": transaction_row.reference,
+                "status": transaction_row.status,
+                "amount": str(transaction_row.amount),
+                "transaction_type": transaction_row.transaction_type,
+                "created_at": transaction_row.created_at.isoformat(),
+            }
     except SettlementError as exc:
         return Response({"error": exc.message, "code": exc.code}, status=status.HTTP_400_BAD_REQUEST)
     return Response(result, status=status.HTTP_201_CREATED)

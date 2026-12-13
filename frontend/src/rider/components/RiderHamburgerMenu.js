@@ -15,6 +15,14 @@ const MENU_SECTIONS = [
     ],
   },
   {
+    titleKey: "riderMenu.myDeliveries",
+    items: [
+      { icon: "delivery", labelKey: "riderMenu.orderDelivery", path: "/delivery?intent=order" },
+      { icon: "trips", labelKey: "riderMenu.trackDelivery", path: "/delivery?intent=track" },
+      { icon: "history", labelKey: "riderMenu.deliveryHistory", path: "/delivery?intent=history" },
+    ],
+  },
+  {
     titleKey: "riderMenu.myAccount",
     items: [
       { icon: "profile", labelKey: "riderMenu.personal", path: "/rider-profile" },

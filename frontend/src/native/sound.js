@@ -402,6 +402,25 @@ export function isNativeSoundReady() {
   return soundPreloaded;
 }
 
+/** Resume audio so a later request alert can play. Does not ring. */
+export async function prepareRideRequestAudio() {
+  await preloadNotificationSound();
+  try {
+    if (!sharedAudioContext) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        sharedAudioContext = new AudioContextClass();
+      }
+    }
+    if (sharedAudioContext?.state === "suspended") {
+      await sharedAudioContext.resume();
+    }
+  } catch (error) {
+    // A later ride or delivery request still plays its own alert.
+  }
+  return true;
+}
+
 export async function unlockRideRequestSound() {
   await preloadNotificationSound();
 

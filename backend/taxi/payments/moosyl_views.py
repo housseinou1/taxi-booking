@@ -675,6 +675,14 @@ def payment_options(request):
             },
             # The app must treat the backend webhook as the only confirmation.
             "confirmation": "backend_webhook",
+            "wallet_recharge": {
+                "operational": bool(
+                    getattr(settings, "PAYMENTS_LIVE_MODE", False)
+                    and provider is not None
+                    and provider.is_configured()
+                    and provider.may_settle
+                ),
+            },
             "policy": policy_payload(),
         },
         status=status.HTTP_200_OK,

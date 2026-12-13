@@ -17,7 +17,7 @@ const STATUS_LABELS = {
   delivering: "Delivering",
 };
 
-export default function DeliveryCustomerHistory({ onBack }) {
+export default function DeliveryCustomerHistory({ onBack, onOpen, onSupport }) {
   const [deliveries, setDeliveries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,6 +26,11 @@ export default function DeliveryCustomerHistory({ onBack }) {
     try {
       setLoading(true);
       setError("");
+      if (!localStorage.getItem("access")) {
+        setDeliveries([]);
+        setError("Sign in with your YALA Rider account to see your deliveries.");
+        return;
+      }
       const data = await apiRequest(`${API_URL}/deliveries/mine/`);
       setDeliveries(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -44,9 +49,16 @@ export default function DeliveryCustomerHistory({ onBack }) {
     <div className="delivery-home">
       <div className="delivery-home__section-head">
         <h2>Your orders</h2>
-        <button type="button" className="delivery-track__secondary-btn" onClick={onBack}>
-          Back
-        </button>
+        <div>
+          {onSupport ? (
+            <button type="button" className="delivery-track__secondary-btn" onClick={onSupport}>
+              Customer support
+            </button>
+          ) : null}
+          <button type="button" className="delivery-track__secondary-btn" onClick={onBack}>
+            Back
+          </button>
+        </div>
       </div>
 
       {loading ? <YalaLoadingState label="Loading your orders…" compact /> : null}
@@ -78,6 +90,16 @@ export default function DeliveryCustomerHistory({ onBack }) {
                   ? new Date(item.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })
                   : ""}
               </small>
+              {onOpen && item.status === "delivered" ? (
+                <button type="button" className="delivery-track__secondary-btn" onClick={() => onOpen(item)}>
+                  Receipt
+                </button>
+              ) : null}
+              {onOpen && !["delivered", "cancelled"].includes(item.status) ? (
+                <button type="button" className="delivery-track__secondary-btn" onClick={() => onOpen(item)}>
+                  Track
+                </button>
+              ) : null}
             </div>
           </article>
         ))}

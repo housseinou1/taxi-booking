@@ -631,6 +631,53 @@
   margin: 0 0 16px;
 }
 
+.rider-home__service-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.rider-home__service-choice button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 76px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #111827;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rider-home__service-choice button strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.rider-home__service-choice button span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #4b5563;
+}
+
+.rider-home__service-choice-taxi {
+  border-color: #d01c1f;
+}
+
+.rider-home__service-choice-delivery {
+  background: #006233;
+  border-color: #006233;
+}
+
+.rider-home__service-choice-delivery strong,
+.rider-home__service-choice-delivery span {
+  color: #ffffff;
+}
+
 .rider-home__lyft-search-card {
   display: flex;
   align-items: center;
@@ -644,7 +691,7 @@
   background: #f3f4f6;
   color: #111827;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .rider-home__lyft-search-card span {

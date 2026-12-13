@@ -13,6 +13,10 @@ jest.mock("react-i18next", () => ({
         "riderMenu.book": "Book a Ride",
         "riderMenu.history": "Trip History",
         "riderMenu.saved": "Saved Places",
+        "riderMenu.myDeliveries": "My deliveries",
+        "riderMenu.orderDelivery": "Request a delivery",
+        "riderMenu.trackDelivery": "Track my delivery",
+        "riderMenu.deliveryHistory": "Delivery history",
         "riderMenu.myAccount": "My Account",
         "riderMenu.personal": "Personal Information",
         "riderMenu.payments": "Payments & Wallet",
@@ -46,6 +50,15 @@ test("rider menu shows the account sections and verification status", () => {
   expect(screen.getByRole("button", { name: "Book a Ride" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Trip History" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Saved Places" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Request a delivery" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Track my delivery" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Delivery history" })).toBeTruthy();
+  const labels = screen.getAllByRole("button").map((button) => button.textContent);
+  const ridesIndex = labels.findIndex((label) => label.includes("Trip History"));
+  const deliveryIndex = labels.findIndex((label) => label.includes("Request a delivery"));
+  const accountIndex = labels.findIndex((label) => label.includes("Personal Information"));
+  expect(ridesIndex).toBeLessThan(deliveryIndex);
+  expect(deliveryIndex).toBeLessThan(accountIndex);
   expect(screen.getByRole("button", { name: "Personal Information" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Payments & Wallet" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "YALA Ambassador Program" })).toBeTruthy();

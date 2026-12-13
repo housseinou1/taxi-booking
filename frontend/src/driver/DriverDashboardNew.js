@@ -20,7 +20,7 @@ import {
 import { navigateInApp } from "../navigation/inAppNavigation";
 import { MARKET, isPointInServiceArea } from "../marketConfig";
 import { subscribeRideUpdates } from "../socket";
-import { preloadNotificationSound, unlockRideRequestSound, stopRideRequestAlert } from "../native/sound";
+import { preloadNotificationSound, prepareRideRequestAudio, stopRideRequestAlert } from "../native/sound";
 import { driverDocumentsBlockOnline, getDriverApprovalNotice, getDriverDocumentsAlertLevel } from "./utils/documentReview";
 import {
   ensureDriverAgreementBeforeOnline,
@@ -796,7 +796,7 @@ function DriverDashboardContentView() {
         setToggleError("");
 
         if (goingOnline) {
-          unlockRideRequestSound().catch(() => {});
+          prepareRideRequestAudio().catch(() => {});
           setSoundEnabled(true);
           localStorage.setItem(DRIVER_SOUND_ENABLED_KEY, "1");
           showOnlineNotice();

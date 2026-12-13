@@ -951,6 +951,16 @@ function RiderHome() {
           <div className="rider-home__idle rider-home__idle--lyft">
             <h1 className="rider-home__idle-greeting">Hi, {profile?.first_name || 'there'} 👋</h1>
             <p className="rider-home__idle-subtitle">Where are you going?</p>
+            <div className="rider-home__service-choice" role="group" aria-label={t("riderHome.chooseService", "Choose a service")}>
+              <button type="button" className="rider-home__service-choice-taxi" onClick={handleDestinationFocus}>
+                <strong>{t("riderHome.bookTaxi", "Book a taxi")}</strong>
+                <span>{t("riderHome.bookTaxiHint", "Ride across Mauritania")}</span>
+              </button>
+              <button type="button" className="rider-home__service-choice-delivery" onClick={() => handleNavigate("/delivery?intent=order")}>
+                <strong>{t("riderHome.requestDelivery", "Request a delivery")}</strong>
+                <span>{t("riderHome.requestDeliveryHint", "Send a parcel with a courier")}</span>
+              </button>
+            </div>
             <button className="rider-home__lyft-search-card" type="button" onClick={handleDestinationFocus}>
               <span aria-hidden="true">⌕</span>
               <strong>Search destination</strong>

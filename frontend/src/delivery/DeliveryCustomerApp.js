@@ -6,6 +6,7 @@ import NotificationCenter from "../components/NotificationCenter";
 import DeliveryChatSheet from "./DeliveryChatSheet";
 import DeliveryCompleteScreen from "./customer/DeliveryCompleteScreen";
 import DeliveryRatingScreen from "./customer/DeliveryRatingScreen";
+import DeliveryCustomerHistory from "./customer/DeliveryCustomerHistory";
 import DeliveryCustomerHome from "./customer/DeliveryCustomerHome";
 import DeliveryStoresBrowse from "./customer/DeliveryStoresBrowse";
 import StoreDetail from "./customer/StoreDetail";
@@ -64,7 +65,25 @@ const SCREENS = {
   COMPLETE: "complete",
   RATING: "rating",
   VERIFICATION: "verification",
+  HISTORY: "history",
+  TRACK_EMPTY: "track_empty",
 };
+
+const ACTIVE_DELIVERY_STATUSES = [
+  "requested",
+  "accepted",
+  "courier_arriving",
+  "picked_up",
+  "in_transit",
+  "delivering",
+  "delivery_exception",
+];
+
+function readDeliveryIntent() {
+  const intent = new URLSearchParams(window.location.search).get("intent") || "";
+  if (intent === "order" || intent === "track" || intent === "history") return intent;
+  return "";
+}
 
 const initialForm = {
   service_city: MARKET.defaultCity,
@@ -106,6 +125,8 @@ const initialForm = {
 
 const SHEET_STATE_BY_SCREEN = {
   [SCREENS.HOME]: "collapsed",
+  [SCREENS.HISTORY]: "full",
+  [SCREENS.TRACK_EMPTY]: "half",
   [SCREENS.STORES]: "full",
   [SCREENS.STORE]: "full",
   [SCREENS.CART]: "full",
@@ -129,7 +150,10 @@ const SHELL_VARIANT_BY_SCREEN = {
 };
 
 export default function DeliveryCustomerApp() {
-  const [screen, setScreen] = useState(SCREENS.HOME);
+  const intentRef = useRef(readDeliveryIntent());
+  const [screen, setScreen] = useState(() => (
+    intentRef.current === "history" ? SCREENS.HISTORY : SCREENS.HOME
+  ));
   const [sheetState, setSheetState] = useState("collapsed");
   const [category, setCategory] = useState("package");
   const [form, setForm] = useState(initialForm);
@@ -211,11 +235,22 @@ export default function DeliveryCustomerApp() {
   useEffect(() => { screenRef.current = screen; }, [screen]);
 
   const loadActiveDelivery = useCallback(async () => {
+    if (!localStorage.getItem("access")) {
+      if (intentRef.current === "track") setScreen(SCREENS.TRACK_EMPTY);
+      return;
+    }
     try {
       const deliveries = await apiRequest(`${API_URL}/deliveries/mine/`);
-      const active = deliveries.find((item) => !["delivered", "cancelled"].includes(item.status));
+      const list = Array.isArray(deliveries) ? deliveries : [];
+      const active = list.find((item) => !["delivered", "cancelled"].includes(item.status));
+      const intent = intentRef.current;
+      if (intent === "history") return;
       if (!active) {
-        const lastDelivered = deliveries.find((item) => item.status === "delivered");
+        if (intent === "track") {
+          setScreen(SCREENS.TRACK_EMPTY);
+          return;
+        }
+        const lastDelivered = list.find((item) => item.status === "delivered");
         if (lastDelivered && screenRef.current === SCREENS.TRACKING) {
           setActiveDelivery(lastDelivered);
           setBusyAction(null);
@@ -229,8 +264,9 @@ export default function DeliveryCustomerApp() {
       setRecipientCode(active.recipient_code || "");
       setPickupPin(active.pickup_pin || "");
       setDropoffPin(active.dropoff_pin || "");
+      if (intent === "order") return;
       if (active.status === "requested") setScreen(SCREENS.SEARCHING);
-      else if (["accepted", "courier_arriving", "picked_up", "in_transit", "delivering", "delivery_exception"].includes(active.status)) setScreen(SCREENS.TRACKING);
+      else if (ACTIVE_DELIVERY_STATUSES.includes(active.status)) setScreen(SCREENS.TRACKING);
       else if (active.status === "delivered") {
         setBusyAction(null);
         setPaymentSuccess(false);
@@ -574,6 +610,44 @@ export default function DeliveryCustomerApp() {
     if (screen === SCREENS.HOME) {
       return (
         <DeliveryCustomerHome onSelectCategory={startCategory} />
+      );
+    }
+    if (screen === SCREENS.HISTORY) {
+      return (
+        <DeliveryCustomerHistory
+          onBack={() => {
+            intentRef.current = "order";
+            setScreen(SCREENS.HOME);
+          }}
+          onOpen={(item) => {
+            setActiveDelivery(item);
+            if (item.status === "delivered") setScreen(SCREENS.COMPLETE);
+            else if (ACTIVE_DELIVERY_STATUSES.includes(item.status)) setScreen(SCREENS.TRACKING);
+          }}
+          onSupport={() => {
+            window.location.href = "/support";
+          }}
+        />
+      );
+    }
+    if (screen === SCREENS.TRACK_EMPTY) {
+      return (
+        <div className="delivery-home">
+          <h2>No delivery to track</h2>
+          <p>You do not have a delivery in progress. Start one, or review past deliveries.</p>
+          <button type="button" className="delivery-track__primary-btn" onClick={() => {
+            intentRef.current = "order";
+            setScreen(SCREENS.HOME);
+          }}>
+            Request a delivery
+          </button>
+          <button type="button" className="delivery-track__secondary-btn" onClick={() => {
+            intentRef.current = "history";
+            setScreen(SCREENS.HISTORY);
+          }}>
+            Delivery history
+          </button>
+        </div>
       );
     }
     if (screen === SCREENS.STORES) {

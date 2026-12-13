@@ -5,7 +5,7 @@ import {
   preloadNotificationSound,
   startDeliveryOfferAlertLoop,
   stopDeliveryOfferAlert,
-  unlockRideRequestSound,
+  prepareRideRequestAudio,
 } from "../native/sound";
 
 function mergeOfferMessage(available, message) {
@@ -85,7 +85,7 @@ export default function useDeliveryCourierRealtime({
       stopDeliveryOfferAlert();
       return undefined;
     }
-    unlockRideRequestSound().catch(() => {});
+    prepareRideRequestAudio().catch(() => {});
     return () => {
       stopDeliveryOfferAlert();
     };

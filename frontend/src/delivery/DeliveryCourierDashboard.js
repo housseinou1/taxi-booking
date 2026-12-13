@@ -25,7 +25,7 @@ import { getDeliveryVehicleLabel } from "./deliveryVehicleTypes";
 import useDeliveryCourierRealtime from "./useDeliveryCourierRealtime";
 import useCourierLocationReporter from "./useCourierLocationReporter";
 import { useDeliveryChatUnread } from "./useDeliveryChatUnread";
-import { stopDeliveryOfferAlert, startDeliveryOfferAlertLoop, unlockRideRequestSound } from "../native/sound";
+import { stopDeliveryOfferAlert, startDeliveryOfferAlertLoop, prepareRideRequestAudio } from "../native/sound";
 import { setYalaTransactionActive } from "../native/appUpdate";
 import { DEFAULT_DELIVERY_CITY } from "./deliveryCities";
 import "./delivery-uber.css";
@@ -471,7 +471,7 @@ export default function DeliveryCourierDashboard() {
     setError("");
 
     if (newValue) {
-      unlockRideRequestSound().catch(() => {});
+      prepareRideRequestAudio().catch(() => {});
     }
 
     try {

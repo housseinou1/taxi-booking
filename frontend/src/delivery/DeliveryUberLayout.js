@@ -120,7 +120,7 @@ export function DeliveryCourierShell({
               : earningsLabel || "0.00 MRU"}
           </strong>
           <em className={statusOnline ? "is-online" : "is-offline"}>
-            {statusOnline ? t("delivery.home.online", "ONLINE") : t("delivery.home.offline", "OFFLINE")}
+            {statusOnline ? "ONLINE" : "OFFLINE"}
           </em>
         </button>
 
@@ -192,8 +192,8 @@ export function DeliveryCourierShell({
             {onlineToggleLoading
               ? t("delivery.home.updating", "Updating...")
               : statusOnline
-                ? t("delivery.home.goOffline", "GO OFFLINE")
-                : t("delivery.home.goOnline", "GO ONLINE")}
+                ? "GO OFFLINE"
+                : "GO ONLINE"}
           </button>
         </div>
       ) : null}

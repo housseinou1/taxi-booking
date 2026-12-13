@@ -165,12 +165,13 @@ export default function DriverDashboardContent({
             onClick={onOpenMenu}
           />
           <div className="driver-dashboard-content__topbar-center">
-            {isOnline ? (
-              <span className="driver-dashboard-content__online-pill" role="status">
-                <span className="driver-dashboard-content__online-dot" aria-hidden="true" />
-                {t("driverHome.onlineIndicator")}
-              </span>
-            ) : null}
+            <span
+              className={`driver-dashboard-content__online-pill${isOnline ? "" : " is-offline"}`}
+              role="status"
+            >
+              <span className="driver-dashboard-content__online-dot" aria-hidden="true" />
+              {isOnline ? "ONLINE" : "OFFLINE"}
+            </span>
           </div>
           <div className="driver-dashboard-content__topbar-actions">
             <div className="driver-dashboard-content__notify-wrap">
