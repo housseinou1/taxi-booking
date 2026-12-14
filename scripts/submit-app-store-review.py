@@ -17,9 +17,9 @@ import urllib.request
 import jwt
 
 APPS = [
-    ("YALA Rider", "com.yala.rider.mr", "1.4.3", "50"),
-    ("YALA Driver", "com.yala.driver.mr", "1.4.2", "30"),
-    ("YALA Delivery", "com.yala.delivery.mr", "1.0.4", "19"),
+    ("YALA Rider", "com.yala.rider.mr", "1.4.4", "51"),
+    ("YALA Driver", "com.yala.driver.mr", "1.4.3", "31"),
+    ("YALA Delivery", "com.yala.delivery.mr", "1.0.5", "20"),
 ]
 WHATS_NEW = {
     "com.yala.rider.mr": "Delivery ordering and tracking, a clearer wallet, and safer payments.",
