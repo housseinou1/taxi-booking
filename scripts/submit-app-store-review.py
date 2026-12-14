@@ -17,14 +17,14 @@ import urllib.request
 import jwt
 
 APPS = [
-    ("YALA Rider", "com.yala.rider.mr", "1.4.4", "51"),
-    ("YALA Driver", "com.yala.driver.mr", "1.4.3", "31"),
-    ("YALA Delivery", "com.yala.delivery.mr", "1.0.5", "20"),
+    ("YALA Rider", "com.yala.rider.mr", "1.4.5", "52"),
+    ("YALA Driver", "com.yala.driver.mr", "1.4.4", "32"),
+    ("YALA Delivery", "com.yala.delivery.mr", "1.0.6", "21"),
 ]
 WHATS_NEW = {
-    "com.yala.rider.mr": "Delivery ordering and tracking, a clearer wallet, and safer payments.",
-    "com.yala.driver.mr": "Clearer Go Online and Go Offline controls, without extra transition sounds.",
-    "com.yala.delivery.mr": "Clearer navigation, Go Online and Go Offline controls, and Mauritanian branding.",
+    "com.yala.rider.mr": "A clearer profile and account, delivery ordering and tracking, and safer payments.",
+    "com.yala.driver.mr": "A clearer profile and account, and Go Online and Go Offline controls without extra transition sounds.",
+    "com.yala.delivery.mr": "A clearer profile, navigation, and Go Online and Go Offline controls, with Mauritanian branding.",
 }
 API = "https://api.appstoreconnect.apple.com"
 
