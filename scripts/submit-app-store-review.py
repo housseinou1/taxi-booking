@@ -212,11 +212,57 @@ def submit_one(auth, name, bundle_id, marketing, build_number):
     return status in (200, 201)
 
 
+def status_one(auth, name, bundle_id, marketing, build_number):
+    print("APP", name, marketing, build_number)
+    status, payload = request(
+        auth=auth,
+        method="GET",
+        path="/v1/apps?" + urllib.parse.urlencode({"filter[bundleId]": bundle_id, "limit": 1}),
+    )
+    apps = payload.get("data", [])
+    if status != 200 or not apps:
+        print("RESULT", name, "app-not-found")
+        return False
+    app_id = apps[0]["id"]
+    status, payload = request(
+        auth=auth,
+        method="GET",
+        path=f"/v1/apps/{app_id}/appStoreVersions?" + urllib.parse.urlencode({"limit": 6}),
+    )
+    for version in payload.get("data", []):
+        attributes = version.get("attributes", {})
+        print(
+            "VERSION",
+            attributes.get("versionString"),
+            attributes.get("appStoreState"),
+            attributes.get("releaseType"),
+            version["id"],
+        )
+        build_status, build_payload = request(auth=auth, method="GET", path=f"/v1/appStoreVersions/{version['id']}/build")
+        attached = build_payload.get("data") or {}
+        attached_attributes = attached.get("attributes", {})
+        print(
+            "ATTACHED",
+            attached_attributes.get("version"),
+            attached_attributes.get("processingState"),
+            attached.get("id", "none"),
+            "http",
+            build_status,
+        )
+    query = urllib.parse.urlencode({"filter[app]": app_id, "sort": "-uploadedDate", "limit": 4})
+    status, payload = request(auth=auth, method="GET", path="/v1/builds?" + query)
+    for build in payload.get("data", []):
+        attributes = build.get("attributes", {})
+        print("RECENT_BUILD", attributes.get("version"), attributes.get("processingState"), attributes.get("uploadedDate"))
+    return status == 200
+
+
 def main():
     auth = token()
+    action = status_one if "--status" in sys.argv else submit_one
     ok = True
     for app in APPS:
-        if not submit_one(auth, *app):
+        if not action(auth, *app):
             ok = False
     return 0 if ok else 1
 
