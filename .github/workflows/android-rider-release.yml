@@ -66,11 +66,12 @@ jobs:
           KEY_PASSWORD: ${{ secrets.YALA_ANDROID_KEY_PASSWORD }}
         shell: pwsh
         run: |
+          $alias = $env:KEY_ALIAS
+          if (-not $alias) { $alias = "yala-key" }
+          # Passwords stay in the Gradle environment so a properties file cannot mangle them.
           $props = @(
             "YALA_ANDROID_KEYSTORE=$(($env:GITHUB_WORKSPACE -replace '\\','/'))/yala-release.keystore",
-            "YALA_ANDROID_KEY_ALIAS=$env:KEY_ALIAS",
-            "YALA_ANDROID_STORE_PASSWORD=$env:STORE_PASSWORD",
-            "YALA_ANDROID_KEY_PASSWORD=$env:KEY_PASSWORD"
+            "YALA_ANDROID_KEY_ALIAS=$alias"
           )
           [IO.File]::WriteAllLines(
             "$env:GITHUB_WORKSPACE\rider-app\android\rider-signing.properties",
@@ -86,6 +87,9 @@ jobs:
 
       - name: Build signed AAB
         working-directory: ${{ env.APP_DIR }}/android
+        env:
+          YALA_ANDROID_STORE_PASSWORD: ${{ secrets.YALA_ANDROID_STORE_PASSWORD }}
+          YALA_ANDROID_KEY_PASSWORD: ${{ secrets.YALA_ANDROID_KEY_PASSWORD }}
         run: .\gradlew.bat bundleRelease --no-daemon
 
       - name: Verify signing certificate
@@ -93,7 +97,14 @@ jobs:
         run: |
           $aab = Get-ChildItem "$env:GITHUB_WORKSPACE\rider-app\android\app\build\outputs\bundle\release\*.aab" | Select-Object -First 1
           if (-not $aab) { throw "AAB not found" }
-          $out = & keytool -printcert -jarfile $aab.FullName
+          $tmp = Join-Path $env:RUNNER_TEMP "aab-cert"
+          if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          & tar -xf $aab.FullName -C $tmp META-INF
+          if ($LASTEXITCODE -ne 0) { throw "Could not read the AAB signature directory" }
+          $cert = Get-ChildItem (Join-Path $tmp "META-INF") -File | Where-Object { $_.Extension -match '^\.(RSA|DSA|EC)$' } | Select-Object -First 1
+          if (-not $cert) { throw "AAB is not signed" }
+          $out = & keytool -printcert -file $cert.FullName
           Write-Output $out
           $sha256 = (($out | Select-String 'SHA256:\s*([0-9A-Fa-f:]+)').Matches.Groups[1].Value -replace ':','').ToUpper()
           if (-not $sha256) { throw "No SHA256 certificate fingerprint in the AAB" }

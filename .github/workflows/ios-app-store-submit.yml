@@ -1,0 +1,28 @@
+name: iOS – Submit App Store review
+
+on:
+  workflow_dispatch:
+
+jobs:
+  submit:
+    name: Submit Rider, Driver, and Delivery for review
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install App Store Connect client
+        run: pip install "PyJWT[crypto]==2.10.1"
+
+      - name: Submit the approved builds for review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
+        run: python scripts/submit-app-store-review.py
