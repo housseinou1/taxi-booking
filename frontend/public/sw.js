@@ -1,4 +1,4 @@
-const CACHE_NAME = "yala-app-v8";
+const CACHE_NAME = "yala-app-v10";
 const APP_SHELL = [
   "/",
   "/login",

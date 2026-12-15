@@ -568,7 +568,7 @@
 }
 .yala-site .ys-ftr-ceo__byline { margin: 0 0 6px; font-size: 15px; color: rgba(255, 255, 255, 0.88); }
 .yala-site .ys-ftr-ceo__name { font-size: 18px; font-weight: 800; color: #fff; }
-.yala-site .ys-ftr-ceo__role { margin: 0 0 8px; font-size: 14px; color: rgba(255, 255, 255, 0.78); font-style: italic; }
+.yala-site .ys-ftr-ceo__role { margin: 0 0 4px; font-size: 15px; color: rgba(255, 255, 255, 0.9); font-style: normal; }
 .yala-site .ys-ftr-ceo__role em { font-style: italic; }
 .yala-site .ys-ftr-ceo__org { margin: 0 0 16px; font-size: 16px; color: var(--ys-mr-gold); }
 .yala-site .ys-ftr-ceo__org strong { font-weight: 800; }
@@ -953,7 +953,7 @@
 
 .yala-site .ys-lang-select select {
   height: 38px;
-  min-width: 76px;
+  min-width: 158px;
   border-radius: 8px;
   border: 1px solid rgba(255, 196, 0, 0.85);
   background-color: #fff;
@@ -962,7 +962,7 @@
   font-family: "Segoe UI", Arial, sans-serif;
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   line-height: 38px;
   appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, #034223 50%), linear-gradient(135deg, #034223 50%, transparent 50%);
@@ -1007,15 +1007,19 @@
   align-items: center;
 }
 .yala-site .ys-hero-mr__brand {
-  font-size: clamp(2rem, 4vw, 2.75rem);
+  color: #ffffff;
+  font-size: clamp(2rem, 4.2vw, 2.9rem);
   font-weight: 800;
-  margin: 0 0 8px;
-  letter-spacing: -0.02em;
+  line-height: 1.12;
+  margin: 0 0 12px;
+  letter-spacing: 0.01em;
 }
 .yala-site .ys-hero-mr__kicker {
-  color: var(--ys-mr-gold);
-  font-size: clamp(1.1rem, 2.2vw, 1.45rem);
-  font-weight: 700;
+  color: #ffc400;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.55;
   margin: 0 0 16px;
 }
 .yala-site .ys-hero-mr__lead {
@@ -1554,7 +1558,7 @@
 
 @media (max-width: 1050px) {
   .yala-site .ys-nav--mr { display: none; }
-  .yala-site .ys-lang-select { display: none; }
+  .yala-site .ys-lang-select select { min-width: 168px; font-size: 13px; }
   .yala-site .ys-hdr-actions .ys-nav-dd--actions { display: inline-flex; }
   .yala-site .ys-hdr-actions .ys-btn-gold span { display: none; }
   .yala-site .ys-hero-mr__inner { grid-template-columns: 1fr; }

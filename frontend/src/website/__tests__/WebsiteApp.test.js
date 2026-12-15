@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import React from "react";
 import { render, screen } from "@testing-library/react";
 
@@ -81,7 +83,7 @@ describe("WebsiteApp shell", () => {
     render(<WebsiteApp route="home" />);
     const select = screen.getByLabelText(/language/i);
     const options = [...select.querySelectorAll("option")].map((o) => o.textContent);
-    expect(options).toEqual(["EN", "FR", "AR"]);
+    expect(options).toEqual(["EN — English", "FR — Français", "AR — العربية"]);
     expect(select.value).toBe("en");
   });
 
@@ -118,15 +120,57 @@ describe("footer CEO block (privacy-compliant corporate identity)", () => {
     expect(hero.querySelector(".ys-hero-mr__credit")).toBeNull();
     const footer = container.querySelector(".ys-ftr-ceo");
     expect(footer.textContent).toMatch(/Housseinou Sakho/);
-    expect(footer.textContent).toMatch(/Chief Executive Officer \(CEO\)/i);
+    expect(footer.textContent).toMatch(/Founder and CEO/);
+    expect(footer.textContent).toMatch(/Computer Engineer and Full Stack Developer/);
+    expect(footer.textContent).not.toMatch(/Created by/i);
     expect(screen.getAllByText(/Moving Mauritania Forward/i).length).toBeGreaterThan(0);
     expect(container.querySelector('a[href="mailto:support@yalataxi.live"]')).toBeTruthy();
     expect(container.querySelector('a[href="mailto:sakho@yalataxi.live"]')).toBeNull();
     expect(container.querySelector('a[href="https://www.yalataxi.live"]')).toBeTruthy();
-    expect(screen.getAllByText(/Created by:/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Created by/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText("YALA TECHNOLOGIES – MAURITANIA SUARL").length).toBeGreaterThan(0);
+    expect(screen.getByText("Professionalism • Innovation • Organization • Security • Reliability • Excellence")).toBeInTheDocument();
     expect(screen.getAllByText("YALA TECHNOLOGIES – MAURITANIA SUARL").length).toBeGreaterThan(0);
     expect(screen.getByText("About the company")).toBeInTheDocument();
     expect(screen.getByText("The three applications")).toBeInTheDocument();
+  });
+
+  test("keeps the approved heading, values and signature in English, French and Arabic", () => {
+    const cases = [
+      ["en", "Professionalism • Innovation • Organization • Security • Reliability • Excellence", "Founder and CEO", "Computer Engineer and Full Stack Developer"],
+      ["fr", "Professionnalisme • Innovation • Organisation • Sécurité • Fiabilité • Excellence", "Fondateur et Directeur Général", "Ingénieur informaticien et développeur full stack"],
+      ["ar", "الاحترافية • الابتكار • التنظيم • الأمان • الموثوقية • التميز", "المؤسس والرئيس التنفيذي", "مهندس حاسوب ومطوّر متكامل"],
+    ];
+    for (const [lang, values, founder, profession] of cases) {
+      global.__ysLang = lang;
+      const view = render(<WebsiteApp route="home" />);
+      const hero = view.container.querySelector(".ys-hero-mr");
+      expect(hero.querySelector("h1").textContent).toBe("YALA TECHNOLOGIES – MAURITANIA SUARL");
+      expect(hero.textContent).toContain(values);
+      expect(hero.textContent).not.toMatch(/On-Demand|à la demande|عند الطلب|Shopping/);
+      const banner = view.container.querySelector(".ys-corp__closing");
+      expect(banner.textContent).toContain("YALA TECHNOLOGIES – MAURITANIA SUARL");
+      expect(banner.textContent).toContain(WEBSITE_I18N[lang].companyClosing2);
+      expect(banner.textContent).toContain(WEBSITE_I18N[lang].companyClosing3);
+      expect(banner.querySelector(".ys-corp__closing-name").textContent).not.toMatch(/MR|🇲🇷/);
+      const footer = view.container.querySelector(".ys-ftr-ceo");
+      expect(footer.textContent).toContain("Housseinou Sakho");
+      expect(footer.textContent).toContain(founder);
+      expect(footer.textContent).toContain(profession);
+      expect(footer.textContent).not.toMatch(/Created by|Créé par|أنشأها/);
+      expect(WEBSITE_I18N[lang].ftrCeoCreated).toBe("");
+      view.unmount();
+    }
+    global.__ysLang = "en";
+  });
+
+  test("retired branding strings are absent from the website source", () => {
+    const i18n = fs.readFileSync(path.join(__dirname, "../websiteI18n.js"), "utf8");
+    const home = fs.readFileSync(path.join(__dirname, "../HomePage.js"), "utf8");
+    const footer = fs.readFileSync(path.join(__dirname, "../WebsiteApp.js"), "utf8");
+    expect(i18n).not.toMatch(/Created by|Créé par|أنشأها|Ride • Delivery|On-Demand Services|Services à la demande/);
+    expect(home).not.toContain("🇲🇷");
+    expect(footer).not.toContain("ftrCeoCreated");
   });
 });
 

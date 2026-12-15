@@ -58,7 +58,7 @@ function CorpPoints({ keys, t }) {
 /**
  * Public home — Mauritanian flag marketing layout (www.yalataxi.live).
  */
-export default function HomePage({ t, selectedCity, onClearCity }) {
+export default function HomePage({ t, lang = "en", selectedCity, onClearCity }) {
   const scrollToApps = (event) => {
     event.preventDefault();
     document.getElementById("download-apps")?.scrollIntoView({ behavior: "smooth" });
@@ -121,7 +121,7 @@ export default function HomePage({ t, selectedCity, onClearCity }) {
         </div>
       </section>
 
-      <AppDownloadSections t={t} />
+      <AppDownloadSections t={t} lang={lang} />
 
       <WebsiteCityPanel t={t} selectedCity={selectedCity} onClear={onClearCity} />
 
@@ -229,7 +229,6 @@ export default function HomePage({ t, selectedCity, onClearCity }) {
 
             <div className="ys-corp__closing">
               <p className="ys-corp__closing-name">
-                <span aria-hidden="true">🇲🇷</span>
                 <strong>{t("companyClosing1")}</strong>
               </p>
               <p>{t("companyClosing2")}</p>

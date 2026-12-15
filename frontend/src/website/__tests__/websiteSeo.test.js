@@ -11,7 +11,10 @@ describe("websiteSeo", () => {
 
   test("sets YALA Technologies branding on home (EN)", () => {
     applyWebsiteSeo("home", "en");
-    expect(document.title).toMatch(/YALA Technologies – Mauritania/);
+    expect(document.title).toBe("YALA Technologies – Mauritania");
+    expect(document.querySelector('meta[property="og:title"]')?.content).toBe(
+      "YALA Technologies – Mauritania"
+    );
     expect(document.querySelector('link[rel="canonical"]')?.href).toBe(
       "https://www.yalataxi.live/"
     );
@@ -22,14 +25,14 @@ describe("websiteSeo", () => {
   test("French home metadata localises the country", () => {
     applyWebsiteSeo("home", "fr");
     expect(document.documentElement.lang).toBe("fr");
-    expect(document.title).toMatch(/Mauritanie/);
+    expect(document.title).toBe("YALA Technologies – Mauritanie");
   });
 
   test("Arabic home metadata sets RTL direction", () => {
     applyWebsiteSeo("home", "ar");
     expect(document.documentElement.lang).toBe("ar");
     expect(document.documentElement.dir).toBe("rtl");
-    expect(document.title).toContain("يالا تكنولوجيز – موريتانيا");
+    expect(document.title).toBe("يالا تكنولوجيز – موريتانيا");
   });
 
   test("rider page canonical is the marketing path only", () => {
@@ -37,8 +40,8 @@ describe("websiteSeo", () => {
     expect(document.querySelector('link[rel="canonical"]')?.href).toBe(
       "https://www.yalataxi.live/website/rider"
     );
-    expect(document.title).toMatch(/YALA Rider/);
-    expect(document.title).toMatch(/YALA Technologies – Mauritania/);
+    expect(document.title).toBe("YALA Technologies – Mauritania");
+    expect(resolvePage("rider", "en").title).toMatch(/YALA Rider/);
   });
 
   test("every page emits og:site_name and the hreflang set", () => {

@@ -18,7 +18,7 @@ export default function FounderCard({ t, className = "" }) {
     <div className={`ys-founder ${className}`.trim()}>
       <span className="ys-founder-av" aria-hidden="true">HS</span>
       <div className="ys-founder-body">
-        <span className="ys-founder-eyebrow">{t("fdEyebrow")}</span>
+        {t("fdEyebrow") ? <span className="ys-founder-eyebrow">{t("fdEyebrow")}</span> : null}
         <span className="ys-founder-name">{t("fdName")}</span>
         <span className="ys-founder-role">{t("fdRole")}</span>
         <span className="ys-founder-org">{t("fdOrg")}</span>

@@ -150,7 +150,7 @@ function SiteHeader({ t, lang, route, onNavigate, onLangChange, onCitySelect }) 
               >
                 {WEBSITE_LANGS.map((code) => (
                   <option key={code} value={code}>
-                    {code === "en" ? "EN" : code === "fr" ? "FR" : "AR"}
+                    {code === "en" ? "EN — English" : code === "fr" ? "FR — Français" : "AR — العربية"}
                   </option>
                 ))}
               </select>
@@ -322,17 +322,12 @@ function SiteFooter({ t, onNavigate }) {
           </div>
         </div>
 
-        <section className="ys-ftr-ceo" aria-labelledby="ys-ftr-ceo-title" lang="en">
+        <section className="ys-ftr-ceo" aria-labelledby="ys-ftr-ceo-title">
           <p id="ys-ftr-ceo-title" className="ys-ftr-ceo__byline">
-            <span className="ys-ftr-ceo__label">{t("ftrCeoCreated")}</span>{" "}
             <strong className="ys-ftr-ceo__name">{t("fdName")}</strong>
           </p>
-          <p className="ys-ftr-ceo__role">
-            <em>{t("ftrCeoRoleOfficial")}</em>
-          </p>
-          <p className="ys-ftr-ceo__org">
-            <strong>{t("fdOrg")}</strong>
-          </p>
+          <p className="ys-ftr-ceo__role">{t("ftrCeoFounder")}</p>
+          <p className="ys-ftr-ceo__org">{t("ftrCeoProfession")}</p>
           <div className="ys-ftr-ceo__links">
             <a className="ys-ftr-ceo__link" href={`mailto:${CEO_CONTACT.email}`}>
               <span className="ys-ftr-ceo__link-ico" aria-hidden="true">✉️</span>
@@ -443,6 +438,7 @@ export default function WebsiteApp({ route = "home", citySlug = null, onNavigate
         return (
           <HomePage
             t={t}
+            lang={lang}
             onNavigate={onNavigate}
             selectedCity={selectedCity}
             onClearCity={() => setSelectedCity(null)}

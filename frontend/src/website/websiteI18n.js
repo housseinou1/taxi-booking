@@ -54,9 +54,9 @@ const en = {
   cityPanelNoService: "We do not advertise transportation or delivery in cities where YALA is not yet operating.",
   cityPanelDistricts: "Nouakchott districts",
 
-  heroBrand: "YALA Technologies – Mauritania",
+  heroBrand: "YALA TECHNOLOGIES – MAURITANIA SUARL",
   heroCredit: "Office of the CEO",
-  heroKicker: "Ride • Delivery • On-Demand Services",
+  heroKicker: "Professionalism • Innovation • Organization • Security • Reliability • Excellence",
   heroLead: "A fast, safe and reliable transportation and delivery platform across Mauritania.",
   hf1: "Book a Ride in Minutes",
   hf2: "Send & Receive Deliveries",
@@ -281,7 +281,7 @@ const en = {
 
   bandTitle: "Ready when you are", bandText: "Create your YALA account and get moving today.",
 
-  fdEyebrow: "Created by", fdName: "Housseinou Sakho",
+  fdName: "Housseinou Sakho",
   fdRole: "Chief Executive Officer (CEO)", fdOrg: "YALA Technologies",
   fdTagline: "Moving Mauritania Forward",
 
@@ -292,7 +292,9 @@ const en = {
   ftrDeletion: "Account Deletion",
   ftrMade: "Proudly built in Mauritania", ftrRights: "All rights reserved.",
   ftrNote: "YALA Technologies – Mauritania · support@yalataxi.live · +222 22 11 43 73",
-  ftrCeoCreated: "Created by:",
+  ftrCeoCreated: "",
+  ftrCeoFounder: "Founder and CEO",
+  ftrCeoProfession: "Computer Engineer and Full Stack Developer",
   ftrCeoRoleOfficial: "Chief Executive Officer (CEO)",
   ftrCeoEmail: "Email:",
   ftrCeoWebsite: "Website:",
@@ -458,9 +460,9 @@ const fr = {
   cityPanelNoService: "Nous ne commercialisons pas les services là où YALA n'est pas encore actif.",
   cityPanelDistricts: "Arrondissements de Nouakchott",
 
-  heroBrand: "YALA Technologies – Mauritania",
+  heroBrand: "YALA TECHNOLOGIES – MAURITANIA SUARL",
   heroCredit: "Direction Générale",
-  heroKicker: "Course · Livraison · Services à la demande",
+  heroKicker: "Professionnalisme • Innovation • Organisation • Sécurité • Fiabilité • Excellence",
   heroLead: "Une plateforme de transport et de livraison rapide, sûre et fiable en Mauritanie.",
   hf1: "Réservez en quelques minutes",
   hf2: "Envoyez et recevez des livraisons",
@@ -685,7 +687,7 @@ const fr = {
 
   bandTitle: "Prêt quand vous l'êtes", bandText: "Créez votre compte YALA et commencez dès aujourd'hui.",
 
-  fdEyebrow: "Créé par", fdName: "Housseinou Sakho",
+  fdName: "Housseinou Sakho",
   fdRole: "Directeur Général (CEO)", fdOrg: "YALA Technologies",
   fdTagline: "Faire avancer la Mauritanie",
 
@@ -696,11 +698,13 @@ const fr = {
   ftrTerms: "Conditions d'utilisation", ftrDeletion: "Suppression du compte",
   ftrMade: "Fièrement conçu en Mauritanie", ftrRights: "Tous droits réservés.",
   ftrNote: "YALA Technologies – Mauritanie · support@yalataxi.live · +222 22 11 43 73",
-  ftrCeoCreated: "Créé par :",
+  ftrCeoCreated: "",
+  ftrCeoFounder: "Fondateur et Directeur Général",
+  ftrCeoProfession: "Ingénieur informaticien et développeur full stack",
   ftrCeoRoleOfficial: "Chief Executive Officer (CEO)",
   ftrCeoEmail: "E-mail :",
   ftrCeoWebsite: "Site web :",
-  ftrSloganOfficial: "YALA Technologies | Moving Mauritania Forward",
+  ftrSloganOfficial: "YALA Technologies | Faire avancer la Mauritanie",
 
   rpTitle: "Voyagez avec YALA",
   rpLead: "Demandez un chauffeur vérifié, consultez le tarif avant de confirmer et suivez votre course en temps réel, du départ à l'arrivée.",
@@ -854,9 +858,9 @@ const ar = {
   cityPanelNoService: "لا نعلن عن النقل أو التوصيل في المدن غير المفعّلة بعد.",
   cityPanelDistricts: "أحياء نواكشوط",
 
-  heroBrand: "YALA Technologies – Mauritania",
+  heroBrand: "YALA TECHNOLOGIES – MAURITANIA SUARL",
   heroCredit: "الإدارة العامة",
-  heroKicker: "رحلات · توصيل · خدمات عند الطلب",
+  heroKicker: "الاحترافية • الابتكار • التنظيم • الأمان • الموثوقية • التميز",
   heroLead: "منصة سريعة وآمنة وموثوقة للنقل والتوصيل في موريتانيا.",
   hf1: "احجز رحلة في دقائق",
   hf2: "أرسل واستلم الطلبات",
@@ -1081,7 +1085,7 @@ const ar = {
 
   bandTitle: "جاهزون عندما تكون جاهزًا", bandText: "أنشئ حسابك في YALA وابدأ اليوم.",
 
-  fdEyebrow: "أنشأها", fdName: "Housseinou Sakho",
+  fdName: "Housseinou Sakho",
   fdRole: "الرئيس التنفيذي (CEO)", fdOrg: "YALA Technologies",
   fdTagline: "نمضي بموريتانيا إلى الأمام",
 
@@ -1092,11 +1096,13 @@ const ar = {
   ftrTerms: "شروط الخدمة", ftrDeletion: "حذف الحساب",
   ftrMade: "صُنع بفخر في موريتانيا", ftrRights: "جميع الحقوق محفوظة.",
   ftrNote: "YALA Technologies – موريتانيا · support@yalataxi.live · +222 22 11 43 73",
-  ftrCeoCreated: "أنشأها:",
+  ftrCeoCreated: "",
+  ftrCeoFounder: "المؤسس والرئيس التنفيذي",
+  ftrCeoProfession: "مهندس حاسوب ومطوّر متكامل",
   ftrCeoRoleOfficial: "Chief Executive Officer (CEO)",
   ftrCeoEmail: "البريد الإلكتروني:",
   ftrCeoWebsite: "الموقع:",
-  ftrSloganOfficial: "YALA Technologies | Moving Mauritania Forward",
+  ftrSloganOfficial: "YALA Technologies | نمضي بموريتانيا إلى الأمام",
 
   rpTitle: "تنقّل مع YALA",
   rpLead: "اطلب سائقًا موثّقًا، واطّلع على الأجرة قبل التأكيد، وتابع رحلتك مباشرة من نقطة الانطلاق إلى الوصول.",

@@ -492,7 +492,9 @@ export function applyWebsiteSeo(route, lang = "en", options = {}) {
 
   document.documentElement.lang = l;
   document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
-  document.title = page.title;
+  // The public website tab is the parent company in the selected language.
+  // Product pages keep their own descriptions; they do not rename the company site.
+  document.title = brand;
 
   upsertMeta("description", page.description);
   upsertMeta("robots", "index, follow");
@@ -505,7 +507,7 @@ export function applyWebsiteSeo(route, lang = "en", options = {}) {
   upsertMeta("og:site_name", brand, "property");
   upsertMeta("og:type", "website", "property");
   upsertMeta("og:url", canonical, "property");
-  upsertMeta("og:title", page.title, "property");
+  upsertMeta("og:title", brand, "property");
   upsertMeta("og:description", page.description, "property");
   upsertMeta("og:image", ogImage, "property");
   upsertMeta("og:image:width", String(COMPANY.assets.ogImageWidth), "property");
@@ -516,7 +518,7 @@ export function applyWebsiteSeo(route, lang = "en", options = {}) {
 
   // No twitter:site — no X/Twitter handle has been verified for this company.
   upsertMeta("twitter:card", "summary_large_image");
-  upsertMeta("twitter:title", page.title);
+  upsertMeta("twitter:title", brand);
   upsertMeta("twitter:description", page.description);
   upsertMeta("twitter:image", ogImage);
   upsertMeta("twitter:image:alt", `${brand} — official logo`);
