@@ -73,6 +73,15 @@ import AmbassadorAdmin from "./admin/ambassador/AmbassadorAdmin";
 import AmbassadorDashboard from "./ambassador/AmbassadorDashboard";
 import CityTransferApprovalsCenter from "./admin/city/CityTransferApprovalsCenter";
 import EmployeeManagementCenter from "./admin/employees/EmployeeManagementCenter";
+import EmployeeIdCardsPage from "./admin/employees/EmployeeIdCardsPage";
+import {
+  HrContractsPage,
+  HrDashboardPage,
+  HrDepartmentsPage,
+  HrDocumentsPage,
+  HrPayrollPage,
+  HrReportsPage,
+} from "./admin/employees/HrPages";
 import AttendanceManagementCenter from "./admin/employees/AttendanceManagementCenter";
 import HrManagementCenter from "./admin/employees/HrManagementCenter";
 import VerificationCenter from "./admin/employees/VerificationCenter";
@@ -419,6 +428,8 @@ function App() {
   }, [page]);
 
   useEffect(() => {
+    // The public website keeps the company title. App names stay on their own screens.
+    if (getWebsiteRoute(currentPath)) return;
     if (isDeliveryCourierApp()) {
       markDeliveryCourierSession();
       document.title = "Yala Delivery";
@@ -610,11 +621,17 @@ function App() {
     else if (currentPath === "/admin/vehicles") setPage("admin-vehicles");
     else if (currentPath === "/admin/cities") setPage("admin-cities");
     else if (currentPath === "/admin/administration/city-transfers") setPage("admin-city-transfers");
-    else if (currentPath === "/admin/employees/id-cards") setPage("admin-employees");
+    else if (currentPath === "/admin/employees/id-cards") setPage("admin-id-cards");
     else if (currentPath === "/admin/employees") setPage("admin-employees");
     else if (currentPath === "/admin/employee-recognition") setPage("admin-employee-recognition");
   else if (currentPath === "/admin/attendance") setPage("admin-attendance");
-    else if (currentPath === "/admin/hr") setPage("admin-hr");
+    else if (currentPath === "/admin/hr/departments") setPage("admin-hr-departments");
+    else if (currentPath === "/admin/hr/contracts") setPage("admin-hr-contracts");
+    else if (currentPath === "/admin/hr/documents") setPage("admin-hr-documents");
+    else if (currentPath === "/admin/hr/payroll") setPage("admin-hr-payroll");
+    else if (currentPath === "/admin/hr/reports") setPage("admin-hr-reports");
+    else if (currentPath === "/admin/hr/operations") setPage("admin-hr");
+    else if (currentPath === "/admin/hr") setPage("admin-hr-dashboard");
     else if (currentPath === "/admin/verification") setPage("admin-verification");
     else if (currentPath === "/admin/break-notifications") setPage("admin-break-notifications");
     else if (currentPath === "/admin/finance-ops") setPage("admin-finance-ops");
@@ -1737,6 +1754,27 @@ function App() {
     );
   }
 
+  if (page === "admin-hr-dashboard") {
+    return withInstall(<HrDashboardPage />);
+  }
+  if (page === "admin-hr-departments") {
+    return withInstall(<HrDepartmentsPage />);
+  }
+  if (page === "admin-hr-contracts") {
+    return withInstall(<HrContractsPage />);
+  }
+  if (page === "admin-hr-documents") {
+    return withInstall(<HrDocumentsPage />);
+  }
+  if (page === "admin-hr-payroll") {
+    return withInstall(<HrPayrollPage />);
+  }
+  if (page === "admin-hr-reports") {
+    return withInstall(<HrReportsPage />);
+  }
+  if (page === "admin-id-cards") {
+    return withInstall(<EmployeeIdCardsPage />);
+  }
   if (page === "admin-hr") {
     // Employees & HR -> HR Management (Phase 3).
     //
@@ -1745,7 +1783,7 @@ function App() {
     // named human step — nothing is approved, disciplined, scored or paid automatically,
     // and the backend enforces the HR Staff / HR Manager / Administrator tiers.
     return withInstall(
-      <AdminShellPage pathname="/admin/hr" title="HR Management">
+      <AdminShellPage pathname="/admin/hr/operations" title="HR Operations">
         <HrManagementCenter />
       </AdminShellPage>
     );

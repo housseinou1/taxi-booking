@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import "./VerificationCenter.css";
+import HrChrome, { useHrLang } from "./HrChrome";
 import { fetchEmployeeLinkage } from "./attendanceApi";
 import {
   fetchVerificationCeoOverview,
@@ -24,9 +25,9 @@ import {
  */
 
 const TABS = [
-  { id: "verify", label: "My Verification" },
-  { id: "monitor", label: "Supervisor Monitoring" },
-  { id: "ceo", label: "CEO Overview" },
+  { id: "verify", label: "myVerification" },
+  { id: "monitor", label: "supervisorMonitoring" },
+  { id: "ceo", label: "ceoOverview" },
 ];
 
 function secondsLeft(expiresAt) {
@@ -44,11 +45,12 @@ function clock(seconds) {
 function message(error) {
   const detail = error?.response?.data?.detail;
   if (detail) return detail;
-  if (error?.response?.status === 403) return "Your role does not permit this view.";
-  return "The request could not be completed.";
+  if (error?.response?.status === 403) return "roleDenied";
+  return "requestFailed";
 }
 
 export default function VerificationCenter() {
+  const { t } = useHrLang();
   const [tab, setTab] = useState("verify");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -91,7 +93,8 @@ export default function VerificationCenter() {
         setOverview(response.data);
       }
     } catch (err) {
-      setError(message(err));
+      const raw = message(err);
+      setError(raw === "roleDenied" || raw === "requestFailed" ? t(raw) : raw);
     } finally {
       setLoading(false);
     }
@@ -118,19 +121,17 @@ export default function VerificationCenter() {
       setNotice(ok);
       await load();
     } catch (err) {
-      setError(message(err));
+      const raw = message(err);
+      setError(raw === "roleDenied" || raw === "requestFailed" ? t(raw) : raw);
     }
   };
 
   return (
+    <HrChrome>
     <div className="vc">
       <header className="vc__head">
-        <h2>Hourly Employee Verification</h2>
-        <p className="vc__sub">
-          A secure six-digit code is issued after 60 minutes of scheduled work and sent to the
-          employee&apos;s verified phone. Codes are generated server-side, stored hashed, expire
-          in five minutes, are single-use, and are never exposed to this interface.
-        </p>
+        <h2>{t("hourlyVerification")}</h2>
+        <p className="vc__sub">{t("verificationLead")}</p>
       </header>
 
       <nav className="vc__tabs">
@@ -141,7 +142,7 @@ export default function VerificationCenter() {
             className={`vc__tab ${tab === item.id ? "is-active" : ""}`}
             onClick={() => setTab(item.id)}
           >
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </nav>
@@ -170,7 +171,7 @@ export default function VerificationCenter() {
               {status.challenge ? (
                 <div className="vc__challenge">
                   <div className="vc__countdown">
-                    <span className="vc__countdown-label">Code expires in</span>
+                    <span className="vc__countdown-label">{t("codeExpires")}</span>
                     <span className="vc__countdown-value">{clock(remaining)}</span>
                   </div>
                   <ul className="vc__meta">
@@ -235,7 +236,7 @@ export default function VerificationCenter() {
               ) : null}
 
               <div className="vc__recovery">
-                <h3>Secure recovery</h3>
+                <h3>{t("secureRecovery")}</h3>
                 <p className="vc__hint">
                   Cannot receive the code? Escalate to your supervisor. The session stays locked
                   until the recovery is reviewed by a human — it is never bypassed automatically.
@@ -294,15 +295,15 @@ export default function VerificationCenter() {
             <table className="vc__table">
               <thead>
                 <tr>
-                  <th>Employee</th>
-                  <th>Department</th>
-                  <th>Location</th>
-                  <th>Mode</th>
-                  <th>Clock-in</th>
-                  <th>Last verified</th>
-                  <th>Next due</th>
-                  <th>Status</th>
-                  <th>Missed</th>
+                  <th>{t("employees")}</th>
+                  <th>{t("department")}</th>
+                  <th>{t("location")}</th>
+                  <th>{t("mode")}</th>
+                  <th>{t("clockIn")}</th>
+                  <th>{t("lastVerified")}</th>
+                  <th>{t("nextDue")}</th>
+                  <th>{t("status")}</th>
+                  <th>{t("missed")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -363,17 +364,17 @@ export default function VerificationCenter() {
                 ))}
               </div>
 
-              <h3>By city</h3>
+              <h3>{t("byCity")}</h3>
               <div className="vc__tablewrap">
                 <table className="vc__table">
                   <thead>
                     <tr>
-                      <th>City</th>
-                      <th>Working</th>
-                      <th>Verified</th>
-                      <th>Pending</th>
-                      <th>Missed</th>
-                      <th>On break</th>
+                      <th>{t("city")}</th>
+                      <th>{t("working")}</th>
+                      <th>{t("verified")}</th>
+                      <th>{t("pending")}</th>
+                      <th>{t("missed")}</th>
+                      <th>{t("onBreak")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -391,16 +392,16 @@ export default function VerificationCenter() {
                 </table>
               </div>
 
-              <h3>By department</h3>
+              <h3>{t("byDepartment")}</h3>
               <div className="vc__tablewrap">
                 <table className="vc__table">
                   <thead>
                     <tr>
-                      <th>Department</th>
-                      <th>Working</th>
-                      <th>Verified</th>
-                      <th>Pending</th>
-                      <th>Missed</th>
+                      <th>{t("department")}</th>
+                      <th>{t("working")}</th>
+                      <th>{t("verified")}</th>
+                      <th>{t("pending")}</th>
+                      <th>{t("missed")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -422,5 +423,6 @@ export default function VerificationCenter() {
       ) : null}
 
     </div>
+    </HrChrome>
   );
 }

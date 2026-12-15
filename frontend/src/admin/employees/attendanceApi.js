@@ -12,23 +12,23 @@ import { API_URL } from "../../apiConfig";
 const BASE = `${API_URL}/employees/attendance`;
 
 export const WORK_MODES = [
-  { value: "office", label: "Office-based" },
-  { value: "remote", label: "Remote" },
-  { value: "hybrid", label: "Hybrid" },
+  { value: "office", label: "officeBased" },
+  { value: "remote", label: "remote" },
+  { value: "hybrid", label: "hybrid" },
 ];
 
 export const SCHEDULE_TYPES = [
-  { value: "full_time", label: "Full-time" },
-  { value: "part_time", label: "Part-time" },
-  { value: "flexible", label: "Flexible shifts" },
+  { value: "full_time", label: "fullTime" },
+  { value: "part_time", label: "partTime" },
+  { value: "flexible", label: "flexible" },
 ];
 
 export const LEAVE_TYPES = [
-  { value: "annual", label: "Annual leave" },
-  { value: "sick", label: "Sick leave" },
-  { value: "unpaid", label: "Unpaid leave" },
-  { value: "parental", label: "Parental leave" },
-  { value: "other", label: "Other approved leave" },
+  { value: "annual", label: "annualLeave" },
+  { value: "sick", label: "sickLeave" },
+  { value: "unpaid", label: "unpaidLeave" },
+  { value: "parental", label: "parentalLeave" },
+  { value: "other", label: "otherLeave" },
 ];
 
 export function fetchAttendanceStatus() {

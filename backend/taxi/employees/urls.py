@@ -44,6 +44,18 @@ from employees.views_break_notifications import (
     BreakNotificationRunView,
     BreakStatusView,
 )
+from employees.views_hr_records import (
+    ApprovalActionView,
+    ContractApproveView,
+    ContractDocumentView,
+    ContractListCreateView,
+    DepartmentListCreateView,
+    DocumentFileView,
+    DocumentListCreateView,
+    PayrollApproveView,
+    PayrollEntryCreateView,
+    PayrollPeriodListCreateView,
+)
 from employees.views_hr import (
     AbsenceActionView,
     AbsenceView,
@@ -279,5 +291,19 @@ urlpatterns = [
         "employees/me/linkage/",
         EmployeeLinkageView.as_view(),
         name="employee-me-linkage",
+    ),
+    path("employees/contracts/", ContractListCreateView.as_view(), name="hr-contracts"),
+    path("employees/contracts/<int:pk>/document/", ContractDocumentView.as_view(), name="hr-contract-document"),
+    path("employees/contracts/<int:pk>/approve/", ContractApproveView.as_view(), name="hr-contract-approve"),
+    path("employees/documents/", DocumentListCreateView.as_view(), name="hr-documents"),
+    path("employees/documents/<int:pk>/file/", DocumentFileView.as_view(), name="hr-document-file"),
+    path("employees/departments/", DepartmentListCreateView.as_view(), name="hr-departments"),
+    path("employees/payroll/periods/", PayrollPeriodListCreateView.as_view(), name="hr-payroll-periods"),
+    path("employees/payroll/periods/<int:pk>/entries/", PayrollEntryCreateView.as_view(), name="hr-payroll-entry"),
+    path("employees/payroll/periods/<int:pk>/approve/", PayrollApproveView.as_view(), name="hr-payroll-approve"),
+    path(
+        "employees/<str:employee_number>/approval/<str:action>/",
+        ApprovalActionView.as_view(),
+        name="hr-approval-action",
     ),
 ] + router.urls

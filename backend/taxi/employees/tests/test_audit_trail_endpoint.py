@@ -63,6 +63,9 @@ class EmployeeAuditTrailTests(TestCase):
         )
         self.assertEqual(created.status_code, 201, created.content)
         number = created.json()["employee_number"]
+        for action in ("hr-verify", "ceo", "activate"):
+            step = self.client.post(f"/employees/{number}/approval/{action}/")
+            self.assertEqual(step.status_code, 200, step.content)
         issued = self.client.post(f"/employees/{number}/cards/issue/")
         self.assertIn(issued.status_code, (200, 201), issued.content)
         return number, issued.json()["card_number"]

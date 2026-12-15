@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { AlertBanner, InlineError } from "../components/library";
 import { registerEmployee, uploadPhoto } from "./employeesApi";
+import { useHrLang } from "./HrChrome";
 
 const PHOTO_ACCEPT = "image/jpeg,image/png";
 
@@ -14,6 +15,7 @@ const INITIAL = {
 };
 
 export default function EmployeeRegistrationForm({ notify, onRegistered }) {
+  const { t } = useHrLang();
   const [values, setValues] = useState(INITIAL);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -60,12 +62,12 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
   const validate = () => {
     const errors = {};
     if (!values.full_name.trim()) {
-      errors.full_name = "Full name is required.";
+      errors.full_name = t("fullNameRequired");
     }
     if (!idPhotoFile) {
-      errors.id_photo = "ID photograph is required.";
+      errors.id_photo = t("photoRequired");
     } else if (!/^image\/(jpeg|png)$/i.test(idPhotoFile.type)) {
-      errors.id_photo = "Use a JPEG or PNG photograph.";
+      errors.id_photo = t("photoType");
     }
     return errors;
   };
@@ -103,20 +105,18 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
           const detail = photoErr?.response?.data?.detail;
           setFormError(
             detail ||
-              "Employee was registered, but the ID photograph could not be uploaded. Upload it from the profile."
+              t("photoFailed")
           );
-          notify?.("warning", detail || "Register succeeded; photograph upload failed — use the profile to retry.");
+          notify?.("warning", detail || t("photoFailed"));
         }
       }
       if (!photoUploadFailed) {
         notify?.({
           tone: "success",
-          title: "Employee registered",
+          title: t("registeredTitle"),
           message: employeeNumber
-            ? photoUploaded
-              ? `Assigned ${employeeNumber}. ID photograph saved securely.`
-              : `Assigned ${employeeNumber}.`
-            : "Employee record created.",
+            ? (photoUploaded ? t("assignedPhoto") : t("assigned")).replace("{number}", employeeNumber)
+            : t("recordCreated"),
         });
         setValues(INITIAL);
         setIdPhotoFile(null);
@@ -129,8 +129,8 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
       const status = err?.response?.status;
       const payload = err?.response?.data;
       if (status === 403) {
-        setFormError("You are not authorized to register employees.");
-        notify?.("danger", "You are not authorized to register employees.");
+        setFormError(t("notAuthorized"));
+        notify?.("danger", t("notAuthorized"));
       } else if (status === 400 && payload && typeof payload === "object") {
         const nextErrors = {};
         Object.entries(payload).forEach(([key, value]) => {
@@ -140,10 +140,10 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
         setFieldErrors(nextErrors);
         if (payload.detail) setFormError(String(payload.detail));
         if (!Object.keys(nextErrors).length && !payload.detail) {
-          setFormError("Registration failed. Please check the form and try again.");
+          setFormError(t("registrationFailed"));
         }
       } else {
-        setFormError(payload?.detail || err?.message || "Registration failed.");
+        setFormError(payload?.detail || err?.message || t("registrationFailed"));
       }
     } finally {
       setSubmitting(false);
@@ -153,16 +153,16 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
   return (
     <form className="emp-form" onSubmit={handleSubmit} noValidate>
       {formError ? (
-        <AlertBanner tone="danger" title="Registration error">
+        <AlertBanner tone="danger" title={t("registrationError")}>
           {formError}
         </AlertBanner>
       ) : null}
 
-      <p className="emp-note">Employee number is assigned automatically. ID photograph required.</p>
+      <p className="emp-note">{t("regNote")}</p>
 
       <div className="emp-field-grid">
         <div className={`emp-field ${fieldErrors.full_name ? "emp-field--error" : ""}`.trim()}>
-          <label htmlFor="emp-full-name">Full name *</label>
+          <label htmlFor="emp-full-name">{t("fullName")} *</label>
           <input
             id="emp-full-name"
             name="full_name"
@@ -182,7 +182,7 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
           {/* DOB is collected as a write-only field here. It is NEVER displayed
               back in the directory or profile (backend has no field-level DOB
               permission — Phase 5 gap, see report). */}
-          <label htmlFor="emp-dob">Date of birth</label>
+          <label htmlFor="emp-dob">{t("dob")}</label>
           <input
             id="emp-dob"
             name="date_of_birth"
@@ -197,7 +197,7 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
         </div>
 
         <div className={`emp-field ${fieldErrors.department ? "emp-field--error" : ""}`.trim()}>
-          <label htmlFor="emp-department">Department</label>
+          <label htmlFor="emp-department">{t("department")}</label>
           <input
             id="emp-department"
             name="department"
@@ -212,7 +212,7 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
         </div>
 
         <div className={`emp-field ${fieldErrors.job_title ? "emp-field--error" : ""}`.trim()}>
-          <label htmlFor="emp-job-title">Job title</label>
+          <label htmlFor="emp-job-title">{t("jobTitle")}</label>
           <input
             id="emp-job-title"
             name="job_title"
@@ -227,7 +227,7 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
         </div>
 
         <div className={`emp-field ${fieldErrors.employment_start_date ? "emp-field--error" : ""}`.trim()}>
-          <label htmlFor="emp-start-date">Employment start date</label>
+          <label htmlFor="emp-start-date">{t("startDate")}</label>
           <input
             id="emp-start-date"
             name="employment_start_date"
@@ -244,12 +244,12 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
         <div
           className={`emp-field emp-field--photo ${fieldErrors.id_photo ? "emp-field--error" : ""}`.trim()}
         >
-          <label htmlFor="emp-id-photo">Employee ID photograph *</label>
+          <label htmlFor="emp-id-photo">{t("photoLabel")} *</label>
           <div className="emp-registration-photo">
             {idPhotoPreview ? (
-              <img className="emp-photo" src={idPhotoPreview} alt="ID photo preview" />
+              <img className="emp-photo" src={idPhotoPreview} alt={t("photoAlt")} />
             ) : (
-              <span className="emp-photo emp-photo__placeholder">No photo selected</span>
+              <span className="emp-photo emp-photo__placeholder">{t("noPhoto")}</span>
             )}
             <input
               id="emp-id-photo"
@@ -271,7 +271,7 @@ export default function EmployeeRegistrationForm({ notify, onRegistered }) {
           className="admin-lib-btn admin-lib-btn--primary"
           disabled={submitting}
         >
-          {submitting ? "Registering…" : "Register employee"}
+          {submitting ? t("registering") : t("registerEmployee")}
         </button>
       </div>
     </form>

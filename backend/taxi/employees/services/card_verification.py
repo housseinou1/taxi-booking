@@ -30,6 +30,7 @@ DEFAULT_RETENTION_DAYS = 90
 RESULT_VALID = "valid"
 RESULT_EXPIRED = "expired"
 RESULT_REVOKED = "revoked"
+RESULT_LOST = "lost"
 RESULT_REPLACED = "replaced"
 RESULT_DEACTIVATED = "deactivated"
 RESULT_UNKNOWN = "unknown"
@@ -64,6 +65,7 @@ def _result_for_card(card: EmployeeIDCard, now=None) -> str:
     return {
         CardStatus.EXPIRED: RESULT_EXPIRED,
         CardStatus.REVOKED: RESULT_REVOKED,
+        CardStatus.LOST: RESULT_LOST,
         CardStatus.REPLACED: RESULT_REPLACED,
         CardStatus.DEACTIVATED: RESULT_DEACTIVATED,
     }.get(card.status, RESULT_UNKNOWN)

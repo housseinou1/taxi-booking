@@ -2,10 +2,23 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 
-from employees.models import CardStatus, EmployeeIDCard, EmploymentStatus, StaffEmployee
+from employees.models import (
+    ApprovalStage,
+    AttendanceRecord,
+    CardStatus,
+    EmployeeDocument,
+    EmployeeIDCard,
+    EmploymentContract,
+    EmploymentStatus,
+    LeaveRecord,
+    StaffEmployee,
+)
+from security.models import AuditLog
 
 
 def _active_valid_card_subquery():
@@ -34,25 +47,42 @@ def build_id_card_dashboard() -> dict:
         | Q(status=CardStatus.VALID, expires_at__lte=now)
     )
 
-    pending_hr = employees.filter(employment_status=EmploymentStatus.ACTIVE).filter(
-        Q(photo_key="") | Q(signature_key="") | Q(signature_consent_confirmed=False)
+    today = now.date()
+    soon = today + timedelta(days=30)
+    expiring_documents = EmployeeDocument.objects.filter(
+        expires_on__gte=today, expires_on__lte=soon
     ).count()
-
-    active_staff_no_card = employees.filter(employment_status=EmploymentStatus.ACTIVE).exclude(
-        Exists(has_active)
+    expiring_contracts = EmploymentContract.objects.filter(
+        status=EmploymentContract.Status.ACTIVE,
+        end_date__gte=today,
+        end_date__lte=soon,
     ).count()
+    recent_activity = [
+        {
+            "summary": row.summary,
+            "created_at": row.created_at.isoformat(),
+            "entity_id": row.entity_id,
+        }
+        for row in AuditLog.objects.filter(entity_type__in=["employee", "id_card", "document"])
+        .order_by("-created_at")[:12]
+    ]
 
     return {
         "generated_at": now.isoformat(),
         "total_employees": total_employees,
         "employees_with_active_card": with_active,
         "employees_without_active_card": max(total_employees - with_active, 0),
-        "pending_hr_verification": pending_hr,
-        "pending_ceo_approval": active_staff_no_card,
+        "pending_hr_verification": employees.filter(
+            approval_stage=ApprovalStage.PENDING_HR
+        ).count(),
+        "pending_ceo_approval": employees.filter(
+            approval_stage=ApprovalStage.PENDING_CEO
+        ).count(),
+        "total_cards_issued": cards.count(),
         "active_cards": active_cards.count(),
         "expired_cards": expired_cards.count(),
         "suspended_cards": employees.filter(employment_status=EmploymentStatus.SUSPENDED).count(),
-        "lost_cards": cards.filter(status=CardStatus.REVOKED).count(),
+        "lost_cards": cards.filter(status=CardStatus.LOST).count(),
         "replacement_requests": cards.filter(status=CardStatus.REPLACED).count(),
         "revoked_cards": cards.filter(status=CardStatus.REVOKED).count(),
         "replaced_cards": cards.filter(status=CardStatus.REPLACED).count(),
@@ -62,4 +92,52 @@ def build_id_card_dashboard() -> dict:
             .annotate(count=Count("id"))
             .order_by("-count")[:20]
         ),
+        "by_position": list(
+            employees.values("job_title")
+            .annotate(count=Count("id"))
+            .order_by("-count")[:40]
+        ),
+        "by_city": list(
+            employees.values("office_city")
+            .annotate(count=Count("id"))
+            .order_by("-count")
+        ),
+        "active_employees": employees.filter(employment_status=EmploymentStatus.ACTIVE).count(),
+        "inactive_employees": employees.filter(employment_status=EmploymentStatus.INACTIVE).count(),
+        "suspended_employees": employees.filter(
+            employment_status=EmploymentStatus.SUSPENDED
+        ).count(),
+        "terminated_employees": employees.filter(
+            employment_status=EmploymentStatus.TERMINATED
+        ).count(),
+        "with_start_date": employees.exclude(employment_start_date__isnull=True).count(),
+        "without_start_date": employees.filter(employment_start_date__isnull=True).count(),
+        "missing_photo": employees.filter(photo_key="").count(),
+        "missing_signature": employees.filter(
+            Q(signature_key="") | Q(signature_consent_confirmed=False)
+        ).count(),
+        "cards_expiring_within_30_days": cards.filter(
+            status=CardStatus.VALID,
+            expires_at__gt=now,
+            expires_at__lte=now + timedelta(days=30),
+        ).count(),
+        "documents_expiring_within_30_days": expiring_documents,
+        "contracts_expiring_within_30_days": expiring_contracts,
+        "attendance_today": {
+            "present": AttendanceRecord.objects.filter(
+                work_date=today, status=AttendanceRecord.Status.PRESENT
+            ).count(),
+            "late": AttendanceRecord.objects.filter(
+                work_date=today, status=AttendanceRecord.Status.LATE
+            ).count(),
+            "absent": AttendanceRecord.objects.filter(
+                work_date=today, status=AttendanceRecord.Status.ABSENT
+            ).count(),
+            "on_leave": AttendanceRecord.objects.filter(
+                work_date=today, status=AttendanceRecord.Status.ON_LEAVE
+            ).count(),
+        },
+        "leave_pending": LeaveRecord.objects.filter(status=LeaveRecord.Status.PENDING).count(),
+        "employment_document_expiry_tracked": True,
+        "recent_activity": recent_activity,
     }

@@ -117,7 +117,7 @@ class StaffEmployeeViewSet(viewsets.ModelViewSet):
             return [IsHrStaff()]
         if self.action in {"change_status", "issue_card", "renew_card", "replace_card"}:
             return [IsHrManager()]
-        if self.action in {"activate_card", "deactivate_card", "revoke_card", "audit_trail", "signature_remove"}:
+        if self.action in {"activate_card", "deactivate_card", "revoke_card", "mark_lost", "audit_trail", "signature_remove"}:
             return [IsEmployeeAdministrator()]
         # Default-deny posture: any unlisted action requires the admin tier.
         return [IsEmployeeAdministrator()]
@@ -150,6 +150,8 @@ class StaffEmployeeViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         data = dict(serializer.validated_data)
         data.pop("employee_number", None)  # defensive; never client-set
+        data["approval_stage"] = "pending_hr"
+        data["employment_status"] = "inactive"
         employee = create_staff_employee(**data)
         serializer.instance = employee
         log_employee_event(
@@ -192,8 +194,18 @@ class StaffEmployeeViewSet(viewsets.ModelViewSet):
         ser.is_valid(raise_exception=True)
         new_status = ser.validated_data["employment_status"]
         old_status = employee.employment_status
+        if new_status == "active" and employee.approval_stage in {
+            "pending_hr",
+            "pending_ceo",
+            "rejected",
+        }:
+            raise ValidationError(
+                {"detail": "Activation follows HR verification and CEO approval."}
+            )
+        if new_status == "active" and employee.approval_stage == "ceo_approved":
+            employee.approval_stage = "active"
         employee.employment_status = new_status
-        employee.save(update_fields=["employment_status", "updated_at"])
+        employee.save(update_fields=["employment_status", "approval_stage", "updated_at"])
         log_employee_event(
             request,
             event="employee.status_change",
@@ -271,6 +283,20 @@ class StaffEmployeeViewSet(viewsets.ModelViewSet):
         ser.is_valid(raise_exception=True)
         try:
             card = card_service.revoke_card(card, request=request, reason=ser.validated_data.get("reason", ""))
+        except card_service.CardLifecycleError as exc:
+            raise ValidationError({"detail": str(exc)})
+        return Response(EmployeeIDCardSerializer(card).data)
+
+    @action(detail=True, methods=["post"], url_path=r"cards/(?P<card_pk>[0-9]+)/lost")
+    def mark_lost(self, request, employee_number=None, card_pk=None):
+        employee = self.get_object()
+        card = self._card_by_pk(employee, card_pk)
+        ser = CardActionSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            card = card_service.mark_card_lost(
+                card, request=request, reason=ser.validated_data.get("reason", "")
+            )
         except card_service.CardLifecycleError as exc:
             raise ValidationError({"detail": str(exc)})
         return Response(EmployeeIDCardSerializer(card).data)

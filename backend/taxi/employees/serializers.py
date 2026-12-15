@@ -73,6 +73,7 @@ class StaffEmployeeSerializer(serializers.ModelSerializer):
             "employment_start_date",
             "employment_status",
             "employment_status_display",
+            "approval_stage",
             "user",
             "active_card",
             "created_at",
@@ -82,6 +83,7 @@ class StaffEmployeeSerializer(serializers.ModelSerializer):
             "id",
             "employee_number",
             "employment_status",  # changed only via the status action
+            "approval_stage",
             "created_at",
             "updated_at",
         ]

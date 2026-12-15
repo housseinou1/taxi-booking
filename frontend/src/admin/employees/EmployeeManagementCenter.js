@@ -7,29 +7,27 @@ import { deriveEmployeeTier } from "./employeesApi";
 import EmployeeDirectory from "./EmployeeDirectory";
 import EmployeeRegistrationForm from "./EmployeeRegistrationForm";
 import EmployeeProfile from "./EmployeeProfile";
-import EmployeeIdCardDashboard from "./EmployeeIdCardDashboard";
-import { idCardAdminUiEnabled } from "../../config/backendFeatureGates";
 import "../beta/BetaDashboard.css";
 import "./EmployeeManagementCenter.css";
-import "./EmployeeIdCardDashboard.css";
+import HrChrome, { useHrLang } from "./HrChrome";
 
 const TABS = [
-  { id: "dashboard", label: "ID Card Dashboard" },
-  { id: "directory", label: "Directory" },
-  { id: "register", label: "Register" },
+  { id: "directory", labelKey: "hr-directory" },
+  { id: "register", labelKey: "hr-register" },
 ];
 
 function initialTabFromLocation() {
-  if (typeof window !== "undefined" && window.location.pathname.includes("/id-cards")) {
-    if (!idCardAdminUiEnabled()) return "directory";
-    return "dashboard";
-  }
   const params = new URLSearchParams(window.location.search);
   const view = (params.get("view") || "").toLowerCase();
   if (view === "register" || view === "registration") return "register";
-  if (view === "directory") return "directory";
-  if (view === "dashboard" || view === "id-cards") return "dashboard";
-  return "dashboard";
+  return "directory";
+}
+
+function titleKeyForTab(tab) {
+  if (tab === "register") return "hr-register";
+  const view = new URLSearchParams(window.location.search).get("view");
+  if ((view || "").toLowerCase() === "directory") return "hr-directory";
+  return "hr-employees";
 }
 
 function EmployeeManagementCenterInner() {
@@ -41,22 +39,13 @@ function EmployeeManagementCenterInner() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  useEffect(() => {
-    if (
-      typeof window !== "undefined" &&
-      window.location.pathname.includes("/id-cards") &&
-      !idCardAdminUiEnabled()
-    ) {
-      window.history.replaceState({}, "", "/admin/employees?view=directory");
-      setTab("directory");
-    }
-  }, []);
   const [selectedEmployeeNumber, setSelectedEmployeeNumber] = useState(null);
   // Bump to force the directory to reload after a mutation (register/edit).
   const [directoryReloadKey, setDirectoryReloadKey] = useState(0);
 
   const { permissions } = usePermissions();
   const toast = useToast();
+  const { t } = useHrLang();
 
   const tier = useMemo(() => deriveEmployeeTier(permissions), [permissions]);
 
@@ -94,6 +83,7 @@ function EmployeeManagementCenterInner() {
 
   if (selectedEmployeeNumber) {
     return (
+      <HrChrome>
       <div className="beta emp-center">
         <EmployeeProfile
           employeeNumber={selectedEmployeeNumber}
@@ -104,13 +94,16 @@ function EmployeeManagementCenterInner() {
           onBack={closeProfile}
         />
       </div>
+      </HrChrome>
     );
   }
 
   return (
+    <HrChrome>
     <div className="beta emp-center">
-      <div className="emp-tabs" role="tablist" aria-label="Employee management sections">
-        {TABS.filter((item) => item.id !== "dashboard" || idCardAdminUiEnabled()).map((item) => (
+      <h1 className="yala-hr__title">{t(titleKeyForTab(tab))}</h1>
+      <div className="emp-tabs" role="tablist" aria-label={t("hr-employees")}>
+        {TABS.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -119,18 +112,10 @@ function EmployeeManagementCenterInner() {
             className={`emp-tab ${tab === item.id ? "emp-tab--active" : ""}`.trim()}
             onClick={() => selectTab(item.id)}
           >
-            {item.label}
+            {t(item.labelKey)}
           </button>
         ))}
       </div>
-
-      {tab === "dashboard" && idCardAdminUiEnabled() ? (
-        <EmployeeIdCardDashboard
-          canAdminister={tier.canAdminister}
-          notify={notify}
-          onOpenDirectory={() => selectTab("directory")}
-        />
-      ) : null}
 
       {tab === "directory" ? (
         <EmployeeDirectory
@@ -147,12 +132,15 @@ function EmployeeManagementCenterInner() {
         />
       ) : null}
     </div>
+    </HrChrome>
   );
 }
 
 export default function EmployeeManagementCenter() {
+  const { t } = useHrLang();
+  const titleKey = titleKeyForTab(initialTabFromLocation());
   return (
-    <AdminShellPage pathname="/admin/employees" title="Employee Management">
+    <AdminShellPage pathname="/admin/employees" title={t(titleKey)}>
       <EmployeeManagementCenterInner />
     </AdminShellPage>
   );

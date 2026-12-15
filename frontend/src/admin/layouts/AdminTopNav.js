@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { filterTopNavItems } from "./permissions/topNavConfig";
+import { HR_LANG_EVENT, readHrLang } from "../employees/hrCopy";
 import { resolveNavPath } from "./permissions/sidebarNavConfig";
 import { usePermissions } from "../permissions/PermissionContext";
 import AdminTopNavIcon from "./AdminTopNavIcons";
@@ -9,7 +10,14 @@ const normalize = (value) => (value || "").replace(/\/+$/, "") || "/";
 
 export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
   const { permissions } = usePermissions();
-  const groups = useMemo(() => filterTopNavItems(permissions), [permissions]);
+  const [hrLang, setHrLang] = useState(readHrLang);
+  const groups = useMemo(() => filterTopNavItems(permissions, hrLang), [permissions, hrLang]);
+
+  useEffect(() => {
+    const sync = () => setHrLang(readHrLang());
+    window.addEventListener(HR_LANG_EVENT, sync);
+    return () => window.removeEventListener(HR_LANG_EVENT, sync);
+  }, []);
   const [openId, setOpenId] = useState(null);
   const navRef = useRef(null);
   const groupBtnRefs = useRef([]);

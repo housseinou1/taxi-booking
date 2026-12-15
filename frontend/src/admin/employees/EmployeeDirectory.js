@@ -13,12 +13,10 @@ import {
   EMPLOYMENT_STATUS_OPTIONS,
 } from "./employeesApi";
 import EmployeePhotoThumb from "./EmployeePhotoThumb";
+import { useHrLang } from "./HrChrome";
 
 const PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 300;
-
-const DEPARTMENT_PLACEHOLDER = "All departments";
-const STATUS_PLACEHOLDER = "All statuses";
 
 function dateOnly(iso) {
   if (!iso) return "—";
@@ -28,6 +26,7 @@ function dateOnly(iso) {
 }
 
 export default function EmployeeDirectory({ reloadKey = 0, notify, onSelectEmployee }) {
+  const { t } = useHrLang();
   const [rows, setRows] = useState([]);
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -100,13 +99,13 @@ export default function EmployeeDirectory({ reloadKey = 0, notify, onSelectEmplo
         <EmployeePhotoThumb employeeNumber={row.employee_number} />
       ),
     },
-    { id: "employee_number", label: "Employee #" },
-    { id: "full_name", label: "Full name" },
-    { id: "department", label: "Department" },
-    { id: "job_title", label: "Job title" },
+    { id: "employee_number", label: t("employeeNumberCol") },
+    { id: "full_name", label: t("fullName") },
+    { id: "department", label: t("department") },
+    { id: "job_title", label: t("jobTitle") },
     {
       id: "employment_status",
-      label: "Status",
+      label: t("status"),
       render: (row) => (
         <StatusChip
           label={row.employment_status || "—"}
@@ -116,7 +115,7 @@ export default function EmployeeDirectory({ reloadKey = 0, notify, onSelectEmplo
     },
     {
       id: "employment_start_date",
-      label: "Start date",
+      label: t("startDate"),
       render: (row) => dateOnly(row.employment_start_date),
     },
     // date_of_birth is intentionally NOT a column here.
@@ -126,7 +125,7 @@ export default function EmployeeDirectory({ reloadKey = 0, notify, onSelectEmplo
   ];
 
   return (
-    <section aria-label="Employee directory">
+    <section aria-label={t("directoryLabel")}>
       <FilterBar
         onReset={() => {
           setSearch("");
@@ -135,28 +134,31 @@ export default function EmployeeDirectory({ reloadKey = 0, notify, onSelectEmplo
         }}
       >
         <label className="admin-field emp-toolbar__search">
-          <span className="admin-field__label">Search</span>
+          <span className="admin-field__label">{t("search")}</span>
           <input
             type="search"
             className="admin-lib-select"
             value={search}
-            placeholder="Search name, number, department…"
+            placeholder={t("search")}
             onChange={(e) => setSearch(e.target.value)}
           />
         </label>
         <Select
-          label="Department"
+          label={t("department")}
           value={department}
           onChange={setDepartment}
           options={departmentOptions}
-          placeholder={DEPARTMENT_PLACEHOLDER}
+          placeholder={t("allDepartments")}
         />
         <Select
-          label="Employment status"
+          label={t("status")}
           value={employmentStatus}
           onChange={setEmploymentStatus}
-          options={EMPLOYMENT_STATUS_OPTIONS}
-          placeholder={STATUS_PLACEHOLDER}
+          options={EMPLOYMENT_STATUS_OPTIONS.map((item) => ({
+            ...item,
+            label: t(item.value),
+          }))}
+          placeholder={t("allStatuses")}
         />
       </FilterBar>
 

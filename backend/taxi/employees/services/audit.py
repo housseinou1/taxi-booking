@@ -60,6 +60,18 @@ EMPLOYEE_EVENTS = frozenset(
         "card.activate",
         "card.deactivate",
         "card.revoke",
+        "card.lost",
+        "employee.hr_verify",
+        "employee.ceo_approve",
+        "employee.ceo_reject",
+        "employee.activate",
+        "contract.create",
+        "contract.upload",
+        "document.upload",
+        "document.access",
+        "department.save",
+        "payroll.entry",
+        "payroll.ceo_approve",
     }
 )
 
@@ -85,6 +97,14 @@ _SENSITIVE_KEYS = frozenset(
         "national_id_document",
         "date_of_birth",
         "dob",
+        "basic_salary_mru",
+        "allowances_mru",
+        "bonuses_mru",
+        "deductions_mru",
+        "gross_salary_mru",
+        "net_salary_mru",
+        "bank_account",
+        "iban",
     }
 )
 

@@ -29,6 +29,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from employees.models import (
+    ApprovalStage,
     CardStatus,
     EmployeeIDCard,
     EmploymentStatus,
@@ -43,6 +44,7 @@ INVALID_STATUSES = {
     CardStatus.DEACTIVATED,
     CardStatus.REPLACED,
     CardStatus.REVOKED,
+    CardStatus.LOST,
 }
 
 
@@ -84,6 +86,8 @@ def _require_active_employee(employee: StaffEmployee):
             "Only active employees may be issued a valid ID card "
             f"(employee status: {employee.employment_status})."
         )
+    if employee.approval_stage not in {ApprovalStage.RECORDED, ApprovalStage.ACTIVE}:
+        raise CardLifecycleError("ID cards are issued only after the employee is activated.")
 
 
 def _invalidate(card: EmployeeIDCard, status: str, *, replaced_by: EmployeeIDCard | None = None):
@@ -157,8 +161,8 @@ def renew_card(
     # credential was terminated and must be re-issued by an administrator, not
     # renewed. (A renewal supersedes an *active* card.)
     latest = get_latest_card(employee)
-    if latest is not None and latest.status == CardStatus.REVOKED:
-        raise CardLifecycleError("Cannot renew a revoked credential; re-issue is required.")
+    if latest is not None and latest.status in {CardStatus.REVOKED, CardStatus.LOST}:
+        raise CardLifecycleError("Cannot renew a revoked or lost credential; re-issue or replacement is required.")
 
     previous = get_active_card(employee)
 
@@ -213,6 +217,8 @@ def replace_card(
         raise CardLifecycleError("Cannot replace a revoked credential; re-issue is required.")
 
     previous = get_active_card(employee)
+    if previous is None and latest is not None and latest.status == CardStatus.LOST:
+        previous = latest
 
     issued = issued_at or timezone.now()
     new_card = EmployeeIDCard.objects.create(
@@ -226,8 +232,11 @@ def replace_card(
         renewal_count=(previous.renewal_count + 1) if previous else 0,
         previous_card=previous,
     )
-    if previous is not None:
+    if previous is not None and previous.status != CardStatus.LOST:
         _invalidate(previous, CardStatus.REPLACED, replaced_by=new_card)
+    elif previous is not None:
+        previous.replaced_by = new_card
+        previous.save(update_fields=["replaced_by", "updated_at"])
 
     log_employee_event(
         request,
@@ -307,6 +316,29 @@ def revoke_card(card: EmployeeIDCard, *, request=None, reason: str = "") -> Empl
         request,
         event="card.revoke",
         summary=f"Revoked card {card.card_number}",
+        entity_type=ENTITY_ID_CARD,
+        entity_id=card.card_number,
+        details={
+            "employee_number": card.employee.employee_number,
+            "reason": (reason or "")[:120],
+        },
+    )
+    return card
+
+
+@transaction.atomic
+def mark_card_lost(card: EmployeeIDCard, *, request=None, reason: str = "") -> EmployeeIDCard:
+    """Record a card as lost. This is not a revocation."""
+    card = EmployeeIDCard.objects.select_for_update().get(pk=card.pk)
+    if card.status == CardStatus.LOST:
+        raise CardLifecycleError("Card is already recorded as lost.")
+    if card.status == CardStatus.REVOKED:
+        raise CardLifecycleError("A revoked card stays revoked and is not reclassified as lost.")
+    _invalidate(card, CardStatus.LOST)
+    log_employee_event(
+        request,
+        event="card.lost",
+        summary=f"Recorded card {card.card_number} as lost",
         entity_type=ENTITY_ID_CARD,
         entity_id=card.card_number,
         details={

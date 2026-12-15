@@ -27,6 +27,7 @@ import {
   saveWorkSchedule,
   startBreak,
 } from "./attendanceApi";
+import HrChrome, { useHrLang } from "./HrChrome";
 
 /**
  * Employees & HR -> Attendance Management (office + remote).
@@ -38,14 +39,14 @@ import {
  */
 
 const TABS = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "late", label: "Late arrivals" },
-  { id: "absences", label: "Absences" },
-  { id: "overtime", label: "Overtime" },
-  { id: "corrections", label: "Corrections" },
-  { id: "leave", label: "Leave" },
-  { id: "schedules", label: "Schedules" },
-  { id: "exports", label: "Reports & exports" },
+  { id: "dashboard", label: "attDashboard" },
+  { id: "late", label: "lateArrivals" },
+  { id: "absences", label: "absences" },
+  { id: "overtime", label: "overtime" },
+  { id: "corrections", label: "corrections" },
+  { id: "leave", label: "leave" },
+  { id: "schedules", label: "schedules" },
+  { id: "exports", label: "reportsExports" },
 ];
 
 const CITIES = ["", "Nouakchott", "Nouadhibou"];
@@ -63,8 +64,23 @@ export function clockTime(value) {
     : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+function initialAttendanceTab() {
+  if (typeof window === "undefined") return "dashboard";
+  const requested = new URLSearchParams(window.location.search).get("tab");
+  if (requested === "clock" || requested === "breaks") return "dashboard";
+  return TABS.some((item) => item.id === requested) ? requested : "dashboard";
+}
+
 export default function AttendanceManagementCenter() {
-  const [tab, setTab] = useState("dashboard");
+  const { t } = useHrLang();
+  const [tab, setTab] = useState(initialAttendanceTab);
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    const target = requested === "breaks" ? "hr-breaks" : requested === "clock" ? "hr-clock" : "";
+    if (!target) return;
+    document.getElementById(target)?.scrollIntoView({ block: "start" });
+  }, []);
   const [city, setCity] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [view, setView] = useState("daily");
@@ -175,8 +191,8 @@ export default function AttendanceManagementCenter() {
         typeof detail === "string"
           ? detail
           : err?.response?.status === 403
-            ? "You are not authorized to perform this action."
-            : "The action could not be completed."
+            ? t("notAuthorizedAction")
+            : t("actionFailed")
       );
     } finally {
       setWorking(false);
@@ -187,35 +203,33 @@ export default function AttendanceManagementCenter() {
   const onBreak = Boolean(status?.on_break);
 
   return (
+    <HrChrome>
     <section className="attendance">
       <header className="attendance__head">
         <div>
-          <span>Employees &amp; HR</span>
-          <h2>Attendance Management</h2>
-          <p>
-            Office and remote clock-in/out, breaks, overtime and HR oversight. Timestamps are
-            recorded server-side in UTC and reported on Africa/Nouakchott.
-          </p>
+          <span>{t("group")}</span>
+          <h2>{t("hr-attendance")}</h2>
+          <p>{t("attLead")}</p>
         </div>
         <div className="attendance__filters">
           <label>
-            <span>View</span>
+            <span>{t("view")}</span>
             <select value={view} onChange={(event) => setView(event.target.value)}>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
+              <option value="daily">{t("daily")}</option>
+              <option value="weekly">{t("weekly")}</option>
+              <option value="monthly">{t("monthly")}</option>
             </select>
           </label>
           <label>
-            <span>Date</span>
+            <span>{t("dateWord")}</span>
             <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
           </label>
           <label>
-            <span>Office</span>
+            <span>{t("officeWord")}</span>
             <select value={city} onChange={(event) => setCity(event.target.value)}>
               {CITIES.map((item) => (
                 <option key={item || "all"} value={item}>
-                  {item || "All offices"}
+                  {item || t("allOffices")}
                 </option>
               ))}
             </select>
@@ -227,103 +241,100 @@ export default function AttendanceManagementCenter() {
       {notice ? <AlertBanner tone="success">{notice}</AlertBanner> : null}
 
       <div className="attendance__grid">
-        <section className="attendance__card">
-          <h3>My clock</h3>
+        <section className="attendance__card" id="hr-clock">
+          <h3>{t("myClock")}</h3>
           {status?.employee_number ? (
             <p className="attendance__meta">
               {status.employee_number} · {status.city || "—"} ·{" "}
-              {clockedIn ? (onBreak ? "On break" : "Clocked in") : "Clocked out"}
+              {clockedIn ? (onBreak ? t("onBreak") : t("clockedInState")) : t("clockedOutState")}
             </p>
           ) : (
-            <p className="attendance__meta">
-              No employee record is linked to this account. HR can still use the tablet or QR
-              clock-in.
-            </p>
+            <p className="attendance__meta">{t("noLinked")}</p>
           )}
 
           <div className="attendance__clock-row">
             <label>
-              <span>Work mode</span>
+              <span>{t("workMode")}</span>
               <select
                 value={workMode}
                 onChange={(event) => setWorkMode(event.target.value)}
-                aria-label="Work mode"
+                aria-label={t("workMode")}
               >
                 {WORK_MODES.map((item) => (
                   <option key={item.value} value={item.value}>
-                    {item.label}
+                    {t(item.label)}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              <span>Work location / arrangement</span>
+              <span>{t("workLocation")}</span>
               <input
                 type="text"
                 value={workLocation}
-                placeholder="e.g. Nouakchott office, Home"
+                placeholder="Nouakchott"
                 onChange={(event) => setWorkLocation(event.target.value)}
-                aria-label="Work location"
+                aria-label={t("workLocation")}
               />
             </label>
           </div>
 
-          <div className="attendance__actions">
+          <div className="attendance__actions" id="hr-breaks">
             <button
               type="button"
               disabled={working || clockedIn}
               onClick={() =>
                 run(
                   () => clockIn({ workMode, workLocation: workLocation || undefined }),
-                  "Clocked in."
+                  t("clockedInMsg")
                 )
               }
             >
-              Clock in
+              {t("clockIn")}
             </button>
             <button
               type="button"
               disabled={working || !clockedIn}
-              onClick={() => run(() => clockOut(), "Clocked out.")}
+              onClick={() => run(() => clockOut(), t("clockedOutMsg"))}
             >
-              Clock out
+              {t("clockOut")}
             </button>
             <button
               type="button"
               disabled={working || !clockedIn || onBreak}
-              onClick={() => run(() => startBreak(), "Break started.")}
+              onClick={() => run(() => startBreak(), t("breakStarted"))}
             >
-              Start break
+              {t("startBreak")}
             </button>
             <button
               type="button"
               disabled={working || !onBreak}
-              onClick={() => run(() => endBreak(), "Break ended.")}
+              onClick={() => run(() => endBreak(), t("breakEnded"))}
             >
-              End break
+              {t("endBreak")}
             </button>
           </div>
 
           {status?.record ? (
             <dl className="attendance__today">
               <div>
-                <dt>Clock in</dt>
+                <dt>{t("clockIn")}</dt>
                 <dd>{clockTime(status.record.clock_in)}</dd>
               </div>
               <div>
-                <dt>Clock out</dt>
+                <dt>{t("clockOut")}</dt>
                 <dd>{clockTime(status.record.clock_out)}</dd>
               </div>
               <div>
-                <dt>Break</dt>
+                <dt>{t("breakLabel")}</dt>
                 <dd>{minutesToHours(status.record.break_minutes)}</dd>
               </div>
               <div>
-                <dt>Worked</dt>
+                <dt>{t("worked")}</dt>
                 <dd>{minutesToHours(status.record.worked_minutes)}</dd>
               </div>
               <div>
-                <dt>Overtime</dt>
+                <dt>{t("overtime")}</dt>
                 <dd>{minutesToHours(status.record.overtime_minutes)}</dd>
               </div>
             </dl>
@@ -331,13 +342,10 @@ export default function AttendanceManagementCenter() {
         </section>
 
         <section className="attendance__card">
-          <h3>Office clock-in methods</h3>
-          <p className="attendance__meta">
-            A QR scan alone never authenticates an employee — it runs under an authorized staff
-            session and is verified server-side.
-          </p>
+          <h3>{t("officeMethods")}</h3>
+          <p className="attendance__meta">{t("qrNote")}</p>
           <label>
-            <span>Attendance tablet — employee number</span>
+            <span>{t("tabletNumber")}</span>
             <input
               type="text"
               value={tabletNumber}
@@ -353,15 +361,15 @@ export default function AttendanceManagementCenter() {
               onClick={() =>
                 run(
                   () => clockInByTablet(tabletNumber, { workMode: "office" }),
-                  "Tablet clock-in recorded."
+                  t("tabletDone")
                 )
               }
             >
-              Tablet clock-in
+              {t("tabletClock")}
             </button>
           </div>
           <label>
-            <span>ID-card QR scan value</span>
+            <span>{t("qrValue")}</span>
             <input
               type="text"
               value={scanValue}
@@ -390,7 +398,7 @@ export default function AttendanceManagementCenter() {
             className={tab === item.id ? "is-active" : undefined}
             onClick={() => setTab(item.id)}
           >
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </nav>
@@ -674,7 +682,7 @@ export default function AttendanceManagementCenter() {
               >
                 {LEAVE_TYPES.map((item) => (
                   <option key={item.value} value={item.value}>
-                    {item.label}
+                    {t(item.label)}
                   </option>
                 ))}
               </select>
@@ -773,7 +781,7 @@ export default function AttendanceManagementCenter() {
               >
                 {SCHEDULE_TYPES.map((item) => (
                   <option key={item.value} value={item.value}>
-                    {item.label}
+                    {t(item.label)}
                   </option>
                 ))}
               </select>
@@ -789,7 +797,7 @@ export default function AttendanceManagementCenter() {
               >
                 {WORK_MODES.map((item) => (
                   <option key={item.value} value={item.value}>
-                    {item.label}
+                    {t(item.label)}
                   </option>
                 ))}
               </select>
@@ -902,5 +910,6 @@ export default function AttendanceManagementCenter() {
         </>
       ) : null}
     </section>
+    </HrChrome>
   );
 }

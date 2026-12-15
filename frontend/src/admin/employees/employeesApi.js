@@ -293,6 +293,57 @@ export function fetchIdCardDashboard() {
   return authenticatedApi.get(`${API_URL}/employees/id-cards/dashboard/`);
 }
 
+export function postEmployeeApproval(employeeNumber, action) {
+  return authenticatedApi.post(`${employeeUrl(employeeNumber)}approval/${action}/`);
+}
+
+export function fetchContracts() {
+  return authenticatedApi.get(`${BASE}/contracts/`);
+}
+
+export function createContract(body) {
+  return authenticatedApi.post(`${BASE}/contracts/`, body);
+}
+
+export function uploadContractDocument(id, file) {
+  const form = new FormData();
+  form.append("document", file);
+  return authenticatedApi.post(`${BASE}/contracts/${id}/document/`, form);
+}
+
+export function fetchDocuments() {
+  return authenticatedApi.get(`${BASE}/documents/`);
+}
+
+export function createDocument(body, file) {
+  const form = new FormData();
+  Object.entries(body).forEach(([key, value]) => {
+    if (value) form.append(key, value);
+  });
+  if (file) form.append("document", file);
+  return authenticatedApi.post(`${BASE}/documents/`, form);
+}
+
+export function fetchDepartments() {
+  return authenticatedApi.get(`${BASE}/departments/`);
+}
+
+export function saveDepartment(body) {
+  return authenticatedApi.post(`${BASE}/departments/`, body);
+}
+
+export function fetchPayrollPeriods() {
+  return authenticatedApi.get(`${BASE}/payroll/periods/`);
+}
+
+export function createPayrollPeriod(body) {
+  return authenticatedApi.post(`${BASE}/payroll/periods/`, body);
+}
+
+export function savePayrollEntry(periodId, body) {
+  return authenticatedApi.post(`${BASE}/payroll/periods/${periodId}/entries/`, body);
+}
+
 export function fetchCeoIdCardSignatureMeta() {
   return authenticatedApi.get(`${API_URL}/employees/id-cards/ceo-signature/`);
 }

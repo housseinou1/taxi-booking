@@ -72,6 +72,18 @@ class CardStatus(models.TextChoices):
     DEACTIVATED = "deactivated", "Deactivated"
     REPLACED = "replaced", "Replaced"
     REVOKED = "revoked", "Revoked"
+    LOST = "lost", "Lost"
+
+
+class ApprovalStage(models.TextChoices):
+    """Hiring workflow. A missing ID card is not a stage in this list."""
+
+    RECORDED = "recorded", "Recorded before this workflow"
+    PENDING_HR = "pending_hr", "Pending HR verification"
+    PENDING_CEO = "pending_ceo", "Pending CEO approval"
+    CEO_APPROVED = "ceo_approved", "CEO approved, awaiting activation"
+    ACTIVE = "active", "Activated"
+    REJECTED = "rejected", "Rejected"
 
 
 class EmployeeNumberCounter(models.Model):
@@ -185,6 +197,16 @@ class StaffEmployee(models.Model):
         db_index=True,
         help_text="Office city the employee reports to (Nouakchott or Nouadhibou).",
     )
+    approval_stage = models.CharField(
+        max_length=20,
+        choices=ApprovalStage.choices,
+        default=ApprovalStage.RECORDED,
+        db_index=True,
+        help_text=(
+            "Hiring workflow. Existing employees stay recorded. "
+            "Pending CEO approval is only the pending_ceo stage."
+        ),
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -282,7 +304,7 @@ class EmployeeIDCard(models.Model):
         """True only when the card is currently usable.
 
         A card is valid when its status is VALID and it has not expired.
-        Deactivated / replaced / revoked / expired cards are never valid. This
+        Deactivated / replaced / revoked / lost / expired cards are never valid. This
         is the single source of truth the (future) QR verification endpoint
         must consult before reporting "valid".
         """
@@ -1593,4 +1615,169 @@ class BreakNotification(models.Model):
 
     def __str__(self):
         return f"{self.employee.employee_number} {self.kind} @ {self.due_at:%Y-%m-%d %H:%M}"
+
+
+class DepartmentOffice(models.Model):
+    """A department record. Leadership is set only when an administrator names someone."""
+
+    name = models.CharField(max_length=120)
+    city = models.CharField(max_length=60, blank=True, default="")
+    responsibilities = models.TextField(blank=True, default="")
+    director = models.ForeignKey(
+        StaffEmployee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="directed_departments",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "city"]
+        constraints = [
+            models.UniqueConstraint(fields=["name", "city"], name="unique_department_city"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class EmploymentContract(models.Model):
+    """An employment contract record. This model never signs a document by itself."""
+
+    class ContractType(models.TextChoices):
+        PERMANENT = "permanent", "Permanent"
+        FIXED_TERM = "fixed_term", "Fixed term"
+        INTERNSHIP = "internship", "Internship"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PENDING_APPROVAL = "pending_approval", "Pending approval"
+        ACTIVE = "active", "Active"
+        ENDED = "ended", "Ended"
+
+    employee = models.ForeignKey(
+        StaffEmployee, on_delete=models.CASCADE, related_name="contracts"
+    )
+    reference = models.CharField(max_length=40, unique=True)
+    contract_type = models.CharField(max_length=20, choices=ContractType.choices)
+    start_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    document_key = models.CharField(max_length=255, blank=True, default="")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="employment_contracts_approved",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.reference
+
+
+class EmployeeDocument(models.Model):
+    """Confidential employee document. Reachable only through an HR-gated view."""
+
+    class Category(models.TextChoices):
+        IDENTITY = "identity", "Identity document"
+        EMPLOYMENT = "employment", "Employment document"
+        QUALIFICATION = "qualification", "Professional qualification"
+        PHOTOGRAPH = "photograph", "Photograph"
+        SIGNATURE = "signature", "Authorized signature"
+
+    class Verification(models.TextChoices):
+        UNVERIFIED = "unverified", "Unverified"
+        VERIFIED = "verified", "Verified"
+        REJECTED = "rejected", "Rejected"
+
+    employee = models.ForeignKey(
+        StaffEmployee, on_delete=models.CASCADE, related_name="documents"
+    )
+    category = models.CharField(max_length=20, choices=Category.choices)
+    title = models.CharField(max_length=160)
+    issue_date = models.DateField(null=True, blank=True)
+    expires_on = models.DateField(null=True, blank=True)
+    verification_status = models.CharField(
+        max_length=20, choices=Verification.choices, default=Verification.UNVERIFIED
+    )
+    storage_key = models.CharField(max_length=255, blank=True, default="")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="employee_documents_uploaded",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.employee.employee_number} {self.title}"
+
+
+class PayrollPeriod(models.Model):
+    """A payroll period. Creating a period does not pay anyone."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        PENDING_CEO = "pending_ceo", "Pending CEO approval"
+        CEO_APPROVED = "ceo_approved", "CEO approved"
+        REJECTED = "rejected", "Rejected"
+
+    label = models.CharField(max_length=40)
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="payroll_periods_approved",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-starts_on"]
+        constraints = [
+            models.UniqueConstraint(fields=["starts_on", "ends_on"], name="unique_payroll_period"),
+        ]
+
+    def __str__(self):
+        return self.label
+
+
+class PayrollEntry(models.Model):
+    """Salary figures entered by an authorized administrator. No payment is sent."""
+
+    period = models.ForeignKey(PayrollPeriod, on_delete=models.CASCADE, related_name="entries")
+    employee = models.ForeignKey(
+        StaffEmployee, on_delete=models.CASCADE, related_name="payroll_entries"
+    )
+    basic_salary_mru = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    allowances_mru = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    bonuses_mru = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    deductions_mru = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    gross_salary_mru = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    net_salary_mru = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["employee__employee_number"]
+        constraints = [
+            models.UniqueConstraint(fields=["period", "employee"], name="unique_payroll_entry"),
+        ]
 

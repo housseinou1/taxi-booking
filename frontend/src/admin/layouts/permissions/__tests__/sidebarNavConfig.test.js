@@ -33,6 +33,7 @@ const REQUIRED_GROUPS = [
   "Ambassador Management",
   "Financial Management",
   "Trust & Safety",
+  "Human Resources Management",
   "System Administration",
 ];
 
@@ -64,6 +65,12 @@ describe("Yala Admin sidebar navigation", () => {
     REQUIRED_GROUPS.forEach((group) => {
       expect(groups).toContain(group);
     });
+    expect(groups.indexOf("Trust & Safety")).toBeLessThan(groups.indexOf("Human Resources Management"));
+    expect(groups.indexOf("Human Resources Management")).toBeLessThan(groups.indexOf("System Administration"));
+    const system = SIDEBAR_NAV_ITEMS.find((item) => item.id === "system");
+    const systemLabels = (system.children || []).map((child) => child.label);
+    expect(systemLabels).not.toContain("Employees");
+    expect(systemLabels).not.toContain("Employee ID Cards");
 
     // The management pages must still be reachable inside the groups.
     const pages = flattenNavItems(SIDEBAR_NAV_ITEMS).map((item) => item.label);
@@ -92,10 +99,11 @@ describe("Yala Admin sidebar navigation", () => {
     const leaves = flattenNavItems(SIDEBAR_NAV_ITEMS);
     leaves.forEach((leaf) => {
       const path = leaf.getPath ? leaf.getPath({ home_route: "/admin/home/ops" }) : leaf.path;
+      const route = String(path).split("?")[0];
       expect(typeof path).toBe("string");
-      expect(PATH_MODULE_MAP[path]).toBeDefined();
+      expect(PATH_MODULE_MAP[route]).toBeDefined();
       // The mapped module must match the nav item's declared module.
-      expect(PATH_MODULE_MAP[path]).toBe(leaf.module);
+      expect(PATH_MODULE_MAP[route]).toBe(leaf.module);
     });
   });
 
