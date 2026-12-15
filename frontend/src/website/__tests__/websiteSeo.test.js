@@ -1,4 +1,5 @@
 import { applyWebsiteSeo, buildPageGraph, canonicalFor, resolvePage } from "../websiteSeo";
+import companyData from "../seo/company.json";
 
 const brands = (graph) =>
   graph["@graph"].find((node) => node["@type"] === "Organization").brand.map((b) => b.name);
@@ -78,35 +79,26 @@ describe("websiteSeo", () => {
     expect(page.path).toBe("/");
   });
 
-  test("the four products are declared as brands of one company", () => {
+  test("the three published products are declared as brands of one company", () => {
+    // YALA Zawaj is excluded from public SEO by CEO instruction (includeInPublicSeo: false).
     expect(brands(buildPageGraph(resolvePage("home", "en"), "en"))).toEqual([
       "YALA Rider",
       "YALA Driver",
       "YALA Delivery",
-      "YALA Zawaj",
     ]);
   });
 
-  test("YALA Zawaj is an independent platform on its own domain", () => {
+  test("YALA Zawaj stays out of public SEO while its data is preserved", () => {
     const nodes = buildPageGraph(resolvePage("home", "en"), "en")["@graph"];
-    const site = nodes.find(
-      (node) => node["@type"] === "WebSite" && node.url === "https://www.yala-zawaj.live/"
-    );
-    expect(site["@id"]).toBe("https://www.yala-zawaj.live/#website");
-    expect(site.publisher["@id"]).toBe("https://www.yalataxi.live/#organization");
+    const zawajLeak = nodes.filter((node) => /zawaj/i.test(JSON.stringify(node)));
+    expect(zawajLeak).toEqual([]);
 
-    const service = nodes.find(
-      (node) => node["@id"] === "https://www.yala-zawaj.live/#service-zawaj"
-    );
-    expect(service["@type"]).toBe("Service");
-    expect(service.provider["@id"]).toBe("https://www.yalataxi.live/#organization");
-    expect(service.availableLanguage).toEqual(["fr", "ar"]);
-    expect(service.offers).toBeUndefined();
-    expect(
-      nodes.some(
-        (node) => node["@type"] === "SoftwareApplication" && /zawaj/i.test(JSON.stringify(node))
-      )
-    ).toBe(false);
+    // Nothing is deleted: the full platform definition stays in company.json,
+    // flagged includeInPublicSeo:false so it can be re-enabled later.
+    const zawaj = companyData.platforms.find((p) => p.key === "zawaj");
+    expect(zawaj).toBeDefined();
+    expect(zawaj.name).toBe("YALA Zawaj");
+    expect(zawaj.includeInPublicSeo).toBe(false);
   });
 
   test("official contact information is declared as ContactPoint nodes", () => {
@@ -123,7 +115,12 @@ describe("websiteSeo", () => {
         (c) => c.telephone === "+19293036846" && c.url === "https://wa.me/19293036846"
       )
     ).toBe(true);
-    expect(channels.some((c) => c.email === "support@yala-zawaj.live")).toBe(true);
+    // The Zawaj support mailbox is excluded from public SEO by CEO instruction,
+    // but its definition is preserved in company.json for later re-enablement.
+    expect(channels.some((c) => c.email === "support@yala-zawaj.live")).toBe(false);
+    const zawajChannel = companyData.company.channels.find((c) => c.key === "zawaj-support");
+    expect(zawajChannel).toBeDefined();
+    expect(zawajChannel.includeInPublicSeo).toBe(false);
     channels.forEach((channel) => {
       expect(channel["@type"]).toBe("ContactPoint");
       expect(channel.contactType).toBe("customer support");
