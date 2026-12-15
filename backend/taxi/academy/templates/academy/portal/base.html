@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}" dir="{{ text_dir }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,29 +13,41 @@
     <a class="acad-brand" href="{% url 'academy:portal-home' %}">
       <span class="acad-mark">YALA</span> Academy
     </a>
-    <nav class="acad-nav">
-      <a href="{% url 'academy:portal-courses' %}">Courses</a>
+    <nav class="acad-nav" aria-label="{{ t.lang_label }}">
+      <a href="{% url 'academy:portal-courses' %}">{{ t.nav_courses }}</a>
       {% if is_student %}
-        <a href="{% url 'academy:portal-dashboard' %}">Dashboard</a>
-        <a href="{% url 'academy:portal-certificates' %}">Certificates</a>
-        <a href="{% url 'academy:portal-cv' %}">CV Builder</a>
+        <a href="{% url 'academy:portal-dashboard' %}">{{ t.nav_dashboard }}</a>
+        <a href="{% url 'academy:portal-certificates' %}">{{ t.nav_certificates }}</a>
+        <a href="{% url 'academy:portal-cv' %}">{{ t.nav_cv }}</a>
         <form method="post" action="{% url 'academy:portal-logout' %}" class="acad-inline">
           {% csrf_token %}
-          <button type="submit" class="acad-link-btn">Sign out</button>
+          <button type="submit" class="acad-link-btn">{{ t.nav_signout }}</button>
         </form>
       {% elif user.is_authenticated %}
-        <a href="{% url 'academy:portal-register' %}">Complete registration</a>
+        <a href="{% url 'academy:portal-register' %}">{{ t.nav_complete }}</a>
       {% else %}
-        <a href="{% url 'academy:portal-login' %}">Student login</a>
-        <a class="acad-cta" href="{% url 'academy:portal-register' %}">Register</a>
+        <a href="{% url 'academy:portal-login' %}">{{ t.nav_login }}</a>
+        <a class="acad-cta" href="{% url 'academy:portal-register' %}">{{ t.nav_register }}</a>
       {% endif %}
+      <span class="acad-langs">
+        <a href="?lang=en" hreflang="en" lang="en">EN</a>
+        <a href="?lang=fr" hreflang="fr" lang="fr">FR</a>
+        <a href="?lang=ar" hreflang="ar" lang="ar">AR</a>
+      </span>
     </nav>
   </header>
 
-  {% if messages %}
+  {% if show_registration_notice %}
+    <div class="acad-notice" role="status">
+      <p>{{ t.notice }}</p>
+      <a class="acad-btn" href="{% url 'academy:portal-register' %}">{{ t.notice_button }}</a>
+    </div>
+  {% endif %}
+
+  {% if flashes %}
     <div class="acad-flash">
-      {% for message in messages %}
-        <div class="acad-flash__item acad-flash--{{ message.tags }}">{{ message }}</div>
+      {% for item in flashes %}
+        <div class="acad-flash__item acad-flash--{{ item.tags }}">{{ item.text }}</div>
       {% endfor %}
     </div>
   {% endif %}
@@ -45,10 +57,8 @@
   </main>
 
   <footer class="acad-foot">
-    <p>YALA Academy — professional training and certification · YALA Technologies, Mauritania</p>
-    <p class="acad-muted">
-      Certificate verification is public. Student identification data is encrypted and never displayed.
-    </p>
+    <p>{{ t.footer }}</p>
+    <p class="acad-muted">{{ t.footer_note }}</p>
   </footer>
 </body>
 </html>

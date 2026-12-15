@@ -2,9 +2,9 @@
 {% block title %}Examination — {{ attempt.enrollment.course.title }}{% endblock %}
 {% block content %}
 <section class="acad-section">
-  <h1>{{ attempt.enrollment.course.title }} — final examination</h1>
+  <h1>{{ attempt.enrollment.course.title }} — {{ t.exam_final }}</h1>
   <p class="acad-muted">
-    Pass mark {{ attempt.enrollment.course.passing_score }}%.
+    {{ t.pass_mark }} {{ attempt.enrollment.course.passing_score }}%.
     {% if attempt.expires_at %}Time limit: {{ attempt.enrollment.course.exam_duration_minutes }} minutes (enforced by the server).{% endif %}
   </p>
   <form method="post" action="{% url 'academy:portal-submit-exam' attempt.id %}" class="acad-form">
@@ -22,7 +22,7 @@
         {% endfor %}
       </fieldset>
     {% endfor %}
-    <button type="submit" class="acad-btn">Submit examination</button>
+    <button type="submit" class="acad-btn">{{ t.submit_exam }}</button>
   </form>
 </section>
 {% endblock %}

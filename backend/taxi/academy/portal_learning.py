@@ -8,7 +8,15 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from academy import academy_service
-from academy.models import Certificate, CourseModule, CVDocument, Enrollment, ModuleProgress
+from academy.models import (
+    AssessmentAttempt,
+    Certificate,
+    CertificatePrintOrder,
+    CourseModule,
+    CVDocument,
+    Enrollment,
+    ModuleProgress,
+)
 
 from .portal_common import portal_context, ready_courses, student_required
 
@@ -25,15 +33,26 @@ def portal_dashboard(request):
         "enrollment__course"
     )
     cvs = CVDocument.objects.filter(user=request.user).order_by("-created_at")[:5]
+    results = AssessmentAttempt.objects.filter(
+        enrollment__user=request.user, completed_at__isnull=False
+    ).select_related("enrollment__course")[:12]
+    orders = CertificatePrintOrder.objects.filter(ordered_by=request.user).order_by("-id")[:12]
+    completed = enrollments.filter(status="completed")
     return render(
         request,
         "academy/portal/dashboard.html",
         portal_context(
             request,
             enrollments=enrollments,
+            completed_enrollments=completed,
             certificates=certificates,
             cvs=cvs,
+            results=results,
+            orders=orders,
             ready_count=ready_courses().count(),
+            enrolled_count=enrollments.count(),
+            completed_count=completed.count(),
+            certificate_count=certificates.count(),
         ),
     )
 

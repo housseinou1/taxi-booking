@@ -1,10 +1,11 @@
 :root {
-  --acad-green: #0a3d2a;
-  --acad-accent: #00a651;
-  --acad-gold: #d4a017;
-  --acad-ink: #0f172a;
-  --acad-muted: #5b6577;
-  --acad-bg: #f6f8f7;
+  --acad-green: #006233;
+  --acad-accent: #006233;
+  --acad-gold: #FFC400;
+  --acad-red: #D01C1F;
+  --acad-ink: #10231a;
+  --acad-muted: #3d4a44;
+  --acad-bg: #FFFFFF;
 }
 * { box-sizing: border-box; }
 body.acad {
@@ -91,7 +92,21 @@ body.acad {
 .acad-flash--error { background: #fdeaea; color: #8f1b1b; }
 .acad-flash--warning { background: #fff5e0; color: #7a5300; }
 .acad-flash--info { background: #e8f1fb; color: #1c4a7a; }
-.acad-notice { background: #fff5e0; border: 1px solid #f0d9a8; color: #6b4a00; padding: 10px 12px; border-radius: 8px; }
+.acad-notice {
+  max-width: 1040px; margin: 16px auto 0; padding: 12px 16px;
+  background: #fff; border: 1px solid #e6c200; border-left: 4px solid var(--acad-gold);
+  color: var(--acad-ink); display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  justify-content: space-between;
+}
+.acad-notice p { margin: 0; }
+.acad-paynote {
+  margin-top: 18px; padding: 12px 14px; background: #fff; color: var(--acad-ink);
+  border: 1px solid #d7e3dc; border-inline-start: 4px solid var(--acad-red);
+}
+.acad-langs { display: inline-flex; gap: 4px; }
+.acad-langs a { color: #fff; font-weight: 700; }
+.acad-stats strong { display: block; font-size: 1.6rem; color: var(--acad-green); }
+.acad-stats span { color: var(--acad-muted); }
 .acad-actions-cell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .acad-foot {
   border-top: 1px solid #dfe6e1; padding: 18px; text-align: center; color: var(--acad-muted);
@@ -106,7 +121,7 @@ body.acad {
 
 /* ─── YALA identity: green, gold, red, white ─────────────────────────────── */
 :root {
-  --acad-red: #c8102e;
+  --acad-red: #D01C1F;
   --acad-green-deep: #07301f;
   --acad-shadow: 0 10px 24px rgba(7, 48, 31, .10);
 }
@@ -188,7 +203,8 @@ body.acad { background: #fff; }
 .acad-flash--warning { border-left-color: var(--acad-gold); }
 .acad-flash--info { border-left-color: #2563eb; }
 .acad-question legend { color: var(--acad-green); }
-.acad-notice { border-left: 4px solid var(--acad-gold); }
+.acad-notice { border-inline-start: 4px solid var(--acad-gold); }
+[dir="rtl"] .acad-section h2 { border-left: 0; border-inline-start: 4px solid var(--acad-gold); padding-left: 0; padding-inline-start: 10px; }
 .acad-panel { box-shadow: var(--acad-shadow); border-top: 3px solid var(--acad-gold); }
 .acad-foot {
   background: var(--acad-green-deep);

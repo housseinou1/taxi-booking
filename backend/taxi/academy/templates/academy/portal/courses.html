@@ -7,8 +7,8 @@
 {% endblock %}
 {% block content %}
 <section class="acad-section">
-  <h1>Professional courses</h1>
-  <p class="acad-muted">Only courses with complete learning material and a final examination are listed.</p>
+  <h1>{{ t.courses_title }}</h1>
+  <p class="acad-muted">{{ t.courses_lead }}</p>
   {% if courses %}
     <div class="acad-grid">
       {% for course in courses %}
@@ -16,19 +16,19 @@
           <p class="acad-tag">{{ course.get_category_display }}</p>
           <h2><a href="{% url 'academy:portal-course' course.id %}">{{ course.title }}</a></h2>
           <p>{{ course.description|truncatechars:160 }}</p>
-          <p class="acad-muted">{{ course.material_count }} lesson{{ course.material_count|pluralize }}
-             · {{ course.question_count }} question{{ course.question_count|pluralize }}
-             · pass mark {{ course.passing_score }}%</p>
+          <p class="acad-muted">{{ course.material_count }} {{ t.lessons }}
+             · {{ course.question_count }}
+             · {{ t.pass_mark }} {{ course.passing_score }}%</p>
           {% if course.id in enrolled_ids %}
-            <span class="acad-pill acad-pill--ok">Enrolled</span>
+            <span class="acad-pill acad-pill--ok">{{ t.enrolled }}</span>
           {% else %}
-            <a class="acad-btn acad-btn--sm" href="{% url 'academy:portal-course' course.id %}">View course</a>
+            <a class="acad-btn acad-btn--sm" href="{% url 'academy:portal-course' course.id %}">{{ t.view }}</a>
           {% endif %}
         </article>
       {% endfor %}
     </div>
   {% else %}
-    <p class="acad-muted">No course is published yet. The catalogue is being finalised.</p>
+    <p class="acad-muted">{{ t.catalogue_wait }}</p>
   {% endif %}
 </section>
 {% endblock %}
