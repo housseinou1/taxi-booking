@@ -57,7 +57,7 @@ body.acad {
 .acad-section h1, .acad-section h2 { color: var(--acad-green); }
 .acad-tag {
   display: inline-block; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em;
-  color: var(--acad-gold); font-weight: 700;
+  color: var(--acad-green); font-weight: 700; border-bottom: 2px solid var(--acad-gold);
 }
 .acad-muted { color: var(--acad-muted); font-size: .92rem; }
 .acad-pill {

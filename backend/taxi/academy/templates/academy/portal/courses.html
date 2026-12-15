@@ -17,7 +17,7 @@
           <h2><a href="{% url 'academy:portal-course' course.id %}">{{ course.title }}</a></h2>
           <p>{{ course.description|truncatechars:160 }}</p>
           <p class="acad-muted">{{ course.material_count }} {{ t.lessons }}
-             · {{ course.question_count }}
+             · {{ course.question_count }} {{ t.questions }}
              · {{ t.pass_mark }} {{ course.passing_score }}%</p>
           {% if course.id in enrolled_ids %}
             <span class="acad-pill acad-pill--ok">{{ t.enrolled }}</span>
