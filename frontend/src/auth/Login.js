@@ -105,7 +105,7 @@ const REFERENCE_LOGIN_COPY = {
       driver: "Connectez-vous comme chauffeur",
       delivery: "Connectez-vous comme coursier",
     },
-    email: "Email",
+    email: "Adresse e-mail",
     password: "Mot de passe",
     login: "Connexion",
     createAccount: "Créer un compte",

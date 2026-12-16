@@ -69,6 +69,21 @@ test("courier shell renders earnings topbar + bottom GO button + nav", () => {
   expect(screen.getByTestId("delivery-map-backdrop")).toBeInTheDocument();
 });
 
+test("online home hides the large GO OFFLINE button", () => {
+  const { container } = render(
+    <DeliveryCourierShell
+      statusOnline
+      onToggleOnline={() => {}}
+      todayEarnings={{ count: 1, amount: "20.00" }}
+    >
+      <div />
+    </DeliveryCourierShell>
+  );
+  expect(container.querySelector(".cce-go")).toBeNull();
+  expect(screen.getByRole("button", { name: "ONLINE" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "GO OFFLINE" })).not.toBeInTheDocument();
+});
+
 test("home sheet shows real courier stats, never hardcoded", () => {
   const { container } = render(<DeliveryCourierHomeSheet {...sheetProps} />);
   const text = container.textContent;

@@ -42,6 +42,8 @@ import {
   acceptCustomerDeliveryTerms,
 } from "./deliveryTermsApi";
 import { applyDeliveryAreaToForm } from "./deliveryLocationUtils";
+import { getCustomerVerification } from "../security/securityApi";
+import { hasConfirmedPin, isInMauritania, isPhoneVerificationError, phoneVerificationMessage } from "../geo/placeSearch";
 import { emptyInstructions } from "./deliveryInstructionUtils";
 import "./delivery-uber.css";
 import "./delivery-instructions.css";
@@ -165,6 +167,7 @@ export default function DeliveryCustomerApp() {
   const [dropoffPin, setDropoffPin] = useState("");
   const [etaMinutes, setEtaMinutes] = useState(null);
   const [error, setError] = useState("");
+  const [phoneGate, setPhoneGate] = useState(false);
   const [busyAction, setBusyAction] = useState(null);
   // The checkout holds the full payment selection (category + provider) so an
   // incomplete choice — Mobile Money with no provider chosen yet — is
@@ -218,9 +221,18 @@ export default function DeliveryCustomerApp() {
   }, [activeDelivery?.id]);
 
   const distanceKm = useMemo(() => {
+    if (!hasConfirmedPin(form.pickup_coord_source, form.pickup_lat, form.pickup_lng)) return null;
+    if (!hasConfirmedPin(form.destination_coord_source, form.destination_lat, form.destination_lng)) return null;
     const km = haversineKm(form.pickup_lat, form.pickup_lng, form.destination_lat, form.destination_lng);
     return Number(Math.max(km, 0.5).toFixed(1));
-  }, [form.pickup_lat, form.pickup_lng, form.destination_lat, form.destination_lng]);
+  }, [
+    form.pickup_coord_source,
+    form.destination_coord_source,
+    form.pickup_lat,
+    form.pickup_lng,
+    form.destination_lat,
+    form.destination_lng,
+  ]);
 
   const pickup = useMemo(
     () => ({ lat: form.pickup_lat, lng: form.pickup_lng, label: form.pickup }),
@@ -392,6 +404,10 @@ export default function DeliveryCustomerApp() {
       setError(validationError);
       return;
     }
+    if (distanceKm == null) {
+      setError("Confirm both locations on the map or with GPS before continuing. A neighborhood name alone is not used as a distance.");
+      return;
+    }
     setError("");
     setForm((prev) => ({ ...prev, distance_km: String(distanceKm) }));
     setScreen(SCREENS.OPTIONS);
@@ -410,6 +426,17 @@ export default function DeliveryCustomerApp() {
     }
     setBusyAction("payment");
     setError("");
+    setPhoneGate(false);
+    try {
+      const verification = await getCustomerVerification();
+      if (!verification?.phone_verified) {
+        setPhoneGate(true);
+        setBusyAction(null);
+        return;
+      }
+    } catch (_err) {
+      // The delivery request remains the authority if the status check is unavailable.
+    }
     try {
       if (needsTerms) {
         await acceptCustomerDeliveryTerms();
@@ -445,7 +472,12 @@ export default function DeliveryCustomerApp() {
       setPaymentSuccess(true);
       setScreen(SCREENS.SEARCHING);
     } catch (err) {
-      setError(err.message);
+      if (isPhoneVerificationError(err.message)) {
+        setPhoneGate(true);
+        setError("");
+      } else {
+        setError(err.message);
+      }
       setPaymentSuccess(false);
     } finally {
       setBusyAction(null);
@@ -732,15 +764,18 @@ export default function DeliveryCustomerApp() {
           onSelectMethod={setSelectedOption}
           onChange={(next) => {
             let updated = next;
-            if (next.service_city !== form.service_city) {
+            if (next.service_city !== form.service_city && !next.keepCoordinates) {
               applyCityCenter(next.service_city);
               return;
             }
-            if (next.pickup !== form.pickup && next.pickup) {
+            if (next.pickup !== form.pickup && next.pickup && !next.pickup_coord_source) {
               updated = applyDeliveryAreaToForm(updated, "pickup", next.pickup);
             }
-            if (next.destination !== form.destination && next.destination) {
+            if (next.destination !== form.destination && next.destination && !next.destination_coord_source) {
               updated = applyDeliveryAreaToForm(updated, "destination", next.destination);
+            }
+            if (updated.keepCoordinates) {
+              delete updated.keepCoordinates;
             }
             setForm(updated);
           }}
@@ -767,6 +802,9 @@ export default function DeliveryCustomerApp() {
           onConfirm={confirmDelivery}
           onBack={() => setScreen(SCREENS.REQUEST)}
           busy={busyAction === "payment"}
+          error={screen === SCREENS.OPTIONS ? error : ""}
+          phoneGate={phoneGate}
+          onPhoneVerified={() => setPhoneGate(false)}
           showTermsAcceptance={!customerTermsOnRecord}
           termsChecked={customerTermsChecked}
           privacyChecked={customerPrivacyChecked}
@@ -842,8 +880,8 @@ export default function DeliveryCustomerApp() {
       whereToLabel="Where to deliver?"
       showLocate={screen === SCREENS.HOME || screen === SCREENS.REQUEST || screen === SCREENS.OPTIONS}
       deliveryStatus={activeDelivery?.customer_display_status || activeDelivery?.status}
-      pickup={showRouteOnMap ? pickup : null}
-      destination={showRouteOnMap ? destination : null}
+      pickup={showRouteOnMap && hasConfirmedPin(form.pickup_coord_source, form.pickup_lat, form.pickup_lng) ? pickup : null}
+      destination={showRouteOnMap && hasConfirmedPin(form.destination_coord_source, form.destination_lat, form.destination_lng) ? destination : null}
       courierPosition={smoothCourierPosition}
       profileInitial={profileInitial}
       notificationSlot={
@@ -862,9 +900,23 @@ export default function DeliveryCustomerApp() {
         setScreen(SCREENS.VERIFICATION);
       }}
       onWhereTo={() => startCategory("package")}
-      onLocate={() => applyCityCenter(form.service_city)}
+      onLocate={() => {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition((position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          if (!isInMauritania(lat, lng)) return;
+          setForm((prev) => ({
+            ...prev,
+            pickup_lat: lat,
+            pickup_lng: lng,
+            pickup_coord_source: "gps",
+            pickup: prev.pickup || "Current location",
+          }));
+        });
+      }}
     >
-      {error ? <div className="delivery-uber__toast is-error">{error}</div> : null}
+      {error && screen !== SCREENS.OPTIONS ? <div className="delivery-uber__toast is-error">{error}</div> : null}
       {(recipientCode || activeDelivery?.recipient_code || dropoffPin || activeDelivery?.dropoff_pin) &&
       [SCREENS.SEARCHING, SCREENS.TRACKING].includes(screen) ? (
         <div className="delivery-uber__pin-banner delivery-uber__pin-banner--dropoff">

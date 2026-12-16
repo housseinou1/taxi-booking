@@ -92,12 +92,11 @@ describe("DriverDashboardContent", () => {
     expect(screen.getByRole("status")).toHaveTextContent("OFFLINE");
   });
 
-  it("displays online status, ONLINE pill and the same button in online mode", () => {
+  it("displays online status without a permanent GO OFFLINE button", () => {
     const { container } = render(<DriverDashboardContent {...baseProps} isOnline />);
-    expect(screen.getByText(/You are online/)).toBeInTheDocument();
-    const control = screen.getByRole("button", { name: /go offline/i });
-    expect(control).toHaveAttribute("aria-pressed", "true");
-    expect(control).toHaveTextContent("GO OFFLINE");
+    expect(screen.queryByText(/You are online/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /go offline/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ONLINE" })).toBeInTheDocument();
     expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
   });
 
@@ -107,10 +106,14 @@ describe("DriverDashboardContent", () => {
     expect(baseProps.onToggleAvailability).toHaveBeenCalled();
   });
 
-  it("calls onToggleAvailability when pressing the button while online", () => {
+  it("goes offline only after the ONLINE indicator confirmation", () => {
     render(<DriverDashboardContent {...baseProps} isOnline />);
-    fireEvent.click(screen.getByRole("button", { name: /go offline/i }));
-    expect(baseProps.onToggleAvailability).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "ONLINE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(baseProps.onToggleAvailability).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "ONLINE" }));
+    fireEvent.click(screen.getByRole("button", { name: "GO OFFLINE" }));
+    expect(baseProps.onToggleAvailability).toHaveBeenCalledTimes(1);
   });
 
   it("transitions offline -> online when the server confirms availability", () => {
@@ -122,8 +125,9 @@ describe("DriverDashboardContent", () => {
 
     rerender(<DriverDashboardContent {...baseProps} isOnline />);
     expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
-    expect(screen.getByText(/You are online/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /go offline/i })).toBeInTheDocument();
+    expect(screen.queryByText(/You are online/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /go offline/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ONLINE" })).toBeInTheDocument();
   });
 
   it("transitions online -> offline when the server reports the driver unavailable", () => {

@@ -1,15 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { API_URL } from "../apiConfig";
 import authenticatedApi from "../auth/authenticatedApi";
-import { formatMoney } from "../marketConfig";
-import PlatformWithdrawalAccounts, {
-  payoutTypeForMethod,
-} from "../components/PlatformWithdrawalAccounts";
-import "./delivery-uber.css";
+import { formatMru, sectionCopy } from "./deliverySectionCopy";
+import "./delivery-courier-sections.css";
+
+const METHODS = [
+  { id: "bankily", type: "bankily", label: "bankily", state: "operational" },
+  { id: "seddad", type: "seddad", label: "sedad", state: "manual" },
+  { id: "masrvi", type: "masrvi", label: "masrvi", state: "operational" },
+  { id: "bank_account", type: "bank_account", label: "bank", state: "operational" },
+  { id: "bimbank", type: "", label: "bimbank", state: "pending", disabled: true },
+  { id: "bci", type: "", label: "bci", state: "pending", disabled: true },
+  { id: "amanty", type: "", label: "amanty", state: "pending", disabled: true },
+];
 
 const EMPTY_FORM = {
-  payout_type: "bank_account",
+  payout_type: "bankily",
   account_holder_name: "",
   bank_name: "",
   account_reference: "",
@@ -18,47 +26,53 @@ const EMPTY_FORM = {
 
 function maskAccountReference(value = "") {
   const normalized = String(value).trim();
-  if (!normalized) return "Not set";
-  if (normalized.length <= 4) return normalized;
-  return `**** ${normalized.slice(-4)}`;
-}
-
-function payoutSummary(method) {
-  if (!method) return "Add bank details to receive delivery withdrawals";
-  if (method.display_name) return method.display_name;
-  if (method.payout_type === "bank_account") {
-    return `${method.bank_name || "Bank"} - ${maskAccountReference(method.account_reference)}`;
-  }
-  return "Payout method on file";
+  if (!normalized) return "";
+  if (normalized.length <= 4) return "••••";
+  return `•••• ${normalized.slice(-4)}`;
 }
 
 function isPayoutFormReady(form) {
   if (form.payout_type === "bank_account") {
-    return Boolean(form.bank_name?.trim() && form.account_reference?.trim());
+    return Boolean(form.account_holder_name?.trim() && form.bank_name?.trim() && form.account_reference?.trim());
   }
   if (["bankily", "seddad", "masrvi"].includes(form.payout_type)) {
-    return Boolean(form.phone_number?.trim());
+    return Boolean(form.account_holder_name?.trim() && form.phone_number?.trim());
   }
   return false;
 }
 
 export default function DeliveryPayoutPanel({ onMessage }) {
+  const { i18n } = useTranslation();
+  const copy = sectionCopy(i18n.language);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [payoutMethods, setPayoutMethods] = useState([]);
   const [withdrawals, setWithdrawals] = useState([]);
   const [withdrawableBalance, setWithdrawableBalance] = useState(0);
   const [form, setForm] = useState(EMPTY_FORM);
-  const [withdrawalForm, setWithdrawalForm] = useState({ amount: "", note: "" });
-  const [selectedWithdrawalMethod, setSelectedWithdrawalMethod] = useState("bank_transfer");
+  const [amount, setAmount] = useState("");
+  const [password, setPassword] = useState("");
+  const [idempotencyKey, setIdempotencyKey] = useState("");
   const [panelError, setPanelError] = useState("");
 
-  const defaultMethod = useMemo(
-    () => payoutMethods.find((item) => item.is_default) || payoutMethods[0] || null,
-    [payoutMethods]
+  const selected = METHODS.find((item) => item.type === form.payout_type) || METHODS[0];
+  const saved = useMemo(
+    () => payoutMethods.find((item) => item.payout_type === form.payout_type) || null,
+    [form.payout_type, payoutMethods]
   );
-  const canRequestWithdrawal = isPayoutFormReady(form) && Number(withdrawableBalance || 0) > 0;
+  const pendingOpen = withdrawals.some((item) => item.status === "pending" || item.status === "approved");
+  const pendingTotal = withdrawals
+    .filter((item) => item.status === "pending" || item.status === "approved")
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const completedTotal = withdrawals
+    .filter((item) => item.status === "paid")
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const destination = form.payout_type === "bank_account"
+    ? maskAccountReference(form.account_reference)
+    : maskAccountReference(form.phone_number);
 
   const loadPayoutData = useCallback(async () => {
     setLoading(true);
@@ -68,7 +82,6 @@ export default function DeliveryPayoutPanel({ onMessage }) {
         authenticatedApi.get(`${API_URL}/payments/payout-methods/`),
         authenticatedApi.get(`${API_URL}/payments/withdrawals/`),
       ]);
-
       const methods = Array.isArray(methodsResponse.data) ? methodsResponse.data : [];
       const withdrawalPayload = withdrawalsResponse.data || {};
       const withdrawalList = Array.isArray(withdrawalPayload)
@@ -76,75 +89,47 @@ export default function DeliveryPayoutPanel({ onMessage }) {
         : Array.isArray(withdrawalPayload.withdrawals)
           ? withdrawalPayload.withdrawals
           : [];
-
       setPayoutMethods(methods);
       setWithdrawals(withdrawalList);
       setWithdrawableBalance(Number(withdrawalPayload.available_balance || 0));
-
-      const bankMethod =
-        methods.find((item) => item.is_default && item.payout_type === "bank_account") ||
-        methods.find((item) => item.payout_type === "bank_account") ||
-        null;
-
-      if (bankMethod) {
+      const current = methods.find((item) => item.is_default) || methods[0];
+      if (current) {
         setForm({
-          payout_type: "bank_account",
-          account_holder_name: bankMethod.account_holder_name || "",
-          bank_name: bankMethod.bank_name || "",
-          account_reference: bankMethod.account_reference || "",
+          payout_type: current.payout_type || "bankily",
+          account_holder_name: current.account_holder_name || "",
+          bank_name: current.bank_name || "",
+          account_reference: current.account_reference || "",
+          phone_number: current.phone_number || "",
         });
       }
     } catch (error) {
-      setPanelError(error.response?.data?.error || "Could not load delivery payout details.");
+      setPanelError(error.response?.data?.error || copy.loading);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [copy.loading]);
 
   useEffect(() => {
     loadPayoutData();
   }, [loadPayoutData]);
 
-  const updateForm = (field, value) => {
-    setForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const handleWithdrawalMethodSelect = (method) => {
-    setSelectedWithdrawalMethod(method.id);
-    setForm((current) => ({
-      ...current,
-      payout_type: payoutTypeForMethod(method),
-    }));
-  };
-
-  const ensurePayoutMethod = async () => {
-    const payoutType = form.payout_type || "bank_account";
-    const existing =
-      payoutMethods.find((item) => item.is_default && item.payout_type === payoutType) ||
-      payoutMethods.find((item) => item.payout_type === payoutType) ||
-      null;
-    if (existing) return existing;
-
-    const payload = {
-      ...form,
-      payout_type: payoutType,
-      is_default: true,
-    };
-    if (payoutType === "bank_account") {
-      if (!payload.bank_name || !payload.account_reference) {
-        throw new Error("Add your bank account details before requesting a delivery withdrawal.");
-      }
-    } else if (["bankily", "seddad"].includes(payoutType) && !payload.phone_number) {
-      throw new Error("Add your mobile money phone number before requesting a delivery withdrawal.");
-    }
-
-    const response = await authenticatedApi.post(`${API_URL}/payments/payout-methods/save/`, payload);
-    await loadPayoutData();
-    return response.data;
+  const chooseMethod = (type) => {
+    const method = METHODS.find((item) => item.type === type);
+    if (!method || method.disabled) return;
+    const existing = payoutMethods.find((item) => item.payout_type === type);
+    setForm({
+      payout_type: type,
+      account_holder_name: existing?.account_holder_name || "",
+      bank_name: existing?.bank_name || "",
+      account_reference: existing?.account_reference || "",
+      phone_number: existing?.phone_number || "",
+    });
+    setConfirming(false);
   };
 
   const savePayoutMethod = async (event) => {
-    if (event) event.preventDefault();
+    event.preventDefault();
+    if (!isPayoutFormReady(form)) return;
     setSaving(true);
     setPanelError("");
     try {
@@ -152,17 +137,10 @@ export default function DeliveryPayoutPanel({ onMessage }) {
         ...form,
         is_default: true,
       });
-      onMessage?.("Delivery payout method saved.");
+      onMessage?.(copy.updateMethod);
       await loadPayoutData();
     } catch (error) {
-      const payload = error.response?.data;
-      const message =
-        payload?.error ||
-        payload?.non_field_errors?.[0] ||
-        Object.values(payload || {}).flat().find(Boolean) ||
-        error.message ||
-        "Could not save delivery payout method.";
-      setPanelError(message);
+      setPanelError(error.response?.data?.error || error.message || copy.loading);
     } finally {
       setSaving(false);
     }
@@ -170,184 +148,188 @@ export default function DeliveryPayoutPanel({ onMessage }) {
 
   const requestWithdrawal = async (event) => {
     event.preventDefault();
+    const value = Number(amount || 0);
+    if (pendingOpen) {
+      setPanelError(copy.pendingExists);
+      return;
+    }
+    if (!value || value < 500 || value > Number(withdrawableBalance || 0)) {
+      setPanelError(value > Number(withdrawableBalance || 0) ? copy.overBalance : copy.confirmBody);
+      return;
+    }
+    if (!confirming) {
+      setIdempotencyKey(window.crypto.randomUUID());
+      setConfirming(true);
+      return;
+    }
+    if (!password.trim()) {
+      setPanelError(copy.passwordPrompt);
+      return;
+    }
     setWithdrawing(true);
     setPanelError("");
     try {
-      const payoutMethod = await ensurePayoutMethod();
-      if (!payoutMethod?.id && !defaultMethod) {
-        setPanelError("Add your payout details before requesting a delivery withdrawal.");
-        return;
-      }
-      const amount = Number(withdrawalForm.amount || 0);
-      if (!amount || amount <= 0) {
-        setPanelError("Enter a withdrawal amount greater than zero.");
-        return;
-      }
-      if (amount > Number(withdrawableBalance || 0)) {
-        setPanelError(`You can withdraw up to ${formatMoney(withdrawableBalance)} right now.`);
-        return;
-      }
+      const response = saved
+        ? { data: saved }
+        : await authenticatedApi.post(`${API_URL}/payments/payout-methods/save/`, { ...form, is_default: true });
       await authenticatedApi.post(
         `${API_URL}/payments/withdrawals/request/`,
         {
-          amount,
-          note: withdrawalForm.note,
-          payout_method: payoutMethod?.id || defaultMethod?.id,
-        }
+          amount: value,
+          payout_method: response.data?.id || saved?.id,
+          password,
+        },
+        { headers: { "Idempotency-Key": idempotencyKey } }
       );
-      setWithdrawalForm({ amount: "", note: "" });
-      onMessage?.("Delivery withdrawal request submitted for admin approval.");
+      setAmount("");
+      setPassword("");
+      setConfirming(false);
+      onMessage?.(copy.confirmWithdrawal);
       await loadPayoutData();
     } catch (error) {
-      setPanelError(error.response?.data?.error || "Could not submit delivery withdrawal request.");
+      setPanelError(error.response?.data?.error || copy.overBalance);
     } finally {
       setWithdrawing(false);
     }
   };
 
-  const pendingTotal = withdrawals
-    .filter((item) => item.status === "pending")
-    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const money = (value) => (hidden ? "•••• MRU" : formatMru(value));
+  const stateLabel = {
+    operational: copy.operational,
+    manual: copy.manual,
+    pending: copy.pendingIntegration,
+  };
 
-  if (loading) {
-    return <p className="delivery-uber__empty">Loading delivery wallet...</p>;
-  }
+  if (loading) return <p>{copy.loading}</p>;
 
   return (
-    <section className="delivery-uber__earnings">
-      {panelError ? <div className="delivery-uber__toast is-error">{panelError}</div> : null}
-
-      <div className="delivery-uber__earnings-grid">
-        <article className="delivery-uber__earnings-card is-highlight">
-          <small>Available to withdraw</small>
-          <strong>{formatMoney(withdrawableBalance)}</strong>
-          <span>Delivery wallet balance</span>
-        </article>
-        <article className="delivery-uber__earnings-card">
-          <small>Pending withdrawals</small>
-          <strong>{formatMoney(pendingTotal)}</strong>
-          <span>Awaiting admin review</span>
-        </article>
+    <section>
+      {panelError ? <p className="yds-error">{panelError}</p> : null}
+      <div className="yds-row" style={{ marginBottom: 12 }}>
+        <button type="button" className="yds-btn yds-btn--ghost" onClick={() => setHidden((value) => !value)}>
+          {hidden ? copy.showBalance : copy.hideBalance}
+        </button>
+        <button type="button" className="yds-btn yds-btn--ghost" onClick={loadPayoutData}>{copy.refresh}</button>
+      </div>
+      <div className="yds-grid">
+        <article className="yds-stat"><span>{copy.availableBalance}</span><strong>{money(withdrawableBalance)}</strong></article>
+        <article className="yds-stat"><span>{copy.withdrawable}</span><strong>{money(withdrawableBalance)}</strong></article>
+        <article className="yds-stat"><span>{copy.pendingWithdrawals}</span><strong>{money(pendingTotal)}</strong></article>
+        <article className="yds-stat"><span>{copy.completedWithdrawals}</span><strong>{money(completedTotal)}</strong></article>
       </div>
 
-      <PlatformWithdrawalAccounts
-        selectedMethodId={selectedWithdrawalMethod}
-        onSelectMethod={handleWithdrawalMethodSelect}
-        title="Delivery withdrawal method"
-        subtitle="Choose Bank Transfer, Bankily, or Sedad. Sedad is a manual payout until a verified payout API exists. Yala destination account numbers are managed by admin."
-      />
-
-      <div className="delivery-uber__summary-card">
-        <h3>Your delivery payout details</h3>
-        <p>{payoutSummary(defaultMethod)}</p>
-        <form className="delivery-uber__form-grid" onSubmit={savePayoutMethod}>
-          <label className="delivery-uber-field">
-            Account holder name
-            <input
-              value={form.account_holder_name}
-              onChange={(event) => updateForm("account_holder_name", event.target.value)}
-              placeholder="Full name on bank account"
-              autoComplete="name"
-            />
-          </label>
-          {form.payout_type === "bank_account" ? (
-            <>
-              <label className="delivery-uber-field">
-                Bank name
-                <input
-                  value={form.bank_name}
-                  onChange={(event) => updateForm("bank_name", event.target.value)}
-                  placeholder="Bank name"
-                  autoComplete="organization"
-                  required
-                />
-              </label>
-              <label className="delivery-uber-field">
-                Your account number / RIB
-                <input
-                  value={form.account_reference}
-                  onChange={(event) => updateForm("account_reference", event.target.value)}
-                  placeholder="Bank account or RIB"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  required
-                />
-              </label>
-            </>
-          ) : (
-            <label className="delivery-uber-field">
-              {form.payout_type === "bankily" ? "Bankily" : "Sedad"} phone number
+      <form className="yds-card" onSubmit={savePayoutMethod}>
+        <label className="yds-field">
+          {copy.method}
+          <select value={form.payout_type} onChange={(event) => chooseMethod(event.target.value)}>
+            {METHODS.filter((item) => !item.disabled).map((item) => (
+              <option key={item.id} value={item.type}>
+                {copy[item.label]} — {stateLabel[item.state]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="yds-note">
+          {METHODS.filter((item) => item.disabled).map((item) => `${copy[item.label]} (${copy.pendingIntegration})`).join(" · ")}
+        </p>
+        <label className="yds-field">
+          {copy.holder}
+          <input
+            value={form.account_holder_name}
+            onChange={(event) => setForm((current) => ({ ...current, account_holder_name: event.target.value }))}
+            autoComplete="name"
+          />
+        </label>
+        {form.payout_type === "bank_account" ? (
+          <>
+            <label className="yds-field">
+              {copy.bank}
               <input
-                value={form.phone_number}
-                onChange={(event) => updateForm("phone_number", event.target.value)}
-                placeholder="Your mobile money number"
-                inputMode="tel"
-                autoComplete="tel"
-                required
+                value={form.bank_name}
+                onChange={(event) => setForm((current) => ({ ...current, bank_name: event.target.value }))}
               />
             </label>
-          )}
-          <button type="submit" className="delivery-uber__primary-btn" disabled={saving}>
-            {saving ? "Saving..." : defaultMethod ? "Update payout method" : "Save payout method"}
-          </button>
-        </form>
-      </div>
-
-      <div className="delivery-uber__summary-card">
-        <h3>Request delivery withdrawal</h3>
-        <form className="delivery-uber__form-grid" onSubmit={requestWithdrawal}>
-          <label className="delivery-uber-field">
-            Amount
+            <label className="yds-field">
+              {copy.accountNumber}
+              <input
+                value={form.account_reference}
+                onChange={(event) => setForm((current) => ({ ...current, account_reference: event.target.value }))}
+                autoComplete="off"
+              />
+            </label>
+          </>
+        ) : (
+          <label className="yds-field">
+            {copy.accountNumber}
             <input
-              type="number"
-              min="1"
-              step="1"
-              max={withdrawableBalance || undefined}
-              value={withdrawalForm.amount}
-              onChange={(event) =>
-                setWithdrawalForm((current) => ({ ...current, amount: event.target.value }))
-              }
-              placeholder="0"
-              disabled={!canRequestWithdrawal}
+              value={form.phone_number}
+              onChange={(event) => setForm((current) => ({ ...current, phone_number: event.target.value }))}
+              inputMode="tel"
+              autoComplete="tel"
             />
           </label>
-          <label className="delivery-uber-field">
-            Note
+        )}
+        <p>{copy.verification}: {saved?.is_verified ? copy.verified : copy.notVerified}</p>
+        <p>{copy.masked}: {destination || copy.notRecorded}</p>
+        <button className="yds-btn" type="submit" disabled={saving || !isPayoutFormReady(form)}>
+          {copy.updateMethod}
+        </button>
+      </form>
+
+      <form className="yds-card" onSubmit={requestWithdrawal}>
+        <label className="yds-field">
+          {copy.amountLabel}
+          <input
+            type="number"
+            min="1"
+            step="0.01"
+            value={amount}
+            min="500"
+            onChange={(event) => {
+              setAmount(event.target.value);
+              setConfirming(false);
+              setPassword("");
+            }}
+          />
+        </label>
+        {confirming ? (
+          <label className="yds-field">
+            {copy.passwordPrompt}
             <input
-              value={withdrawalForm.note}
-              onChange={(event) =>
-                setWithdrawalForm((current) => ({ ...current, note: event.target.value }))
-              }
-              placeholder="Optional note for admin"
-              disabled={!canRequestWithdrawal}
+              type="password"
+              value={password}
+              autoComplete="current-password"
+              onChange={(event) => setPassword(event.target.value)}
             />
           </label>
-          <button
-            type="submit"
-            className="delivery-uber__primary-btn"
-            disabled={withdrawing || !canRequestWithdrawal}
-          >
-            {withdrawing ? "Submitting..." : "Request withdrawal"}
+        ) : null}
+        <p>{copy.availableBalance}: {money(withdrawableBalance)}</p>
+        <p>{copy.method}: {copy[selected.label]}</p>
+        <p>{copy.masked}: {destination || copy.notRecorded}</p>
+        {confirming ? <p>{copy.confirmBody}</p> : null}
+        <button className="yds-btn" type="submit" disabled={withdrawing || pendingOpen || !isPayoutFormReady(form)}>
+          {confirming ? copy.submit : copy.confirmWithdrawal}
+        </button>
+        {confirming ? (
+          <button className="yds-btn yds-btn--ghost" type="button" onClick={() => setConfirming(false)}>
+            {copy.cancel}
           </button>
-        </form>
-      </div>
+        ) : null}
+      </form>
 
-      {withdrawals.length > 0 ? (
-        <div className="delivery-uber__history-list">
-          <h3 className="delivery-uber__section-title">Recent delivery withdrawals</h3>
-          {withdrawals.slice(0, 5).map((item) => (
-            <article key={item.id} className="delivery-uber__history-item">
-              <div>
-                <strong>{formatMoney(item.amount)}</strong>
-                <p>{item.payout_method_display || payoutSummary(defaultMethod)}</p>
-              </div>
-              <div className="delivery-uber__history-meta">
-                <span>{(item.status || "pending").replace(/_/g, " ")}</span>
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : null}
+      <section className="yds-card">
+        <h2>{copy.historyTitle}</h2>
+        {withdrawals.length === 0 ? <p>{copy.noOrders}</p> : null}
+        {withdrawals.map((item) => (
+          <article key={item.id} className="yds-row">
+            <div>
+              <strong>{money(item.amount)}</strong>
+              <p>{item.status}</p>
+            </div>
+            {item.receipt_url ? <a href={item.receipt_url}>{copy.receipt}</a> : null}
+          </article>
+        ))}
+      </section>
     </section>
   );
 }

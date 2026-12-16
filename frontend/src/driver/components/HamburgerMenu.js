@@ -71,6 +71,7 @@ export default function HamburgerMenu({
   driverProfile = {},
   onNavigate,
   onLogout,
+  onGoOffline,
 }) {
   const { t } = useTranslation();
   const {
@@ -115,6 +116,18 @@ export default function HamburgerMenu({
       <div className="hm-backdrop" onClick={onClose} aria-label={t("driverMenu.close", "Close menu")} />
 
       <nav className="hm-drawer" role="navigation" aria-label={t("driverMenu.label", "Driver menu")}>
+        {is_online ? (
+          <button
+            type="button"
+            className="hm-offline"
+            onClick={() => {
+              onClose?.();
+              onGoOffline?.();
+            }}
+          >
+            GO OFFLINE
+          </button>
+        ) : null}
         <header className="hm-header">
           <button className="hm-close" onClick={onClose} aria-label={t("driverMenu.close", "Close menu")} type="button">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">

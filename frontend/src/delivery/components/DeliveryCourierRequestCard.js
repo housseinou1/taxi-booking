@@ -74,6 +74,16 @@ export default function DeliveryCourierRequestCard({
           <div>
             <small>Pickup</small>
             <strong>{delivery.pickup}</strong>
+            {delivery.pickup_instructions?.landmark ? <small>{delivery.pickup_instructions.landmark}</small> : null}
+            {Number.isFinite(Number(delivery.pickup_lat)) ? (
+              <small>
+                GPS {Number(delivery.pickup_lat).toFixed(5)}, {Number(delivery.pickup_lng).toFixed(5)}
+                {" · "}
+                <a href={`https://www.google.com/maps/dir/?api=1&destination=${delivery.pickup_lat},${delivery.pickup_lng}&travelmode=${delivery.courier_type_required === "walking" ? "walking" : "driving"}`}>
+                  Directions
+                </a>
+              </small>
+            ) : null}
           </div>
         </div>
         <div className="cce-request-card__stop">
@@ -81,6 +91,10 @@ export default function DeliveryCourierRequestCard({
           <div>
             <small>Dropoff</small>
             <strong>{delivery.destination}</strong>
+            {delivery.dropoff_instructions?.landmark ? <small>{delivery.dropoff_instructions.landmark}</small> : null}
+            {Number.isFinite(Number(delivery.destination_lat)) ? (
+              <small>GPS {Number(delivery.destination_lat).toFixed(5)}, {Number(delivery.destination_lng).toFixed(5)}</small>
+            ) : null}
           </div>
         </div>
       </div>

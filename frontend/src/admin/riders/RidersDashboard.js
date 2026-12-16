@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { API_URL } from "../../apiConfig";
 import { apiRequest } from "../../delivery/DeliveryShared";
 import { AlertBanner, KPICard, StatusChip, formatTimestamp } from "../components/library";
+import { getVerification } from "./ridersSelectors";
 import "../components/library/adminDashboardViews.css";
 
 /**
@@ -149,8 +150,8 @@ export default function RidersDashboard() {
                     <td>{rider.city_name || "—"}</td>
                     <td>
                       <StatusChip
-                        label={rider.rider_status_label || rider.rider_status || "unknown"}
-                        tone={rider.is_active ? "success" : "danger"}
+                        label={getVerification(rider).label}
+                        tone={getVerification(rider).tone}
                       />
                     </td>
                     <td>{rider.phone_verified ? "Yes" : "No"}</td>

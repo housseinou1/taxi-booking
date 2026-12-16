@@ -275,6 +275,20 @@
   flex-direction: column;
 }
 
+.delivery-uber__menu-offline {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 8px;
+  border: 1px solid #D01C1F;
+  background: #ffffff;
+  color: #D01C1F;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
 .delivery-uber__menu-signout {
   width: 100%;
   border: none;

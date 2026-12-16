@@ -328,7 +328,6 @@ export default function DeliveryCourierDashboard() {
     setHighlightedOfferId,
     onReconnect: () => {
       setError("");
-      showNotice("Connection restored");
       refreshDeliveries();
     },
   });
@@ -493,7 +492,6 @@ export default function DeliveryCourierDashboard() {
         seenOfferIdsRef.current.clear();
         setAvailable([]);
       }
-      showNotice(newValue ? "You're online for deliveries" : "You're offline");
       load().catch(() => {});
     } catch (err) {
       const msg = err.message || "Could not update online status";

@@ -14,6 +14,7 @@ import {
   getDriverApprovalNotice,
   getRequiredDocumentExpirationStatus,
 } from "./utils/documentReview";
+import SuggestPlaceForm from "../geo/SuggestPlaceForm";
 import "./DriverProfilePage.css";
 
 const DOCUMENT_TYPES = [
@@ -733,6 +734,8 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
             </button>
           </div>
         </section>}
+
+        {view === "profile" ? <SuggestPlaceForm sourceApp="driver" disclosure /> : null}
 
         {/* Logout */}
         {view !== "vehicle" && <button

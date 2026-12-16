@@ -83,14 +83,50 @@
   align-items: center;
   gap: 8px;
   padding: 9px 18px;
+  border: 0;
   border-radius: 999px;
-  background: linear-gradient(160deg, #02b85c 0%, var(--yds-primary, #00a651) 50%, var(--yds-primary-strong, #009248) 100%);
+  background: #006233;
   color: #ffffff;
+  font: inherit;
   font-size: 0.875rem;
   font-weight: 800;
   letter-spacing: 0.08em;
-  box-shadow: 0 6px 18px rgba(0, 166, 81, 0.42);
+  box-shadow: none;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.driver-offline-confirm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.driver-offline-confirm__go,
+.driver-offline-confirm__cancel {
+  min-height: 48px;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.driver-offline-confirm__go {
+  border: 0;
+  background: #D01C1F;
+  color: #ffffff;
+}
+
+.driver-offline-confirm__go:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.driver-offline-confirm__cancel {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111827;
 }
 
 .driver-dashboard-content__online-pill.is-offline {

@@ -1,10 +1,50 @@
 import React, { useCallback, useEffect, useRef, useState, memo } from "react";
+import { useTranslation } from "react-i18next";
 import { API_URL } from "./apiConfig";
 import authenticatedApi from "./auth/authenticatedApi";
 import WaitingFeeBanner from "./components/WaitingFeeBanner";
-import { isNative } from "./native/platform";
 import { ARRIVE_MAX_DISTANCE_M } from "./utils/rideGeo";
 import { PrimaryButton } from "./design-system/components";
+
+const SLIDE_PHRASES = {
+  en: {
+    arrive: "SLIDE TO CONFIRM ARRIVAL",
+    start: "SLIDE TO START TRIP",
+    destination: "SLIDE TO CONFIRM DESTINATION ARRIVAL",
+    complete: "SLIDE TO COMPLETE TRIP",
+    stopArrive: "SLIDE TO CONFIRM STOP",
+    stopLeave: "SLIDE TO CONTINUE",
+    assist: "Confirm",
+    working: "Confirming...",
+  },
+  fr: {
+    arrive: "GLISSER POUR CONFIRMER L'ARRIVÉE",
+    start: "GLISSER POUR DÉMARRER LA COURSE",
+    destination: "GLISSER POUR CONFIRMER L'ARRIVÉE À DESTINATION",
+    complete: "GLISSER POUR TERMINER LA COURSE",
+    stopArrive: "GLISSER POUR CONFIRMER L'ARRÊT",
+    stopLeave: "GLISSER POUR CONTINUER",
+    assist: "Confirmer",
+    working: "Confirmation...",
+  },
+  ar: {
+    arrive: "اسحب لتأكيد الوصول",
+    start: "اسحب لبدء الرحلة",
+    destination: "اسحب لتأكيد الوصول إلى الوجهة",
+    complete: "اسحب لإنهاء الرحلة",
+    stopArrive: "اسحب لتأكيد التوقف",
+    stopLeave: "اسحب للمتابعة",
+    assist: "تأكيد",
+    working: "جارٍ التأكيد...",
+  },
+};
+
+function slidePhrases(language) {
+  const code = String(language || "en").toLowerCase();
+  if (code.startsWith("ar")) return SLIDE_PHRASES.ar;
+  if (code.startsWith("fr")) return SLIDE_PHRASES.fr;
+  return SLIDE_PHRASES.en;
+}
 
 function RideStatusButtons({
   ride,
@@ -14,6 +54,9 @@ function RideStatusButtons({
   arriveGate = null,
   gpsUnavailable = false,
 }) {
+  const { i18n } = useTranslation();
+  const slides = slidePhrases(i18n.language);
+  const [destinationReady, setDestinationReady] = useState(false);
   const [workingAction, setWorkingAction] = useState("");
   const [actionError, setActionError] = useState("");
   const [pickupPin, setPickupPin] = useState("");
@@ -58,14 +101,12 @@ function RideStatusButtons({
         }
       : null;
 
-  const arriveSlideLabel = canMarkArrivedManually && !canMarkArrivedByGps
-    ? "Mark Arrived"
-    : "Slide Right to Arrive";
+  const arriveSlideLabel = slides.arrive;
   const arriveStatusHint =
     canMarkArrivedManually && !canMarkArrivedByGps
       ? distanceAbsurd || gpsOutsideService
-        ? "GPS looks wrong — tap Mark Arrived only if you are at the pickup"
-        : "GPS unavailable — tap Mark Arrived only if you are at the pickup"
+        ? "GPS looks wrong — slide to confirm only if you are at the pickup"
+        : "GPS unavailable — slide to confirm only if you are at the pickup"
       : !hasDriverCoords
       ? gpsUnavailable
         ? "Waiting for your location — enable GPS"
@@ -106,6 +147,7 @@ function RideStatusButtons({
   }, [markNavigationStarted, navigationStarted, ride.status]);
 
   useEffect(() => {
+    setDestinationReady(false);
     setPickupPin("");
     setActionError("");
   }, [ride.id]);
@@ -320,9 +362,10 @@ function RideStatusButtons({
           />
           <SlideRideAction
             label={arriveSlideLabel}
+            assistLabel={slides.assist}
             statusHint={arriveStatusHint}
-            completeLabel="Marking arrived..."
-            color="#0F8F4D"
+            completeLabel={slides.working}
+            tone="go"
             disabled={Boolean(workingAction) || !canMarkArrived}
             isWorking={workingAction === "arrived"}
             onComplete={() => updateRideStatus("arrived")}
@@ -379,18 +422,16 @@ function RideStatusButtons({
           ) : (
             <>
               <div style={pinVerifiedStyle}>PIN verified — you can still cancel if needed.</div>
-              <PrimaryButton
-                ref={startRideButtonRef}
-                fullWidth
-                size="lg"
-                isLoading={workingAction === "start"}
+              <SlideRideAction
+                containerRef={startRideButtonRef}
+                label={slides.start}
+                assistLabel={slides.assist}
+                completeLabel={slides.working}
+                tone="go"
                 disabled={Boolean(workingAction)}
-                onClick={() => updateRideStatus("start")}
-                aria-label="Start Ride"
-                style={{ touchAction: "manipulation" }}
-              >
-                {workingAction === "start" ? "Starting ride..." : "Start Ride"}
-              </PrimaryButton>
+                isWorking={workingAction === "start"}
+                onComplete={() => updateRideStatus("start")}
+              />
             </>
           )}
         </>
@@ -409,9 +450,10 @@ function RideStatusButtons({
             title={`Navigate to stop ${nextStop.stop_order}`}
           />
           <SlideRideAction
-            label={`Slide: arrived at stop ${nextStop.stop_order}`}
-            completeLabel="Marking stop arrived..."
-            color="#d4af37"
+            label={slides.stopArrive}
+            assistLabel={slides.assist}
+            completeLabel={slides.working}
+            tone="go"
             disabled={Boolean(workingAction)}
             isWorking={workingAction === `arrived-${nextStop.id}`}
             onComplete={() => markStop(nextStop, "arrived")}
@@ -421,9 +463,10 @@ function RideStatusButtons({
 
       {ride.status === "in_progress" && activeStop && (
         <SlideRideAction
-          label={`Slide: depart stop ${activeStop.stop_order}`}
-          completeLabel="Marking stop departed..."
-          color="#0F8F4D"
+          label={slides.stopLeave}
+          assistLabel={slides.assist}
+          completeLabel={slides.working}
+          tone="go"
           disabled={Boolean(workingAction)}
           isWorking={workingAction === `departed-${activeStop.id}`}
           onComplete={() => markStop(activeStop, "departed")}
@@ -440,14 +483,26 @@ function RideStatusButtons({
               title="All stops complete. Navigate to drop-off"
             />
           )}
-          <SlideRideAction
-            label="Slide Right to Finish Ride"
-            completeLabel="Finishing ride..."
-            color="#D4AF37"
-            disabled={Boolean(workingAction)}
-            isWorking={workingAction === "complete"}
-            onComplete={() => updateRideStatus("complete")}
-          />
+          {destinationReady ? (
+            <SlideRideAction
+              label={slides.complete}
+              assistLabel={slides.assist}
+              completeLabel={slides.working}
+              tone="danger"
+              disabled={Boolean(workingAction)}
+              isWorking={workingAction === "complete"}
+              onComplete={() => updateRideStatus("complete")}
+            />
+          ) : (
+            <SlideRideAction
+              label={slides.destination}
+              assistLabel={slides.assist}
+              completeLabel={slides.working}
+              tone="go"
+              disabled={Boolean(workingAction)}
+              onComplete={() => setDestinationReady(true)}
+            />
+          )}
         </>
       )}
 
@@ -564,27 +619,33 @@ function StopProgressCard({ stops }) {
   );
 }
 
-function nativeActionLabel(label) {
-  if (/arrive/i.test(label) && !/stop/i.test(label)) return "Mark Arrived";
-  if (/finish/i.test(label)) return "Complete Ride";
-  return label.replace(/^Slide:\s*/i, "").replace(/^Slide Right to\s*/i, "").trim() || label;
-}
-
 function SlideRideAction({
   label,
+  assistLabel = "Confirm",
   statusHint = "",
   completeLabel,
-  color,
+  tone = "go",
   disabled = false,
   isWorking = false,
   onComplete,
   onDisabledAttempt,
+  containerRef = null,
 }) {
   const trackRef = useRef(null);
   const draggingRef = useRef(false);
   const progressRef = useRef(0);
+  const firedRef = useRef(false);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState(0);
+  const trackColor = tone === "danger" ? "#D01C1F" : "#006233";
+
+  const confirmAction = useCallback(() => {
+    if (disabled || isWorking || firedRef.current) return;
+    firedRef.current = true;
+    progressRef.current = 1;
+    setProgress(1);
+    onComplete?.();
+  }, [disabled, isWorking, onComplete]);
 
   const setProgressFromClientX = useCallback((clientX) => {
     const track = trackRef.current;
@@ -606,15 +667,13 @@ function SlideRideAction({
 
     const completed = progressRef.current >= 0.88 && !disabled;
     if (completed) {
-      progressRef.current = 1;
-      setProgress(1);
-      onComplete();
+      confirmAction();
       return;
     }
 
     progressRef.current = 0;
     setProgress(0);
-  }, [disabled, onComplete]);
+  }, [confirmAction, disabled]);
 
   const startDrag = useCallback(
     (clientX) => {
@@ -684,70 +743,62 @@ function SlideRideAction({
     startDrag(event.touches[0]?.clientX);
   };
 
-  const knobLeft = `calc(4px + ${progress * 100}% - ${progress * 58}px)`;
-  const nativeTapLabel = nativeActionLabel(label);
+  useEffect(() => {
+    if (isWorking) return;
+    firedRef.current = false;
+    if (!draggingRef.current) {
+      progressRef.current = 0;
+      setProgress(0);
+    }
+  }, [isWorking]);
 
-  if (isNative()) {
-    return (
-      <div style={nativeActionWrapStyle}>
-        <button
-          type="button"
-          onClick={() => {
-            if (disabled || isWorking) return;
-            onComplete();
-          }}
-          disabled={disabled || isWorking}
-          style={{
-            ...nativeActionButtonStyle,
-            background: isWorking ? "#d1d5db" : color,
-            opacity: disabled || isWorking ? 0.72 : 1,
-          }}
-          aria-label={nativeTapLabel}
-        >
-          {isWorking ? completeLabel : nativeTapLabel}
-        </button>
-        {statusHint && !isWorking ? (
-          <span style={nativeActionHintStyle}>{statusHint}</span>
-        ) : null}
-      </div>
-    );
-  }
+  const knobLeft = `calc(4px + ${progress * 100}% - ${progress * 58}px)`;
 
   return (
-    <div
-      ref={trackRef}
-      onPointerDown={handlePointerDown}
-      onTouchStart={handleTouchStart}
-      style={{
-        ...slideTrackStyle,
-        background: isWorking ? "#d1d5db" : "#f3f4f6",
-        cursor: disabled ? "not-allowed" : "grab",
-        opacity: disabled ? 0.72 : 1,
-      }}
-      role="button"
-      aria-label={label}
-      aria-disabled={disabled || isWorking}
-      tabIndex={disabled || isWorking ? -1 : 0}
-    >
+    <div ref={containerRef} dir="ltr" style={slideWrapStyle}>
       <div
+        ref={trackRef}
+        onPointerDown={handlePointerDown}
+        onTouchStart={handleTouchStart}
         style={{
-          ...slideFillStyle,
-          width: `${Math.max(10, progress * 100)}%`,
-          background: color,
-          transition: dragging ? "none" : slideFillStyle.transition,
+          ...slideTrackStyle,
+          background: isWorking ? "#9ca3af" : trackColor,
+          cursor: disabled ? "not-allowed" : "grab",
+          opacity: disabled ? 0.72 : 1,
         }}
-      />
-      <span style={slideLabelStyle}>{isWorking ? completeLabel : label}</span>
-      <span
-        style={{
-          ...slideKnobStyle,
-          left: knobLeft,
-          background: color,
-        }}
-        aria-hidden="true"
+        role="button"
+        aria-label={label}
+        aria-disabled={disabled || isWorking}
+        tabIndex={disabled || isWorking ? -1 : 0}
       >
-        {isWorking ? "..." : ">"}
-      </span>
+        <div
+          style={{
+            ...slideFillStyle,
+            width: `${Math.max(12, progress * 100)}%`,
+            transition: dragging ? "none" : slideFillStyle.transition,
+          }}
+        />
+        <span style={slideLabelStyle} dir="auto">{isWorking ? completeLabel : label}</span>
+        <span
+          style={{
+            ...slideKnobStyle,
+            left: knobLeft,
+          }}
+          aria-hidden="true"
+        >
+          {isWorking ? "..." : "→"}
+        </span>
+      </div>
+      {statusHint && !isWorking ? <span style={slideHintStyle}>{statusHint}</span> : null}
+      <button
+        type="button"
+        style={slideAssistStyle}
+        disabled={disabled || isWorking}
+        aria-label="Confirm without sliding"
+        onClick={confirmAction}
+      >
+        {assistLabel}
+      </button>
     </div>
   );
 }
@@ -887,33 +938,39 @@ const stopProgressNumberStyle = {
   fontWeight: 950,
 };
 
+const slideWrapStyle = {
+  display: "grid",
+  gap: "8px",
+};
+
 const slideTrackStyle = {
   position: "relative",
   height: "58px",
-  borderRadius: "var(--yds-radius-pill)",
+  borderRadius: "999px",
   overflow: "hidden",
-  border: "1px solid rgba(255, 255, 255, 0.18)",
+  border: "0",
   userSelect: "none",
   touchAction: "none",
-  boxShadow: "inset 0 0 0 1px rgba(17, 24, 39, 0.06)",
 };
 
 const slideFillStyle = {
   position: "absolute",
   inset: "0 auto 0 0",
-  opacity: 0.18,
+  background: "rgba(255, 255, 255, 0.22)",
   transition: "width 120ms ease",
 };
 
 const slideLabelStyle = {
   position: "absolute",
-  inset: 0,
+  inset: "0 64px 0 64px",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  color: "var(--yds-ink)",
-  fontWeight: 950,
-  fontSize: "0.98rem",
+  color: "#ffffff",
+  fontWeight: 800,
+  fontSize: "0.78rem",
+  letterSpacing: "0.03em",
+  textAlign: "center",
   pointerEvents: "none",
 };
 
@@ -925,36 +982,30 @@ const slideKnobStyle = {
   borderRadius: "50%",
   display: "grid",
   placeItems: "center",
-  color: "var(--yds-on-primary)",
-  fontWeight: 950,
-  fontSize: "1.35rem",
-  boxShadow: "var(--yds-shadow-lg)",
+  background: "#FFC400",
+  color: "#111827",
+  fontWeight: 800,
+  fontSize: "1.25rem",
   transition: "left 120ms ease",
   pointerEvents: "none",
 };
 
-const nativeActionWrapStyle = {
-  display: "grid",
-  gap: "6px",
-};
-
-const nativeActionButtonStyle = {
-  width: "100%",
-  minHeight: "56px",
-  border: "none",
-  borderRadius: "var(--yds-radius-md)",
-  color: "var(--yds-on-primary)",
-  fontWeight: 900,
-  fontSize: "1rem",
-  boxShadow: "var(--yds-shadow-md)",
-};
-
-const nativeActionHintStyle = {
-  color: "var(--yds-muted)",
+const slideHintStyle = {
+  color: "#6b7280",
   fontSize: "0.82rem",
   fontWeight: 700,
   textAlign: "center",
   lineHeight: 1.35,
+};
+
+const slideAssistStyle = {
+  minHeight: "40px",
+  border: "1px solid #d1d5db",
+  borderRadius: "12px",
+  background: "#ffffff",
+  color: "#111827",
+  fontWeight: 700,
+  fontSize: "0.9rem",
 };
 
 const stateTextStyle = {

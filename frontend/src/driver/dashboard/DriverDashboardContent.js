@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Kpi,
@@ -63,9 +63,11 @@ export default function DriverDashboardContent({
   loading,
   error,
   onRetry,
+  openOfflineRequest = 0,
 }) {
   const { t } = useTranslation();
   const [notifyOpen, setNotifyOpen] = useState(false);
+  const [offlinePrompt, setOfflinePrompt] = useState(false);
   const [notifyCount, setNotifyCount] = useState(0);
 
   const rating = Number(
@@ -90,6 +92,14 @@ export default function DriverDashboardContent({
     () => getDocumentAlertProps(documentsAlertLevel, driverProfile, t),
     [documentsAlertLevel, driverProfile, t]
   );
+
+  useEffect(() => {
+    if (!isOnline) setOfflinePrompt(false);
+  }, [isOnline]);
+
+  useEffect(() => {
+    if (openOfflineRequest) setOfflinePrompt(true);
+  }, [openOfflineRequest]);
 
   const todayEarningsFormatted = formatMoney(todayEarnings ?? 0);
   const weeklyEarnings = earningsByPeriod?.week ?? 0;
@@ -165,13 +175,22 @@ export default function DriverDashboardContent({
             onClick={onOpenMenu}
           />
           <div className="driver-dashboard-content__topbar-center">
-            <span
-              className={`driver-dashboard-content__online-pill${isOnline ? "" : " is-offline"}`}
-              role="status"
-            >
-              <span className="driver-dashboard-content__online-dot" aria-hidden="true" />
-              {isOnline ? "ONLINE" : "OFFLINE"}
-            </span>
+            {isOnline ? (
+              <button
+                type="button"
+                className="driver-dashboard-content__online-pill"
+                onClick={() => setOfflinePrompt(true)}
+                aria-label="ONLINE"
+              >
+                <span className="driver-dashboard-content__online-dot" aria-hidden="true" />
+                ONLINE
+              </button>
+            ) : (
+              <span className="driver-dashboard-content__online-pill is-offline" role="status">
+                <span className="driver-dashboard-content__online-dot" aria-hidden="true" />
+                OFFLINE
+              </span>
+            )}
           </div>
           <div className="driver-dashboard-content__topbar-actions">
             <div className="driver-dashboard-content__notify-wrap">
@@ -248,23 +267,43 @@ export default function DriverDashboardContent({
           </div>
 
           <div className="driver-dashboard-content__sheet-summary" aria-live="polite">
-            <div className="driver-dashboard-content__summary-status">
-              <div>
-                <h2 className="driver-dashboard-content__status-title">
-                  {isOnline ? t("driverHome.youAreOnline") : t("driverHome.youAreOffline")}
-                </h2>
-                <p className="driver-dashboard-content__status-caption">
-                  {isOnline
-                    ? t("driverHome.receivingRequests")
-                    : t("driverHome.goOnlineToAcceptTrips")}
-                </p>
+            {!isOnline ? (
+              <div className="driver-dashboard-content__summary-status">
+                <div>
+                  <h2 className="driver-dashboard-content__status-title">
+                    {t("driverHome.youAreOffline")}
+                  </h2>
+                  <p className="driver-dashboard-content__status-caption">
+                    {t("driverHome.goOnlineToAcceptTrips")}
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : null}
 
             <div className="driver-dashboard-content__summary-kpis">
               <Kpi icon="🚗" value={todayTripsCount} label={t("driverHome.trips")} />
               <Kpi icon="💰" value={todayEarningsFormatted} label={t("driverHome.earnings")} />
             </div>
+
+            {isOnline && offlinePrompt ? (
+              <div className="driver-offline-confirm" role="dialog" aria-label="GO OFFLINE">
+                <button
+                  type="button"
+                  className="driver-offline-confirm__go"
+                  disabled={toggleLoading}
+                  onClick={onToggleAvailability}
+                >
+                  {toggleLoading ? t("driverHome.connecting", "Connecting...") : "GO OFFLINE"}
+                </button>
+                <button
+                  type="button"
+                  className="driver-offline-confirm__cancel"
+                  onClick={() => setOfflinePrompt(false)}
+                >
+                  {t("driverMenu.cancel", "Cancel")}
+                </button>
+              </div>
+            ) : null}
 
             {documentsBlockOnline && !isOnline ? (
               <SecondaryButton
@@ -273,13 +312,15 @@ export default function DriverDashboardContent({
               >
                 {t("driverHome.uploadDocuments")}
               </SecondaryButton>
-            ) : (
+            ) : null}
+
+            {!isOnline && !documentsBlockOnline ? (
               <GoOnlineButton
-                isOnline={isOnline}
+                isOnline={false}
                 loading={toggleLoading}
                 onToggle={onToggleAvailability}
               />
-            )}
+            ) : null}
 
             {toggleError ? (
               <p className="driver-dashboard-content__error" role="alert">

@@ -134,11 +134,11 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #ff8a3d, #FF6B00);
+  background: #006233;
   color: #fff;
   font-size: 26px;
   font-weight: 800;
-  box-shadow: 0 4px 16px rgba(255, 107, 0, 0.3);
+  box-shadow: none;
 }
 
 .courier-profile__avatar img {
@@ -722,7 +722,7 @@
   width: 94px;
   height: 94px;
   border: 5px solid #fff;
-  box-shadow: 0 12px 30px rgba(255, 107, 0, 0.26);
+  box-shadow: none;
 }
 
 .courier-profile__avatar-camera {

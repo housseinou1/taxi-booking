@@ -237,6 +237,15 @@ export default function RideRequestCard({
             <p className="ride-request-sheet__route-text">
               <span className="ride-request-sheet__route-label">Pickup</span>
               {pickupLabel}
+              {Number.isFinite(Number(ride?.pickup_lat)) && Number.isFinite(Number(ride?.pickup_lng)) ? (
+                <small>
+                  GPS {Number(ride.pickup_lat).toFixed(5)}, {Number(ride.pickup_lng).toFixed(5)}
+                  {" · "}
+                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${ride.pickup_lat},${ride.pickup_lng}&travelmode=driving`}>
+                    Directions
+                  </a>
+                </small>
+              ) : null}
             </p>
           </div>
           <div className="ride-request-sheet__route-row">
@@ -246,6 +255,11 @@ export default function RideRequestCard({
             <p className="ride-request-sheet__route-text">
               <span className="ride-request-sheet__route-label">Drop-off</span>
               {destinationLabel}
+              {Number.isFinite(Number(ride?.destination_lat)) && Number.isFinite(Number(ride?.destination_lng)) ? (
+                <small>
+                  GPS {Number(ride.destination_lat).toFixed(5)}, {Number(ride.destination_lng).toFixed(5)}
+                </small>
+              ) : null}
             </p>
           </div>
         </div>

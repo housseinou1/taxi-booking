@@ -59,6 +59,7 @@ export function DeliveryCourierShell({
 }) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmOffline, setConfirmOffline] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [notifyCount, setNotifyCount] = useState(0);
   const [internalSheet, setInternalSheet] = useState(sheetState);
@@ -67,6 +68,10 @@ export function DeliveryCourierShell({
   useEffect(() => {
     setInternalSheet(sheetState);
   }, [sheetState]);
+
+  useEffect(() => {
+    if (!statusOnline) setConfirmOffline(false);
+  }, [statusOnline]);
 
   const handleSheetChange = (next) => {
     setInternalSheet(next);
@@ -84,7 +89,12 @@ export function DeliveryCourierShell({
       <DeliveryMapBackdrop activeDelivery={activeDelivery} recenterToken={mapRecenterToken} />
       <DeliveryCourierMenu
         open={menuOpen}
+        online={statusOnline}
         onClose={() => setMenuOpen(false)}
+        onGoOffline={() => {
+          setMenuOpen(false);
+          setConfirmOffline(true);
+        }}
         onOpenNotifications={() => {
           setMenuOpen(false);
           setNotifyOpen(true);
@@ -108,21 +118,31 @@ export function DeliveryCourierShell({
           ☰
         </button>
 
-        <button
-          type="button"
-          className="cce-earnings"
-          onClick={() => { window.location.href = "/delivery/earnings"; }}
-        >
-          <span>{t("delivery.home.todaysEarnings", "Today's earnings")}</span>
-          <strong>
-            {todayEarnings?.amount
-              ? `${todayEarnings.amount} MRU`
-              : earningsLabel || "0.00 MRU"}
-          </strong>
-          <em className={statusOnline ? "is-online" : "is-offline"}>
-            {statusOnline ? "ONLINE" : "OFFLINE"}
-          </em>
-        </button>
+        <div className="cce-topbar__status-wrap">
+          <button
+            type="button"
+            className="cce-earnings"
+            onClick={() => { window.location.href = "/delivery/earnings"; }}
+          >
+            <span>{t("delivery.home.todaysEarnings", "Today's earnings")}</span>
+            <strong>
+              {todayEarnings?.amount
+                ? `${todayEarnings.amount} MRU`
+                : earningsLabel || "0.00 MRU"}
+            </strong>
+          </button>
+          {statusOnline ? (
+            <button
+              type="button"
+              className="cce-availability is-online"
+              onClick={() => setConfirmOffline(true)}
+            >
+              ONLINE
+            </button>
+          ) : (
+            <span className="cce-availability is-offline" role="status">OFFLINE</span>
+          )}
+        </div>
 
         <div className="cce-topbar__notify cce-topbar__notify--menu-anchor">
           <NotificationCenter
@@ -142,8 +162,8 @@ export function DeliveryCourierShell({
             onClick={() => setNotifyOpen(true)}
             aria-label={
               notifyCount > 0
-                ? `Open notifications — ${notifyCount} unread`
-                : "Open notifications"
+                ? t("shell.openNotificationsUnread", { count: notifyCount, defaultValue: `Open notifications — ${notifyCount} unread` })
+                : t("shell.openNotifications", "Open notifications")
             }
           >
             🔔
@@ -181,19 +201,36 @@ export function DeliveryCourierShell({
         </CourierBottomSheet>
       )}
 
-      {!activeDelivery && onToggleOnline ? (
+      {!activeDelivery && onToggleOnline && !statusOnline ? (
         <div className="cce-go">
           <button
             type="button"
-            className={`cce-go__btn ${statusOnline ? "is-offline" : "is-online"}`}
+            className="cce-go__btn is-online"
             disabled={onlineToggleLoading || onlineToggleDisabled}
             onClick={onToggleOnline}
           >
             {onlineToggleLoading
               ? t("delivery.home.updating", "Updating...")
-              : statusOnline
-                ? "GO OFFLINE"
-                : "GO ONLINE"}
+              : "GO ONLINE"}
+          </button>
+        </div>
+      ) : null}
+
+      {confirmOffline && statusOnline ? (
+        <div className="cce-offline-confirm" role="dialog" aria-label="GO OFFLINE">
+          <button
+            type="button"
+            className="cce-offline-confirm__go"
+            disabled={onlineToggleLoading || onlineToggleDisabled}
+            onClick={() => {
+              setConfirmOffline(false);
+              onToggleOnline?.();
+            }}
+          >
+            {onlineToggleLoading ? t("delivery.home.updating", "Updating...") : "GO OFFLINE"}
+          </button>
+          <button type="button" className="cce-offline-confirm__cancel" onClick={() => setConfirmOffline(false)}>
+            {t("common.cancel", "Cancel")}
           </button>
         </div>
       ) : null}

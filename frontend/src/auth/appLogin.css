@@ -52,17 +52,17 @@
   --app-accent-shadow: rgba(76, 29, 149, 0.26);
 }
 
-/* Official YALA Delivery orange branding. */
+/* YALA Delivery uses the Mauritanian green accent. Rider purple stays separate. */
 .yala-login.yala-login--reference.yala-login--delivery {
-  --app-accent: #f58220;
-  --app-accent-mid: #f58220;
-  --app-accent-deep: #c2570a;
-  --app-accent-active: #a94a08;
-  --app-accent-text: #b84a00;
-  --app-accent-icon: #c2570a;
-  --app-accent-ring: rgba(245, 130, 32, 0.18);
-  --app-accent-tint: #fff2e4;
-  --app-accent-shadow: rgba(194, 87, 10, 0.26);
+  --app-accent: #006233;
+  --app-accent-mid: #006233;
+  --app-accent-deep: #004225;
+  --app-accent-active: #00351c;
+  --app-accent-text: #006233;
+  --app-accent-icon: #006233;
+  --app-accent-ring: rgba(0, 98, 51, 0.16);
+  --app-accent-tint: #eef6f1;
+  --app-accent-shadow: rgba(0, 98, 51, 0.22);
 }
 
 .app-login-backdrop {

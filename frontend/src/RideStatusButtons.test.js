@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import RideStatusButtons from "./RideStatusButtons";
 
@@ -29,7 +29,7 @@ describe("RideStatusButtons core driver actions", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: "Slide Right to Arrive" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "SLIDE TO CONFIRM ARRIVAL" })).toBeInTheDocument();
   });
 
   it("shows Verify PIN after the driver arrives", () => {
@@ -47,14 +47,16 @@ describe("RideStatusButtons core driver actions", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: "Start Ride" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "SLIDE TO START TRIP" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Verify PIN" })).not.toBeInTheDocument();
   });
 
-  it("shows Finish Ride while the ride is in progress", () => {
+  it("shows destination arrival then trip completion while the ride is in progress", () => {
     render(<RideStatusButtons ride={makeRide("in_progress")} />);
 
-    expect(screen.getByRole("button", { name: "Slide Right to Finish Ride" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "SLIDE TO CONFIRM DESTINATION ARRIVAL" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm without sliding" }));
+    expect(screen.getByRole("button", { name: "SLIDE TO COMPLETE TRIP" })).toBeInTheDocument();
   });
 
   it("shows Mark Arrived when waiting for GPS (manual fallback)", () => {
@@ -72,7 +74,7 @@ describe("RideStatusButtons core driver actions", () => {
       />
     );
 
-    const arriveButton = screen.getByRole("button", { name: "Mark Arrived" });
+    const arriveButton = screen.getByRole("button", { name: "SLIDE TO CONFIRM ARRIVAL" });
     expect(arriveButton).toBeInTheDocument();
     expect(arriveButton).toHaveAttribute("aria-disabled", "false");
   });
@@ -91,7 +93,7 @@ describe("RideStatusButtons core driver actions", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: "Slide Right to Arrive" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "SLIDE TO CONFIRM ARRIVAL" })).toHaveAttribute(
       "aria-disabled",
       "false"
     );
@@ -113,7 +115,7 @@ describe("RideStatusButtons core driver actions", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: /Mark Arrived|Slide Right to Arrive/i })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "SLIDE TO CONFIRM ARRIVAL" })).toHaveAttribute(
       "aria-disabled",
       "false"
     );

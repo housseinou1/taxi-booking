@@ -10,6 +10,7 @@ import {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./delivery-map.css";
+import { isInMauritania } from "../geo/placeSearch";
 
 // `L.Icon.Default` is not always available (e.g. under jsdom in tests), so guard the
 // patch rather than crashing on module load.
@@ -64,7 +65,9 @@ function getIcon(name) {
 function MapAutoCenter({ position }) {
   const map = useMap();
   useEffect(() => {
-    if (position) map.setView(position, map.getZoom(), { animate: true });
+    if (isInMauritania(position?.[0], position?.[1])) {
+      map.setView(position, map.getZoom(), { animate: true });
+    }
   }, [position, map]);
   return null;
 }
@@ -90,7 +93,10 @@ export default function DeliveryMapView({
   routeColor = "#f58220",
 }) {
   const instanceId = useId();
-  const center = courierPosition || [18.0735, -15.9582];
+  const nouakchott = [18.0735, -15.9582];
+  const center = isInMauritania(courierPosition?.[0], courierPosition?.[1])
+    ? courierPosition
+    : nouakchott;
   const mapKey = activeDelivery?.id ? `delivery-${activeDelivery.id}` : instanceId;
 
   const fitPoints = useMemo(() => {
@@ -109,7 +115,7 @@ export default function DeliveryMapView({
     if (activeDelivery.destination_lat && activeDelivery.destination_lng) {
       points.push([activeDelivery.destination_lat, activeDelivery.destination_lng]);
     }
-    if (courierPosition) points.push(courierPosition);
+    if (isInMauritania(courierPosition?.[0], courierPosition?.[1])) points.push(courierPosition);
     return points.length >= 2 ? points : null;
   }, [activeDelivery, courierPosition]);
 

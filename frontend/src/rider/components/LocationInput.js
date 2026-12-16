@@ -117,10 +117,14 @@ function LocationInput({ label, value, city, savedPlaces, onSelect, onFocus, var
     setIsOpen(false);
     setActiveIndex(-1);
     if (onSelect) {
+      const hasPin = Array.isArray(location.position)
+        && location.position.length === 2
+        && location.position.every((item) => Number.isFinite(Number(item)));
       onSelect({
         label: location.label,
-        position: location.position,
+        position: hasPin ? location.position : null,
         city: location.city,
+        needsMap: !hasPin,
       });
     }
     window.setTimeout(() => {
@@ -249,7 +253,10 @@ function LocationInput({ label, value, city, savedPlaces, onSelect, onFocus, var
                 <span className="location-input__option-icon" aria-hidden="true">
                   📍
                 </span>
-                <span className="location-input__option-label">{location.label}</span>
+                <span className="location-input__option-label" dir="auto">
+                  {location.label}
+                  {location.labelAr ? <small dir="auto"> {location.labelAr}</small> : null}
+                </span>
               </li>
             ))
           ) : (

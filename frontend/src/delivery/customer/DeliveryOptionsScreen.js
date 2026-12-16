@@ -11,6 +11,8 @@ import { isWalkingEligible, WALKING_DEFAULT_MAX_DISTANCE_KM, WALKING_DEFAULT_MAX
 import { mapCategoryToApi } from "../deliveryCustomerCategories";
 import PaymentMethodSelector from "../../payments/components/PaymentMethodSelector";
 import { DELIVERY_PREPAY_METHODS } from "../../payments/paymentMethods";
+import { phoneVerificationMessage } from "../../geo/placeSearch";
+import "../../geo/GeoAddressFields.css";
 
 export default function DeliveryOptionsScreen({
   form,
@@ -23,6 +25,9 @@ export default function DeliveryOptionsScreen({
   onConfirm,
   onBack,
   busy = false,
+  error = "",
+  phoneGate = false,
+  onPhoneVerified,
   showTermsAcceptance = false,
   termsChecked = false,
   privacyChecked = false,
@@ -35,7 +40,10 @@ export default function DeliveryOptionsScreen({
   const paymentMethod = paymentSelection?.method || "";
   const [fareOptions, setFareOptions] = useState([]);
   const [walkingConfig, setWalkingConfig] = useState({ available: false });
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [phoneCode, setPhoneCode] = useState("");
+  const [phoneMessage, setPhoneMessage] = useState("");
+  const [phoneBusy, setPhoneBusy] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +105,43 @@ export default function DeliveryOptionsScreen({
       onSelectOption(getDefaultCourierType(packageType));
     }
   }, [packageType, localOptions, onSelectOption, selectedOption]);
+
+  const sendPhoneCode = async () => {
+    setPhoneBusy("send");
+    setPhoneMessage("");
+    try {
+      await apiRequest(`${API_URL}/auth/phone/request-code/`, { method: "POST" });
+      setPhoneMessage(t("geo.codeSent", "Verification code sent."));
+    } catch (err) {
+      setPhoneMessage(err.message);
+    } finally {
+      setPhoneBusy("");
+    }
+  };
+
+  const verifyPhoneCode = async () => {
+    setPhoneBusy("verify");
+    setPhoneMessage("");
+    try {
+      const data = await apiRequest(`${API_URL}/auth/phone/verify/`, {
+        method: "POST",
+        body: JSON.stringify({ code: phoneCode }),
+      });
+      if (!data.phone_verified) return;
+      try {
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        localStorage.setItem("user", JSON.stringify({ ...user, phone_verified: true }));
+      } catch (_err) {
+        // The server status is the one that allows the order.
+      }
+      setPhoneCode("");
+      onPhoneVerified?.();
+    } catch (err) {
+      setPhoneMessage(err.message);
+    } finally {
+      setPhoneBusy("");
+    }
+  };
 
   const methodOrder = ["walking", "bicycle", "motorcycle", "car"];
   const courierCards = methodOrder
@@ -178,6 +223,27 @@ export default function DeliveryOptionsScreen({
       </section>
 
       <div className="delivery-dash__sticky-confirm">
+        {phoneGate ? (
+          <div className="geo-address__note" role="alert">
+            <p>{phoneVerificationMessage(i18n.language)}</p>
+            <div className="geo-address__actions">
+              <button type="button" onClick={sendPhoneCode} disabled={phoneBusy === "send"}>
+                {t("geo.sendCode", "Send code")}
+              </button>
+              <input
+                value={phoneCode}
+                onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric"
+                aria-label={t("geo.verificationCode", "Verification code")}
+              />
+              <button type="button" onClick={verifyPhoneCode} disabled={phoneBusy === "verify" || phoneCode.length !== 6}>
+                {t("geo.verifyPhone", "Verify phone")}
+              </button>
+            </div>
+            {phoneMessage ? <p>{phoneMessage}</p> : null}
+          </div>
+        ) : null}
+        {error && !phoneGate ? <p className="geo-address__note" role="alert">{error}</p> : null}
         {showTermsAcceptance ? (
           <DeliveryCustomerTermsAcceptance
             termsChecked={termsChecked}

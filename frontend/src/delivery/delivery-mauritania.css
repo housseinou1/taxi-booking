@@ -54,8 +54,70 @@
   color: #8a6a00;
 }
 
-.delivery-uber--mauritania .cce-earnings em.is-online { color: var(--mr-green); font-weight: 800; }
-.delivery-uber--mauritania .cce-earnings em.is-offline { color: #6b7280; font-weight: 800; }
+.delivery-uber--mauritania .cce-topbar__status-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.delivery-uber--mauritania .cce-availability {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.delivery-uber--mauritania .cce-availability.is-online {
+  color: #006233;
+  cursor: pointer;
+}
+
+.delivery-uber--mauritania .cce-availability.is-offline {
+  color: #6b7280;
+}
+
+.delivery-uber--mauritania .cce-offline-confirm {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  z-index: 140;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 98, 51, 0.16);
+}
+
+.delivery-uber--mauritania .cce-offline-confirm__go,
+.delivery-uber--mauritania .cce-offline-confirm__cancel {
+  min-height: 48px;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.delivery-uber--mauritania .cce-offline-confirm__go {
+  border: 0;
+  background: #D01C1F;
+  color: #ffffff;
+}
+
+.delivery-uber--mauritania .cce-offline-confirm__cancel {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111827;
+}
 
 .delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania .cce-glass-btn {
   background: var(--mr-white);

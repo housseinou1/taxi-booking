@@ -79,9 +79,15 @@ export function sortRidersByDate(riders = [], dir = "desc") {
  */
 export function getVerification(rider) {
   const status = rider?.rider_status;
-  if (status === "approved") return { status, label: rider.rider_status_label || "Approved", tone: "success" };
-  if (status === "rejected") return { status, label: rider.rider_status_label || "Rejected", tone: "danger" };
-  if (status === "pending") return { status, label: rider.rider_status_label || "Pending", tone: "warning" };
+  if (status === "approved" && rider?.rider_approval_source === "automatic") {
+    return { status, label: "Automatically approved", tone: "success" };
+  }
+  if (status === "approved" && rider?.rider_approval_source === "manual") {
+    return { status, label: "Manually approved", tone: "success" };
+  }
+  if (status === "approved") return { status, label: rider?.rider_status_label || "Approved", tone: "success" };
+  if (status === "rejected") return { status, label: rider?.rider_status_label || "Rejected", tone: "danger" };
+  if (status === "pending") return { status, label: "Pending", tone: "warning" };
   return { status: status || "unknown", label: rider?.rider_status_label || "Unknown", tone: "neutral" };
 }
 

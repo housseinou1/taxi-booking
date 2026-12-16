@@ -108,6 +108,16 @@ describe("getVerification / getAccountStatus", () => {
     expect(getVerification({ rider_status: "rejected" }).tone).toBe("danger");
   });
 
+  test("distinguishes automatic approval from manual review", () => {
+    expect(getVerification({ rider_status: "approved", rider_approval_source: "automatic" }).label).toBe(
+      "Automatically approved"
+    );
+    expect(getVerification({ rider_status: "approved", rider_approval_source: "manual" }).label).toBe(
+      "Manually approved"
+    );
+    expect(getVerification({ rider_status: "pending" }).label).toBe("Pending");
+  });
+
   test("account status is independent of verification", () => {
     expect(getAccountStatus({ is_active: true })).toMatchObject({ active: true, tone: "success", label: "Active" });
     expect(getAccountStatus({ is_active: false })).toMatchObject({ active: false, tone: "neutral", label: "Suspended" });

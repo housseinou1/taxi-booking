@@ -78,8 +78,6 @@ const HEATMAP_REFRESH_INTERVAL = 60000;
 const AVAILABILITY_TOGGLE_TIMEOUT_MS = 5000;
 const AVAILABILITY_TOGGLE_WATCHDOG_MS = 5500;
 const DRIVER_SESSION_GATE_TIMEOUT_MS = 8000;
-const ONLINE_NOTICE_MESSAGE = "You're online — receiving ride requests.";
-const ONLINE_NOTICE_DURATION_MS = 2500;
 const ACTIVE_RIDE_STATUSES = ["driver_arriving", "accepted", "driver_arrived", "in_progress"];
 const TERMINAL_RIDE_STATUSES = ["cancelled", "completed", "rider_no_show"];
 const DRIVER_CANCEL_RIDE_STATUSES = ["accepted", "driver_arriving", "driver_arrived"];
@@ -283,7 +281,7 @@ function DriverDashboardContentView() {
   const [currentView, setCurrentView] = useState("dashboard");
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [driverNotice, setDriverNotice] = useState("");
-  const [onlineNotice, setOnlineNotice] = useState("");
+  const [offlineRequest, setOfflineRequest] = useState(0);
   const [acceptError, setAcceptError] = useState("");
   const [statusLoadError, setStatusLoadError] = useState("");
   const [toggleError, setToggleError] = useState("");
@@ -316,7 +314,6 @@ function DriverDashboardContentView() {
   const activeRideSnapshotRef = useRef(null);
   const activeRideRef = useRef(null);
   const lastInServicePositionRef = useRef(null);
-  const onlineNoticeTimeoutRef = useRef(null);
   const acceptingRideIdRef = useRef(null);
   const autoAcceptedRideIdRef = useRef(null);
   const recentRideEventsRef = useRef(new Set());
@@ -421,22 +418,6 @@ function DriverDashboardContentView() {
     }
   }, [activeRide]);
 
-  const showOnlineNotice = useCallback(() => {
-    if (onlineNoticeTimeoutRef.current) {
-      window.clearTimeout(onlineNoticeTimeoutRef.current);
-    }
-    setOnlineNotice(ONLINE_NOTICE_MESSAGE);
-    onlineNoticeTimeoutRef.current = window.setTimeout(() => {
-      setOnlineNotice((current) => (current === ONLINE_NOTICE_MESSAGE ? "" : current));
-      onlineNoticeTimeoutRef.current = null;
-    }, ONLINE_NOTICE_DURATION_MS);
-  }, []);
-
-  useEffect(() => () => {
-    if (onlineNoticeTimeoutRef.current) {
-      window.clearTimeout(onlineNoticeTimeoutRef.current);
-    }
-  }, []);
 
   // Build a route preview path for DriverMapView, including intermediate stops.
   useEffect(() => {
@@ -799,7 +780,6 @@ function DriverDashboardContentView() {
           prepareRideRequestAudio().catch(() => {});
           setSoundEnabled(true);
           localStorage.setItem(DRIVER_SOUND_ENABLED_KEY, "1");
-          showOnlineNotice();
           fetchHeatmap();
           fetchAvailableRides();
         } else {
@@ -855,7 +835,6 @@ function DriverDashboardContentView() {
     fetchHeatmap,
     isAuthError,
     sendToLogin,
-    showOnlineNotice,
   ]);
 
   const mergeIncomingRideRequest = useCallback((message) => {
@@ -1685,9 +1664,6 @@ function DriverDashboardContentView() {
       {/* ─── Notice Banner ──────────────────────────────────── */}
       {(() => {
         const banners = [];
-        if (onlineNotice && !activeRide) {
-          banners.push({ msg: onlineNotice, bg: "rgba(0,166,81,0.92)" });
-        }
         const errorMsg = statusLoadError || toggleError;
         if (errorMsg) banners.push({ msg: errorMsg, bg: "rgba(239,68,68,0.92)", alert: true });
         if (driverNotice && !activeRide) banners.push({ msg: driverNotice, bg: "rgba(30,58,138,0.92)" });
@@ -1765,6 +1741,7 @@ function DriverDashboardContentView() {
         recentRides={driverRides}
         onToggleAvailability={toggleAvailability}
         onOpenMenu={() => setMenuOpen(true)}
+        openOfflineRequest={offlineRequest}
         loading={!driverProfile && !statusLoadError}
         error={statusLoadError}
         onRetry={fetchDriverStatus}
@@ -2030,6 +2007,7 @@ function DriverDashboardContentView() {
           navigateInApp(path);
         }}
         onLogout={logout}
+        onGoOffline={() => setOfflineRequest((value) => value + 1)}
       />
     </main>
   );

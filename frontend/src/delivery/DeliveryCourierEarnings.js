@@ -1,135 +1,112 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { API_URL } from "../apiConfig";
 import CourierSubpageShell from "./CourierSubpageShell";
 import { apiRequest } from "./DeliveryShared";
+import { formatMru, sectionCopy, sectionLanguage } from "./deliverySectionCopy";
 import "./delivery-courier-flow.css";
+import "./delivery-courier-sections.css";
 
 const PERIODS = [
-  { key: "today", label: "Day" },
-  { key: "week", label: "Week" },
-  { key: "month", label: "Month" },
+  ["today", "today"],
+  ["yesterday", "yesterday"],
+  ["week", "thisWeek"],
+  ["month", "thisMonth"],
+  ["year", "thisYear"],
+  ["all", "allTime"],
+  ["custom", "custom"],
 ];
 
-function formatOnlineDuration(ms) {
-  const totalMinutes = Math.max(0, Math.floor(ms / 60000));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return `${hours}h ${minutes}m`;
-}
-
-function readTodayOnlineMs() {
-  try {
-    const raw = localStorage.getItem("yala_delivery_online_ms");
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw);
-    const today = new Date().toISOString().slice(0, 10);
-    if (parsed?.date !== today) return 0;
-    return Number(parsed.ms || 0);
-  } catch {
-    return 0;
-  }
-}
-
 export default function DeliveryCourierEarnings() {
-  const [data, setData] = useState(null);
+  const { i18n } = useTranslation();
+  const copy = sectionCopy(i18n.language);
   const [period, setPeriod] = useState("today");
-  const [loading, setLoading] = useState(true);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    try {
-      setLoading(true);
-      setData(await apiRequest(`${API_URL}/deliveries/courier/earnings/`));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    setError("");
+    const params = new URLSearchParams({ period });
+    if (period === "custom") {
+      if (!start || !end) return;
+      params.set("start", start);
+      params.set("end", end);
     }
-  }, []);
+    try {
+      const payload = await apiRequest(`${API_URL}/deliveries/courier/earnings/?${params.toString()}`);
+      setData(payload);
+    } catch (err) {
+      setError(sectionLanguage(i18n.language) === "en" ? err.message || copy.loading : copy.profileRequired);
+    }
+  }, [copy.loading, copy.profileRequired, end, i18n.language, period, start]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const bucket = data?.[period] || { earnings: "0", count: 0, commission: "0" };
-  const wallet = data?.wallet || {};
-  const earnings = Number(bucket.earnings || 0);
-  const count = Number(bucket.count || 0);
-  const perDelivery = count > 0 ? earnings / count : 0;
-  const onlineMs = period === "today" ? readTodayOnlineMs() : 0;
-
-  const periodLabel = useMemo(() => {
-    if (period === "week") return "This week";
-    if (period === "month") return "This month";
-    return "Today";
-  }, [period]);
+  const selected = data?.selected || data?.[period] || data?.today || {};
+  const totals = data?.totals || {};
+  const bars = ["today", "week", "month", "year"].map((key) => ({
+    key,
+    label: copy[PERIODS.find((item) => item[0] === key)[1]],
+    value: Number(data?.[key]?.earnings || 0),
+  }));
+  const max = Math.max(...bars.map((bar) => bar.value), 0);
 
   return (
-    <CourierSubpageShell title="Earnings" activeNav="earnings">
-      <div className="ccf-period-tabs" role="tablist">
-        {PERIODS.map((item) => (
+    <CourierSubpageShell title={copy.earnings} activeNav="earnings">
+      <div className="yds-periods">
+        {PERIODS.map(([key, label]) => (
           <button
-            key={item.key}
+            key={key}
             type="button"
-            className={period === item.key ? "is-active" : ""}
-            onClick={() => setPeriod(item.key)}
+            className={period === key ? "is-active" : ""}
+            onClick={() => setPeriod(key)}
           >
-            {item.label}
+            {copy[label]}
           </button>
         ))}
       </div>
-
-      {error ? <p className="delivery-uber__toast is-error">{error}</p> : null}
-      {loading ? <p className="ccf-empty">Loading earnings…</p> : null}
-
-      {!loading ? (
-        <>
-          <div className="ccf-earnings-hero">
-            <small>{periodLabel}</small>
-            <strong>{earnings.toFixed(0)} MRU</strong>
-            <div className="ccf-earnings-stats">
-              <div>
-                <span>{count}</span>
-                <small>Deliveries</small>
-              </div>
-              <div>
-                <span>{period === "today" ? formatOnlineDuration(onlineMs) : "—"}</span>
-                <small>Online time</small>
-              </div>
-              <div>
-                <span>{perDelivery.toFixed(0)}</span>
-                <small>MRU / delivery</small>
-              </div>
+      {period === "custom" ? (
+        <div className="yds-toolbar">
+          <label>
+            {copy.custom}
+            <input type="date" value={start} onChange={(event) => setStart(event.target.value)} />
+          </label>
+          <label>
+            {copy.custom}
+            <input type="date" value={end} onChange={(event) => setEnd(event.target.value)} />
+          </label>
+        </div>
+      ) : null}
+      {error ? <p className="yds-error">{error}</p> : null}
+      <p className="yds-note">{copy.policy}</p>
+      {data ? (
+      <>
+      <div className="yds-grid">
+        <article className="yds-stat"><span>{copy.net}</span><strong>{formatMru(selected.earnings)}</strong></article>
+        <article className="yds-stat"><span>{copy.gross}</span><strong>{formatMru(selected.gross)}</strong></article>
+        <article className="yds-stat"><span>{copy.commission}</span><strong>{formatMru(selected.commission)}</strong></article>
+        <article className="yds-stat"><span>{copy.completedCount}</span><strong>{selected.count ?? 0}</strong></article>
+        <article className="yds-stat"><span>{copy.totalEarnings}</span><strong>{formatMru(totals.net)}</strong></article>
+        <article className="yds-stat"><span>{copy.pendingEarnings}</span><strong>{formatMru(totals.pending_earnings)}</strong></article>
+        <article className="yds-stat"><span>{copy.availableEarnings}</span><strong>{formatMru(totals.available_earnings)}</strong></article>
+      </div>
+      <section className="yds-card">
+        <div className="yds-bars">
+          {bars.map((bar) => (
+            <div className="yds-bar" key={bar.key}>
+              <span>{bar.label}</span>
+              <div><i style={{ width: max > 0 ? `${(bar.value / max) * 100}%` : "0%" }} /></div>
+              <strong>{formatMru(bar.value)}</strong>
             </div>
-          </div>
-
-          <div className="delivery-uber__summary-card" style={{ marginBottom: 16 }}>
-            <h3>Wallet</h3>
-            <div className="delivery-uber__summary-row">
-              <span>Available balance</span>
-              <strong>{Number(wallet.available_balance || 0).toFixed(0)} MRU</strong>
-            </div>
-            <div className="delivery-uber__summary-row">
-              <span>Pending</span>
-              <strong>{Number(wallet.pending_balance || 0).toFixed(0)} MRU</strong>
-            </div>
-            <div className="delivery-uber__summary-row">
-              <span>{periodLabel} commission</span>
-              <strong>{Number(bucket.commission || 0).toFixed(0)} MRU</strong>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="ccf-btn ccf-btn--primary"
-            onClick={() => {
-              window.location.href = "/delivery/wallet";
-            }}
-          >
-            Request payout
-          </button>
-        </>
+          ))}
+        </div>
+      </section>
+      </>
       ) : null}
     </CourierSubpageShell>
   );

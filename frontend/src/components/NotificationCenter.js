@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import axios from "axios";
 import { API_URL } from "../apiConfig";
 import { formatMoney } from "../marketConfig";
@@ -44,6 +45,11 @@ function NotificationCenter({
   const [pushEnabled, setPushEnabled] = useState(
     localStorage.getItem(PUSH_KEY) === "on"
   );
+  const { t } = useTranslation();
+  const mobilitySurface = /^\/(delivery|driver)(\/|$)/.test(window.location.pathname || "");
+  const openNotificationsLabel = mobilitySurface
+    ? t("shell.openNotifications", "Open notifications")
+    : "Open notifications";
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
   const setOpen = (next) => {
@@ -162,7 +168,7 @@ function NotificationCenter({
           className="sx-notification-trigger"
           type="button"
           onClick={() => setOpen((value) => !value)}
-          aria-label="Open notifications"
+          aria-label={openNotificationsLabel}
         >
           <span className="sx-bell-shape" />
           {unreadCount > 0 && <strong>{unreadCount > 9 ? "9+" : unreadCount}</strong>}

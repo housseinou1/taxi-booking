@@ -1,4 +1,5 @@
 import { MARKET } from '../../marketConfig';
+import { foldPlace, searchAddressPlaces, searchVerifiedPlaces } from '../../geo/placeSearch';
 
 /**
  * Filter locations for autocomplete based on a query string and city.
@@ -10,8 +11,43 @@ import { MARKET } from '../../marketConfig';
  * @param {Array} [locations] - Optional custom locations array (defaults to MARKET.locations)
  * @returns {Array} Filtered and sorted locations
  */
+function matchesQuery(location, normalizedQuery) {
+  const fields = [location.label, location.labelAr, ...(location.aliases || [])];
+  return fields.some((field) => {
+    const text = String(field || "").toLowerCase();
+    return text.includes(normalizedQuery) || foldPlace(field).includes(foldPlace(normalizedQuery));
+  });
+}
+
 export function filterLocations(query, city, locations) {
-  const locationsList = locations || MARKET.locations;
+  let locationsList = locations || MARKET.locations;
+
+  if (!locations && query && query.trim()) {
+    const seen = new Set(
+      locationsList.filter((loc) => loc.city === city).map((loc) => foldPlace(loc.label))
+    );
+    const extra = searchVerifiedPlaces({ city, query, limit: 8 })
+      .filter((place) => !seen.has(foldPlace(place.name_fr)))
+      .map((place) => ({
+        city: place.city,
+        label: place.name_fr,
+        labelAr: place.name_ar,
+        aliases: place.aliases || [],
+        position: [place.lat, place.lng],
+        source: "openstreetmap",
+      }));
+    const namedOnly = searchAddressPlaces({ city, query, limit: 8 })
+      .filter((place) => place.status !== "verified_coordinates" && !seen.has(foldPlace(place.name_fr)))
+      .map((place) => ({
+        city: place.city,
+        label: place.name_fr,
+        labelAr: place.name_ar,
+        aliases: place.aliases || [],
+        needsMap: true,
+        position: null,
+      }));
+    locationsList = locationsList.concat(extra, namedOnly);
+  }
 
   if (!query || !query.trim()) {
     return locationsList.filter((loc) => loc.city === city);
@@ -22,7 +58,7 @@ export function filterLocations(query, city, locations) {
   // Filter locations by city and case-insensitive substring match
   const matches = locationsList.filter((loc) => {
     if (loc.city !== city) return false;
-    return loc.label.toLowerCase().includes(normalizedQuery);
+    return matchesQuery(loc, normalizedQuery);
   });
 
   // Sort by relevance: starts-with first, then contains

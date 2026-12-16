@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { applyDeliveryAreaToForm } from "../deliveryLocationUtils";
-import { DEFAULT_DELIVERY_CITY, MAURITANIA_WILAYAS } from "../deliveryCities";
+import { DEFAULT_DELIVERY_CITY } from "../deliveryCities";
+import GeoAddressFields from "../../geo/GeoAddressFields";
 import { getCustomerCategory } from "../deliveryCustomerCategories";
 import { DELIVERY_VEHICLE_TYPES, getDeliveryVehicleLabel } from "../deliveryVehicleTypes";
 import { WALKING_DEFAULT_MAX_DISTANCE_KM, WALKING_DEFAULT_MAX_WEIGHT_KG } from "../deliveryWalking";
@@ -72,6 +73,36 @@ export default function DeliveryRequestScreen({
     onChange({ ...form, [field]: value });
   };
 
+  const applyGeo = (side, geo) => {
+    const instructionsKey = side === "pickup" ? "pickup_instructions" : "dropoff_instructions";
+    const next = {
+      ...form,
+      keepCoordinates: true,
+      [side]: geo.label || form[side],
+      [`${side}_coord_source`]: geo.source || "manual",
+      [instructionsKey]: {
+        ...(form[instructionsKey] || emptyInstructions()),
+        landmark: geo.landmark || "",
+      },
+      [`${side}_geo`]: geo,
+    };
+    if (side === "pickup" && geo.city) {
+      next.service_city = geo.city;
+    }
+    if (geo.source === "name") {
+      next[`${side}_lat`] = null;
+      next[`${side}_lng`] = null;
+      next[`${side}_coord_source`] = "name";
+    } else if (["verified", "gps", "map", "saved", "recent"].includes(geo.source) && geo.lat != null) {
+      next[`${side}_lat`] = geo.lat;
+      next[`${side}_lng`] = geo.lng;
+      next[`${side}_coord_source`] = geo.source;
+    } else {
+      next[`${side}_coord_source`] = form[`${side}_coord_source`] || "manual";
+    }
+    onChange(next);
+  };
+
   return (
     <div className="delivery-dash__form-screen">
       <div className="delivery-dash__screen-head">
@@ -84,36 +115,24 @@ export default function DeliveryRequestScreen({
         </div>
       </div>
 
-      <label className="delivery-dash__field">
-        <span>{t("delivery.walking.pickupAddress", "Pickup location")}</span>
-        <input
-          value={form.pickup}
-          onChange={(e) => update("pickup", e.target.value)}
-          placeholder={`Pickup in ${form.service_city || DEFAULT_DELIVERY_CITY}`}
-          required
-        />
-      </label>
-      <label className="delivery-dash__field">
-        <span>{t("delivery.walking.deliveryAddress", "Drop-off location")}</span>
-        <input
-          value={form.destination}
-          onChange={(e) => update("destination", e.target.value)}
-          placeholder="Where should we deliver?"
-          required
-        />
-      </label>
-      <label className="delivery-dash__field">
-        <span>City</span>
-        <select value={form.service_city} onChange={(e) => update("service_city", e.target.value)}>
-          {MAURITANIA_WILAYAS.map((entry) => (
-            <optgroup key={entry.wilaya} label={entry.wilaya}>
-              {entry.cities.map((city) => (
-                <option key={city.label} value={city.label}>{city.label}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+      <GeoAddressFields
+        title={t("delivery.walking.pickupAddress", "Pickup address")}
+        city={form.service_city || DEFAULT_DELIVERY_CITY}
+        value={form.pickup_geo || {}}
+        onChange={(geo) => applyGeo("pickup", geo)}
+      />
+      <GeoAddressFields
+        title={t("delivery.walking.deliveryAddress", "Delivery address")}
+        city={form.destination_city || form.service_city || DEFAULT_DELIVERY_CITY}
+        value={form.destination_geo || {}}
+        onChange={(geo) => {
+          if (geo.city && geo.city !== (form.destination_city || form.service_city)) {
+            onChange({ ...form, destination_city: geo.city, keepCoordinates: true });
+            return;
+          }
+          applyGeo("destination", geo);
+        }}
+      />
 
       <p className="delivery-dash__section-label">{t("delivery.home.packageType", "Package type")}</p>
       <div className="delivery-dash__choice-row">

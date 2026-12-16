@@ -6,6 +6,7 @@ import MapView from './MapView';
 import BottomSheet from './BottomSheet';
 import ServiceHub from './ServiceHub';
 import LocationInput from './LocationInput';
+import GeoAddressFields from '../../geo/GeoAddressFields';
 import RideTypeSelector from './RideTypeSelector';
 import BookingConfirmation from './BookingConfirmation';
 import RideTracker from './RideTracker';
@@ -174,7 +175,7 @@ function RiderHome() {
   }, []);
 
   const mapCenter = useMemo(() => {
-    if (pickup) return pickup.position;
+    if (hasValidLocation(pickup)) return pickup.position;
     return defaultCenter;
   }, [pickup, defaultCenter]);
 
@@ -182,7 +183,7 @@ function RiderHome() {
   const markers = useMemo(() => {
     const result = [];
 
-    if (pickup) {
+    if (hasValidLocation(pickup)) {
       result.push({
         id: 'pickup',
         position: pickup.position,
@@ -191,7 +192,7 @@ function RiderHome() {
       });
     }
 
-    if (destination) {
+    if (hasValidLocation(destination)) {
       result.push({
         id: 'destination',
         position: destination.position,
@@ -949,8 +950,8 @@ function RiderHome() {
       case 'idle':
         return (
           <div className="rider-home__idle rider-home__idle--lyft">
-            <h1 className="rider-home__idle-greeting">Hi, {profile?.first_name || 'there'} 👋</h1>
-            <p className="rider-home__idle-subtitle">Where are you going?</p>
+            <h1 className="rider-home__idle-greeting">{t("riderDashboard.greeting", { name: profile?.first_name || t("riderDashboard.guest", "there") })}</h1>
+            <p className="rider-home__idle-subtitle">{t("riderDashboard.whereTo", "Where are you going?")}</p>
             <div className="rider-home__service-choice" role="group" aria-label={t("riderHome.chooseService", "Choose a service")}>
               <button type="button" className="rider-home__service-choice-taxi" onClick={handleDestinationFocus}>
                 <strong>{t("riderHome.bookTaxi", "Book a taxi")}</strong>
@@ -1019,6 +1020,24 @@ function RiderHome() {
                   variant="pickup"
                   placeholder={t('riderHome.searchPickup', 'Search pickup location...')}
                 />
+                <GeoAddressFields
+                  mode="precision"
+                  title={t('geo.pickupDetails', 'Pickup details')}
+                  city={city}
+                  value={pickup?.geo || {}}
+                  onChange={(geo) => {
+                    const confirmed = ["verified", "gps", "map", "saved", "recent"].includes(geo.source)
+                      && Number.isFinite(Number(geo.lat))
+                      && Number.isFinite(Number(geo.lng));
+                    handlePickupSelect({
+                      label: geo.label || pickup?.label || "",
+                      position: confirmed ? [Number(geo.lat), Number(geo.lng)] : null,
+                      city,
+                      geo,
+                      needsMap: !confirmed,
+                    });
+                  }}
+                />
                 {stops.map((stop, index) => (
                   <div key={`stop-input-${index}`} className="location-stack__stop-row">
                     <LocationInput
@@ -1070,6 +1089,24 @@ function RiderHome() {
                   onFocus={handleDestinationFocus}
                   variant="destination"
                   placeholder={t('riderHome.searchDestination', 'Search destination location...')}
+                />
+                <GeoAddressFields
+                  mode="precision"
+                  title={t('geo.destinationDetails', 'Destination details')}
+                  city={city}
+                  value={destination?.geo || {}}
+                  onChange={(geo) => {
+                    const confirmed = ["verified", "gps", "map", "saved", "recent"].includes(geo.source)
+                      && Number.isFinite(Number(geo.lat))
+                      && Number.isFinite(Number(geo.lng));
+                    handleDestinationSelect({
+                      label: geo.label || destination?.label || "",
+                      position: confirmed ? [Number(geo.lat), Number(geo.lng)] : null,
+                      city,
+                      geo,
+                      needsMap: !confirmed,
+                    });
+                  }}
                 />
               </div>
               {locationMessage && <p className="rider-home__location-message">{locationMessage}</p>}
@@ -1227,10 +1264,10 @@ function RiderHome() {
           </header>
           <button className="rider-home__floating-search" type="button" onClick={handleDestinationFocus}>
             <span aria-hidden="true">⌕</span>
-            <strong>Where to?</strong>
+            <strong>{t("riderDashboard.whereToPlaceholder", "Where to?")}</strong>
           </button>
           <div className="rider-home__map-caption">
-            <strong>You are here</strong>
+            <strong>{t("riderDashboard.youAreHere", "You are here")}</strong>
             <span>{pickup?.label || city}</span>
           </div>
         </>

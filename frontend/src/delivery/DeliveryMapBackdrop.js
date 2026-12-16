@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useId, useState } from "react";
 
+import { isInMauritania } from "../geo/placeSearch";
 import { MARKET } from "../marketConfig";
 import DeliveryMapView from "./DeliveryMapView";
 import { fetchDrivingRoute } from "./deliveryRouting";
@@ -15,7 +16,10 @@ export default function DeliveryMapBackdrop({ activeDelivery = null, recenterTok
 
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
-        setCourierPosition([position.coords.latitude, position.coords.longitude]);
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        if (!isInMauritania(lat, lng)) return;
+        setCourierPosition([lat, lng]);
       },
       () => setCourierPosition(MARKET.center),
       { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 }
@@ -28,7 +32,10 @@ export default function DeliveryMapBackdrop({ activeDelivery = null, recenterTok
     if (!recenterToken || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCourierPosition([position.coords.latitude, position.coords.longitude]);
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        if (!isInMauritania(lat, lng)) return;
+        setCourierPosition([lat, lng]);
       },
       () => {},
       { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
