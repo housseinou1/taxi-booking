@@ -21,10 +21,27 @@ from .models import PhoneVerificationCode
 logger = logging.getLogger(__name__)
 
 
+def phone_otp_language(accept_language=""):
+    primary = str(accept_language or "").split(",")[0].split(";")[0].strip().lower()
+    if primary.startswith("ar"):
+        return "ar"
+    if primary.startswith("en"):
+        return "en"
+    return "fr"
+
+
+def phone_otp_message(code, accept_language=""):
+    if phone_otp_language(accept_language) == "ar":
+        return f"رمز التحقق من يالا هو {code}. ينتهي خلال 10 دقائق."
+    if phone_otp_language(accept_language) == "en":
+        return f"Your Yala verification code is {code}. It expires in 10 minutes."
+    return f"Votre code de vérification YALA est {code}. Il expire dans 10 minutes."
+
+
 def send_sms(phone_number, message):
     provider = settings.YALA_SMS_PROVIDER
     if provider == "console":
-        logger.warning("Yala SMS to %s: %s", phone_number, message)
+        logger.info("Yala SMS queued")
         return
 
     if provider == "mock":
@@ -115,7 +132,7 @@ def request_phone_verification(request):
     try:
         send_sms(
             user.phone_number,
-            f"Your Yala verification code is {code}. It expires in 10 minutes.",
+            phone_otp_message(code, request.META.get("HTTP_ACCEPT_LANGUAGE", "")),
         )
     except Exception:
         logger.exception("Could not send phone verification code by SMS")
@@ -257,6 +274,9 @@ def verify_phone(request):
             entity_id=request.user.id,
             summary="Phone number verified",
         )
+        from authapp.rider_auto_approval import maybe_auto_approve_rider
+
+        maybe_auto_approve_rider(request.user, request.META.get("HTTP_ACCEPT_LANGUAGE", ""))
         return Response({"message": "Phone number verified.", "phone_verified": True})
 
     email_verification.consumed_at = now
@@ -270,4 +290,7 @@ def verify_phone(request):
         entity_id=request.user.id,
         summary="Email verified via verification-code endpoint",
     )
+    from authapp.rider_auto_approval import maybe_auto_approve_rider
+
+    maybe_auto_approve_rider(request.user, request.META.get("HTTP_ACCEPT_LANGUAGE", ""))
     return Response({"message": "Email verified.", "email_verified": True})

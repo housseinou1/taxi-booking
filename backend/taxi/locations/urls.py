@@ -1,5 +1,12 @@
 from django.urls import path
 
+from .place_catalog import PublicPlaceSearchView
+from .place_suggestions import (
+    ApprovedPlacesView,
+    PlaceSuggestionListCreateView,
+    PlaceSuggestionReviewListView,
+    PlaceSuggestionReviewView,
+)
 from .views import (
     CityAnalyticsView,
     CityDetailView,
@@ -31,4 +38,9 @@ urlpatterns = [
     path("pricing/", CityPricingListCreateView.as_view()),
     path("pricing/<int:pricing_id>/", CityPricingDetailView.as_view()),
     path("analytics/", CityAnalyticsView.as_view()),
+    path("places/", PublicPlaceSearchView.as_view()),
+    path("places/approved/", ApprovedPlacesView.as_view()),
+    path("place-suggestions/", PlaceSuggestionListCreateView.as_view()),
+    path("place-suggestions/review/", PlaceSuggestionReviewListView.as_view()),
+    path("place-suggestions/<int:suggestion_id>/review/", PlaceSuggestionReviewView.as_view()),
 ]

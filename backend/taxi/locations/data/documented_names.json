@@ -1,0 +1,1013 @@
+[
+  {
+    "city": "Nouakchott",
+    "name_fr": "Médina R",
+    "aliases": [
+      "Medina R"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone sud",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Médina 3",
+    "aliases": [
+      "Médina III",
+      "Medina III",
+      "Medina 3"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone sud",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilôt A",
+    "aliases": [
+      "Ilot A",
+      "Îlot A"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone sud",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilôt B",
+    "aliases": [
+      "Ilot B",
+      "Îlot B"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone sud",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "BMD",
+    "aliases": [],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone sud",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle. Distinct from the intersection named Carrefour BMD."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilot K",
+    "aliases": [
+      "Îlot K",
+      "Ilôt K"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone centre",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilot K Ext",
+    "aliases": [
+      "Îlot K Extension",
+      "Ilot K Extension",
+      "Ilôt K Extension"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone centre",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilot M",
+    "aliases": [
+      "Îlot M",
+      "Ilôt M"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone centre",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilôt P",
+    "aliases": [
+      "Ilot P",
+      "Îlot P"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone centre",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilot V",
+    "aliases": [
+      "Îlot V",
+      "Ilôt V"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone centre",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilot C",
+    "aliases": [
+      "Îlot C",
+      "Ilôt C"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone centre",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilot D",
+    "aliases": [
+      "Îlot D",
+      "Ilôt D"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone centre",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ilot G",
+    "aliases": [
+      "Îlot G",
+      "Ilôt G"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone centre",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Las Palmas",
+    "aliases": [
+      "Las palmas"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone nord",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Socogim Plage",
+    "aliases": [
+      "Socogim plage",
+      "Socogim Plage Blanche",
+      "Socogim Plage Rouge"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone nord",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Marché plage",
+    "aliases": [
+      "Marche plage"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone nord",
+    "kind": "landmark",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "ZRA",
+    "aliases": [
+      "ZRA Lycée TVZ"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone nord",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "ZRB",
+    "aliases": [],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone nord",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "E Nord",
+    "aliases": [
+      "E-Nord"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone nord",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Bande d'Aouzou",
+    "aliases": [
+      "Bande d’Aouzou"
+    ],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone nord",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Modules M, L",
+    "aliases": [],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone nord",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Aghnewderett",
+    "aliases": [],
+    "moughataa": "Tevragh Zeina",
+    "sector": "Zone aéroport",
+    "kind": "neighborhood",
+    "source": "https://tvz.mr/fr/%d8%b9%d9%86-%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9",
+    "source_label": "Commune de Tevragh Zeina, présentation officielle"
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Hay Saken",
+    "aliases": [],
+    "moughataa": "Dar Naim",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://www.ateliers.org/media/workshop/documents/doc_contexte_tot_low.pdf",
+    "source_label": "Ateliers 2014 urban study: Hay Saken in the commune of Dar Naïm. No coordinates published."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Bouhdida",
+    "aliases": [],
+    "moughataa": "Toujounine",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://www.ateliers.org/media/workshop/documents/doc_contexte_tot_low.pdf",
+    "source_label": "Ateliers 2014 urban study: Bouhdida market and Bouhdida Nord are described in the Toujounine commune section."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Tenweich",
+    "aliases": [
+      "Ten Sweilim",
+      "Tensoueilem",
+      "Tensweilim"
+    ],
+    "moughataa": "Toujounine",
+    "sector": "",
+    "kind": "landmark",
+    "source": "https://www.ateliers.org/media/workshop/documents/doc_contexte_tot_low.pdf",
+    "source_label": "Ateliers 2014 urban study: livestock market at Tenweich, commune of Toujounine."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Kouva",
+    "aliases": [
+      "Couva",
+      "Kouvah"
+    ],
+    "moughataa": "Sebkha",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://www.ateliers.org/media/workshop/documents/doc_contexte_tot_low.pdf",
+    "source_label": "Ateliers 2014 urban study: Couva is named among the low-standing areas of Sebkha."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "El Basra",
+    "aliases": [
+      "Basra"
+    ],
+    "moughataa": "Sebkha",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://www.ateliers.org/media/workshop/documents/doc_contexte_tot_low.pdf",
+    "source_label": "Ateliers 2014 urban study: Basra is named among the low-standing areas of Sebkha."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Dar El Beida",
+    "aliases": [
+      "Dar El Beïda",
+      "Dar El Beida"
+    ],
+    "moughataa": "El Mina",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://www.ateliers.org/media/workshop/documents/doc_contexte_tot_low.pdf",
+    "source_label": "Ateliers 2014 urban study: Dar El Beida is listed as a resettlement sector of El Mina."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Socogim PS",
+    "aliases": [
+      "Socogim P.S."
+    ],
+    "moughataa": "Ksar",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://www.ateliers.org/media/workshop/documents/doc_contexte_tot_low.pdf",
+    "source_label": "Ateliers 2014 urban study: Espace Camara at Socogim PS is described in the Ksar section."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Socogim K",
+    "aliases": [],
+    "moughataa": "",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://www.ateliers.org/media/workshop/documents/doc_contexte_tot_low.pdf",
+    "source_label": "Ateliers 2014 urban study names SOCOGIM K as one of the quarters created by SOCOGIM. The district is not stated."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Cité SMAR",
+    "aliases": [
+      "Cité Smar",
+      "Cite SMAR"
+    ],
+    "moughataa": "",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://enhaut.org/wp-content/uploads/2016/04/Nature_a_TVZ-CATALOGUE-copie.pdf",
+    "source_label": "2016 Tevragh Zeina nature catalogue map legend. District not stated in the text."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Cité Concorde",
+    "aliases": [
+      "Cite Concorde"
+    ],
+    "moughataa": "",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://enhaut.org/wp-content/uploads/2016/04/Nature_a_TVZ-CATALOGUE-copie.pdf",
+    "source_label": "2016 Tevragh Zeina nature catalogue map legend. District not stated in the text."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Ceinture verte",
+    "aliases": [],
+    "moughataa": "",
+    "sector": "",
+    "kind": "neighborhood",
+    "source": "https://enhaut.org/wp-content/uploads/2016/04/Nature_a_TVZ-CATALOGUE-copie.pdf",
+    "source_label": "2016 Tevragh Zeina nature catalogue map legend. District not stated in the text."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Soukouk",
+    "aliases": [],
+    "moughataa": "Ksar",
+    "kind": "neighborhood",
+    "source": "https://ami.mr/fr/archives/280582",
+    "source_label": "AMI, 11 Oct 2025: the Soukouk health centre was inspected in the moughataa of Ksar. No coordinates published."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Saada",
+    "aliases": [],
+    "moughataa": "Toujounine",
+    "kind": "neighborhood",
+    "source": "https://ami.mr/fr/archives/280582",
+    "source_label": "AMI, 11 Oct 2025: the lycée of the Saada quarter is in the moughataa of Toujounine. No coordinates published."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Dar El Baraka",
+    "aliases": [
+      "Dar El-Barka",
+      "Dar El Barka"
+    ],
+    "moughataa": "Teyarett",
+    "kind": "neighborhood",
+    "source": "https://ami.mr/fr/archives/280582",
+    "source_label": "AMI, 11 Oct 2025: the Dar El-Barka health centre is in the moughataa of Teyaret. No coordinates published."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Socogim",
+    "aliases": [],
+    "moughataa": "Ksar",
+    "kind": "neighborhood",
+    "source": "https://gret.org/wp-content/uploads/2021/11/Atlas-de-Nouakchott_Partie1.pdf",
+    "source_label": "GRET Atlas of Nouakchott: Socogim is named in the southwest of the Ksar commune. Distinct from Socogim Plage in Tevragh Zeina. No coordinates in the text."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "El Kebba",
+    "aliases": [
+      "El Kebbé"
+    ],
+    "moughataa": "El Mina",
+    "kind": "neighborhood",
+    "source": "https://gret.org/wp-content/uploads/2021/11/Atlas-de-Nouakchott_Partie1.pdf",
+    "source_label": "GRET Atlas of Nouakchott: El Kebba is the spontaneous quarter where the first drought arrivals settled in El Mina. No coordinates in the text."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Capitale",
+    "aliases": [
+      "Centre-ville",
+      "Centre ville"
+    ],
+    "moughataa": "",
+    "kind": "neighborhood",
+    "source": "https://gret.org/wp-content/uploads/2021/11/Atlas-de-Nouakchott_Partie1.pdf",
+    "source_label": "GRET Atlas of Nouakchott, planche 5: the current city centre is the quarter called Capitale. The text does not assign it to one moughataa."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Carrefour Bamako",
+    "aliases": [],
+    "moughataa": "El Mina",
+    "kind": "landmark",
+    "source": "https://gret.org/wp-content/uploads/2021/11/Atlas-de-Nouakchott_Partie1.pdf",
+    "source_label": "GRET Atlas of Nouakchott, planche 8 caption: Carrefour Bamako, commune of El Mina. No coordinates in the text."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Carrefour Tiviski",
+    "aliases": [],
+    "moughataa": "Arafat",
+    "kind": "landmark",
+    "source": "https://gret.org/wp-content/uploads/2021/11/Atlas-de-Nouakchott_Partie1.pdf",
+    "source_label": "GRET Atlas of Nouakchott caption: Carrefour Tiviski, commune of Arafat. No coordinates in the text."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Route de l'Espoir",
+    "aliases": [
+      "Route de l’Espoir"
+    ],
+    "moughataa": "",
+    "kind": "landmark",
+    "source": "https://gret.org/wp-content/uploads/2021/11/Atlas-de-Nouakchott_Partie1.pdf",
+    "source_label": "National road named in the GRET Atlas. It crosses more than one district, so it has no single pin."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Route de Nouadhibou",
+    "aliases": [],
+    "moughataa": "",
+    "kind": "landmark",
+    "source": "https://gret.org/wp-content/uploads/2021/11/Atlas-de-Nouakchott_Partie1.pdf",
+    "source_label": "Road named in the GRET Atlas as the northern axis of Tevragh Zeina and beyond. It is not a single point."
+  },
+  {
+    "city": "Nouakchott",
+    "name_fr": "Route d'Akjoujt",
+    "aliases": [
+      "Route d’Akjoujt"
+    ],
+    "moughataa": "",
+    "kind": "landmark",
+    "source": "https://ami.mr/fr/archives/280582",
+    "source_label": "AMI, 11 Oct 2025: the road linking Dar Naim to the Route d'Akjoujt. The road itself is not a single neighborhood pin."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Rghaiwatt",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Guidakhar",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Garam Dek",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Baghdad",
+    "name_ar": "بغداد",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Chkara",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Agweibine Tendegha",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Agweibine Foulbé",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Garak",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Mbouthia 2",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Mbarek Daw 2",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Mbarek Daw 1",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Tezaya",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Ghavar",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Tenyedir 1",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Legdem",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Nkik",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Tendek Sala",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Hsey Laeleyatt",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Nkik 2 Ivoulane",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Lycée",
+    "name_ar": "الثانوية",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Tounguene",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Djek",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Tekech Coumba",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Brene Darou",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Brene Gowyar",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Elbara",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Bir Essaada",
+    "name_ar": "بئر السعادة",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Ntevi",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Zemzem",
+    "name_ar": "زمزم",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Hay Ehel Mahmoud Vall",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Tenwerata",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "PK 22",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "PK 21",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Hsey Lejouad",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Elmouyessar",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Ouad Sleimane",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Ndeija",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Elaidi",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Hsey Eli",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "PK 16",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "PK 15",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Jar Elbarka 1",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Riad",
+    "name_ar": "الرياض",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Elmouhamediya",
+    "name_ar": "المحمدية",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Elmehaja Elbeida",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "PK 11",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "PK 10",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Rach Elguebli",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "Temghart",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  },
+  {
+    "city": "Rosso",
+    "name_fr": "PK 9",
+    "name_ar": "",
+    "aliases": [],
+    "moughataa": "Rosso",
+    "kind": "neighborhood",
+    "source": "https://mairiederosso.org/la-commune/",
+    "source_label": "Mairie de Rosso: official locality of the commune. The page lists localities outside the town centre and does not publish coordinates."
+  }
+]

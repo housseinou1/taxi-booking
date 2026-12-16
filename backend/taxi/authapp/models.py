@@ -52,6 +52,12 @@ class User(AbstractUser):
         ("rejected", "Rejected"),
     )
 
+    RIDER_APPROVAL_SOURCE_CHOICES = (
+        ("", "Not recorded"),
+        ("automatic", "Automatically approved"),
+        ("manual", "Manually approved"),
+    )
+
     username = None
 
     email = models.EmailField(unique=True)
@@ -81,6 +87,13 @@ class User(AbstractUser):
         max_length=20,
         choices=RIDER_STATUS_CHOICES,
         default="approved",
+    )
+
+    rider_approval_source = models.CharField(
+        max_length=20,
+        choices=RIDER_APPROVAL_SOURCE_CHOICES,
+        blank=True,
+        default="",
     )
 
     email_verified = models.BooleanField(default=False)
@@ -144,6 +157,36 @@ class User(AbstractUser):
     @property
     def is_phone_verified(self):
         return bool(self.phone_verified_at)
+
+
+class RiderApprovalNotice(models.Model):
+    """One approval SMS per rider. The body is the public welcome text only."""
+
+    STATUS_CHOICES = (
+        ("queued", "Queued"),
+        ("sent", "Sent"),
+        ("failed", "Failed"),
+    )
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="rider_approval_notice",
+    )
+    language = models.CharField(max_length=2, default="fr")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="queued")
+    attempts = models.PositiveSmallIntegerField(default=0)
+    phone_last4 = models.CharField(max_length=4, blank=True, default="")
+    provider_error = models.CharField(max_length=120, blank=True, default="")
+    sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Rider approval SMS {self.user_id} ({self.status})"
 
 
 class PhoneVerificationCode(models.Model):

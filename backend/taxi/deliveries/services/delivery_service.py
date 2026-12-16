@@ -7,6 +7,7 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
 from django.utils import timezone
 
+from locations.place_catalog import validate_mauritania_coordinate
 from ..categories import normalize_service_category
 from ..cities import (
     DEFAULT_DELIVERY_CITY,
@@ -284,15 +285,27 @@ class DeliveryService:
         except SettlementError as exc:
             raise DeliveryServiceError(exc.message, code=exc.code) from exc
 
+        pickup_lat = data.get("pickup_lat", 18.0735)
+        pickup_lng = data.get("pickup_lng", -15.9582)
+        destination_lat = data.get("destination_lat", 18.0896)
+        destination_lng = data.get("destination_lng", -15.9754)
+        try:
+            pickup_lat = validate_mauritania_coordinate(pickup_lat, "latitude")
+            pickup_lng = validate_mauritania_coordinate(pickup_lng, "longitude")
+            destination_lat = validate_mauritania_coordinate(destination_lat, "latitude")
+            destination_lng = validate_mauritania_coordinate(destination_lng, "longitude")
+        except ValueError as exc:
+            raise DeliveryServiceError(str(exc), code="invalid_coordinates") from exc
+
         with transaction.atomic():
             delivery = Delivery.objects.create(
                 customer=customer,
                 pickup=data.get("pickup", ""),
                 destination=data.get("destination", ""),
-                pickup_lat=data.get("pickup_lat", 18.0735),
-                pickup_lng=data.get("pickup_lng", -15.9582),
-                destination_lat=data.get("destination_lat", 18.0896),
-                destination_lng=data.get("destination_lng", -15.9754),
+                pickup_lat=pickup_lat,
+                pickup_lng=pickup_lng,
+                destination_lat=destination_lat,
+                destination_lng=destination_lng,
                 recipient_name=data.get("recipient_name", ""),
                 recipient_phone=data.get("recipient_phone", ""),
                 package_type=data.get("package_type", "small"),

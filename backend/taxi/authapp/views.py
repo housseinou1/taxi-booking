@@ -18,6 +18,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from .models import DeviceSession
+from .rider_auto_approval import maybe_auto_approve_rider, rider_review_label
 from .serializers import (
     ALLOWED_ID_DOCUMENT_TYPES,
     ALLOWED_PROFILE_IMAGE_TYPES,
@@ -194,6 +195,24 @@ def _onboarding_state(user, profile, role):
     never arrived) can sign in and pick up at ``verify_phone`` instead of
     re-registering — which would fail on the duplicate-email check anyway.
     """
+    if role == "rider":
+        contact_verified = bool(user.is_phone_verified or user.email_verified)
+        if not contact_verified:
+            resume_step = "verify_phone" if user.phone_number else "verify_email"
+        else:
+            resume_step = {
+                "pending": "awaiting_approval",
+                "approved": "ready",
+                "rejected": "rejected",
+            }.get(user.rider_status, "awaiting_approval")
+        return {
+            "phone_verified": user.is_phone_verified,
+            "email_verified": user.email_verified,
+            "registration_complete": contact_verified,
+            "driver_status": profile.status if profile else None,
+            "resume_step": resume_step,
+        }
+
     if not user.email_verified:
         resume_step = "verify_email"
     elif not user.is_phone_verified:
@@ -206,12 +225,6 @@ def _onboarding_state(user, profile, role):
             "approved": "ready",
             "rejected": "rejected",
         }.get(status_value, "complete_profile")
-    elif role == "rider":
-        resume_step = {
-            "pending": "awaiting_approval",
-            "approved": "ready",
-            "rejected": "rejected",
-        }.get(user.rider_status, "awaiting_approval")
     else:
         resume_step = "ready"
 
@@ -643,7 +656,8 @@ def _serialize_admin_rider(user):
         "phone_number": user.phone_number or "",
         "city_name": user.city.name if user.city else "",
         "rider_status": user.rider_status,
-        "rider_status_label": user.get_rider_status_display(),
+        "rider_status_label": rider_review_label(user),
+        "rider_approval_source": user.rider_approval_source or "",
         "rider_rejection_reason": user.rider_rejection_reason or "",
         "is_active": user.is_active,
         "phone_verified": bool(getattr(user, "phone_verified_at", None)),
@@ -1052,6 +1066,8 @@ def update_identity(request):
 
         sync_onboarding_delivery_cities(request.user)
 
+    maybe_auto_approve_rider(request.user, request.META.get("HTTP_ACCEPT_LANGUAGE", ""))
+
     return Response({
         "message": "Profile information updated",
         "user": {
@@ -1189,9 +1205,13 @@ def approve_rider(request, user_id):
     normalize_national_id(user.national_id_number)
 
     user.rider_status = "approved"
+    user.rider_approval_source = "manual"
     user.rider_rejection_reason = ""
     user.is_active = True
-    user.save(update_fields=["rider_status", "rider_rejection_reason", "is_active"])
+    user.save(update_fields=["rider_status", "rider_approval_source", "rider_rejection_reason", "is_active"])
+    from authapp.rider_approval_sms import queue_rider_approval_sms
+
+    queue_rider_approval_sms(user.pk)
     log_from_request(
         request,
         action="admin_action",

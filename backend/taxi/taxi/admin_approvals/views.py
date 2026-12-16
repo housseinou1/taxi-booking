@@ -26,6 +26,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from authapp.models import User
+from authapp.rider_auto_approval import rider_review_label
 from legal.services import approval_signature_block
 from taxi.drivers.models import DriverProfile, DriverDocument
 from .models import ApprovalAction
@@ -139,6 +140,8 @@ def _serialize_rider(user, request=None):
         "national_id_number": user.national_id_number or "",
         "profile_picture": user.profile_picture.url if user.profile_picture else None,
         "status": user.rider_status or "pending",
+        "status_label": rider_review_label(user),
+        "rider_approval_source": user.rider_approval_source or "",
         "date_joined": user.date_joined.isoformat() if user.date_joined else None,
         "documents": [
             {
@@ -488,6 +491,7 @@ def rider_action(request, user_id, action):
 
         if action == "approve":
             user.rider_status = "approved"
+            user.rider_approval_source = "manual"
             user.rider_rejection_reason = ""
         elif action == "reject":
             user.rider_status = "rejected"
@@ -499,6 +503,7 @@ def rider_action(request, user_id, action):
         elif action == "reactivate":
             user.is_active = True
             user.rider_status = "approved"
+            user.rider_approval_source = "manual"
             user.rider_rejection_reason = ""
         elif action == "request_info":
             user.rider_status = "pending"
@@ -527,6 +532,10 @@ def rider_action(request, user_id, action):
         send_push_to_user(user, titles[action], bodies[action], {"type": f"account_{action}"}, app_type="rider")
     except Exception:
         logger.exception("Failed to send approval notification to rider %s", user_id)
+    if action == "approve":
+        from authapp.rider_approval_sms import queue_rider_approval_sms
+
+        queue_rider_approval_sms(user.pk)
 
     return Response({"detail": f"Rider {action}d successfully.", "status": user.rider_status})
 
@@ -829,12 +838,17 @@ def bulk_action(request, target_type):
                         continue
                     if action == "approve":
                         user.rider_status = "approved"
+                        user.rider_approval_source = "manual"
                         user.rider_rejection_reason = ""
                     elif action == "reject":
                         user.rider_status = "rejected"
                         user.rider_rejection_reason = reason
                     user.save()
                     _log_action(request, user, "rider", action, reason)
+                    if action == "approve":
+                        from authapp.rider_approval_sms import queue_rider_approval_sms
+
+                        queue_rider_approval_sms(user.pk)
                 else:
                     profile = DriverProfile.objects.select_for_update().select_related("user").get(user_id=user_id)
                     t_type = "courier" if target_type == "couriers" else "driver"

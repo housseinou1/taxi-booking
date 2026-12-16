@@ -286,7 +286,10 @@ def request_delivery(request):
         )
     if not request.user.is_phone_verified:
         return Response(
-            {"detail": "Verify your phone number before requesting a delivery."},
+            {
+                "detail": "Please verify your phone number before requesting a delivery.",
+                "code": "phone_verification_required",
+            },
             status=status.HTTP_403_FORBIDDEN,
         )
 
@@ -2048,38 +2051,92 @@ def courier_location(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def courier_earnings(request):
-    """Courier earnings summary with commission breakdown."""
-    error = approved_driver_error(request.user)
-    if error:
-        return Response({"detail": error}, status=status.HTTP_403_FORBIDDEN)
+    """Courier earnings summary from this courier's stored deliveries."""
+    if getattr(request.user, "user_type", "") != "driver":
+        return Response({"detail": "Courier account required."}, status=status.HTTP_403_FORBIDDEN)
+
+    from datetime import datetime as datetime_cls
+
+    from django.utils.dateparse import parse_date
 
     now = timezone.now()
     deliveries = Delivery.objects.filter(driver=request.user, status="delivered")
 
-    def bucket(start):
-        items = deliveries.filter(delivered_at__gte=start)
+    def money(value):
+        return str((Decimal(value or 0)).quantize(Decimal("0.01")))
+
+    def summarize(items):
         earnings = items.aggregate(total=Sum("driver_earning"))["total"] or 0
         commission = items.aggregate(total=Sum("platform_commission"))["total"] or 0
+        gross = items.aggregate(total=Sum("fare"))["total"] or 0
         return {
             "count": items.count(),
-            "earnings": str(earnings),
-            "commission": str(commission),
+            "earnings": money(earnings),
+            "commission": money(commission),
+            "gross": money(gross),
         }
 
+    def bucket(start, end=None):
+        items = deliveries.filter(delivered_at__gte=start)
+        if end is not None:
+            items = items.filter(delivered_at__lt=end)
+        return summarize(items)
+
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    yesterday_start = today_start - timedelta(days=1)
     week_start = today_start - timedelta(days=today_start.weekday())
     month_start = today_start.replace(day=1)
+    year_start = today_start.replace(month=1, day=1)
+    periods = {
+        "today": bucket(today_start),
+        "yesterday": bucket(yesterday_start, today_start),
+        "week": bucket(week_start),
+        "month": bucket(month_start),
+        "year": bucket(year_start),
+        "all": summarize(deliveries),
+    }
+    period = (request.query_params.get("period") or "today").strip().lower()
+    if period == "custom":
+        start = parse_date(request.query_params.get("start") or "")
+        end = parse_date(request.query_params.get("end") or "")
+        if not start or not end or end < start or (end - start).days > 366:
+            return Response(
+                {"detail": "Choose a valid custom period."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        start_dt = timezone.make_aware(datetime_cls.combine(start, datetime_cls.min.time()))
+        end_dt = timezone.make_aware(
+            datetime_cls.combine(end + timedelta(days=1), datetime_cls.min.time())
+        )
+        periods["custom"] = bucket(start_dt, end_dt)
+    wallet = courier_balance_summary(request.user)
+    selected = periods.get(period) or periods["today"]
 
     return Response(
         {
-            "today": bucket(today_start),
-            "week": bucket(week_start),
-            "month": bucket(month_start),
+            "today": periods["today"],
+            "yesterday": periods["yesterday"],
+            "week": periods["week"],
+            "month": periods["month"],
+            "year": periods["year"],
+            "all": periods["all"],
+            "custom": periods.get("custom"),
+            "selected": selected,
+            "period": period if period in periods else "today",
             "history": DeliverySerializer(
                 deliveries.order_by("-delivered_at")[:20],
                 many=True,
                 context={"request": request},
             ).data,
-            "wallet": courier_balance_summary(request.user),
+            "wallet": wallet,
+            "totals": {
+                "completed_deliveries": periods["all"]["count"],
+                "gross": periods["all"]["gross"],
+                "commission": periods["all"]["commission"],
+                "net": periods["all"]["earnings"],
+                "pending_earnings": wallet.get("pending_balance"),
+                "available_earnings": wallet.get("available_balance"),
+            },
+            "commission_policy": {"courier_percent": 80, "yala_percent": 20},
         }
     )

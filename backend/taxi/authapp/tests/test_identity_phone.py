@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 from rest_framework.exceptions import ValidationError
@@ -59,6 +61,24 @@ class PhoneVerificationTests(APITestCase):
 
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_phone_verified)
+
+        again = self.client.post("/auth/phone/request-code/", {})
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(again.data["message"], "Phone number is already verified.")
+        self.assertNotIn("debug_code", again.data)
+
+    @patch("authapp.phone_views.send_sms")
+    def test_otp_sms_uses_the_selected_language(self, send_sms):
+        for language, fragment in (
+            ("ar", "رمز التحقق من يالا"),
+            ("fr", "Votre code de vérification YALA"),
+            ("en", "Your Yala verification code"),
+        ):
+            cache.clear()
+            response = self.client.post("/auth/phone/request-code/", {}, HTTP_ACCEPT_LANGUAGE=language)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(fragment, send_sms.call_args.args[1])
+            self.assertIn(response.data["debug_code"], send_sms.call_args.args[1])
 
     def test_rider_rejection_requires_clear_reason(self):
         from ..models import User

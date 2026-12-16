@@ -238,6 +238,9 @@ def verify_email_code(request):
         entity_id=request.user.id,
         summary="Email address verified",
     )
+    from authapp.rider_auto_approval import maybe_auto_approve_rider
+
+    maybe_auto_approve_rider(request.user, request.META.get("HTTP_ACCEPT_LANGUAGE", ""))
     return Response({"message": "Email address verified.", "email_verified": True})
 
 
@@ -271,6 +274,9 @@ def verify_email(request):
 
     user.email_verified = True
     user.save(update_fields=["email_verified"])
+    from authapp.rider_auto_approval import maybe_auto_approve_rider
+
+    maybe_auto_approve_rider(user, request.META.get("HTTP_ACCEPT_LANGUAGE", ""))
 
     return Response({"message": "Email verified successfully."})
 

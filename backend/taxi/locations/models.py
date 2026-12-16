@@ -1,5 +1,6 @@
 from decimal import Decimal, ROUND_HALF_UP
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.text import slugify
@@ -200,3 +201,75 @@ class CityPricing(models.Model):
 
     def __str__(self):
         return f"{self.city.name} {self.ride_type}"
+
+
+class PlaceSuggestion(models.Model):
+    """A public place name proposed by a user. It is not part of the catalog until reviewed."""
+
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_REJECTED, "Rejected"),
+    ]
+    KIND_CHOICES = [
+        ("neighborhood", "Neighborhood"),
+        ("landmark", "Landmark"),
+        ("sector", "Sector"),
+        ("market", "Market"),
+        ("intersection", "Intersection"),
+        ("extension", "Extension"),
+    ]
+
+    city = models.CharField(max_length=40)
+    name_fr = models.CharField(max_length=80)
+    name_ar = models.CharField(max_length=80, blank=True)
+    name_key = models.CharField(max_length=120)
+    moughataa = models.CharField(max_length=80, blank=True)
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default="neighborhood")
+    sector = models.CharField(max_length=80, blank=True)
+    aliases = models.JSONField(default=list, blank=True)
+    note = models.CharField(max_length=240, blank=True)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    coordinates_verified = models.BooleanField(default=False)
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    private_latitude = models.FloatField(null=True, blank=True)
+    private_longitude = models.FloatField(null=True, blank=True)
+    source_app = models.CharField(max_length=16, blank=True)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="place_suggestions",
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_place_suggestions",
+    )
+    review_note = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["city", "status", "name_key"], name="place_sugg_city_status_key"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["city", "name_key"],
+                condition=models.Q(status__in=["pending", "approved"]),
+                name="unique_open_place_suggestion",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.name_fr}, {self.city} ({self.status})"
