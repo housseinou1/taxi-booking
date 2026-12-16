@@ -30,8 +30,7 @@ const go = (path) => {
   }
 };
 
-const HERO_HEADLINE = "Yala Technologies Rides Across Mauritania";
-const HERO_CREDIT = "created by Housseinou Sakho";
+const HERO_HEADLINE = "YALA TECHNOLOGIES – MAURITANIA SUARL";
 
 const CITIES = [
   "Nouakchott", "Nouadhibou", "Rosso", "Kiffa", "Atar", "Zouérat",
@@ -170,7 +169,6 @@ export default function LandingPage() {
               <span>{t("newLanding.badge")}</span>
             </div>
             <h1 className="hero-headline">{HERO_HEADLINE}</h1>
-            <p className="hero-credit">{HERO_CREDIT}</p>
             <p className="hero-subtitle">{t("newLanding.heroSubtitle")}</p>
             <div className="action-row">
               <button className="primary-button large" onClick={() => go(PLAY_STORE.rider)}>

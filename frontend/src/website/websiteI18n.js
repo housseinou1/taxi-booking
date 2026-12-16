@@ -8,6 +8,8 @@
  * Slice 1 covers: shell (header/nav/footer) + Home page + founder card.
  */
 
+import { CORPORATE_IDENTITY as ID } from "./approvedCorporateIdentity";
+
 export const WEBSITE_LANGS = ["en", "fr", "ar"];
 
 export function normalizeWebsiteLang(code) {
@@ -54,9 +56,9 @@ const en = {
   cityPanelNoService: "We do not advertise transportation or delivery in cities where YALA is not yet operating.",
   cityPanelDistricts: "Nouakchott districts",
 
-  heroBrand: "YALA TECHNOLOGIES – MAURITANIA SUARL",
-  heroCredit: "Office of the CEO",
-  heroKicker: "Professionalism • Innovation • Organization • Security • Reliability • Excellence",
+  heroBrand: ID.legalName,
+  heroCredit: "",
+  heroKicker: ID.values.en,
   heroLead: "A fast, safe and reliable transportation and delivery platform across Mauritania.",
   hf1: "Book a Ride in Minutes",
   hf2: "Send & Receive Deliveries",
@@ -112,7 +114,7 @@ const en = {
   why4t: "Always Here",
   why4x: "Dedicated 24/7 customer support.",
   companyPresentationTitle: "Company Presentation",
-  companyName: "YALA TECHNOLOGIES – MAURITANIA SUARL",
+  companyName: ID.legalName,
   companyTagline: "Innovation, Mobility, Employment and Digital Transformation.",
   companyStatAppsValue: "3",
   companyStatAppsLabel: "Mobile applications",
@@ -233,7 +235,7 @@ const en = {
   companyFutureTitle: "Building the Future Together",
   companyFuture: "Our ambition is to create a digital ecosystem where everyone can participate, work, develop their potential and contribute to the economic transformation of Mauritania.",
   companyBuildingFutureClosing: "Together, we are building the future of digital mobility, delivery, logistics and professional opportunities.",
-  companyClosing1: "YALA TECHNOLOGIES – MAURITANIA SUARL",
+  companyClosing1: ID.legalName,
   companyClosing2: "Connecting People. Creating Opportunities. Transforming Tomorrow.",
   companyClosing3: "Moving Mauritania Forward.",
   fdEyebrow: "",
@@ -281,7 +283,7 @@ const en = {
 
   bandTitle: "Ready when you are", bandText: "Create your YALA account and get moving today.",
 
-  fdName: "Housseinou Sakho",
+  fdName: ID.signature.name,
   fdRole: "Chief Executive Officer (CEO)", fdOrg: "YALA Technologies",
   fdTagline: "Moving Mauritania Forward",
 
@@ -293,8 +295,8 @@ const en = {
   ftrMade: "Proudly built in Mauritania", ftrRights: "All rights reserved.",
   ftrNote: "YALA Technologies – Mauritania · support@yalataxi.live · +222 22 11 43 73",
   ftrCeoCreated: "",
-  ftrCeoFounder: "Founder and CEO",
-  ftrCeoProfession: "Computer Engineer and Full Stack Developer",
+  ftrCeoFounder: ID.signature.role.en,
+  ftrCeoProfession: ID.signature.profession.en,
   ftrCeoRoleOfficial: "Chief Executive Officer (CEO)",
   ftrCeoEmail: "Email:",
   ftrCeoWebsite: "Website:",
@@ -460,9 +462,9 @@ const fr = {
   cityPanelNoService: "Nous ne commercialisons pas les services là où YALA n'est pas encore actif.",
   cityPanelDistricts: "Arrondissements de Nouakchott",
 
-  heroBrand: "YALA TECHNOLOGIES – MAURITANIA SUARL",
-  heroCredit: "Direction Générale",
-  heroKicker: "Professionnalisme • Innovation • Organisation • Sécurité • Fiabilité • Excellence",
+  heroBrand: ID.legalName,
+  heroCredit: "",
+  heroKicker: ID.values.fr,
   heroLead: "Une plateforme de transport et de livraison rapide, sûre et fiable en Mauritanie.",
   hf1: "Réservez en quelques minutes",
   hf2: "Envoyez et recevez des livraisons",
@@ -518,7 +520,7 @@ const fr = {
   why4t: "Toujours disponibles",
   why4x: "Assistance client dédiée 24 h/24.",
   companyPresentationTitle: "Présentation de l'entreprise",
-  companyName: "YALA TECHNOLOGIES – MAURITANIA SUARL",
+  companyName: ID.legalName,
   companyTagline: "Innovation, mobilité, emploi et transformation numérique.",
   companyStatAppsValue: "3",
   companyStatAppsLabel: "Applications mobiles",
@@ -639,7 +641,7 @@ const fr = {
   companyFutureTitle: "Construire l'avenir ensemble",
   companyFuture: "Notre ambition est de créer un écosystème numérique où chacun peut participer, travailler, développer son potentiel et contribuer à la transformation économique de la Mauritanie.",
   companyBuildingFutureClosing: "Ensemble, nous construisons l'avenir de la mobilité numérique, de la livraison, de la logistique et des opportunités professionnelles.",
-  companyClosing1: "YALA TECHNOLOGIES – MAURITANIA SUARL",
+  companyClosing1: ID.legalName,
   companyClosing2: "Relier les personnes. Créer des opportunités. Transformer demain.",
   companyClosing3: "Faire avancer la Mauritanie.",
   fdEyebrow: "",
@@ -687,7 +689,7 @@ const fr = {
 
   bandTitle: "Prêt quand vous l'êtes", bandText: "Créez votre compte YALA et commencez dès aujourd'hui.",
 
-  fdName: "Housseinou Sakho",
+  fdName: ID.signature.name,
   fdRole: "Directeur Général (CEO)", fdOrg: "YALA Technologies",
   fdTagline: "Faire avancer la Mauritanie",
 
@@ -699,8 +701,8 @@ const fr = {
   ftrMade: "Fièrement conçu en Mauritanie", ftrRights: "Tous droits réservés.",
   ftrNote: "YALA Technologies – Mauritanie · support@yalataxi.live · +222 22 11 43 73",
   ftrCeoCreated: "",
-  ftrCeoFounder: "Fondateur et Directeur Général",
-  ftrCeoProfession: "Ingénieur informaticien et développeur full stack",
+  ftrCeoFounder: ID.signature.role.fr,
+  ftrCeoProfession: ID.signature.profession.fr,
   ftrCeoRoleOfficial: "Chief Executive Officer (CEO)",
   ftrCeoEmail: "E-mail :",
   ftrCeoWebsite: "Site web :",
@@ -858,9 +860,9 @@ const ar = {
   cityPanelNoService: "لا نعلن عن النقل أو التوصيل في المدن غير المفعّلة بعد.",
   cityPanelDistricts: "أحياء نواكشوط",
 
-  heroBrand: "YALA TECHNOLOGIES – MAURITANIA SUARL",
-  heroCredit: "الإدارة العامة",
-  heroKicker: "الاحترافية • الابتكار • التنظيم • الأمان • الموثوقية • التميز",
+  heroBrand: ID.legalName,
+  heroCredit: "",
+  heroKicker: ID.values.ar,
   heroLead: "منصة سريعة وآمنة وموثوقة للنقل والتوصيل في موريتانيا.",
   hf1: "احجز رحلة في دقائق",
   hf2: "أرسل واستلم الطلبات",
@@ -916,7 +918,7 @@ const ar = {
   why4t: "دائمًا معك",
   why4x: "دعم عملاء مخصص على مدار الساعة.",
   companyPresentationTitle: "عرض الشركة",
-  companyName: "YALA TECHNOLOGIES – MAURITANIA SUARL",
+  companyName: ID.legalName,
   companyTagline: "الابتكار، والتنقّل، والتوظيف، والتحول الرقمي.",
   companyStatAppsValue: "3",
   companyStatAppsLabel: "تطبيقات جوّال",
@@ -1037,7 +1039,7 @@ const ar = {
   companyFutureTitle: "نبني المستقبل معًا",
   companyFuture: "طموحنا هو إنشاء منظومة رقمية يمكن للجميع المشاركة فيها والعمل وتطوير إمكاناتهم والمساهمة في التحول الاقتصادي لموريتانيا.",
   companyBuildingFutureClosing: "معًا نبني مستقبل التنقّل الرقمي والتوصيل والخدمات اللوجستية والفرص المهنية.",
-  companyClosing1: "YALA TECHNOLOGIES – MAURITANIA SUARL",
+  companyClosing1: ID.legalName,
   companyClosing2: "نصل الناس. نخلق الفرص. نغيّر الغد.",
   companyClosing3: "نمضي بموريتانيا إلى الأمام.",
   fdEyebrow: "",
@@ -1085,7 +1087,7 @@ const ar = {
 
   bandTitle: "جاهزون عندما تكون جاهزًا", bandText: "أنشئ حسابك في YALA وابدأ اليوم.",
 
-  fdName: "Housseinou Sakho",
+  fdName: ID.signature.name,
   fdRole: "الرئيس التنفيذي (CEO)", fdOrg: "YALA Technologies",
   fdTagline: "نمضي بموريتانيا إلى الأمام",
 
@@ -1097,8 +1099,8 @@ const ar = {
   ftrMade: "صُنع بفخر في موريتانيا", ftrRights: "جميع الحقوق محفوظة.",
   ftrNote: "YALA Technologies – موريتانيا · support@yalataxi.live · +222 22 11 43 73",
   ftrCeoCreated: "",
-  ftrCeoFounder: "المؤسس والرئيس التنفيذي",
-  ftrCeoProfession: "مهندس حاسوب ومطوّر متكامل",
+  ftrCeoFounder: ID.signature.role.ar,
+  ftrCeoProfession: ID.signature.profession.ar,
   ftrCeoRoleOfficial: "Chief Executive Officer (CEO)",
   ftrCeoEmail: "البريد الإلكتروني:",
   ftrCeoWebsite: "الموقع:",

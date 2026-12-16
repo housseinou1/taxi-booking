@@ -76,6 +76,16 @@ The following surfaces are CEO-approved and must not regress:
 
 ## 6. Automated regression coverage
 
+- `frontend/src/website/approvedCorporateIdentity.js` — the single source for the
+  legal name, values line, browser titles, and footer signature. The website
+  copy reads this module.
+- `frontend/src/website/__tests__/approvedIdentity.regression.test.js` — fails if
+  the public website, the old landing page, the static shell, or the locale
+  files restore "Created by" / "Créé par" / "أنشأها", prefix the company name
+  with MR, or let a website route set the tab title to "Yala Delivery".
+- `scripts/deploy-production-frontend.sh` runs that test before a production
+  website build. Do not skip it, and do not build that deploy from a working
+  tree that also contains unfinished work.
 - `frontend/src/website/__tests__/WebsiteApp.test.js` — asserts corporate heading,
   tagline (EN/FR/AR), CEO signature in footer, absence of "Created by" variants
   and the "MR" banner marker.

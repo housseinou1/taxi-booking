@@ -6,6 +6,10 @@ REMOTE="${YALA_PROD_HOST:-root@142.93.99.142}"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
+echo "=== Corporate identity regression ==="
+cd "${REPO_ROOT}/frontend"
+CI=true npx react-scripts test --watchAll=false --testPathPattern=approvedIdentity.regression
+
 echo "=== Build production frontend ==="
 cd "${REPO_ROOT}/frontend"
 cp -f .env.production.example .env.production
