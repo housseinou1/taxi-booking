@@ -88,6 +88,9 @@ def send_sms(phone_number, message):
             headers={
                 "x-api-key": settings.YALA_SMS_API_KEY,
                 "Content-Type": "application/json",
+                # Moorsyl sits behind Cloudflare, which rejects the default
+                # Python-urllib agent with HTTP 403 (error 1010).
+                "User-Agent": "YALA-Platform/1.0 (+https://www.yalataxi.live)",
             },
             method="POST",
         )
