@@ -123,6 +123,7 @@ describe('LocationInput', () => {
       label: 'Arafat',
       position: [18.0466, -15.9657],
       city: 'Nouakchott',
+      needsMap: false,
     });
   });
 
@@ -179,6 +180,7 @@ describe('LocationInput', () => {
       label: 'Saada',
       position: [18.068, -15.99],
       city: 'Nouakchott',
+      needsMap: false,
     });
   });
 

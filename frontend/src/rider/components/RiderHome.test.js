@@ -269,21 +269,21 @@ describe('RiderHome integration tests', () => {
 
     // Wait for debounce and autocomplete results
     await waitFor(() => {
-      const options = screen.getAllByRole('option');
+      const options = screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION');
       expect(options.find((el) => el.textContent.includes('Ksar'))).toBeTruthy();
     });
 
-    fireEvent.mouseDown(screen.getAllByRole('option').find((el) => el.textContent.includes('Ksar')));
+    fireEvent.mouseDown(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Ksar')));
 
     // Set destination — auto-advances to ride type when pickup is already set
     fireEvent.change(destinationInput, { target: { value: 'Arafat' } });
 
     await waitFor(() => {
-      const options = screen.getAllByRole('option');
+      const options = screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION');
       expect(options.find((el) => el.textContent.includes('Arafat'))).toBeTruthy();
     });
 
-    fireEvent.mouseDown(screen.getAllByRole('option').find((el) => el.textContent.includes('Arafat')));
+    fireEvent.mouseDown(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Arafat')));
 
     // Step 3: Confirmation should appear automatically
     await waitFor(() => {
@@ -448,20 +448,20 @@ describe('RiderHome integration tests', () => {
     fireEvent.change(pickupInput, { target: { value: 'Sebkha' } });
 
     await waitFor(() => {
-      const options = screen.getAllByRole('option');
+      const options = screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION');
       expect(options.find((el) => el.textContent.includes('Sebkha'))).toBeTruthy();
     });
-    fireEvent.mouseDown(screen.getAllByRole('option').find((el) => el.textContent.includes('Sebkha')));
+    fireEvent.mouseDown(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Sebkha')));
 
     // 3. Set destination (auto-advances to ride type)
     const destinationInput = screen.getByPlaceholderText('Search destination location...');
     fireEvent.change(destinationInput, { target: { value: 'Dar Naim' } });
 
     await waitFor(() => {
-      const options = screen.getAllByRole('option');
+      const options = screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION');
       expect(options.find((el) => el.textContent.includes('Dar Naim'))).toBeTruthy();
     });
-    fireEvent.mouseDown(screen.getAllByRole('option').find((el) => el.textContent.includes('Dar Naim')));
+    fireEvent.mouseDown(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Dar Naim')));
 
     await waitFor(() => {
       expect(screen.getByText('Confirm Your Ride')).toBeInTheDocument();
@@ -537,25 +537,25 @@ describe('RiderHome integration tests', () => {
     const pickupInput = screen.getByPlaceholderText('Search pickup location...');
     fireEvent.change(pickupInput, { target: { value: 'Ksar' } });
     await waitFor(() => {
-      expect(screen.getAllByRole('option').find((el) => el.textContent.includes('Ksar'))).toBeTruthy();
+      expect(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Ksar'))).toBeTruthy();
     });
-    fireEvent.mouseDown(screen.getAllByRole('option').find((el) => el.textContent.includes('Ksar')));
+    fireEvent.mouseDown(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Ksar')));
 
     fireEvent.click(screen.getByRole('button', { name: /Add stop/i }));
 
     const addStopInput = screen.getByPlaceholderText('Search add stop 1 location...');
     fireEvent.change(addStopInput, { target: { value: 'Sebkha' } });
     await waitFor(() => {
-      expect(screen.getAllByRole('option').find((el) => el.textContent.includes('Sebkha'))).toBeTruthy();
+      expect(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Sebkha'))).toBeTruthy();
     });
-    fireEvent.mouseDown(screen.getAllByRole('option').find((el) => el.textContent.includes('Sebkha')));
+    fireEvent.mouseDown(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Sebkha')));
 
     const destinationInput = screen.getByPlaceholderText('Search destination location...');
     fireEvent.change(destinationInput, { target: { value: 'Arafat' } });
     await waitFor(() => {
-      expect(screen.getAllByRole('option').find((el) => el.textContent.includes('Arafat'))).toBeTruthy();
+      expect(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Arafat'))).toBeTruthy();
     });
-    fireEvent.mouseDown(screen.getAllByRole('option').find((el) => el.textContent.includes('Arafat')));
+    fireEvent.mouseDown(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Arafat')));
 
     await waitFor(() => {
       expect(screen.getByText('Confirm Your Ride')).toBeInTheDocument();

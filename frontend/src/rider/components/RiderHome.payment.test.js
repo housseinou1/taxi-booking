@@ -135,16 +135,16 @@ async function navigateToConfirm() {
   const pickupInput = screen.getByPlaceholderText('Search pickup location...');
   fireEvent.change(pickupInput, { target: { value: 'Ksar' } });
   await waitFor(() => {
-    expect(screen.getAllByRole('option').find((el) => el.textContent.includes('Ksar'))).toBeTruthy();
+    expect(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Ksar'))).toBeTruthy();
   });
-  fireEvent.mouseDown(screen.getAllByRole('option').find((el) => el.textContent.includes('Ksar')));
+  fireEvent.mouseDown(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Ksar')));
 
   const destinationInput = screen.getByPlaceholderText('Search destination location...');
   fireEvent.change(destinationInput, { target: { value: 'Arafat' } });
   await waitFor(() => {
-    expect(screen.getAllByRole('option').find((el) => el.textContent.includes('Arafat'))).toBeTruthy();
+    expect(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Arafat'))).toBeTruthy();
   });
-  fireEvent.mouseDown(screen.getAllByRole('option').find((el) => el.textContent.includes('Arafat')));
+  fireEvent.mouseDown(screen.getAllByRole('option').filter((el) => el.tagName !== 'OPTION').find((el) => el.textContent.includes('Arafat')));
 
   await waitFor(() => {
     expect(screen.getByText('Confirm Your Ride')).toBeInTheDocument();

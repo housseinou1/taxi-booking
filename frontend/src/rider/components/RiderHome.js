@@ -950,7 +950,7 @@ function RiderHome() {
       case 'idle':
         return (
           <div className="rider-home__idle rider-home__idle--lyft">
-            <h1 className="rider-home__idle-greeting">{t("riderDashboard.greeting", { name: profile?.first_name || t("riderDashboard.guest", "there") })}</h1>
+            <h1 className="rider-home__idle-greeting">{t("riderDashboard.greeting", { name: profile?.first_name || t("riderDashboard.guest", "there"), defaultValue: "Hi, {{name}} 👋" })}</h1>
             <p className="rider-home__idle-subtitle">{t("riderDashboard.whereTo", "Where are you going?")}</p>
             <div className="rider-home__service-choice" role="group" aria-label={t("riderHome.chooseService", "Choose a service")}>
               <button type="button" className="rider-home__service-choice-taxi" onClick={handleDestinationFocus}>

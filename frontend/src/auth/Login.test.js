@@ -56,7 +56,7 @@ describe("reference app login screens", () => {
     expect(container.querySelector(".yala-login--reference")).toBeTruthy();
     expect(container.querySelector(".app-login__title").textContent).toContain(title);
     expect(screen.getByText(label)).toBeInTheDocument();
-    expect(screen.getByText("Email")).toBeInTheDocument();
+    expect(screen.getByText("Adresse e-mail")).toBeInTheDocument();
     expect(screen.getByText("Mot de passe")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /connexion/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /créer un compte/i })).toBeInTheDocument();
