@@ -2,24 +2,19 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { AlertBanner, InlineError, TableSkeleton } from "../components/library";
 import {
-  LEAVE_TYPES,
   SCHEDULE_TYPES,
   WORK_MODES,
   clockIn,
   clockInByQr,
   clockInByTablet,
   clockOut,
-  createHoliday,
-  createLeave,
   endBreak,
   exportAttendance,
   fetchAttendanceStatus,
   fetchEmployeeLinkage,
   fetchCorrections,
   fetchDashboard,
-  fetchHolidays,
   fetchIssues,
-  fetchLeave,
   fetchMyAttendance,
   fetchWorkSchedules,
   requestCorrection,
@@ -28,13 +23,15 @@ import {
   startBreak,
 } from "./attendanceApi";
 import HrChrome, { useHrLang } from "./HrChrome";
+import VerificationCenter from "./VerificationCenter";
+import BreakNotificationCenter from "./BreakNotificationCenter";
 
 /**
  * Employees & HR -> Attendance Management (office + remote).
  *
  * Employees clock in/out (portal, authorized office tablet, or ID-card QR) and manage breaks;
  * HR sees the daily/weekly/monthly dashboard, late arrivals, absences, overtime, department
- * breakdown, corrections, leave, schedules and CSV/PDF exports. The CEO overview lives in the
+ * breakdown, corrections, schedules and CSV/PDF exports. The CEO overview lives in the
  * CEO Command Center. No GPS, camera or facial recognition is used anywhere.
  */
 
@@ -44,9 +41,10 @@ const TABS = [
   { id: "absences", label: "absences" },
   { id: "overtime", label: "overtime" },
   { id: "corrections", label: "corrections" },
-  { id: "leave", label: "leave" },
   { id: "schedules", label: "schedules" },
   { id: "exports", label: "reportsExports" },
+  { id: "verification", label: "hr-verification" },
+  { id: "notices", label: "hr-break-notices" },
 ];
 
 const CITIES = ["", "Nouakchott", "Nouadhibou"];
@@ -68,6 +66,11 @@ function initialAttendanceTab() {
   if (typeof window === "undefined") return "dashboard";
   const requested = new URLSearchParams(window.location.search).get("tab");
   if (requested === "clock" || requested === "breaks") return "dashboard";
+  if (requested === "leave") {
+    // Leave requests and approvals live on their own page: Leave Management.
+    window.location.replace("/admin/hr/leave");
+    return "dashboard";
+  }
   return TABS.some((item) => item.id === requested) ? requested : "dashboard";
 }
 
@@ -87,12 +90,10 @@ export default function AttendanceManagementCenter() {
 
   const [status, setStatus] = useState(null);
   const [dashboard, setDashboard] = useState(null);
-  const [mine, setMine] = useState(null);
+  const [, setMine] = useState(null);
   const [issues, setIssues] = useState(null);
   const [corrections, setCorrections] = useState([]);
-  const [leave, setLeave] = useState([]);
   const [schedules, setSchedules] = useState([]);
-  const [holidays, setHolidays] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
@@ -107,13 +108,6 @@ export default function AttendanceManagementCenter() {
     requested_clock_out: "",
     reason: "",
   });
-  const [leaveForm, setLeaveForm] = useState({
-    employee_number: "",
-    leave_type: "annual",
-    start_date: "",
-    end_date: "",
-    reason: "",
-  });
   const [scheduleForm, setScheduleForm] = useState({
     employee_number: "",
     schedule_type: "full_time",
@@ -121,7 +115,6 @@ export default function AttendanceManagementCenter() {
     arrangement: "",
     timezone: "Africa/Nouakchott",
   });
-  const [holidayForm, setHolidayForm] = useState({ date: "", name: "", city: "" });
 
   const loadCore = useCallback(async () => {
     setLoading(true);
@@ -156,13 +149,6 @@ export default function AttendanceManagementCenter() {
       } else if (tab === "corrections") {
         const response = await fetchCorrections({});
         setCorrections(response.data?.corrections || []);
-      } else if (tab === "leave") {
-        const [leaveRes, holidayRes] = await Promise.all([
-          fetchLeave({ city: city || undefined }),
-          fetchHolidays({}),
-        ]);
-        setLeave(leaveRes.data?.leave || []);
-        setHolidays(holidayRes.data?.holidays || []);
       } else if (tab === "schedules") {
         const response = await fetchWorkSchedules({ city: city || undefined });
         setSchedules(response.data?.schedules || []);
@@ -656,101 +642,6 @@ export default function AttendanceManagementCenter() {
         </>
       ) : null}
 
-      {tab === "leave" ? (
-        <>
-          <h3>Record leave (HR Manager)</h3>
-          <div className="attendance__clock-row">
-            <label>
-              <span>Employee number</span>
-              <input
-                type="text"
-                value={leaveForm.employee_number}
-                onChange={(event) =>
-                  setLeaveForm({ ...leaveForm, employee_number: event.target.value })
-                }
-                aria-label="Leave employee number"
-              />
-            </label>
-            <label>
-              <span>Type</span>
-              <select
-                value={leaveForm.leave_type}
-                onChange={(event) =>
-                  setLeaveForm({ ...leaveForm, leave_type: event.target.value })
-                }
-                aria-label="Leave type"
-              >
-                {LEAVE_TYPES.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {t(item.label)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>From</span>
-              <input
-                type="date"
-                value={leaveForm.start_date}
-                onChange={(event) =>
-                  setLeaveForm({ ...leaveForm, start_date: event.target.value })
-                }
-                aria-label="Leave start"
-              />
-            </label>
-            <label>
-              <span>To</span>
-              <input
-                type="date"
-                value={leaveForm.end_date}
-                onChange={(event) => setLeaveForm({ ...leaveForm, end_date: event.target.value })}
-                aria-label="Leave end"
-              />
-            </label>
-          </div>
-          <div className="attendance__actions">
-            <button
-              type="button"
-              disabled={working || !leaveForm.employee_number || !leaveForm.start_date}
-              onClick={() => run(() => createLeave(leaveForm), "Leave recorded and approved.")}
-            >
-              Save leave
-            </button>
-          </div>
-
-          <h4>Leave records</h4>
-          <table className="attendance__table">
-            <thead>
-              <tr>
-                <th>Employee</th>
-                <th>Type</th>
-                <th>Period</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leave.map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    {row.employee_name} ({row.employee_number})
-                  </td>
-                  <td>{row.leave_type}</td>
-                  <td>
-                    {row.start_date} → {row.end_date}
-                  </td>
-                  <td>{row.status}</td>
-                </tr>
-              ))}
-              {leave.length === 0 ? (
-                <tr>
-                  <td colSpan={4}>No leave recorded.</td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </>
-      ) : null}
-
       {tab === "schedules" ? (
         <>
           <h3>Assign a work schedule (HR Manager)</h3>
@@ -870,6 +761,10 @@ export default function AttendanceManagementCenter() {
           </table>
         </>
       ) : null}
+
+      {tab === "verification" ? <VerificationCenter /> : null}
+
+      {tab === "notices" ? <BreakNotificationCenter /> : null}
 
       {tab === "exports" ? (
         <>

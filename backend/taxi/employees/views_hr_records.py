@@ -112,10 +112,16 @@ class ApprovalActionView(APIView):
 
 
 class ContractListCreateView(APIView):
-    permission_classes = [IsHrStaff]
+    # Contracts are confidential personnel records: HR Manager tier and above only.
+    permission_classes = [IsHrManager]
 
     def get(self, request):
         rows = EmploymentContract.objects.select_related("employee").all()[:200]
+        log_employee_event(
+            request,
+            event="contract.access",
+            summary="Opened the employment contract register",
+        )
         return Response([_contract(row) for row in rows])
 
     def post(self, request):
@@ -189,7 +195,7 @@ class ContractApproveView(APIView):
         contract.save(update_fields=["status", "approved_at", "approved_by", "updated_at"])
         log_employee_event(
             request,
-            event="contract.upload",
+            event="contract.approve",
             summary=f"Approved uploaded contract {contract.reference}",
             entity_id=contract.employee.employee_number,
             details={"reference": contract.reference},
@@ -198,7 +204,8 @@ class ContractApproveView(APIView):
 
 
 class DocumentListCreateView(APIView):
-    permission_classes = [IsHrStaff]
+    # Personnel documents include identity papers: HR Manager tier and above only.
+    permission_classes = [IsHrManager]
 
     def get(self, request):
         rows = EmployeeDocument.objects.select_related("employee").all()[:200]
@@ -239,8 +246,37 @@ class DocumentListCreateView(APIView):
         return Response(_document(document), status=status.HTTP_201_CREATED)
 
 
+class DocumentVerifyView(APIView):
+    """Record the outcome of an HR document check. Never alters the stored file."""
+
+    permission_classes = [IsHrManager]
+
+    def post(self, request, pk):
+        document = get_object_or_404(EmployeeDocument, pk=pk)
+        outcome = str(request.data.get("status") or "").strip()
+        allowed = {
+            EmployeeDocument.Verification.VERIFIED,
+            EmployeeDocument.Verification.REJECTED,
+        }
+        if outcome not in allowed:
+            return Response({"detail": "Choose verified or rejected."}, status=400)
+        if not document.storage_key:
+            return Response({"detail": "Attach the document file before verification."}, status=400)
+        document.verification_status = outcome
+        document.save(update_fields=["verification_status"])
+        log_employee_event(
+            request,
+            event="document.verify",
+            summary=f"Marked document {document.title} as {outcome}",
+            entity_type="document",
+            entity_id=document.employee.employee_number,
+            details={"category": document.category, "status": outcome},
+        )
+        return Response(_document(document))
+
+
 class DocumentFileView(APIView):
-    permission_classes = [IsHrStaff]
+    permission_classes = [IsHrManager]
 
     def get(self, request, pk):
         document = get_object_or_404(EmployeeDocument, pk=pk)
@@ -302,6 +338,11 @@ class PayrollPeriodListCreateView(APIView):
 
     def get(self, request):
         periods = PayrollPeriod.objects.all()[:50]
+        log_employee_event(
+            request,
+            event="payroll.access",
+            summary="Opened payroll records",
+        )
         return Response([_period(row) for row in periods])
 
     def post(self, request):
@@ -311,6 +352,12 @@ class PayrollPeriodListCreateView(APIView):
         if not label or not starts_on or not ends_on:
             return Response({"detail": "A label and both dates are required."}, status=400)
         period = PayrollPeriod.objects.create(label=label, starts_on=starts_on, ends_on=ends_on)
+        log_employee_event(
+            request,
+            event="payroll.period_create",
+            summary=f"Opened payroll period {period.label}",
+            entity_id=period.label,
+        )
         return Response(_period(period), status=status.HTTP_201_CREATED)
 
 

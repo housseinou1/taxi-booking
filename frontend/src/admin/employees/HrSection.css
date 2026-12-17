@@ -1,12 +1,33 @@
+/*
+ * Human Resources Management — Mauritanian national colours.
+ *   Green #006233 (panel)   Gold #FFC400 (titles, primary actions)
+ *   Red   #D01C1F (alerts)  White #FFFFFF (text on green)   Dark #111827 (text on white/gold)
+ * Every text/background pair below keeps a contrast ratio of at least 4.5:1
+ * (white on green 7.4, dark on gold 10.4, white on red 5.6, dark on white 17).
+ */
 .yala-hr {
   --hr-green: #006233;
+  --hr-green-deep: #004a26;
   --hr-gold: #ffc400;
   --hr-red: #d01c1f;
   --hr-white: #ffffff;
+  --hr-dark: #111827;
   color: var(--hr-white);
+  background: var(--hr-green);
+  border: 1px solid rgba(255, 196, 0, 0.55);
+  border-top: 4px solid var(--hr-gold);
+  border-radius: 14px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+}
+
+.yala-hr *,
+.yala-hr *::before,
+.yala-hr *::after {
+  box-sizing: border-box;
 }
 
 .yala-hr__lang {
@@ -17,47 +38,93 @@
 }
 
 .yala-hr__lang label {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--hr-gold);
+}
+
+.yala-hr__lang select,
+.yala-hr__field input,
+.yala-hr__field select,
+.yala-hr__field textarea,
+.yala-hr__toolbar input,
+.yala-hr__toolbar select {
+  min-width: 0;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--hr-gold);
+  background: var(--hr-white);
+  color: var(--hr-dark);
+  font: inherit;
+  font-weight: 600;
+  padding: 0 10px;
 }
 
 .yala-hr__lang select {
   min-width: 168px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid var(--hr-gold);
-  background: var(--hr-white);
-  color: #034223;
-  font-weight: 700;
-  padding: 0 10px;
+}
+
+.yala-hr__field textarea {
+  height: auto;
+  min-height: 76px;
+  padding: 8px 10px;
+}
+
+.yala-hr input:focus-visible,
+.yala-hr select:focus-visible,
+.yala-hr textarea:focus-visible,
+.yala-hr button:focus-visible,
+.yala-hr summary:focus-visible,
+.yala-hr a:focus-visible {
+  outline: 3px solid var(--hr-white);
+  outline-offset: 2px;
+}
+
+.yala-hr__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.yala-hr__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .yala-hr__title {
-  margin: 0;
-  color: var(--hr-gold);
-  font-size: 1.45rem;
-  line-height: 1.3;
+  /* Visually hidden: the admin shell already renders the page title. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .yala-hr__lead {
-  margin: 0;
-  max-width: 68ch;
+  margin: 4px 0 0;
+  max-width: 72ch;
   line-height: 1.5;
 }
 
 .yala-hr__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   gap: 12px;
 }
 
 .yala-hr__card {
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(255, 196, 0, 0.35);
+  background: var(--hr-green-deep);
+  border: 1px solid rgba(255, 196, 0, 0.5);
   border-radius: 12px;
-  padding: 14px 16px;
-  min-height: 92px;
+  padding: 12px 14px;
+  min-height: 84px;
 }
 
 .yala-hr__card strong {
@@ -75,23 +142,80 @@
 }
 
 .yala-hr__card--alert {
-  border-color: var(--hr-red);
+  background: var(--hr-red);
+  border-color: var(--hr-white);
 }
 
 .yala-hr__card--alert strong {
-  color: var(--hr-red);
+  color: var(--hr-white);
 }
 
 .yala-hr__section {
   background: rgba(0, 0, 0, 0.22);
   border-radius: 12px;
-  padding: 16px;
+  padding: 14px 16px;
+  min-width: 0;
 }
 
-.yala-hr__section h2 {
+.yala-hr__section > h2,
+.yala-hr__details > summary {
   margin: 0 0 12px;
   color: var(--hr-gold);
   font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.yala-hr__details > summary {
+  cursor: pointer;
+  margin-bottom: 0;
+  list-style-position: inside;
+}
+
+.yala-hr__details[open] > summary {
+  margin-bottom: 12px;
+}
+
+.yala-hr__details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.yala-hr__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.yala-hr__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  min-width: 0;
+}
+
+.yala-hr__field--wide {
+  grid-column: 1 / -1;
+}
+
+.yala-hr__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.yala-hr__toolbar input[type="search"] {
+  flex: 1 1 220px;
+}
+
+.yala-hr__table-wrap {
+  width: 100%;
+  overflow-x: auto;
 }
 
 .yala-hr__table {
@@ -103,25 +227,55 @@
 .yala-hr__table td {
   text-align: start;
   padding: 8px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  vertical-align: middle;
 }
 
 .yala-hr__table th {
+  background: var(--hr-green-deep);
   color: var(--hr-gold);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.yala-hr__table td.yala-hr__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .yala-hr__bar {
   height: 8px;
+  min-width: 80px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.25);
   overflow: hidden;
 }
 
 .yala-hr__bar > span {
   display: block;
   height: 100%;
-  background: var(--hr-green);
+  background: var(--hr-gold);
+}
+
+.yala-hr__badge {
+  display: inline-block;
+  border-radius: 99px;
+  padding: 2px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--hr-white);
+  color: var(--hr-dark);
+}
+
+.yala-hr__badge--ok {
+  background: var(--hr-gold);
+  color: var(--hr-dark);
+}
+
+.yala-hr__badge--bad {
+  background: var(--hr-red);
+  color: var(--hr-white);
 }
 
 .yala-hr__actions {
@@ -132,37 +286,155 @@
 
 .yala-hr__btn {
   appearance: none;
-  border: 0;
+  border: 1px solid var(--hr-gold);
   border-radius: 8px;
-  background: var(--hr-green);
-  color: var(--hr-white);
+  background: var(--hr-gold);
+  color: var(--hr-dark);
+  font: inherit;
   font-weight: 700;
-  padding: 8px 14px;
+  min-height: 38px;
+  padding: 6px 14px;
   cursor: pointer;
+}
+
+.yala-hr__btn:hover:not(:disabled) {
+  background: var(--hr-white);
+  border-color: var(--hr-white);
+}
+
+.yala-hr__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .yala-hr__btn--ghost {
   background: transparent;
-  border: 1px solid var(--hr-gold);
-  color: var(--hr-gold);
+  color: var(--hr-white);
+}
+
+.yala-hr__btn--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--hr-white);
+  border-color: var(--hr-gold);
+}
+
+.yala-hr__btn--danger {
+  background: var(--hr-red);
+  border-color: var(--hr-white);
+  color: var(--hr-white);
+}
+
+.yala-hr__btn--danger:hover:not(:disabled) {
+  background: #a31518;
+  color: var(--hr-white);
+}
+
+.yala-hr__btn--small {
+  min-height: 30px;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+}
+
+.yala-hr__file {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+}
+
+.yala-hr__file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.yala-hr__notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-inline-start: 4px solid var(--hr-gold);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.yala-hr__notice--error {
+  border-inline-start-color: var(--hr-white);
+  background: var(--hr-red);
 }
 
 .yala-hr__alert {
   border-inline-start: 4px solid var(--hr-red);
   padding: 10px 12px;
-  background: rgba(208, 28, 31, 0.12);
+  background: rgba(208, 28, 31, 0.35);
+}
+
+.yala-hr__alert-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.yala-hr__alert-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-inline-start: 4px solid var(--hr-red);
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+}
+
+.yala-hr__empty {
+  margin: 0;
+  opacity: 0.95;
 }
 
 .yala-hr a {
   color: var(--hr-gold);
+  font-weight: 700;
+}
+
+/* Sections embedded from other HR centres keep their own layout but sit on the green panel. */
+.yala-hr .attendance,
+.yala-hr .hr-center,
+.yala-hr .emp-center {
+  color: var(--hr-white);
+}
+
+.yala-hr .attendance button,
+.yala-hr .hr-center button,
+.yala-hr .emp-center button {
+  font: inherit;
 }
 
 @media (max-width: 720px) {
+  .yala-hr {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
   .yala-hr__lang {
     justify-content: stretch;
   }
 
   .yala-hr__lang select {
     width: 100%;
+  }
+
+  .yala-hr__title {
+    font-size: 1.25rem;
+  }
+
+  .yala-hr__form {
+    grid-template-columns: 1fr;
+  }
+
+  .yala-hr__table th,
+  .yala-hr__table td {
+    padding: 6px 8px;
   }
 }

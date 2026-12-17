@@ -79,13 +79,13 @@ import {
   HrDashboardPage,
   HrDepartmentsPage,
   HrDocumentsPage,
+  HrLeavePage,
   HrPayrollPage,
+  HrPerformancePage,
+  HrRecruitmentPage,
   HrReportsPage,
 } from "./admin/employees/HrPages";
 import AttendanceManagementCenter from "./admin/employees/AttendanceManagementCenter";
-import HrManagementCenter from "./admin/employees/HrManagementCenter";
-import VerificationCenter from "./admin/employees/VerificationCenter";
-import BreakNotificationCenter from "./admin/employees/BreakNotificationCenter";
 import FinanceOperationsCenter from "./admin/finance/FinanceOperationsCenter";
 import ZawajFinanceCenter from "./admin/zawaj/ZawajFinanceCenter";
 import LaunchCommandCenter from "./admin/ops-center/LaunchCommandCenter";
@@ -102,7 +102,6 @@ import APIGatewayCenter from "./admin/apiGateway/APIGatewayCenter";
 import AcademyCenter from "./admin/academy/AcademyCenter";
 import CertificateVerifyPage from "./academy/CertificateVerifyPage";
 import EmployeeCertificateVerifyPage from "./academy/EmployeeCertificateVerifyPage";
-import EmployeeRecognitionCenter from "./admin/employees/EmployeeRecognitionCenter";
 import GrowthExpansionDashboard from "./admin/growth/GrowthExpansionDashboard";
 import MultiCityOperationsCenter from "./admin/multicity/MultiCityOperationsCenter";
 import SmartPricingDispatchCenter from "./admin/pricing/SmartPricingDispatchCenter";
@@ -623,17 +622,21 @@ function App() {
     else if (currentPath === "/admin/administration/city-transfers") setPage("admin-city-transfers");
     else if (currentPath === "/admin/employees/id-cards") setPage("admin-id-cards");
     else if (currentPath === "/admin/employees") setPage("admin-employees");
-    else if (currentPath === "/admin/employee-recognition") setPage("admin-employee-recognition");
+    else if (currentPath === "/admin/employee-recognition") window.location.replace("/admin/hr/performance");
   else if (currentPath === "/admin/attendance") setPage("admin-attendance");
     else if (currentPath === "/admin/hr/departments") setPage("admin-hr-departments");
     else if (currentPath === "/admin/hr/contracts") setPage("admin-hr-contracts");
     else if (currentPath === "/admin/hr/documents") setPage("admin-hr-documents");
     else if (currentPath === "/admin/hr/payroll") setPage("admin-hr-payroll");
     else if (currentPath === "/admin/hr/reports") setPage("admin-hr-reports");
-    else if (currentPath === "/admin/hr/operations") setPage("admin-hr");
+    else if (currentPath === "/admin/hr/recruitment") setPage("admin-hr-recruitment");
+    else if (currentPath === "/admin/hr/leave") setPage("admin-hr-leave");
+    else if (currentPath === "/admin/hr/performance") setPage("admin-hr-performance");
+    // Retired duplicate HR entry points: old bookmarks land on the one page that owns the work.
+    else if (currentPath === "/admin/hr/operations") window.location.replace("/admin/hr");
     else if (currentPath === "/admin/hr") setPage("admin-hr-dashboard");
-    else if (currentPath === "/admin/verification") setPage("admin-verification");
-    else if (currentPath === "/admin/break-notifications") setPage("admin-break-notifications");
+    else if (currentPath === "/admin/verification") window.location.replace("/admin/attendance?tab=verification");
+    else if (currentPath === "/admin/break-notifications") window.location.replace("/admin/attendance?tab=notices");
     else if (currentPath === "/admin/finance-ops") setPage("admin-finance-ops");
     else if (currentPath === "/admin/finance-approvals") setPage("admin-finance-approvals");
     else if (currentPath === "/admin/zawaj-finance") setPage("admin-zawaj-finance");
@@ -1775,53 +1778,14 @@ function App() {
   if (page === "admin-id-cards") {
     return withInstall(<EmployeeIdCardsPage />);
   }
-  if (page === "admin-hr") {
-    // Employees & HR -> HR Management (Phase 3).
-    //
-    // Backend: employees/views_hr.py. Exit permission, absence notification, discipline,
-    // performance, training, recognition and policy acknowledgment. Every action is a
-    // named human step — nothing is approved, disciplined, scored or paid automatically,
-    // and the backend enforces the HR Staff / HR Manager / Administrator tiers.
-    return withInstall(
-      <AdminShellPage pathname="/admin/hr/operations" title="HR Operations">
-        <HrManagementCenter />
-      </AdminShellPage>
-    );
+  if (page === "admin-hr-recruitment") {
+    return withInstall(<HrRecruitmentPage />);
   }
-
-  if (page === "admin-verification") {
-    // Employees & HR -> Hourly Employee Verification (Phase 4).
-    //
-    // Backend: employees/views_verification_api.py + services/verification_service.py.
-    // The code is generated server-side, stored only as a salted hash, expires in five
-    // minutes, is single-use and is NEVER returned to this client. Automatic timed
-    // issuance requires the background scheduler; this view exposes the manual sweep for
-    // local development and testing.
-    return withInstall(
-      <AdminShellPage pathname="/admin/verification" title="Employee Verification">
-        <VerificationCenter />
-      </AdminShellPage>
-    );
+  if (page === "admin-hr-leave") {
+    return withInstall(<HrLeavePage />);
   }
-
-  if (page === "admin-break-notifications") {
-    // Employees & HR -> Break Notifications & Clock-out Reminders (Phase 4).
-    //
-    // Backend: employees/views_break_notifications.py + services/break_notification_service.py.
-    // Notifications never create or modify a break record and never clock anyone out.
-    return withInstall(
-      <AdminShellPage pathname="/admin/break-notifications" title="Break Notifications">
-        <BreakNotificationCenter />
-      </AdminShellPage>
-    );
-  }
-
-  if (page === "admin-employee-recognition") {
-    return withInstall(
-      <AdminShellPage title="Employee Recognition">
-        <EmployeeRecognitionCenter />
-      </AdminShellPage>
-    );
+  if (page === "admin-hr-performance") {
+    return withInstall(<HrPerformancePage />);
   }
   if (page === "admin-employees") {
     return withInstall(<EmployeeManagementCenter />);

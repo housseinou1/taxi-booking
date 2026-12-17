@@ -123,6 +123,11 @@ export function createLeave(body) {
   return authenticatedApi.post(`${BASE}/leave/`, body);
 }
 
+/** HR Manager decision on a pending leave request. decision: "approve" | "reject". */
+export function decideLeave(id, decision) {
+  return authenticatedApi.post(`${BASE}/leave/${id}/${decision}/`);
+}
+
 export function fetchHolidays(params = {}) {
   return authenticatedApi.get(`${BASE}/holidays/`, { params });
 }

@@ -311,6 +311,24 @@ export function uploadContractDocument(id, file) {
   return authenticatedApi.post(`${BASE}/contracts/${id}/document/`, form);
 }
 
+export function approveContract(id) {
+  // Administrator tier (enforced server-side). Does not create or apply a signature.
+  return authenticatedApi.post(`${BASE}/contracts/${id}/approve/`);
+}
+
+export function verifyDocument(id, status) {
+  return authenticatedApi.post(`${BASE}/documents/${id}/verify/`, { status });
+}
+
+export function fetchDocumentFile(id) {
+  return authenticatedApi.get(`${BASE}/documents/${id}/file/`, { responseType: "blob" });
+}
+
+export function approvePayrollPeriod(id) {
+  // Administrator tier (enforced server-side). No payment provider is called.
+  return authenticatedApi.post(`${BASE}/payroll/periods/${id}/approve/`);
+}
+
 export function fetchDocuments() {
   return authenticatedApi.get(`${BASE}/documents/`);
 }

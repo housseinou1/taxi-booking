@@ -1,3 +1,5 @@
+import { PAGES_COPY } from "./hrCopyPages";
+
 const COPY = {
   en: {
     group: "Human Resources Management",
@@ -9,12 +11,12 @@ const COPY = {
     "hr-departments": "Departments & Positions",
     "hr-contracts": "Employment Contracts",
     "hr-documents": "Employee Documents",
-    "hr-attendance": "Attendance Management",
+    "hr-attendance": "Attendance",
     "hr-clock": "Clock In / Clock Out",
     "hr-breaks": "Break Management",
     "hr-leave": "Leave Management",
-    "hr-payroll": "Payroll Management",
-    "hr-reports": "HR Reports & Analytics",
+    "hr-payroll": "Payroll",
+    "hr-reports": "HR Reports",
     "hr-operations": "HR Operations",
     "hr-verification": "Employee Verification",
     "hr-break-notices": "Break Notifications",
@@ -174,7 +176,6 @@ const COPY = {
     employees: "Employees",
     unassigned: "Unassigned",
     alerts: "Administrative alerts",
-    activity: "Recent HR activity",
     activityNote: "Recent activity lists audit summaries already recorded for employees, ID cards, and documents.",
     contractsTitle: "Employment Contracts",
     contractsNote: "Record a contract and upload the signed document. The system does not generate or sign a contract.",
@@ -213,12 +214,12 @@ const COPY = {
     "hr-departments": "Départements et postes",
     "hr-contracts": "Contrats de travail",
     "hr-documents": "Documents des employés",
-    "hr-attendance": "Gestion des présences",
+    "hr-attendance": "Présence",
     "hr-clock": "Pointage d'entrée et de sortie",
     "hr-breaks": "Gestion des pauses",
     "hr-leave": "Gestion des congés",
-    "hr-payroll": "Gestion de la paie",
-    "hr-reports": "Rapports et analyses RH",
+    "hr-payroll": "Paie",
+    "hr-reports": "Rapports RH",
     "hr-operations": "Opérations RH",
     "hr-verification": "Vérification des employés",
     "hr-break-notices": "Notifications de pause",
@@ -378,7 +379,6 @@ const COPY = {
     employees: "Employés",
     unassigned: "Non assigné",
     alerts: "Alertes administratives",
-    activity: "Activité RH récente",
     activityNote: "L'activité récente reprend les résumés d'audit déjà enregistrés.",
     contractsTitle: "Contrats de travail",
     contractsNote: "Enregistrez un contrat et téléversez le document signé. Le système ne génère ni ne signe de contrat.",
@@ -417,12 +417,12 @@ const COPY = {
     "hr-departments": "الأقسام والوظائف",
     "hr-contracts": "عقود العمل",
     "hr-documents": "وثائق الموظفين",
-    "hr-attendance": "إدارة الحضور",
+    "hr-attendance": "الحضور",
     "hr-clock": "تسجيل الدخول والخروج",
     "hr-breaks": "إدارة الاستراحات",
     "hr-leave": "إدارة الإجازات",
-    "hr-payroll": "إدارة الرواتب",
-    "hr-reports": "تقارير وتحليلات الموارد البشرية",
+    "hr-payroll": "الرواتب",
+    "hr-reports": "تقارير الموارد البشرية",
     "hr-operations": "عمليات الموارد البشرية",
     "hr-verification": "التحقق من الموظفين",
     "hr-break-notices": "إشعارات الاستراحة",
@@ -582,7 +582,6 @@ const COPY = {
     employees: "الموظفون",
     unassigned: "غير معيّن",
     alerts: "التنبيهات الإدارية",
-    activity: "نشاط الموارد البشرية الأخير",
     activityNote: "يعرض النشاط الأخير ملخصات التدقيق المسجّلة للموظفين والبطاقات والوثائق.",
     contractsTitle: "عقود العمل",
     contractsNote: "سجّل العقد وارفع الوثيقة الموقّعة. النظام لا يُنشئ عقداً ولا يوقّعه.",
@@ -639,7 +638,7 @@ export function writeHrLang(lang) {
 
 export function hrText(lang, key) {
   const pack = COPY[lang] || COPY.en;
-  return pack[key] || COPY.en[key] || key;
+  return pack[key] || (PAGES_COPY[lang] || PAGES_COPY.en)[key] || COPY.en[key] || PAGES_COPY.en[key] || key;
 }
 
 export function localizeHrNav(groups, lang) {

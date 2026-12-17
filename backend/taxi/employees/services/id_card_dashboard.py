@@ -138,6 +138,15 @@ def build_id_card_dashboard() -> dict:
             ).count(),
         },
         "leave_pending": LeaveRecord.objects.filter(status=LeaveRecord.Status.PENDING).count(),
+        "hiring_pipeline": {
+            stage: employees.filter(approval_stage=stage).count()
+            for stage in (
+                ApprovalStage.PENDING_HR,
+                ApprovalStage.PENDING_CEO,
+                ApprovalStage.CEO_APPROVED,
+                ApprovalStage.REJECTED,
+            )
+        },
         "employment_document_expiry_tracked": True,
         "recent_activity": recent_activity,
     }

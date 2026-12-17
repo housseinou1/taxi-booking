@@ -144,6 +144,10 @@ class StaffEmployeeViewSet(viewsets.ModelViewSet):
         if emp_status:
             qs = qs.filter(employment_status=emp_status)
 
+        stage = (params.get("approval_stage") or "").strip()
+        if stage:
+            qs = qs.filter(approval_stage=stage)
+
         return qs
 
     # ── CRUD ────────────────────────────────────────────────────────────────

@@ -911,6 +911,40 @@ class LeaveView(AttendanceBaseView):
         return Response({"id": row.id, "status": row.status}, status=status.HTTP_201_CREATED)
 
 
+class LeaveDecisionView(AttendanceBaseView):
+    """POST — approve or reject a pending leave request (HR Manager). Audited either way."""
+
+    permission_classes = [IsHrManager]
+    DECISIONS = {"approve": "approved", "reject": "rejected"}
+
+    def post(self, request, pk, decision):
+        from django.utils import timezone as _tz
+
+        from .models import LeaveRecord
+
+        outcome = self.DECISIONS.get(decision)
+        if outcome is None:
+            return Response({"detail": "Decision must be approve or reject."}, status=status.HTTP_400_BAD_REQUEST)
+        row = LeaveRecord.objects.select_related("employee").filter(pk=pk).first()
+        if row is None:
+            return Response({"detail": "Leave request not found."}, status=status.HTTP_404_NOT_FOUND)
+        if row.status != LeaveRecord.Status.PENDING:
+            return Response({"detail": "Only a pending leave request can be decided."}, status=status.HTTP_400_BAD_REQUEST)
+        row.status = outcome
+        row.approved_by = request.user
+        row.approved_at = _tz.now()
+        row.save(update_fields=["status", "approved_by", "approved_at"])
+        log_employee_event(
+            request,
+            event="employee.leave_decision",
+            summary=f"Leave {outcome} for {row.employee.employee_number} ({row.start_date}..{row.end_date})",
+            entity_type=ENTITY_EMPLOYEE,
+            entity_id=row.employee.employee_number,
+            details={"leave_type": row.leave_type, "status": outcome},
+        )
+        return Response({"id": row.id, "status": row.status})
+
+
 class HolidayView(AttendanceBaseView):
     """GET/POST — company holidays (a blank city applies to every office)."""
 

@@ -82,7 +82,7 @@ test("employment status filter is passed to the API", async () => {
   render(<EmployeeDirectory notify={jest.fn()} onSelectEmployee={jest.fn()} />);
   await screen.findByText("Jane Doe");
 
-  const statusSelect = screen.getByLabelText("Employment status");
+  const statusSelect = screen.getByRole("combobox", { name: "Status" });
   fireEvent.change(statusSelect, { target: { value: "suspended" } });
 
   await waitFor(() =>
@@ -96,7 +96,7 @@ test("search is debounced and passed as the search param", async () => {
   render(<EmployeeDirectory notify={jest.fn()} onSelectEmployee={jest.fn()} />);
   await screen.findByText("Jane Doe");
 
-  const searchInput = screen.getByPlaceholderText(/Search name/i);
+  const searchInput = screen.getByPlaceholderText("Search");
   fireEvent.change(searchInput, { target: { value: "jane" } });
 
   await waitFor(

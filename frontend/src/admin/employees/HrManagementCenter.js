@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./HrManagementCenter.css";
+import { useHrLang } from "./HrChrome";
 import {
   ABSENCE_CATEGORIES,
   DISCIPLINE_STAGES,
   DISCIPLINE_STATUSES,
   RECOGNITION_CATEGORIES,
   TASK_PERIODS,
-  TASK_STATUSES,
   VIOLATION_TYPES,
   absenceAction,
   acknowledgePolicy,
@@ -28,7 +28,6 @@ import {
   performanceTaskAction,
   reportAbsence,
   requestExitPermission,
-  writePerformanceReview,
 } from "./hrApi";
 
 /**
@@ -41,13 +40,13 @@ import {
  */
 
 const TABS = [
-  { id: "exit", label: "Exit Permissions" },
-  { id: "absence", label: "Absence Notifications" },
-  { id: "discipline", label: "Discipline" },
-  { id: "performance", label: "Performance" },
-  { id: "training", label: "Training" },
-  { id: "recognition", label: "Recognition" },
-  { id: "policy", label: "Policy Acknowledgment" },
+  { id: "exit", label: "hrTab_exit" },
+  { id: "absence", label: "hrTab_absence" },
+  { id: "discipline", label: "hrTab_discipline" },
+  { id: "performance", label: "hrTab_performance" },
+  { id: "training", label: "hrTab_training" },
+  { id: "recognition", label: "hrTab_recognition" },
+  { id: "policy", label: "hrTab_policy" },
 ];
 
 const EMPTY_EXIT = {
@@ -96,8 +95,14 @@ function message(error) {
 }
 
 
-export default function HrManagementCenter() {
-  const [tab, setTab] = useState("exit");
+export default function HrManagementCenter({ tabs, embedded = false }) {
+  const { t } = useHrLang();
+  // A page may show only the sections that belong to its own purpose.
+  const visibleTabs = useMemo(() => {
+    const allowed = Array.isArray(tabs) && tabs.length ? TABS.filter((item) => tabs.includes(item.id)) : TABS;
+    return allowed.length ? allowed : TABS;
+  }, [tabs]);
+  const [tab, setTab] = useState(visibleTabs[0].id);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -178,28 +183,29 @@ export default function HrManagementCenter() {
 
   return (
     <div className="hr-center">
-      <header className="hr-center__head">
-        <div>
-          <h2>HR Management</h2>
-          <p className="hr-center__sub">
-            Human-driven HR workflows. Nothing is approved, disciplined, scored or paid
-            automatically — every change is a named, audited action.
-          </p>
-        </div>
-      </header>
+      {embedded ? null : (
+        <header className="hr-center__head">
+          <div>
+            <h2>{t("hr-operations")}</h2>
+            <p className="hr-center__sub">{t("hrOpsNote")}</p>
+          </div>
+        </header>
+      )}
 
-      <nav className="hr-center__tabs">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`hr-center__tab ${tab === item.id ? "is-active" : ""}`}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
+      {visibleTabs.length > 1 ? (
+        <nav className="hr-center__tabs">
+          {visibleTabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`hr-center__tab ${tab === item.id ? "is-active" : ""}`}
+              onClick={() => setTab(item.id)}
+            >
+              {t(item.label)}
+            </button>
+          ))}
+        </nav>
+      ) : null}
 
       {error ? <div className="hr-center__alert hr-center__alert--error">{error}</div> : null}
       {notice ? <div className="hr-center__alert hr-center__alert--ok">{notice}</div> : null}

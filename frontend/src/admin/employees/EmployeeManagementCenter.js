@@ -7,6 +7,7 @@ import { deriveEmployeeTier } from "./employeesApi";
 import EmployeeDirectory from "./EmployeeDirectory";
 import EmployeeRegistrationForm from "./EmployeeRegistrationForm";
 import EmployeeProfile from "./EmployeeProfile";
+import HrManagementCenter from "./HrManagementCenter";
 import "../beta/BetaDashboard.css";
 import "./EmployeeManagementCenter.css";
 import HrChrome, { useHrLang } from "./HrChrome";
@@ -14,19 +15,20 @@ import HrChrome, { useHrLang } from "./HrChrome";
 const TABS = [
   { id: "directory", labelKey: "hr-directory" },
   { id: "register", labelKey: "hr-register" },
+  { id: "discipline", labelKey: "hrTab_discipline" },
+  { id: "policy", labelKey: "hrTab_policy" },
 ];
 
 function initialTabFromLocation() {
   const params = new URLSearchParams(window.location.search);
   const view = (params.get("view") || "").toLowerCase();
   if (view === "register" || view === "registration") return "register";
+  if (view === "discipline" || view === "policy") return view;
   return "directory";
 }
 
 function titleKeyForTab(tab) {
   if (tab === "register") return "hr-register";
-  const view = new URLSearchParams(window.location.search).get("view");
-  if ((view || "").toLowerCase() === "directory") return "hr-directory";
   return "hr-employees";
 }
 
@@ -39,7 +41,10 @@ function EmployeeManagementCenterInner() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  const [selectedEmployeeNumber, setSelectedEmployeeNumber] = useState(null);
+  // /admin/employees?employee=NUMBER opens that employee (used by ID Cards -> Manage card).
+  const [selectedEmployeeNumber, setSelectedEmployeeNumber] = useState(
+    () => new URLSearchParams(window.location.search).get("employee") || null
+  );
   // Bump to force the directory to reload after a mutation (register/edit).
   const [directoryReloadKey, setDirectoryReloadKey] = useState(0);
 
@@ -130,6 +135,10 @@ function EmployeeManagementCenterInner() {
           notify={notify}
           onRegistered={openProfile}
         />
+      ) : null}
+
+      {tab === "discipline" || tab === "policy" ? (
+        <HrManagementCenter key={tab} tabs={[tab]} embedded />
       ) : null}
     </div>
     </HrChrome>

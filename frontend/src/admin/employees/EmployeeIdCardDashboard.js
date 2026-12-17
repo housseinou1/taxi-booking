@@ -68,28 +68,6 @@ export default function EmployeeIdCardDashboard({ canAdminister, notify, onOpenD
         </button>
       </div>
 
-      {Array.isArray(stats?.by_department) && stats.by_department.length > 0 ? (
-        <div className="emp-id-dash__dept">
-          <h2 className="emp-id-dash__section-title">{t("byDepartment")}</h2>
-          <table className="emp-id-dash__table">
-            <thead>
-              <tr>
-                <th scope="col">{t("department")}</th>
-                <th scope="col">{t("employees")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.by_department.map((row) => (
-                <tr key={row.department || "—"}>
-                  <td>{row.department || t("unassigned")}</td>
-                  <td>{row.count}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-
       {canAdminister ? <CeoIdCardSignaturePanel notify={notify} /> : null}
     </div>
   );
