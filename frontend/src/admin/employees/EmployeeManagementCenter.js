@@ -5,31 +5,58 @@ import { useToast } from "../components/library";
 import { usePermissions } from "../permissions/PermissionContext";
 import { deriveEmployeeTier } from "./employeesApi";
 import EmployeeDirectory from "./EmployeeDirectory";
-import EmployeeRegistrationForm from "./EmployeeRegistrationForm";
 import EmployeeProfile from "./EmployeeProfile";
+import EmployeeRecognitionCenter from "./EmployeeRecognitionCenter";
 import HrManagementCenter from "./HrManagementCenter";
-import { ContractsBody, DocumentsBody, RecruitmentBody } from "./HrPages";
-import { HrTabs } from "./HrWidgets";
+import { DepartmentsBody } from "./HrPages";
+import { HrTabs, PageHeader } from "./HrWidgets";
 import "../beta/BetaDashboard.css";
 import "./EmployeeManagementCenter.css";
 import HrChrome, { useHrLang } from "./HrChrome";
 
 /**
- * Employee Management — one page for people, hiring and records:
- *   Directory | Registration | Hiring ▾ (Recruitment, Contracts) | Records ▾ (Documents, Discipline, Policy)
- * Each tab is owned by exactly one component; nothing here is repeated on another HR page.
+ * Employee Management — the people themselves:
+ *   Directory | Departments & Positions | Performance ▾ (Evaluations, Training, Recognition, Certificates)
+ *   | Conduct ▾ (Discipline, Policy)
+ * Profiles and employee status management open from the directory. Hiring lives in Recruitment &
+ * Onboarding; contracts, documents and ID cards live in Employee Records & Identification. Old
+ * ?view= links to those pages are forwarded, so every function has exactly one home.
  */
-const VIEWS = ["directory", "register", "recruitment", "contracts", "documents", "discipline", "policy"];
+const VIEWS = ["directory", "departments", "performance", "training", "recognition", "certificates", "discipline", "policy"];
+const FORWARDS = {
+  register: "/admin/hr/recruitment?tab=onboarding",
+  registration: "/admin/hr/recruitment?tab=onboarding",
+  recruitment: "/admin/hr/recruitment",
+  contracts: "/admin/hr/records?tab=contracts",
+  documents: "/admin/hr/records?tab=documents",
+};
+const TITLES = {
+  performance: "hrTab_performance",
+  training: "hrTab_training",
+  recognition: "hrTab_recognition",
+};
+const PANEL_VIEWS = ["directory", "discipline", "policy"];
+
+function viewFromLocation() {
+  return (new URLSearchParams(window.location.search).get("view") || "").toLowerCase();
+}
+
+function forwardTarget() {
+  return FORWARDS[viewFromLocation()] || "";
+}
 
 function initialTabFromLocation() {
-  const params = new URLSearchParams(window.location.search);
-  const view = (params.get("view") || "").toLowerCase();
-  if (view === "registration") return "register";
+  const view = viewFromLocation();
   return VIEWS.includes(view) ? view : "directory";
 }
 
 function EmployeeManagementCenterInner() {
   const [tab, setTab] = useState(initialTabFromLocation);
+  const forward = forwardTarget();
+
+  useEffect(() => {
+    if (forward) window.location.replace(forward);
+  }, [forward]);
 
   useEffect(() => {
     const sync = () => setTab(initialTabFromLocation());
@@ -37,11 +64,11 @@ function EmployeeManagementCenterInner() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  // /admin/employees?employee=NUMBER opens that employee (used by ID Cards -> Manage card).
+  // /admin/employees?employee=NUMBER opens that employee's profile.
   const [selectedEmployeeNumber, setSelectedEmployeeNumber] = useState(
     () => new URLSearchParams(window.location.search).get("employee") || null
   );
-  // Bump to force the directory to reload after a mutation (register/edit).
+  // Bump to force the directory to reload after a mutation (edit, status change).
   const [directoryReloadKey, setDirectoryReloadKey] = useState(0);
 
   const { permissions } = usePermissions();
@@ -82,54 +109,51 @@ function EmployeeManagementCenterInner() {
     setDirectoryReloadKey((key) => key + 1);
   }, []);
 
+  if (forward) return null;
+
   if (selectedEmployeeNumber) {
     return (
       <HrChrome>
-      <div className="beta emp-center">
-        <EmployeeProfile
-          employeeNumber={selectedEmployeeNumber}
-          canManage={tier.canManage}
-          canAdminister={tier.canAdminister}
-          canViewDob={tier.viewDob}
-          notify={notify}
-          onBack={closeProfile}
-        />
-      </div>
+        <div className="beta emp-center">
+          <EmployeeProfile
+            employeeNumber={selectedEmployeeNumber}
+            canManage={tier.canManage}
+            canAdminister={tier.canAdminister}
+            canViewDob={tier.viewDob}
+            notify={notify}
+            onBack={closeProfile}
+          />
+        </div>
       </HrChrome>
     );
   }
 
   const entries = [
     { id: "directory", label: t("hr-directory") },
-    { id: "register", label: t("hr-register") },
+    { id: "departments", label: t("hr-departments") },
     {
-      key: "hiring",
-      label: t("menu_hiring"),
-      items: [
-        { id: "recruitment", label: t("hr-recruitment") },
-        { id: "contracts", label: t("hr-contracts") },
-      ],
+      key: "performance",
+      label: t("menu_performance"),
+      items: ["performance", "training", "recognition", "certificates"].map((id) => ({
+        id,
+        label: t(id === "certificates" ? "hrTab_certificates" : TITLES[id]),
+      })),
     },
     {
-      key: "records",
-      label: t("menu_records"),
+      key: "conduct",
+      label: t("menu_conduct"),
       items: [
-        { id: "documents", label: t("hr-documents") },
         { id: "discipline", label: t("hrTab_discipline") },
         { id: "policy", label: t("hrTab_policy") },
       ],
     },
   ];
 
-  // Directory, registration and the HR centres keep the existing "beta" panel styling;
-  // hiring and records pages use the HR green panel directly.
-  const inPanel = tab === "directory" || tab === "register" || tab === "discipline" || tab === "policy";
-
   return (
     <HrChrome>
       <HrTabs label={t("hr-employees")} entries={entries} active={tab} onChange={selectTab} />
 
-      {inPanel ? (
+      {PANEL_VIEWS.includes(tab) ? (
         <div className="beta emp-center">
           {tab === "directory" ? (
             <EmployeeDirectory
@@ -138,21 +162,24 @@ function EmployeeManagementCenterInner() {
               onSelectEmployee={openProfile}
             />
           ) : null}
-          {tab === "register" ? (
-            <EmployeeRegistrationForm notify={notify} onRegistered={openProfile} />
-          ) : null}
           {tab === "discipline" || tab === "policy" ? (
             <HrManagementCenter key={tab} tabs={[tab]} embedded />
           ) : null}
         </div>
       ) : null}
 
-      {tab === "recruitment" ? <RecruitmentBody /> : null}
-      {tab === "contracts" ? <ContractsBody /> : null}
-      {tab === "documents" ? <DocumentsBody /> : null}
+      {tab === "departments" ? <DepartmentsBody /> : null}
+      {TITLES[tab] ? (
+        <>
+          <PageHeader title={t(TITLES[tab])} lead={t("performanceLead")} />
+          <HrManagementCenter key={tab} tabs={[tab]} embedded />
+        </>
+      ) : null}
+      {tab === "certificates" ? <EmployeeRecognitionCenter /> : null}
     </HrChrome>
   );
 }
+
 export default function EmployeeManagementCenter() {
   const { t } = useHrLang();
   return (

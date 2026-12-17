@@ -23,9 +23,14 @@ import {
   activateCard,
   deactivateCard,
   revokeCard,
+  suspendCard,
+  reinstateCard,
+  markCardDamaged,
+  markCardLost,
   resolveCardDisplayStatus,
 } from "./employeesApi";
 import MauritaniaFlag from "./MauritaniaFlag";
+import { useHrLang } from "./HrChrome";
 
 /**
  * Official company slogan shown at the bottom of the card BACK.
@@ -55,12 +60,16 @@ function dateOnly(iso) {
 // Sensitive actions require a confirmation dialog; some accept an optional
 // reason. `tier` is which derived tier gates the action.
 const ACTIONS = {
-  issue: { label: "Issue card", tier: "manage", reason: false, confirmTone: "success" },
-  renew: { label: "Renew card", tier: "manage", reason: false, confirmTone: "success" },
-  replace: { label: "Replace card", tier: "manage", reason: true, confirmTone: "warning" },
-  activate: { label: "Activate", tier: "administer", reason: false, confirmTone: "success" },
-  deactivate: { label: "Deactivate", tier: "administer", reason: false, confirmTone: "warning" },
-  revoke: { label: "Revoke", tier: "administer", reason: true, confirmTone: "danger" },
+  issue: { labelKey: "cp_issue", tier: "manage", reason: false, confirmTone: "success" },
+  renew: { labelKey: "cp_renew", tier: "manage", reason: false, confirmTone: "success" },
+  replace: { labelKey: "cp_replace", tier: "manage", reason: true, confirmTone: "warning" },
+  lost: { labelKey: "cp_lost", tier: "manage", reason: true, confirmTone: "warning" },
+  damaged: { labelKey: "cp_damaged", tier: "manage", reason: true, confirmTone: "warning" },
+  activate: { labelKey: "cp_activate", tier: "administer", reason: false, confirmTone: "success" },
+  deactivate: { labelKey: "cp_deactivate", tier: "administer", reason: false, confirmTone: "warning" },
+  suspend: { labelKey: "cp_suspend", tier: "administer", reason: true, confirmTone: "warning" },
+  reinstate: { labelKey: "cp_reinstate", tier: "administer", reason: false, confirmTone: "success" },
+  revoke: { labelKey: "cp_revoke", tier: "administer", reason: true, confirmTone: "danger" },
 };
 
 export default function EmployeeCardPanel({
@@ -70,6 +79,11 @@ export default function EmployeeCardPanel({
   canViewDob = false,
   notify,
 }) {
+  const { t } = useHrLang();
+  // Callbacks and effects read the latest translator without re-running when it changes.
+  const tRef = useRef(t);
+  tRef.current = t;
+  const tt = (key) => tRef.current(key);
   const [cards, setCards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -109,9 +123,9 @@ export default function EmployeeCardPanel({
       setCards(Array.isArray(data) ? data : data?.results || []);
     } catch (err) {
       if (err?.response?.status === 403) {
-        setError("You are not authorized to view ID card history.");
+        setError(tt("cp_historyNoAuth"));
       } else {
-        setError(err?.response?.data?.detail || err?.message || "Failed to load cards");
+        setError(err?.response?.data?.detail || err?.message || tt("cp_loadFail"));
       }
       setCards([]);
     } finally {
@@ -126,6 +140,9 @@ export default function EmployeeCardPanel({
   // Cards arrive newest-first; the current card is the most recent one.
   const currentCard = cards[0] || null;
   const currentDisplay = currentCard ? resolveCardDisplayStatus(currentCard) : null;
+  const statusLabel = currentCard
+    ? currentDisplay.label === "Expiring Soon" ? t("cardStatus_expiring") : t(`cardStatus_${currentCard.status}`)
+    : "";
 
   // Load the current card's verification QR as an authenticated blob. The QR is
   // fetched (not linked) because the endpoint requires the Bearer token; the
@@ -159,8 +176,8 @@ export default function EmployeeCardPanel({
           loading: false,
           error:
             err?.response?.status === 403
-              ? "You are not authorized to view the card QR."
-              : err?.response?.data?.detail || "Could not load the card QR code.",
+              ? tt("cp_qrNoAuth")
+              : err?.response?.data?.detail || tt("cp_qrFail"),
           url: null,
         });
       }
@@ -303,8 +320,8 @@ export default function EmployeeCardPanel({
         loading: false,
         error:
           err?.response?.status === 403
-            ? "You are not authorized to generate ID card documents."
-            : err?.response?.data?.detail || "Could not generate the ID card PDF.",
+            ? tt("cp_pdfNoAuth")
+            : err?.response?.data?.detail || tt("cp_pdfFail"),
         url: null,
       });
       return null;
@@ -325,7 +342,7 @@ export default function EmployeeCardPanel({
     document.body.appendChild(link);
     link.click();
     link.remove();
-    notifyRef.current?.({ tone: "success", message: "ID card PDF generated (front + back)." });
+    notifyRef.current?.({ tone: "success", message: tt("cp_pdfDone") });
   }, [pdf.url, loadPdf, currentCard]);
 
   const printCard = useCallback(async () => {
@@ -353,8 +370,12 @@ export default function EmployeeCardPanel({
       else if (action === "activate") await activateCard(employeeNumber, card.id);
       else if (action === "deactivate") await deactivateCard(employeeNumber, card.id);
       else if (action === "revoke") await revokeCard(employeeNumber, card.id, reason ? { reason } : {});
+      else if (action === "suspend") await suspendCard(employeeNumber, card.id, reason ? { reason } : {});
+      else if (action === "reinstate") await reinstateCard(employeeNumber, card.id);
+      else if (action === "damaged") await markCardDamaged(employeeNumber, card.id, reason ? { reason } : {});
+      else if (action === "lost") await markCardLost(employeeNumber, card.id, reason ? { reason } : {});
 
-      notifyRef.current?.({ tone: "success", message: `Card ${action} completed.` });
+      notifyRef.current?.({ tone: "success", message: `${tt(ACTIONS[action].labelKey)} — ${tt("cp_done")}` });
       setPending(null);
       setReason("");
       await load();
@@ -362,9 +383,9 @@ export default function EmployeeCardPanel({
       const status = err?.response?.status;
       const detail = err?.response?.data?.detail;
       if (status === 403) {
-        notifyRef.current?.("danger", "You are not authorized to perform this action.");
+        notifyRef.current?.("danger", tt("cp_actionNoAuth"));
       } else {
-        notifyRef.current?.("danger", detail || `Card ${action} failed.`);
+        notifyRef.current?.("danger", detail || `${tt(ACTIONS[action].labelKey)} — ${tt("cp_failed")}`);
       }
       setPending(null);
       setReason("");
@@ -377,10 +398,10 @@ export default function EmployeeCardPanel({
 
   const historyEntries = cards.map((card) => ({
     id: card.id,
-    summary: `${card.card_number || "Card"} — ${card.status_display || card.status}`,
+    summary: `${card.card_number || t("cp_card")} — ${t(`cardStatus_${card.status}`)}`,
     timestamp: card.issued_at,
-    actor: `Renewals: ${card.renewal_count ?? 0}`,
-    reason: card.expires_at ? `Expires ${dateOnly(card.expires_at)}` : undefined,
+    actor: `${t("cp_renewals")}: ${card.renewal_count ?? 0}`,
+    reason: card.expires_at ? `${t("cp_expires")} ${dateOnly(card.expires_at)}` : undefined,
   }));
 
   if (loading) return <TableSkeleton rows={4} />;
@@ -390,57 +411,57 @@ export default function EmployeeCardPanel({
       {error ? <InlineError message={error} /> : null}
 
       <div className="emp-card-current">
-        <h3 className="beta__section-title">Current ID card</h3>
+        <h3 className="beta__section-title">{t("cp_current")}</h3>
         {currentCard ? (
           <>
             <div className="emp-card-current__row">
               <div>
-                <div className="emp-detail__label">Card number</div>
+                <div className="emp-detail__label">{t("cp_cardNumber")}</div>
                 <div className="emp-detail__value">{currentCard.card_number || "—"}</div>
               </div>
               <div>
-                <div className="emp-detail__label">Issue date</div>
+                <div className="emp-detail__label">{t("cp_issueDate")}</div>
                 <div className="emp-detail__value">{dateOnly(currentCard.issued_at)}</div>
               </div>
               <div>
-                <div className="emp-detail__label">Expiration date</div>
+                <div className="emp-detail__label">{t("cp_expirationDate")}</div>
                 <div className="emp-detail__value">{dateOnly(currentCard.expires_at)}</div>
               </div>
               <div>
-                <div className="emp-detail__label">Status</div>
-                <StatusChip label={currentDisplay.label} tone={currentDisplay.tone} />
+                <div className="emp-detail__label">{t("status")}</div>
+                <StatusChip label={statusLabel} tone={currentDisplay.tone} />
               </div>
             </div>
 
             {/* Verification QR — authenticated blob, never a public URL. It
                 encodes only the card's opaque uuid. */}
             <div className="emp-card-qr">
-              <div className="emp-detail__label">Verification QR</div>
-              {qr.loading ? <p className="emp-note">Loading QR…</p> : null}
+              <div className="emp-detail__label">{t("cp_qr")}</div>
+              {qr.loading ? <p className="emp-note">{t("cp_qrLoading")}</p> : null}
               {qr.error ? <InlineError message={qr.error} /> : null}
               {qr.url ? (
                 <>
-                  <img className="emp-card-qr__image" src={qr.url} alt="ID card verification QR" />
+                  <img className="emp-card-qr__image" src={qr.url} alt={t("cp_qrAlt")} />
                   <a
                     className="admin-lib-btn admin-lib-btn--ghost"
                     href={qr.url}
                     download={`${currentCard.card_number || "employee"}-qr.png`}
                   >
-                    Download QR
+                    {t("cp_downloadQr")}
                   </a>
                 </>
               ) : null}
             </div>
           </>
         ) : (
-          <p className="emp-note">No ID card has been issued yet.</p>
+          <p className="emp-note">{t("cp_none")}</p>
         )}
 
         {currentCard ? (
           <div className="emp-card-output">
             <div className="emp-card-output__buttons">
               <button type="button" className="admin-lib-btn" onClick={openPreview}>
-                Preview ID Card
+                {t("cp_preview")}
               </button>
               <button
                 type="button"
@@ -449,11 +470,11 @@ export default function EmployeeCardPanel({
                 disabled={printBlocked || pdf.loading}
                 title={
                   printBlocked
-                    ? "Add an employee photograph before downloading the official card."
-                    : "Download the CR80 PDF (page 1 front, page 2 back)"
+                    ? t("cp_titleDownloadBlocked")
+                    : t("cp_titleDownload")
                 }
               >
-                {pdf.loading ? "Preparing PDF…" : "Download ID Card (PDF)"}
+                {pdf.loading ? t("preparing") : t("cp_download")}
               </button>
               <button
                 type="button"
@@ -462,24 +483,21 @@ export default function EmployeeCardPanel({
                 disabled={printBlocked || pdf.loading}
                 title={
                   printBlocked
-                    ? "Add an employee photograph before printing the official card."
-                    : "Print both faces at true CR80 size"
+                    ? t("cp_titlePrintBlocked")
+                    : t("cp_titlePrint")
                 }
               >
-                Print ID Card
+                {t("cp_print")}
               </button>
             </div>
             {printBlocked ? (
               <p className="emp-note">
-                An employee photograph is required before the official card can be printed or
-                downloaded. Upload one in the Photograph section first.
+                {t("cp_photoRequired")}
               </p>
             ) : null}
             {pdf.error ? <InlineError message={pdf.error} /> : null}
             <p className="emp-note">
-              Read-only: generating or printing the card never renews, replaces, activates,
-              deactivates or revokes it. The PDF is CR80 (85.60 × 53.98 mm) — front on page 1,
-              back on page 2.
+              {t("cp_readOnly")}
             </p>
           </div>
         ) : null}
@@ -493,7 +511,7 @@ export default function EmployeeCardPanel({
                   className="admin-lib-btn admin-lib-btn--success"
                   onClick={() => openAction("issue")}
                 >
-                  {ACTIONS.issue.label}
+                  {t(ACTIONS.issue.labelKey)}
                 </button>
               ) : null}
               <button
@@ -502,7 +520,7 @@ export default function EmployeeCardPanel({
                 onClick={() => openAction("renew")}
                 disabled={!currentCard}
               >
-                {ACTIONS.renew.label}
+                {t(ACTIONS.renew.labelKey)}
               </button>
               <button
                 type="button"
@@ -510,33 +528,69 @@ export default function EmployeeCardPanel({
                 onClick={() => openAction("replace")}
                 disabled={!currentCard}
               >
-                {ACTIONS.replace.label}
+                {t(ACTIONS.replace.labelKey)}
               </button>
+              {currentCard && !["lost", "damaged", "revoked", "replaced"].includes(currentCard.status) ? (
+                <>
+                  <button
+                    type="button"
+                    className="admin-lib-btn admin-lib-btn--warning"
+                    onClick={() => openAction("lost", currentCard)}
+                  >
+                    {t(ACTIONS.lost.labelKey)}
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-lib-btn admin-lib-btn--warning"
+                    onClick={() => openAction("damaged", currentCard)}
+                  >
+                    {t(ACTIONS.damaged.labelKey)}
+                  </button>
+                </>
+              ) : null}
             </>
           ) : null}
 
           {canAdminister && currentCard ? (
             <>
+              {currentCard.status === "suspended" ? (
+                <button
+                  type="button"
+                  className="admin-lib-btn admin-lib-btn--success"
+                  onClick={() => openAction("reinstate", currentCard)}
+                >
+                  {t(ACTIONS.reinstate.labelKey)}
+                </button>
+              ) : null}
+              {currentCard.status === "valid" ? (
+                <button
+                  type="button"
+                  className="admin-lib-btn admin-lib-btn--warning"
+                  onClick={() => openAction("suspend", currentCard)}
+                >
+                  {t(ACTIONS.suspend.labelKey)}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="admin-lib-btn admin-lib-btn--success"
                 onClick={() => openAction("activate", currentCard)}
               >
-                {ACTIONS.activate.label}
+                {t(ACTIONS.activate.labelKey)}
               </button>
               <button
                 type="button"
                 className="admin-lib-btn admin-lib-btn--warning"
                 onClick={() => openAction("deactivate", currentCard)}
               >
-                {ACTIONS.deactivate.label}
+                {t(ACTIONS.deactivate.labelKey)}
               </button>
               <button
                 type="button"
                 className="admin-lib-btn admin-lib-btn--danger"
                 onClick={() => openAction("revoke", currentCard)}
               >
-                {ACTIONS.revoke.label}
+                {t(ACTIONS.revoke.labelKey)}
               </button>
             </>
           ) : null}
@@ -544,17 +598,17 @@ export default function EmployeeCardPanel({
       </div>
 
       <section>
-        <h3 className="beta__section-title">Card history</h3>
+        <h3 className="beta__section-title">{t("cp_history")}</h3>
         {historyEntries.length ? (
           <AuditTimeline entries={historyEntries} />
         ) : (
-          <p className="emp-note">No card history.</p>
+          <p className="emp-note">{t("cp_noHistory")}</p>
         )}
       </section>
 
       <Modal
         open={previewOpen && Boolean(currentCard)}
-        title="Employee ID card preview"
+        title={t("cp_previewTitle")}
         onClose={() => setPreviewOpen(false)}
         footer={
           <>
@@ -564,7 +618,7 @@ export default function EmployeeCardPanel({
               onClick={downloadPdf}
               disabled={printBlocked || pdf.loading}
             >
-              Download PDF
+              {t("cp_downloadPdf")}
             </button>
             <button
               type="button"
@@ -572,14 +626,14 @@ export default function EmployeeCardPanel({
               onClick={() => window.print()}
               disabled={printBlocked}
             >
-              Print Card
+              {t("cp_printCard")}
             </button>
             <button
               type="button"
               className="admin-lib-btn admin-lib-btn--ghost"
               onClick={() => setPreviewOpen(false)}
             >
-              Close
+              {t("close")}
             </button>
           </>
         }
@@ -587,8 +641,7 @@ export default function EmployeeCardPanel({
         {currentCard ? (
           <div className="emp-card-preview">
             <p className="emp-note">
-              Both faces are shown at true CR80 size (85.60 × 53.98 mm). When printing, keep
-              the browser at 100% / actual size and enable two-sided printing for the back.
+              {t("cp_previewNote")}
             </p>
             <div className="emp-card-preview__faces emp-card-print-area">
               <div className="emp-idcard emp-idcard--front">
@@ -747,7 +800,7 @@ export default function EmployeeCardPanel({
             </div>
             {printBlocked ? (
               <p className="emp-note">
-                Printing and PDF download are disabled until an employee photograph exists.
+                {t("cp_printingDisabled")}
               </p>
             ) : null}
           </div>
@@ -757,13 +810,13 @@ export default function EmployeeCardPanel({
       {pending ? (
         <ConfirmationDialog
           open
-          title={ACTIONS[pending.action].label}
+          title={t(ACTIONS[pending.action].labelKey)}
           message={
             <span>
-              {`Are you sure you want to ${pending.action} this card?`}
+              {t(`cp_confirm_${pending.action}`)}
               {ACTIONS[pending.action].reason ? (
                 <span className="emp-reason-field">
-                  <label htmlFor="emp-card-reason">Reason (optional)</label>
+                  <label htmlFor="emp-card-reason">{t("cp_reason")}</label>
                   <textarea
                     id="emp-card-reason"
                     rows={3}
@@ -774,7 +827,7 @@ export default function EmployeeCardPanel({
               ) : null}
             </span>
           }
-          confirmLabel={working ? "Working…" : ACTIONS[pending.action].label}
+          confirmLabel={working ? t("cp_working") : t(ACTIONS[pending.action].labelKey)}
           tone={ACTIONS[pending.action].confirmTone}
           onConfirm={canRun(ACTIONS[pending.action].tier) && !working ? runAction : undefined}
           onCancel={() => {

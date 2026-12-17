@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { InlineError } from "../components/library";
+import { useHrLang } from "./HrChrome";
 import { fetchPhoto, uploadPhoto } from "./employeesApi";
 
 const ACCEPT = "image/jpeg,image/png";
@@ -15,6 +16,10 @@ const ACCEPT = "image/jpeg,image/png";
 // so the control is shown to any viewer who can reach this profile; 403 from
 // the backend is still handled gracefully if the server disagrees.
 export default function EmployeePhotoPanel({ employeeNumber, notify }) {
+  const { t } = useHrLang();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const tt = (key) => tRef.current(key);
   const [objectUrl, setObjectUrl] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -88,7 +93,7 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
       setCamera({
         open: false,
         starting: false,
-        error: "This browser does not support camera capture. Upload a photo instead.",
+        error: tt("ph_noCamera"),
       });
       return;
     }
@@ -108,8 +113,7 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
       setCamera({
         open: false,
         starting: false,
-        error:
-          "Camera unavailable or permission denied. Upload a photo instead.",
+        error: tt("ph_cameraDenied"),
       });
     }
   };
@@ -121,17 +125,17 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
       await uploadPhoto(employeeNumber, file);
       // Revoke the old object URL and refetch the new photo.
       await loadPhoto();
-      notify?.({ tone: "success", message: "Photograph updated." });
+      notify?.({ tone: "success", message: tt("ph_updated") });
     } catch (err) {
       const status = err?.response?.status;
       const detail = err?.response?.data?.detail;
       if (status === 403) {
-        setError("You are not authorized to update this photograph.");
-        notify?.("danger", "You are not authorized to update this photograph.");
+        setError(tt("ph_noAuth"));
+        notify?.("danger", tt("ph_noAuth"));
       } else if (status === 400) {
-        setError(detail || "Invalid photograph. Please upload a JPEG or PNG.");
+        setError(detail || tt("ph_invalid"));
       } else {
-        setError(detail || err?.message || "Photograph upload failed.");
+        setError(detail || err?.message || tt("ph_failed"));
       }
     } finally {
       setUploading(false);
@@ -149,14 +153,14 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
     canvas.height = height;
     const context = canvas.getContext("2d");
     if (!context) {
-      setCamera((prev) => ({ ...prev, error: "Could not capture the photo." }));
+      setCamera((prev) => ({ ...prev, error: tt("ph_captureFail") }));
       return;
     }
     context.drawImage(video, 0, 0, width, height);
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
     if (!blob) {
-      setCamera((prev) => ({ ...prev, error: "Could not capture the photo." }));
+      setCamera((prev) => ({ ...prev, error: tt("ph_captureFail") }));
       return;
     }
 
@@ -174,17 +178,17 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
   return (
     <div className="emp-photo-panel">
       {objectUrl ? (
-        <img className="emp-photo" src={objectUrl} alt="Employee photograph" />
+        <img className="emp-photo" src={objectUrl} alt={t("ph_alt")} />
       ) : (
-        <span className="emp-photo emp-photo__placeholder" aria-label="No photograph">
-          No photograph
+        <span className="emp-photo emp-photo__placeholder" aria-label={t("ph_none")}>
+          {t("ph_none")}
         </span>
       )}
 
       <div className="emp-photo-panel__controls">
         <label className="admin-field" htmlFor="emp-photo-input">
           <span className="admin-field__label">
-            {objectUrl ? "Replace photograph" : "Upload photograph"}
+            {objectUrl ? t("ph_replace") : t("ph_upload")}
           </span>
           <input
             id="emp-photo-input"
@@ -195,7 +199,7 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
             disabled={uploading}
           />
         </label>
-        {uploading ? <p className="emp-note">Uploading…</p> : null}
+        {uploading ? <p className="emp-note">{t("ph_uploading")}</p> : null}
         {error ? <InlineError message={error} /> : null}
 
         {/* Camera capture — browser-only (getUserMedia + canvas). No dependency,
@@ -208,7 +212,7 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
               onClick={startCamera}
               disabled={uploading}
             >
-              Take photo
+              {t("ph_take")}
             </button>
           ) : (
             <>
@@ -219,7 +223,7 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
                 autoPlay
                 playsInline
                 muted
-                aria-label="Camera preview"
+                aria-label={t("ph_preview")}
               />
               <div className="emp-form__actions">
                 <button
@@ -228,7 +232,7 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
                   onClick={capturePhoto}
                   disabled={uploading || camera.starting}
                 >
-                  {camera.starting ? "Starting…" : "Capture photo"}
+                  {camera.starting ? t("ph_starting") : t("ph_capture")}
                 </button>
                 <button
                   type="button"
@@ -236,7 +240,7 @@ export default function EmployeePhotoPanel({ employeeNumber, notify }) {
                   onClick={stopCamera}
                   disabled={uploading}
                 >
-                  Cancel
+                  {t("cancel")}
                 </button>
               </div>
             </>

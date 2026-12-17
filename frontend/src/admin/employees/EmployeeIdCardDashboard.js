@@ -12,7 +12,9 @@ const KPI_ORDER = [
   { key: "lost_cards", label: "cardsLost" },
   { key: "expired_cards", label: "expiredCards" },
   { key: "cards_expiring_within_30_days", label: "expiringCards" },
-  { key: "deactivated_cards", label: "cardsSuspended" },
+  { key: "suspended_cards", label: "cardsSuspended" },
+  { key: "damaged_cards", label: "cardsDamaged" },
+  { key: "deactivated_cards", label: "cardsDeactivated" },
   { key: "revoked_cards", label: "cardsRevoked" },
   { key: "replaced_cards", label: "cardsReplaced" },
 ];

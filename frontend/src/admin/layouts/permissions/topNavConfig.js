@@ -5,7 +5,6 @@
  * with the same rules as the sidebar.
  */
 import { itemAllowed } from "./sidebarNavConfig";
-import { idCardAdminUiEnabled } from "../../../config/backendFeatureGates";
 import { localizeHrNav, readHrLang } from "../../employees/hrCopy";
 
 export const TOP_NAV_GROUPS = [
@@ -101,9 +100,9 @@ export const TOP_NAV_GROUPS = [
     children: [
       { id: "hr-dashboard", module: "employees", label: "HR Dashboard", path: "/admin/hr", icon: "layout" },
       { id: "hr-employees", module: "employees", label: "Employee Management", path: "/admin/employees", icon: "users" },
-      { id: "hr-id-cards", module: "employees", label: "Employee ID Cards", path: "/admin/employees/id-cards", icon: "badge" },
-      { id: "hr-organization", module: "employees", label: "Organization & Performance", path: "/admin/hr/organization", icon: "layers" },
-      { id: "hr-attendance", module: "employees", label: "Attendance & Leave", path: "/admin/attendance", icon: "clock" },
+      { id: "hr-recruitment", module: "employees", label: "Recruitment & Onboarding", path: "/admin/hr/recruitment", icon: "layers" },
+      { id: "hr-records", module: "employees", label: "Employee Records & Identification", path: "/admin/hr/records", icon: "badge" },
+      { id: "hr-attendance", module: "employees", label: "Attendance & Leave Management", path: "/admin/attendance", icon: "clock" },
       { id: "hr-payroll", module: "employees", label: "Payroll Management", path: "/admin/hr/payroll", icon: "banknote" },
     ],
   },
@@ -126,7 +125,6 @@ export const TOP_NAV_GROUPS = [
 export function filterTopNavItems(permissions, lang = readHrLang()) {
   const visible = TOP_NAV_GROUPS.map((group) => {
     const children = (group.children || []).filter((child) => {
-      if (child.id === "hr-id-cards" && !idCardAdminUiEnabled()) return false;
       return itemAllowed(child, permissions);
     });
     if (!children.length) return null;

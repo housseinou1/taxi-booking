@@ -115,9 +115,18 @@ class StaffEmployeeViewSet(viewsets.ModelViewSet):
             "card_pdf",
         }:
             return [IsHrStaff()]
-        if self.action in {"change_status", "issue_card", "renew_card", "replace_card"}:
+        if self.action in {"change_status", "issue_card", "renew_card", "replace_card", "mark_damaged"}:
             return [IsHrManager()]
-        if self.action in {"activate_card", "deactivate_card", "revoke_card", "mark_lost", "audit_trail", "signature_remove"}:
+        if self.action in {
+            "activate_card",
+            "deactivate_card",
+            "revoke_card",
+            "mark_lost",
+            "suspend_card",
+            "reinstate_card",
+            "audit_trail",
+            "signature_remove",
+        }:
             return [IsEmployeeAdministrator()]
         # Default-deny posture: any unlisted action requires the admin tier.
         return [IsEmployeeAdministrator()]
@@ -299,6 +308,44 @@ class StaffEmployeeViewSet(viewsets.ModelViewSet):
         ser.is_valid(raise_exception=True)
         try:
             card = card_service.mark_card_lost(
+                card, request=request, reason=ser.validated_data.get("reason", "")
+            )
+        except card_service.CardLifecycleError as exc:
+            raise ValidationError({"detail": str(exc)})
+        return Response(EmployeeIDCardSerializer(card).data)
+
+    @action(detail=True, methods=["post"], url_path=r"cards/(?P<card_pk>[0-9]+)/suspend")
+    def suspend_card(self, request, employee_number=None, card_pk=None):
+        employee = self.get_object()
+        card = self._card_by_pk(employee, card_pk)
+        ser = CardActionSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            card = card_service.suspend_card(
+                card, request=request, reason=ser.validated_data.get("reason", "")
+            )
+        except card_service.CardLifecycleError as exc:
+            raise ValidationError({"detail": str(exc)})
+        return Response(EmployeeIDCardSerializer(card).data)
+
+    @action(detail=True, methods=["post"], url_path=r"cards/(?P<card_pk>[0-9]+)/reinstate")
+    def reinstate_card(self, request, employee_number=None, card_pk=None):
+        employee = self.get_object()
+        card = self._card_by_pk(employee, card_pk)
+        try:
+            card = card_service.reinstate_card(card, request=request)
+        except card_service.CardLifecycleError as exc:
+            raise ValidationError({"detail": str(exc)})
+        return Response(EmployeeIDCardSerializer(card).data)
+
+    @action(detail=True, methods=["post"], url_path=r"cards/(?P<card_pk>[0-9]+)/damaged")
+    def mark_damaged(self, request, employee_number=None, card_pk=None):
+        employee = self.get_object()
+        card = self._card_by_pk(employee, card_pk)
+        ser = CardActionSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            card = card_service.mark_card_damaged(
                 card, request=request, reason=ser.validated_data.get("reason", "")
             )
         except card_service.CardLifecycleError as exc:

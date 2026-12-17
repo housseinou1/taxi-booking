@@ -37,7 +37,26 @@ from employees.views_attendance import (
     WeeklyReportView,
     WorkScheduleView,
 )
-from employees.views_id_cards import CeoIdCardSignatureView, IdCardDashboardView
+from employees.views_id_cards import (
+    CeoIdCardSignatureView,
+    IdCardBulkPdfView,
+    IdCardDashboardView,
+    IdCardRegisterView,
+    IdCardVerifyView,
+)
+from employees.views_recruitment import (
+    CandidateCloseView,
+    CandidateDecisionView,
+    CandidateDetailView,
+    CandidateInterviewActionView,
+    CandidateInterviewCreateView,
+    CandidateListCreateView,
+    CandidateRegisterView,
+    CandidateSubmitView,
+    CandidateVerifyView,
+    InterviewListView,
+    OnboardingView,
+)
 from employees.views_verification import verify_card_public
 from employees.views_break_notifications import (
     BreakNotificationAckView,
@@ -56,7 +75,12 @@ from employees.views_hr_records import (
     DocumentListCreateView,
     PayrollApproveView,
     PayrollEntryCreateView,
+    PayrollPaymentView,
     PayrollPeriodListCreateView,
+    PayrollRejectView,
+    PayrollSubmitView,
+    PaymentHistoryView,
+    PayslipView,
 )
 from employees.views_hr import (
     AbsenceActionView,
@@ -106,6 +130,49 @@ urlpatterns = [
         CeoIdCardSignatureView.as_view(),
         name="employee-ceo-id-card-signature",
     ),
+    path("employees/id-cards/register/", IdCardRegisterView.as_view(), name="employee-id-card-register"),
+    path("employees/id-cards/bulk-pdf/", IdCardBulkPdfView.as_view(), name="employee-id-card-bulk-pdf"),
+    path("employees/id-cards/verify/", IdCardVerifyView.as_view(), name="employee-id-card-verify"),
+    # ── Recruitment & onboarding ──────────────────────────────────────────────
+    path("employees/recruitment/candidates/", CandidateListCreateView.as_view(), name="hr-candidates"),
+    path("employees/recruitment/candidates/<int:pk>/", CandidateDetailView.as_view(), name="hr-candidate"),
+    path(
+        "employees/recruitment/candidates/<int:pk>/verify/",
+        CandidateVerifyView.as_view(),
+        name="hr-candidate-verify",
+    ),
+    path(
+        "employees/recruitment/candidates/<int:pk>/interviews/",
+        CandidateInterviewCreateView.as_view(),
+        name="hr-candidate-interviews",
+    ),
+    path(
+        "employees/recruitment/candidates/<int:pk>/submit/",
+        CandidateSubmitView.as_view(),
+        name="hr-candidate-submit",
+    ),
+    path(
+        "employees/recruitment/candidates/<int:pk>/decision/",
+        CandidateDecisionView.as_view(),
+        name="hr-candidate-decision",
+    ),
+    path(
+        "employees/recruitment/candidates/<int:pk>/register/",
+        CandidateRegisterView.as_view(),
+        name="hr-candidate-register",
+    ),
+    path(
+        "employees/recruitment/candidates/<int:pk>/<str:action>/",
+        CandidateCloseView.as_view(),
+        name="hr-candidate-close",
+    ),
+    path("employees/recruitment/interviews/", InterviewListView.as_view(), name="hr-interviews"),
+    path(
+        "employees/recruitment/interviews/<int:pk>/<str:action>/",
+        CandidateInterviewActionView.as_view(),
+        name="hr-interview-action",
+    ),
+    path("employees/onboarding/", OnboardingView.as_view(), name="hr-onboarding"),
     # ── Employee attendance & time tracking (staff-gated; never public) ───────
     path("employees/attendance/clock-in/", ClockInView.as_view(), name="attendance-clock-in"),
     path("employees/attendance/clock-out/", ClockOutView.as_view(), name="attendance-clock-out"),
@@ -309,6 +376,19 @@ urlpatterns = [
     path("employees/payroll/periods/", PayrollPeriodListCreateView.as_view(), name="hr-payroll-periods"),
     path("employees/payroll/periods/<int:pk>/entries/", PayrollEntryCreateView.as_view(), name="hr-payroll-entry"),
     path("employees/payroll/periods/<int:pk>/approve/", PayrollApproveView.as_view(), name="hr-payroll-approve"),
+    path("employees/payroll/periods/<int:pk>/submit/", PayrollSubmitView.as_view(), name="hr-payroll-submit"),
+    path("employees/payroll/periods/<int:pk>/reject/", PayrollRejectView.as_view(), name="hr-payroll-reject"),
+    path(
+        "employees/payroll/periods/<int:pk>/entries/<str:employee_number>/pay/",
+        PayrollPaymentView.as_view(),
+        name="hr-payroll-pay",
+    ),
+    path(
+        "employees/payroll/periods/<int:pk>/entries/<str:employee_number>/payslip/",
+        PayslipView.as_view(),
+        name="hr-payslip",
+    ),
+    path("employees/payroll/payments/", PaymentHistoryView.as_view(), name="hr-payroll-payments"),
     path(
         "employees/<str:employee_number>/approval/<str:action>/",
         ApprovalActionView.as_view(),

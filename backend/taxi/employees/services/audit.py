@@ -78,6 +78,28 @@ EMPLOYEE_EVENTS = frozenset(
         "payroll.period_create",
         "payroll.entry",
         "payroll.ceo_approve",
+        # Final six-section HR structure.
+        "card.suspend",
+        "card.reinstate",
+        "card.damaged",
+        "employee.ceo_signature_authorize",
+        "card.register_access",
+        "card.verify",
+        "card.bulk_print",
+        "candidate.create",
+        "candidate.update",
+        "candidate.verify",
+        "candidate.interview",
+        "candidate.submit",
+        "candidate.ceo_decision",
+        "candidate.register",
+        "candidate.withdraw",
+        "payroll.submit",
+        "payroll.reject",
+        "payroll.payment",
+        "payroll.payslip",
+        "payroll.payment_access",
+        "employee.onboarding_access",
     }
 )
 

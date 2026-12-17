@@ -287,6 +287,9 @@ export const CARD_STATUS_LABELS = {
   revoked: { label: "Revoked", tone: "danger" },
   replaced: { label: "Replaced", tone: "neutral" },
   deactivated: { label: "Deactivated", tone: "neutral" },
+  suspended: { label: "Suspended", tone: "warning" },
+  damaged: { label: "Damaged", tone: "warning" },
+  lost: { label: "Lost", tone: "danger" },
 };
 
 export function fetchIdCardDashboard() {
@@ -360,6 +363,124 @@ export function createPayrollPeriod(body) {
 
 export function savePayrollEntry(periodId, body) {
   return authenticatedApi.post(`${BASE}/payroll/periods/${periodId}/entries/`, body);
+}
+
+export function submitPayrollPeriod(id) {
+  // HR Manager tier: sends the period to the CEO. Nothing is paid.
+  return authenticatedApi.post(`${BASE}/payroll/periods/${id}/submit/`);
+}
+
+export function rejectPayrollPeriod(id, note) {
+  // Administrator tier: returns the period to HR with a written reason.
+  return authenticatedApi.post(`${BASE}/payroll/periods/${id}/reject/`, { note });
+}
+
+export function recordPayrollPayment(periodId, employeeNumber, body) {
+  // Administrator tier: records that an external payment was made. No provider is called.
+  return authenticatedApi.post(
+    `${BASE}/payroll/periods/${periodId}/entries/${encodeURIComponent(employeeNumber)}/pay/`,
+    body
+  );
+}
+
+export function fetchPayslipPdf(periodId, employeeNumber) {
+  return authenticatedApi.get(
+    `${BASE}/payroll/periods/${periodId}/entries/${encodeURIComponent(employeeNumber)}/payslip/`,
+    { responseType: "blob" }
+  );
+}
+
+export function fetchPaymentHistory(params = {}) {
+  return authenticatedApi.get(`${BASE}/payroll/payments/`, { params });
+}
+
+export function fetchContractDocument(id) {
+  return authenticatedApi.get(`${BASE}/contracts/${id}/document/`, { responseType: "blob" });
+}
+
+// ── Card lifecycle: suspension, damage, loss ────────────────────────────────
+
+export function suspendCard(employeeNumber, cardPk, body = {}) {
+  return authenticatedApi.post(employeeUrl(employeeNumber, `/cards/${cardPk}/suspend/`), body);
+}
+
+export function reinstateCard(employeeNumber, cardPk) {
+  return authenticatedApi.post(employeeUrl(employeeNumber, `/cards/${cardPk}/reinstate/`));
+}
+
+export function markCardDamaged(employeeNumber, cardPk, body = {}) {
+  return authenticatedApi.post(employeeUrl(employeeNumber, `/cards/${cardPk}/damaged/`), body);
+}
+
+export function markCardLost(employeeNumber, cardPk, body = {}) {
+  return authenticatedApi.post(employeeUrl(employeeNumber, `/cards/${cardPk}/lost/`), body);
+}
+
+/** Searchable register of every card (full history). Params: search, status, limit. */
+export function fetchCardRegister(params = {}) {
+  return authenticatedApi.get(`${BASE}/id-cards/register/`, { params });
+}
+
+/** One multi-card PDF (front then back per card). HR Manager tier; all-or-nothing. */
+export function fetchBulkCardsPdf(cardIds) {
+  return authenticatedApi.post(
+    `${BASE}/id-cards/bulk-pdf/`,
+    { card_ids: cardIds },
+    { responseType: "blob" }
+  );
+}
+
+/** Look a card up by number or scanned QR text. Always reports the card's current state. */
+export function verifyCardValue(value) {
+  return authenticatedApi.post(`${BASE}/id-cards/verify/`, { value });
+}
+
+// ── Recruitment & onboarding ────────────────────────────────────────────────
+
+const RECRUITMENT = `${BASE}/recruitment`;
+
+export function fetchCandidates(params = {}) {
+  return authenticatedApi.get(`${RECRUITMENT}/candidates/`, { params });
+}
+
+export function createCandidate(body) {
+  return authenticatedApi.post(`${RECRUITMENT}/candidates/`, body);
+}
+
+export function verifyCandidate(id, body) {
+  return authenticatedApi.post(`${RECRUITMENT}/candidates/${id}/verify/`, body);
+}
+
+export function scheduleInterview(candidateId, body) {
+  return authenticatedApi.post(`${RECRUITMENT}/candidates/${candidateId}/interviews/`, body);
+}
+
+export function interviewAction(interviewId, action, body = {}) {
+  return authenticatedApi.post(`${RECRUITMENT}/interviews/${interviewId}/${action}/`, body);
+}
+
+export function fetchInterviews(params = {}) {
+  return authenticatedApi.get(`${RECRUITMENT}/interviews/`, { params });
+}
+
+export function submitCandidate(id) {
+  return authenticatedApi.post(`${RECRUITMENT}/candidates/${id}/submit/`);
+}
+
+export function decideCandidate(id, decision, note = "") {
+  return authenticatedApi.post(`${RECRUITMENT}/candidates/${id}/decision/`, { decision, note });
+}
+
+export function closeCandidate(id, action, note = "") {
+  return authenticatedApi.post(`${RECRUITMENT}/candidates/${id}/${action}/`, { note });
+}
+
+export function registerCandidate(id, body = {}) {
+  return authenticatedApi.post(`${RECRUITMENT}/candidates/${id}/register/`, body);
+}
+
+export function fetchOnboarding() {
+  return authenticatedApi.get(`${BASE}/onboarding/`);
 }
 
 export function fetchCeoIdCardSignatureMeta() {

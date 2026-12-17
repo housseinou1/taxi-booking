@@ -79,6 +79,7 @@ export const PATH_MODULE_MAP = {
   "/admin/beta": "support",
   "/admin/fleet": "drivers",
   "/admin/academy": "drivers",
+  "/admin/hr/records": "employees",
   "/admin/hr/organization": "employees",
   "/admin/hr/departments": "employees",
   "/admin/hr/contracts": "employees",

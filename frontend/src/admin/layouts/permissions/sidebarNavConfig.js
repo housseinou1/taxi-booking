@@ -183,9 +183,9 @@ export const SIDEBAR_NAV_ITEMS = [
     children: [
       { id: "hr-dashboard", module: "employees", label: "HR Dashboard", path: "/admin/hr", icon: "📊" },
       { id: "hr-employees", module: "employees", label: "Employee Management", path: "/admin/employees", icon: "👥" },
-      { id: "hr-id-cards", module: "employees", label: "Employee ID Cards", path: "/admin/employees/id-cards", icon: "🪪" },
-      { id: "hr-organization", module: "employees", label: "Organization & Performance", path: "/admin/hr/organization", icon: "🏢" },
-      { id: "hr-attendance", module: "employees", label: "Attendance & Leave", path: "/admin/attendance", icon: "⏰" },
+      { id: "hr-recruitment", module: "employees", label: "Recruitment & Onboarding", path: "/admin/hr/recruitment", icon: "🧾" },
+      { id: "hr-records", module: "employees", label: "Employee Records & Identification", path: "/admin/hr/records", icon: "🪪" },
+      { id: "hr-attendance", module: "employees", label: "Attendance & Leave Management", path: "/admin/attendance", icon: "⏰" },
       { id: "hr-payroll", module: "employees", label: "Payroll Management", path: "/admin/hr/payroll", icon: "💼" },
     ],
   },

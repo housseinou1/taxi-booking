@@ -33,6 +33,8 @@ RESULT_REVOKED = "revoked"
 RESULT_LOST = "lost"
 RESULT_REPLACED = "replaced"
 RESULT_DEACTIVATED = "deactivated"
+RESULT_SUSPENDED = "suspended"
+RESULT_DAMAGED = "damaged"
 RESULT_UNKNOWN = "unknown"
 
 
@@ -68,6 +70,8 @@ def _result_for_card(card: EmployeeIDCard, now=None) -> str:
         CardStatus.LOST: RESULT_LOST,
         CardStatus.REPLACED: RESULT_REPLACED,
         CardStatus.DEACTIVATED: RESULT_DEACTIVATED,
+        CardStatus.SUSPENDED: RESULT_SUSPENDED,
+        CardStatus.DAMAGED: RESULT_DAMAGED,
     }.get(card.status, RESULT_UNKNOWN)
 
 

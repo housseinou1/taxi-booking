@@ -1,6 +1,7 @@
 import { PAGES_COPY } from "./hrCopyPages";
+import { FINAL_COPY } from "./hrCopyFinal";
 
-const COPY = {
+export const HR_COPY = {
   en: {
     group: "Human Resources Management",
     "hr-dashboard": "HR Dashboard",
@@ -637,8 +638,17 @@ export function writeHrLang(lang) {
 }
 
 export function hrText(lang, key) {
-  const pack = COPY[lang] || COPY.en;
-  return pack[key] || (PAGES_COPY[lang] || PAGES_COPY.en)[key] || COPY.en[key] || PAGES_COPY.en[key] || key;
+  // The final dictionary wins, so the six section names stay correct in every language.
+  const pack = HR_COPY[lang] || HR_COPY.en;
+  return (
+    (FINAL_COPY[lang] || FINAL_COPY.en)[key] ||
+    pack[key] ||
+    (PAGES_COPY[lang] || PAGES_COPY.en)[key] ||
+    HR_COPY.en[key] ||
+    PAGES_COPY.en[key] ||
+    FINAL_COPY.en[key] ||
+    key
+  );
 }
 
 export function localizeHrNav(groups, lang) {

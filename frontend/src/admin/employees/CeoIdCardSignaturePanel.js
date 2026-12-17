@@ -5,6 +5,7 @@ import {
   uploadCeoIdCardSignature,
 } from "./employeesApi";
 import { InlineError } from "../components/library";
+import { useHrLang } from "./HrChrome";
 
 const ACCEPT = "image/png,image/jpeg";
 const PAD_WIDTH = 640;
@@ -13,11 +14,15 @@ const SIGNATURE_FONT =
   '48px "Segoe Script", "Brush Script MT", "Lucida Handwriting", "Apple Chancery", cursive';
 
 const MODES = [
-  { id: "drawn", label: "Drawn signature" },
-  { id: "writing", label: "Writing signature" },
+  { id: "drawn", labelKey: "cs_drawn" },
+  { id: "writing", labelKey: "cs_writing" },
 ];
 
 export default function CeoIdCardSignaturePanel({ notify }) {
+  const { t } = useHrLang();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const tt = (key) => tRef.current(key);
   const [meta, setMeta] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -52,9 +57,9 @@ export default function CeoIdCardSignaturePanel({ notify }) {
       const status = err?.response?.status;
       const detail = err?.response?.data?.detail;
       if (status === 403) {
-        setError("Administrator access required.");
+        setError(tRef.current("cs_adminOnly"));
       } else {
-        setError(detail || "Could not load signature.");
+        setError(detail || tRef.current("cs_loadFail"));
       }
     }
   }, []);
@@ -147,7 +152,7 @@ export default function CeoIdCardSignaturePanel({ notify }) {
 
   const requireAuthorization = () => {
     if (!authorized) {
-      setError("Confirm authorization before saving.");
+      setError(tt("cs_confirmFirst"));
       return false;
     }
     return true;
@@ -159,15 +164,15 @@ export default function CeoIdCardSignaturePanel({ notify }) {
     setError("");
     try {
       await uploadCeoIdCardSignature(file);
-      notify?.({ tone: "success", message: "Signature saved." });
+      notify?.({ tone: "success", message: tt("cs_saved") });
       clearDrawPad();
       setWrittenText("");
       setAuthorized(false);
       await load();
     } catch (err) {
       const detail = err?.response?.data?.detail;
-      setError(detail || "Upload failed.");
-      notify?.("danger", detail || "Save failed.");
+      setError(detail || tt("cs_uploadFail"));
+      notify?.("danger", detail || tt("cs_saveFail"));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -206,17 +211,17 @@ export default function CeoIdCardSignaturePanel({ notify }) {
     <section className="emp-ceo-card" aria-labelledby="ceo-sig-title">
       <div className="emp-ceo-card__top">
         <h2 id="ceo-sig-title" className="emp-ceo-card__title">
-          CEO electronic signature
+          {t("cs_title")}
         </h2>
         <span
           className={`emp-ceo-card__pill ${hasSignature ? "emp-ceo-card__pill--ok" : "emp-ceo-card__pill--pending"}`.trim()}
         >
-          {hasSignature ? "On file" : "Not configured"}
+          {hasSignature ? t("cs_onFile") : t("cs_notConfigured")}
         </span>
       </div>
 
       {previewUrl ? (
-        <div className="emp-ceo-card__preview" aria-label="Current signature preview">
+        <div className="emp-ceo-card__preview" aria-label={t("cs_previewLabel")}>
           <img src={previewUrl} alt="" />
         </div>
       ) : null}
@@ -231,11 +236,11 @@ export default function CeoIdCardSignaturePanel({ notify }) {
           onChange={(e) => setAuthorized(e.target.checked)}
         />
         <label htmlFor="ceo-sig-consent">
-          I authorize this signature for official YALA TECHNOLOGIES employee ID cards.
+          {t("cs_consent")}
         </label>
       </div>
 
-      <div className="emp-ceo-card__tabs" role="tablist" aria-label="Signature method">
+      <div className="emp-ceo-card__tabs" role="tablist" aria-label={t("cs_method")}>
         {MODES.map((item) => (
           <button
             key={item.id}
@@ -249,7 +254,7 @@ export default function CeoIdCardSignaturePanel({ notify }) {
             }}
             disabled={uploading}
           >
-            {item.label}
+            {t(item.labelKey)}
           </button>
         ))}
       </div>
@@ -261,9 +266,9 @@ export default function CeoIdCardSignaturePanel({ notify }) {
             className="emp-ceo-card__text"
             value={writtenText}
             onChange={(e) => setWrittenText(e.target.value)}
-            placeholder="Official signing name"
+            placeholder={t("cs_name")}
             disabled={uploading}
-            aria-label="Writing signature text"
+            aria-label={t("cs_textLabel")}
           />
         ) : null}
 
@@ -273,7 +278,7 @@ export default function CeoIdCardSignaturePanel({ notify }) {
           width={PAD_WIDTH}
           height={PAD_HEIGHT}
           aria-hidden={mode !== "drawn"}
-          aria-label="Drawn signature pad"
+          aria-label={t("cs_padLabel")}
           onPointerDown={startStroke}
           onPointerMove={extendStroke}
           onPointerUp={endStroke}
@@ -285,7 +290,7 @@ export default function CeoIdCardSignaturePanel({ notify }) {
           width={PAD_WIDTH}
           height={PAD_HEIGHT}
           aria-hidden={mode !== "writing"}
-          aria-label="Writing signature preview"
+          aria-label={t("cs_writePreview")}
         />
 
         <div className="emp-ceo-card__toolbar">
@@ -295,7 +300,7 @@ export default function CeoIdCardSignaturePanel({ notify }) {
             onClick={mode === "drawn" ? clearDrawPad : () => setWrittenText("")}
             disabled={uploading}
           >
-            Clear
+            {t("cs_clear")}
           </button>
           <button
             type="button"
@@ -305,7 +310,7 @@ export default function CeoIdCardSignaturePanel({ notify }) {
               uploading || (mode === "drawn" ? !hasInk : !writtenText.trim())
             }
           >
-            {uploading ? "Saving…" : "Save signature"}
+            {uploading ? t("cs_saving") : t("cs_save")}
           </button>
         </div>
       </div>
@@ -317,7 +322,7 @@ export default function CeoIdCardSignaturePanel({ notify }) {
           disabled={uploading}
           onClick={() => fileRef.current?.click()}
         >
-          Upload image
+          {t("cs_upload")}
         </button>
         <input
           ref={fileRef}

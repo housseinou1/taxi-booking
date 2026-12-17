@@ -45,6 +45,8 @@ INVALID_STATUSES = {
     CardStatus.REPLACED,
     CardStatus.REVOKED,
     CardStatus.LOST,
+    CardStatus.SUSPENDED,
+    CardStatus.DAMAGED,
 }
 
 
@@ -90,6 +92,14 @@ def _require_active_employee(employee: StaffEmployee):
         raise CardLifecycleError("ID cards are issued only after the employee is activated.")
 
 
+def _require_no_suspended_card(employee: StaffEmployee):
+    """A suspension cannot be bypassed by issuing another card."""
+    if employee.id_cards.filter(status=CardStatus.SUSPENDED).exists():
+        raise CardLifecycleError(
+            "A suspended card must be reinstated or revoked before another card is issued."
+        )
+
+
 def _invalidate(card: EmployeeIDCard, status: str, *, replaced_by: EmployeeIDCard | None = None):
     """Mark a card invalid with a terminal status (internal helper)."""
     card.status = status
@@ -113,6 +123,7 @@ def issue_card(
     """
     employee = StaffEmployee.objects.select_for_update().get(pk=employee.pk)
     _require_active_employee(employee)
+    _require_no_suspended_card(employee)
 
     issued = issued_at or timezone.now()
 
@@ -156,13 +167,20 @@ def renew_card(
     """
     employee = StaffEmployee.objects.select_for_update().get(pk=employee.pk)
     _require_active_employee(employee)
+    _require_no_suspended_card(employee)
 
     # Guard: never renew a revoked credential. A revoked latest card means the
     # credential was terminated and must be re-issued by an administrator, not
     # renewed. (A renewal supersedes an *active* card.)
     latest = get_latest_card(employee)
-    if latest is not None and latest.status in {CardStatus.REVOKED, CardStatus.LOST}:
-        raise CardLifecycleError("Cannot renew a revoked or lost credential; re-issue or replacement is required.")
+    if latest is not None and latest.status in {
+        CardStatus.REVOKED,
+        CardStatus.LOST,
+        CardStatus.DAMAGED,
+    }:
+        raise CardLifecycleError(
+            "Cannot renew a revoked, lost or damaged credential; re-issue or replacement is required."
+        )
 
     previous = get_active_card(employee)
 
@@ -211,13 +229,18 @@ def replace_card(
     """
     employee = StaffEmployee.objects.select_for_update().get(pk=employee.pk)
     _require_active_employee(employee)
+    _require_no_suspended_card(employee)
 
     latest = get_latest_card(employee)
     if latest is not None and latest.status == CardStatus.REVOKED:
         raise CardLifecycleError("Cannot replace a revoked credential; re-issue is required.")
 
     previous = get_active_card(employee)
-    if previous is None and latest is not None and latest.status == CardStatus.LOST:
+    if (
+        previous is None
+        and latest is not None
+        and latest.status in {CardStatus.LOST, CardStatus.DAMAGED}
+    ):
         previous = latest
 
     issued = issued_at or timezone.now()
@@ -232,7 +255,7 @@ def replace_card(
         renewal_count=(previous.renewal_count + 1) if previous else 0,
         previous_card=previous,
     )
-    if previous is not None and previous.status != CardStatus.LOST:
+    if previous is not None and previous.status not in {CardStatus.LOST, CardStatus.DAMAGED}:
         _invalidate(previous, CardStatus.REPLACED, replaced_by=new_card)
     elif previous is not None:
         previous.replaced_by = new_card
@@ -282,7 +305,7 @@ def activate_card(card: EmployeeIDCard, *, request=None) -> EmployeeIDCard:
     other valid card may exist (no duplicate active cards).
     """
     card = EmployeeIDCard.objects.select_for_update().get(pk=card.pk)
-    if card.status in {CardStatus.REPLACED, CardStatus.REVOKED}:
+    if card.status in {CardStatus.REPLACED, CardStatus.REVOKED, CardStatus.DAMAGED}:
         raise CardLifecycleError(f"A {card.status} card cannot be reactivated.")
     if card.status == CardStatus.VALID:
         raise CardLifecycleError("Card is already active.")
@@ -339,6 +362,76 @@ def mark_card_lost(card: EmployeeIDCard, *, request=None, reason: str = "") -> E
         request,
         event="card.lost",
         summary=f"Recorded card {card.card_number} as lost",
+        entity_type=ENTITY_ID_CARD,
+        entity_id=card.card_number,
+        details={
+            "employee_number": card.employee.employee_number,
+            "reason": (reason or "")[:120],
+        },
+    )
+    return card
+
+
+@transaction.atomic
+def suspend_card(card: EmployeeIDCard, *, request=None, reason: str = "") -> EmployeeIDCard:
+    """Suspend a valid card. A suspended card is never valid and can be reinstated."""
+    card = EmployeeIDCard.objects.select_for_update().get(pk=card.pk)
+    if card.status != CardStatus.VALID:
+        raise CardLifecycleError(
+            f"Only a VALID card can be suspended (current: {card.status})."
+        )
+    _invalidate(card, CardStatus.SUSPENDED)
+    log_employee_event(
+        request,
+        event="card.suspend",
+        summary=f"Suspended card {card.card_number}",
+        entity_type=ENTITY_ID_CARD,
+        entity_id=card.card_number,
+        details={
+            "employee_number": card.employee.employee_number,
+            "reason": (reason or "")[:120],
+        },
+    )
+    return card
+
+
+@transaction.atomic
+def reinstate_card(card: EmployeeIDCard, *, request=None) -> EmployeeIDCard:
+    """Lift a suspension. Refused for an expired card or an inactive employee."""
+    card = EmployeeIDCard.objects.select_for_update().get(pk=card.pk)
+    if card.status != CardStatus.SUSPENDED:
+        raise CardLifecycleError("Only a suspended card can be reinstated.")
+    if card.is_expired():
+        raise CardLifecycleError("Cannot reinstate an expired card; renew it instead.")
+    _require_active_employee(card.employee)
+    if get_active_card(card.employee) is not None:
+        raise CardLifecycleError("Employee already has an active card.")
+    card.status = CardStatus.VALID
+    card.save(update_fields=["status", "updated_at"])
+    log_employee_event(
+        request,
+        event="card.reinstate",
+        summary=f"Reinstated card {card.card_number}",
+        entity_type=ENTITY_ID_CARD,
+        entity_id=card.card_number,
+        details={"employee_number": card.employee.employee_number},
+    )
+    return card
+
+
+@transaction.atomic
+def mark_card_damaged(card: EmployeeIDCard, *, request=None, reason: str = "") -> EmployeeIDCard:
+    """Record a physically damaged card. It stops being valid; replace it to issue a new one."""
+    card = EmployeeIDCard.objects.select_for_update().get(pk=card.pk)
+    if card.status == CardStatus.DAMAGED:
+        raise CardLifecycleError("Card is already recorded as damaged.")
+    if card.status in {CardStatus.REVOKED, CardStatus.LOST, CardStatus.REPLACED}:
+        raise CardLifecycleError(f"A {card.status} card cannot be recorded as damaged.")
+    _invalidate(card, CardStatus.DAMAGED)
+    log_employee_event(
+        request,
+        event="card.damaged",
+        summary=f"Recorded card {card.card_number} as damaged",
         entity_type=ENTITY_ID_CARD,
         entity_id=card.card_number,
         details={

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { InlineError } from "../components/library";
+import { useHrLang } from "./HrChrome";
 import { fetchSignature, removeSignature, uploadSignature } from "./employeesApi";
 
 const ACCEPT = "image/png,image/jpeg";
@@ -25,6 +26,10 @@ export default function EmployeeSignaturePanel({
   canAdminister = false,
   notify,
 }) {
+  const { t } = useHrLang();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const tt = (key) => tRef.current(key);
   const [objectUrl, setObjectUrl] = useState(null);
   const [hasSignature, setHasSignature] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -157,15 +162,15 @@ export default function EmployeeSignaturePanel({
       await loadSignature();
       clearPad();
       if (fileInputRef.current) fileInputRef.current.value = "";
-      if (notify) notify("Signature saved.", "success");
+      if (notify) notify(tt("sg_saved"), "success");
     } catch (err) {
       const detail = err?.response?.data?.detail;
       setError(
         typeof detail === "string"
           ? detail
           : err?.response?.status === 403
-            ? "You are not authorized to record a signature."
-            : "Could not save the signature."
+            ? tt("sg_noAuth")
+            : tt("sg_saveFail")
       );
     } finally {
       setWorking(false);
@@ -175,7 +180,7 @@ export default function EmployeeSignaturePanel({
   const saveFromPad = async () => {
     const blob = await canvasBlob();
     if (!blob) {
-      setError("The signature pad is empty.");
+      setError(tt("sg_empty"));
       return;
     }
     const file = new File([blob], "signature.png", { type: "image/png" });
@@ -195,12 +200,12 @@ export default function EmployeeSignaturePanel({
     try {
       await removeSignature(employeeNumber);
       await loadSignature();
-      if (notify) notify("Signature removed.", "success");
+      if (notify) notify(tt("sg_removed"), "success");
     } catch (err) {
       setError(
         err?.response?.status === 403
-          ? "Removing a signature requires the Employee Administrator tier."
-          : "Could not remove the signature."
+          ? tt("sg_removeDenied")
+          : tt("sg_removeFail")
       );
     } finally {
       setWorking(false);
@@ -210,22 +215,19 @@ export default function EmployeeSignaturePanel({
   return (
     <section className="emp-signature">
       <header>
-        <h3>Employee signature</h3>
-        <p>
-          The signature shown on the ID card. It must be provided or approved by the employee —
-          Yala never generates or imitates a signature.
-        </p>
+        <h3>{t("sg_title")}</h3>
+        <p>{t("sg_lead")}</p>
       </header>
 
       {error ? <InlineError message={error} /> : null}
 
       <div className="emp-signature__preview">
         {loading ? (
-          <span>Loading signature...</span>
+          <span>{t("sg_loading")}</span>
         ) : objectUrl ? (
-          <img src={objectUrl} alt="Employee signature" />
+          <img src={objectUrl} alt={t("sg_alt")} />
         ) : (
-          <span className="emp-idcard__signature-empty">Signature not provided</span>
+          <span className="emp-idcard__signature-empty">{t("sg_missing")}</span>
         )}
       </div>
 
@@ -237,10 +239,7 @@ export default function EmployeeSignaturePanel({
               checked={consent}
               onChange={(event) => setConsent(event.target.checked)}
             />
-            <span>
-              The employee has provided or approved this signature (consent required before it
-              can be recorded).
-            </span>
+            <span>{t("sg_consent")}</span>
           </label>
 
           <canvas
@@ -248,7 +247,7 @@ export default function EmployeeSignaturePanel({
             width={640}
             height={200}
             className="emp-signature__pad"
-            aria-label="Signature pad"
+            aria-label={t("sg_padLabel")}
             onPointerDown={startStroke}
             onPointerMove={extendStroke}
             onPointerUp={endStroke}
@@ -257,22 +256,22 @@ export default function EmployeeSignaturePanel({
 
           <div className="emp-signature__actions">
             <button type="button" onClick={clearPad} disabled={working}>
-              Clear pad
+              {t("sg_clear")}
             </button>
             <button
               type="button"
               onClick={saveFromPad}
               disabled={working || !consent || !hasInk}
-              title={!consent ? "Confirm employee consent first" : undefined}
+              title={!consent ? t("sg_consentFirst") : undefined}
             >
-              {hasSignature ? "Replace with pad signature" : "Save pad signature"}
+              {hasSignature ? t("sg_replace") : t("sg_savePad")}
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={working || !consent}
             >
-              Upload signature image
+              {t("sg_upload")}
             </button>
             <input
               ref={fileInputRef}
@@ -282,21 +281,16 @@ export default function EmployeeSignaturePanel({
               style={{ display: "none" }}
             />
           </div>
-          <p className="emp-signature__hint">
-            Accepted formats: PNG or JPEG (transparent PNG recommended). Original proportions are
-            preserved on the card — nothing is stretched.
-          </p>
+          <p className="emp-signature__hint">{t("sg_formats")}</p>
         </>
       ) : (
-        <p className="emp-signature__hint">
-          Recording a signature requires the HR Manager tier.
-        </p>
+        <p className="emp-signature__hint">{t("sg_needManager")}</p>
       )}
 
       {canAdminister && hasSignature ? (
         <div className="emp-signature__actions">
           <button type="button" onClick={remove} disabled={working}>
-            Remove signature
+            {t("sg_remove")}
           </button>
         </div>
       ) : null}

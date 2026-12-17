@@ -3,16 +3,12 @@ import React from "react";
 import { AdminShellPage } from "../layouts/AdminShell";
 import AttendanceManagementCenter from "./AttendanceManagementCenter";
 import BreakNotificationCenter from "./BreakNotificationCenter";
-import EmployeeRecognitionCenter from "./EmployeeRecognitionCenter";
 import HrChrome, { useHrLang } from "./HrChrome";
 import HrManagementCenter from "./HrManagementCenter";
-import {
-  DashboardBody,
-  DepartmentsBody,
-  HrPayrollPage,
-  LeaveBody,
-  ReportsBody,
-} from "./HrPages";
+import { DashboardBody, LeaveBody, ReportsBody } from "./HrPages";
+import HrPayrollPage from "./HrPayroll";
+import HrRecordsPage from "./HrRecords";
+import HrRecruitmentPage from "./HrRecruitment";
 import { HrTabs, PageHeader, readUrlTab, useUrlTab } from "./HrWidgets";
 import VerificationCenter from "./VerificationCenter";
 
@@ -20,12 +16,12 @@ import VerificationCenter from "./VerificationCenter";
  * The six Human Resources sections. Related work lives in tabs and dropdown menus inside
  * one page instead of separate pages, and every tab is rendered by exactly one component:
  *
- *   1. HR Dashboard             /admin/hr                  Overview | Reports
- *   2. Employee Management      /admin/employees           (EmployeeManagementCenter)
- *   3. Employee ID Cards        /admin/employees/id-cards  (EmployeeIdCardsPage)
- *   4. Organization & Performance /admin/hr/organization   Departments | Performance menu
- *   5. Attendance & Leave       /admin/attendance          Attendance | Leave menu | Monitoring menu
- *   6. Payroll Management       /admin/hr/payroll
+ *   1. HR Dashboard                       /admin/hr               Overview | Reports
+ *   2. Employee Management                /admin/employees        (EmployeeManagementCenter)
+ *   3. Recruitment & Onboarding           /admin/hr/recruitment   (HrRecruitment)
+ *   4. Employee Records & Identification  /admin/hr/records       (HrRecords)
+ *   5. Attendance & Leave Management      /admin/attendance       Attendance | Leave menu | Monitoring menu
+ *   6. Payroll Management                 /admin/hr/payroll       (HrPayroll)
  */
 
 function SectionPage({ pathname, titleKey, children }) {
@@ -56,47 +52,7 @@ export function HrDashboardPage() {
   );
 }
 
-/* ─────────────────────── 4. Organization & Performance ─────────────────────── */
-
-const ORGANIZATION_TABS = ["departments", "performance", "training", "recognition", "certificates"];
-const ORGANIZATION_LABELS = {
-  departments: "hr-departments",
-  performance: "hrTab_performance",
-  training: "hrTab_training",
-  recognition: "hrTab_recognition",
-  certificates: "hrTab_certificates",
-};
-
-export function HrOrganizationPage() {
-  const { t } = useHrLang();
-  const [tab, setTab] = useUrlTab("tab", ORGANIZATION_TABS, "departments");
-  const entries = [
-    { id: "departments", label: t("hr-departments") },
-    {
-      key: "performance",
-      label: t("menu_performance"),
-      items: ["performance", "training", "recognition", "certificates"].map((id) => ({
-        id,
-        label: t(ORGANIZATION_LABELS[id]),
-      })),
-    },
-  ];
-  return (
-    <SectionPage pathname="/admin/hr/organization" titleKey="hr-organization">
-      <HrTabs label={t("hr-organization")} entries={entries} active={tab} onChange={setTab} />
-      {tab === "departments" ? <DepartmentsBody /> : null}
-      {tab === "performance" || tab === "training" || tab === "recognition" ? (
-        <>
-          <PageHeader title={t(ORGANIZATION_LABELS[tab])} lead={t("performanceLead")} />
-          <HrManagementCenter key={tab} tabs={[tab]} embedded />
-        </>
-      ) : null}
-      {tab === "certificates" ? <EmployeeRecognitionCenter /> : null}
-    </SectionPage>
-  );
-}
-
-/* ───────────────────────────── 5. Attendance & Leave ───────────────────────────── */
+/* ─────────────────────── 5. Attendance & Leave Management ─────────────────────── */
 
 const ATTENDANCE_SECTIONS = ["attendance", "leave", "exit", "verification", "notices"];
 // Older links used ?tab= for these; they now open the matching tab of this page.
@@ -163,6 +119,6 @@ export function HrAttendanceLeavePage() {
   );
 }
 
-/* ───────────────────────────── 6. Payroll Management ───────────────────────────── */
+/* The other three sections have their own modules; they are re-exported so App.js has one import. */
 
-export { HrPayrollPage };
+export { HrPayrollPage, HrRecordsPage, HrRecruitmentPage };

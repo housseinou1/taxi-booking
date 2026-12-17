@@ -192,6 +192,62 @@ export function downloadCsv(filename, columns, rows) {
   URL.revokeObjectURL(url);
 }
 
+/** Save a blob the browser already holds (a PDF the server just generated) as a file. */
+export function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/** Open a generated PDF in a new tab so it can be printed from the browser's viewer. */
+export function openBlob(blob) {
+  const url = URL.createObjectURL(blob);
+  window.open(url, "_blank", "noopener");
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/** Status pill. `tone` is "ok", "bad", "warn" or "" (neutral). */
+export function Badge({ tone = "", children }) {
+  const suffix = tone === "ok" || tone === "bad" ? ` yala-hr__badge--${tone}` : tone === "warn" ? " yala-hr__badge--warn" : "";
+  return <span className={`yala-hr__badge${suffix}`}>{children}</span>;
+}
+
+/**
+ * Runs one action at a time and keeps the message/notice pair every HR form shows.
+ * `reload` refreshes the list the action changed; `t` translates the success message.
+ */
+export function useAction(reload, t) {
+  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState("");
+  const run = async (action, successKey) => {
+    setMessage("");
+    setNotice("");
+    try {
+      const result = await action();
+      if (successKey) setNotice(t(successKey));
+      if (reload) await reload();
+      return result === undefined ? true : result;
+    } catch (err) {
+      setMessage(requestErrorText(err, t));
+      return false;
+    }
+  };
+  return { message, notice, run, setMessage, setNotice };
+}
+
+/** Message text from a failed request: the server's own explanation when it gives one. */
+export function requestErrorText(err, t) {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === "string" && detail) return detail;
+  if (err?.response?.status === 403) return t("notAuthorizedAction");
+  return t("actionFailed");
+}
+
 /* ───────────────────────── Section tabs and dropdown menus ───────────────────────── */
 
 export function readUrlTab(param, ids, fallback) {

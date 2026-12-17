@@ -4,21 +4,18 @@ import { AdminShellPage } from "../layouts/AdminShell";
 import { usePermissions } from "../permissions/PermissionContext";
 import {
   approveContract,
-  approvePayrollPeriod,
   createContract,
   createDocument,
-  createPayrollPeriod,
   deriveEmployeeTier,
+  fetchContractDocument,
   fetchContracts,
   fetchDepartments,
   fetchDocumentFile,
   fetchDocuments,
   fetchEmployees,
   fetchIdCardDashboard,
-  fetchPayrollPeriods,
   postEmployeeApproval,
   saveDepartment,
-  savePayrollEntry,
   uploadContractDocument,
   verifyDocument,
 } from "./employeesApi";
@@ -35,6 +32,7 @@ import {
   Toolbar,
   countOrBlank,
   downloadCsv,
+  saveBlob,
   useEmployeeOptions,
   useFilteredRows,
 } from "./HrWidgets";
@@ -122,14 +120,27 @@ function DashboardBody() {
   if (error && !stats && !attendance) return <p>{t("loadError")}</p>;
 
   const alerts = [
-    [t("pendingHr"), stats?.pending_hr_verification, "/admin/employees?view=recruitment"],
-    [t("pendingCeo"), stats?.pending_ceo_approval, "/admin/employees?view=recruitment"],
-    [t("pendingLeave"), stats?.leave_pending, "/admin/attendance?section=leave"],
-    [t("expiredCards"), stats?.expired_cards, "/admin/employees/id-cards"],
-    [t("expiringCards"), stats?.cards_expiring_within_30_days, "/admin/employees/id-cards"],
-    [t("expiringContracts"), stats?.contracts_expiring_within_30_days, "/admin/employees?view=contracts"],
-    [t("documentsExpiry"), stats?.documents_expiring_within_30_days, "/admin/employees?view=documents"],
+    [t("expiredCards"), stats?.expired_cards, "/admin/hr/records?tab=cards"],
+    [t("expiringCards"), stats?.cards_expiring_within_30_days, "/admin/hr/records?tab=cards"],
+    [t("expiringContracts"), stats?.contracts_expiring_within_30_days, "/admin/hr/records?tab=contracts"],
+    [t("documentsExpiry"), stats?.documents_expiring_within_30_days, "/admin/hr/records?tab=documents"],
     [t("suspended"), stats?.suspended_employees, "/admin/employees"],
+  ].filter(([, count]) => (count || 0) > 0);
+
+  // Work waiting for a person's decision, each linking to the one page where it is handled.
+  const waiting = stats?.pending_approvals || {};
+  const approvals = [
+    [t("approvalCandidatesVerify"), waiting.candidates_to_verify, "/admin/hr/recruitment?tab=verification"],
+    [t("approvalInterviews"), waiting.interviews_scheduled, "/admin/hr/recruitment?tab=interviews"],
+    [t("approvalCandidatesCeo"), waiting.candidates_ceo_decision, "/admin/hr/recruitment?tab=ceo"],
+    [t("approvalCandidatesRegister"), waiting.candidates_to_register, "/admin/hr/recruitment?tab=onboarding"],
+    [t("pendingHr"), waiting.employees_hr_verification, "/admin/hr/recruitment?tab=onboarding"],
+    [t("pendingCeo"), waiting.employees_ceo_approval, "/admin/hr/recruitment?tab=onboarding"],
+    [t("approvalActivation"), waiting.employees_awaiting_activation, "/admin/hr/recruitment?tab=onboarding"],
+    [t("approvalContracts"), waiting.contracts_awaiting_approval, "/admin/hr/records?tab=contracts"],
+    [t("approvalDocuments"), waiting.documents_unverified, "/admin/hr/records?tab=documents"],
+    [t("pendingLeave"), waiting.leave_requests, "/admin/attendance?section=leave"],
+    [t("approvalPayroll"), waiting.payroll_awaiting_ceo, "/admin/hr/payroll?tab=approvals"],
   ].filter(([, count]) => (count || 0) > 0);
 
   return (
@@ -165,6 +176,19 @@ function DashboardBody() {
           <Stat label={t("present")} value={countOrBlank(attendance?.clocked_in, blank)} />
           <Stat label={t("absent")} value={countOrBlank(attendance?.absent, blank)} alert={(attendance?.absent || 0) > 0} />
         </div>
+      </Collapsible>
+
+      <Collapsible title={t("pendingApprovals")}>
+        {approvals.length === 0 ? <p className="yala-hr__empty">{t("noApprovals")}</p> : (
+          <ul className="yala-hr__alert-list">
+            {approvals.map(([label, count, href]) => (
+              <li key={label}>
+                <span>{label}: <strong>{count}</strong></span>
+                <a href={href}>{t("openPage")}</a>
+              </li>
+            ))}
+          </ul>
+        )}
       </Collapsible>
 
       <Collapsible title={t("alerts")}>
@@ -487,6 +511,20 @@ function ContractsBody() {
                         {t("ceoApprove")}
                       </button>
                     ) : null}
+                    {row.has_document && tier.canManage ? (
+                      <button
+                        type="button"
+                        className="yala-hr__btn yala-hr__btn--ghost yala-hr__btn--small"
+                        onClick={() => act(async () => {
+                          const res = await fetchContractDocument(row.id);
+                          const type = res.data?.type || "";
+                          const extension = type.includes("png") ? ".png" : type.includes("jpeg") ? ".jpg" : ".pdf";
+                          saveBlob(res.data, `${row.reference}${extension}`);
+                        })}
+                      >
+                        {t("downloadDocument")}
+                      </button>
+                    ) : null}
                     <button type="button" className="yala-hr__btn yala-hr__btn--ghost yala-hr__btn--small" onClick={() => renew(row)}>
                       {t("renew")}
                     </button>
@@ -665,140 +703,11 @@ function DocumentsBody() {
 }
 
 
-/* ───────────────────────────────── Payroll ───────────────────────────────── */
-
-const EMPTY_ENTRY = { periodId: "", employee_number: "", basic_salary_mru: "", allowances_mru: "", bonuses_mru: "", deductions_mru: "" };
-
-function PayrollBody() {
-  const { t } = useHrLang();
-  const { permissions } = usePermissions();
-  const tier = useMemo(() => deriveEmployeeTier(permissions), [permissions]);
-  const employees = useEmployeeOptions();
-  const { rows: periods, denied, load } = useRegister(fetchPayrollPeriods);
-  const [period, setPeriod] = useState({ label: "", starts_on: "", ends_on: "" });
-  const [entry, setEntry] = useState(EMPTY_ENTRY);
-  const [message, setMessage] = useState("");
-  const [notice, setNotice] = useState("");
-  const [query, setQuery] = useState("");
-
-  async function run(action, successKey) {
-    setMessage("");
-    setNotice("");
-    try {
-      await action();
-      if (successKey) setNotice(t(successKey));
-      load();
-      return true;
-    } catch (err) {
-      setMessage(errorText(err, t));
-      return false;
-    }
-  }
-
-  async function onPeriod(event) {
-    event.preventDefault();
-    if (await run(() => createPayrollPeriod(period), "periodSaved")) {
-      setPeriod({ label: "", starts_on: "", ends_on: "" });
-    }
-  }
-
-  async function onEntry(event) {
-    event.preventDefault();
-    if (await run(() => savePayrollEntry(entry.periodId, entry), "entrySaved")) {
-      setEntry({ ...EMPTY_ENTRY, periodId: entry.periodId });
-    }
-  }
-
-  const shown = useFilteredRows(
-    periods,
-    (row) => `${row.label} ${(row.entries || []).map((item) => `${item.employee_number} ${item.employee_name}`).join(" ")}`,
-    query
-  );
-
-  if (denied) return (<><PageHeader title={t("hr-payroll")} /><Notice tone="error">{t("notAuthorizedAction")}</Notice></>);
-  return (
-    <>
-      <PageHeader title={t("hr-payroll")} lead={t("payrollNote")} />
-      <Notice>{t("noPayment")}</Notice>
-      <div className="yala-hr__grid">
-        <Stat label={t("payrollPeriods")} value={periods.length} />
-        <Stat label={t("payrollOpen")} value={periods.filter((row) => row.status === "open").length} />
-        <Stat label={t("payrollApproved")} value={periods.filter((row) => row.status === "ceo_approved").length} />
-      </div>
-
-      <Collapsible title={t("openPeriod")}>
-        <form className="yala-hr__form" onSubmit={onPeriod}>
-          <Field id="pay-label" label={t("periodLabel")}>
-            <input id="pay-label" value={period.label} onChange={(e) => setPeriod({ ...period, label: e.target.value })} required />
-          </Field>
-          <Field id="pay-start" label={t("startDate")}>
-            <input id="pay-start" type="date" value={period.starts_on} onChange={(e) => setPeriod({ ...period, starts_on: e.target.value })} required />
-          </Field>
-          <Field id="pay-end" label={t("endDate")}>
-            <input id="pay-end" type="date" value={period.ends_on} onChange={(e) => setPeriod({ ...period, ends_on: e.target.value })} required />
-          </Field>
-          <div className="yala-hr__actions"><button type="submit" className="yala-hr__btn">{t("save")}</button></div>
-        </form>
-      </Collapsible>
-
-      <Collapsible title={t("recordFigures")}>
-        <form className="yala-hr__form" onSubmit={onEntry}>
-          <Field id="pay-period" label={t("periodLabel")}>
-            <select id="pay-period" value={entry.periodId} onChange={(e) => setEntry({ ...entry, periodId: e.target.value })} required>
-              <option value="" />
-              {periods.filter((row) => row.status === "open").map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
-            </select>
-          </Field>
-          <EmployeePicker id="pay-employee" label={t("employeeNumber")} value={entry.employee_number} onChange={(value) => setEntry({ ...entry, employee_number: value })} options={employees} required />
-          <Field id="pay-basic" label={t("basic")}><input id="pay-basic" inputMode="decimal" value={entry.basic_salary_mru} onChange={(e) => setEntry({ ...entry, basic_salary_mru: e.target.value })} /></Field>
-          <Field id="pay-allow" label={t("allowances")}><input id="pay-allow" inputMode="decimal" value={entry.allowances_mru} onChange={(e) => setEntry({ ...entry, allowances_mru: e.target.value })} /></Field>
-          <Field id="pay-bonus" label={t("bonuses")}><input id="pay-bonus" inputMode="decimal" value={entry.bonuses_mru} onChange={(e) => setEntry({ ...entry, bonuses_mru: e.target.value })} /></Field>
-          <Field id="pay-deduct" label={t("deductions")}><input id="pay-deduct" inputMode="decimal" value={entry.deductions_mru} onChange={(e) => setEntry({ ...entry, deductions_mru: e.target.value })} /></Field>
-          <div className="yala-hr__actions"><button type="submit" className="yala-hr__btn">{t("save")}</button></div>
-        </form>
-      </Collapsible>
-      <Notice tone="error">{message}</Notice>
-      <Notice>{notice}</Notice>
-
-      <Toolbar>
-        <input type="search" value={query} placeholder={t("search")} aria-label={t("search")} onChange={(e) => setQuery(e.target.value)} />
-      </Toolbar>
-      {shown.map((row) => (
-        <Collapsible key={row.id} title={`${row.label} — ${t(`payroll_${row.status}`)}`} defaultOpen={row.status === "open"}>
-          <p className="yala-hr__empty">{t("noPayment")}</p>
-          <div className="yala-hr__table-wrap">
-            <table className="yala-hr__table">
-              <thead><tr><th scope="col">{t("employeeNumber")}</th><th scope="col">{t("gross")}</th><th scope="col">{t("net")}</th></tr></thead>
-              <tbody>
-                {(row.entries || []).map((item) => (
-                  <tr key={item.employee_number}>
-                    <td>{item.employee_name ? `${item.employee_number} — ${item.employee_name}` : item.employee_number}</td>
-                    <td>{item.gross_salary_mru ?? "—"}</td>
-                    <td>{item.net_salary_mru ?? "—"}</td>
-                  </tr>
-                ))}
-                {(row.entries || []).length === 0 ? <tr><td colSpan={3}>{t("empty")}</td></tr> : null}
-              </tbody>
-            </table>
-          </div>
-          {row.status === "open" && tier.canAdminister ? (
-            <div className="yala-hr__actions">
-              <button type="button" className="yala-hr__btn" onClick={() => run(() => approvePayrollPeriod(row.id), "periodApproved")}>{t("ceoApprove")}</button>
-            </div>
-          ) : null}
-        </Collapsible>
-      ))}
-    </>
-  );
-}
-
-export const HrPayrollPage = shell("/admin/hr/payroll", "hr-payroll", PayrollBody);
-
 /* ───────────────────────────────── Recruitment ───────────────────────────────── */
 
 const STAGES = ["pending_hr", "pending_ceo", "ceo_approved", "rejected"];
 
-function RecruitmentBody() {
+function RecruitmentBody({ embedded = false }) {
   const { t } = useHrLang();
   const { permissions } = usePermissions();
   const tier = useMemo(() => deriveEmployeeTier(permissions), [permissions]);
@@ -849,9 +758,7 @@ function RecruitmentBody() {
 
   return (
     <>
-      <PageHeader title={t("hr-recruitment")} lead={t("recruitmentLead")}>
-        <a className="yala-hr__btn" href="/admin/employees?view=register">{t("newApplication")}</a>
-      </PageHeader>
+      {embedded ? null : <PageHeader title={t("hr-recruitment")} lead={t("recruitmentLead")} />}
       <div className="yala-hr__grid">
         {STAGES.map((key) => (
           <Stat key={key} label={t(`stage_${key}`)} value={countOrBlank(pipeline[key], t("unavailable"))} alert={key === "rejected" && (pipeline[key] || 0) > 0} />
@@ -1217,6 +1124,9 @@ function ReportsBody() {
 
 export {
   ContractsBody,
+  errorText,
+  useHrStats,
+  useRegister,
   DashboardBody,
   DepartmentsBody,
   DocumentsBody,

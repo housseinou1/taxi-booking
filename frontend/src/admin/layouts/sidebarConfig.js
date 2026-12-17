@@ -110,9 +110,9 @@ export const DEPARTMENTS = {
     routes: [
       { id: 'dashboard', label: 'HR Dashboard', path: '/admin/hr' },
       { id: 'employees', label: 'Employee Management', path: '/admin/employees' },
-      { id: 'id-cards', label: 'Employee ID Cards', path: '/admin/employees/id-cards' },
-      { id: 'organization', label: 'Organization & Performance', path: '/admin/hr/organization' },
-      { id: 'attendance', label: 'Attendance & Leave', path: '/admin/attendance' },
+      { id: 'recruitment', label: 'Recruitment & Onboarding', path: '/admin/hr/recruitment' },
+      { id: 'records', label: 'Employee Records & Identification', path: '/admin/hr/records' },
+      { id: 'attendance', label: 'Attendance & Leave Management', path: '/admin/attendance' },
       { id: 'payroll', label: 'Payroll Management', path: '/admin/hr/payroll' },
     ],
   },

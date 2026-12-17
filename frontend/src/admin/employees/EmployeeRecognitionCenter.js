@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   fetchEmployeeCertificatePdf,
@@ -7,16 +7,19 @@ import {
   issueEmployeeCertificate,
   revokeEmployeeCertificate,
 } from "./employeesApi";
+import { useHrLang } from "./HrChrome";
 import "./EmployeeRecognitionCenter.css";
 
 const CATEGORIES = [
-  { value: "excellence", label: "Excellence" },
-  { value: "leadership", label: "Leadership" },
-  { value: "outstanding_service", label: "Outstanding Service" },
-  { value: "dedication", label: "Dedication" },
-  { value: "innovation", label: "Innovation" },
-  { value: "employee_of_the_year", label: "Employee of the Year" },
+  "excellence",
+  "leadership",
+  "outstanding_service",
+  "dedication",
+  "innovation",
+  "employee_of_the_year",
 ];
+
+const fill = (text, n) => text.replace("{n}", n);
 
 function toArray(data) {
   if (Array.isArray(data)) return data;
@@ -32,6 +35,10 @@ function toArray(data) {
  * non-CEO session somehow reaches it.
  */
 export default function EmployeeRecognitionCenter() {
+  const { t } = useHrLang();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const tt = (key) => tRef.current(key);
   const [employees, setEmployees] = useState([]);
   const [certs, setCerts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -64,7 +71,7 @@ export default function EmployeeRecognitionCenter() {
       if (statusCode === 401 || statusCode === 403) setDenied(true);
       setError(
         err?.response?.data?.detail ||
-          "Only the CEO can manage employee acknowledgement certificates."
+          tRef.current("rc_denied")
       );
     }
     setLoading(false);
@@ -87,18 +94,18 @@ export default function EmployeeRecognitionCenter() {
   const handleIssue = async (event) => {
     event.preventDefault();
     if (!employeeNumber) {
-      setError("Select an employee first.");
+      setError(tt("rc_selectFirst"));
       return;
     }
     setBusy(true);
     setError("");
     try {
       const res = await issueEmployeeCertificate({ employee_number: employeeNumber, category, citation });
-      notify(`Certificate ${res.data.certificate_number} issued.`);
+      notify(fill(tt("rc_issued"), res.data.certificate_number));
       setCitation("");
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || "Issuance failed.");
+      setError(err?.response?.data?.detail || tt("rc_issueFail"));
     }
     setBusy(false);
   };
@@ -108,33 +115,30 @@ export default function EmployeeRecognitionCenter() {
       const res = await fetchEmployeeCertificatePdf(cert.id);
       const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
       window.open(url, "_blank", "noopener");
-      notify(`PDF generated (print #${(cert.print_count || 0) + 1}).`);
+      notify(fill(tt("rc_pdfDone"), (cert.print_count || 0) + 1));
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || "PDF generation failed.");
+      setError(err?.response?.data?.detail || tt("rc_pdfFail"));
     }
   };
 
   const handleRevoke = async (cert) => {
-    const reason = window.prompt("Revocation reason (recorded in the audit log):", "");
+    const reason = window.prompt(tt("rc_revokePrompt"), "");
     if (reason === null) return;
     try {
       await revokeEmployeeCertificate(cert.id, reason);
-      notify(`Certificate ${cert.certificate_number} revoked.`);
+      notify(fill(tt("rc_revoked"), cert.certificate_number));
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || "Revocation failed.");
+      setError(err?.response?.data?.detail || tt("rc_revokeFail"));
     }
   };
 
   return (
     <div className="emprec">
       <header className="emprec__header">
-        <h2 className="emprec__title">Employee Recognition</h2>
-        <p className="emprec__subtitle">
-          CEO-issued acknowledgement certificates — verified identity, secure
-          numbers, QR verification, green-and-gold print design.
-        </p>
+        <h2 className="emprec__title">{t("rc_title")}</h2>
+        <p className="emprec__subtitle">{t("rc_subtitle")}</p>
       </header>
 
       {denied ? (
@@ -150,17 +154,17 @@ export default function EmployeeRecognitionCenter() {
       {!denied ? (
         <>
           <section className="emprec__panel">
-            <h2 className="emprec__paneltitle">Issue certificate</h2>
+            <h2 className="emprec__paneltitle">{t("rc_issueTitle")}</h2>
             <form className="emprec__form" onSubmit={handleIssue}>
               <div className="emprec__field">
-                <label htmlFor="emprec-emp">Employee</label>
+                <label htmlFor="emprec-emp">{t("rc_employee")}</label>
                 <select
                   id="emprec-emp"
                   value={employeeNumber}
                   onChange={(e) => setEmployeeNumber(e.target.value)}
                   disabled={loading || !activeEmployees.length}
                 >
-                  <option value="">— select active employee —</option>
+                  <option value="">{t("rc_selectOption")}</option>
                   {activeEmployees.map((emp) => (
                     <option key={emp.employee_number} value={emp.employee_number}>
                       {emp.full_name} — {emp.job_title} ({emp.department})
@@ -169,60 +173,60 @@ export default function EmployeeRecognitionCenter() {
                 </select>
                 {selectedEmployee ? (
                   <p className="emprec__hint">
-                    Verified: {selectedEmployee.full_name} · {selectedEmployee.job_title} ·{" "}
+                    {t("rc_verified")}: {selectedEmployee.full_name} · {selectedEmployee.job_title} ·{" "}
                     {selectedEmployee.department}
                   </p>
                 ) : null}
               </div>
 
               <div className="emprec__field">
-                <label htmlFor="emprec-cat">Recognition category</label>
+                <label htmlFor="emprec-cat">{t("rc_category")}</label>
                 <select id="emprec-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
-                  {CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
+                  {CATEGORIES.map((value) => (
+                    <option key={value} value={value}>
+                      {t(`rc_cat_${value}`)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="emprec__field emprec__field--wide">
-                <label htmlFor="emprec-cit">Citation (optional)</label>
+                <label htmlFor="emprec-cit">{t("rc_citation")}</label>
                 <textarea
                   id="emprec-cit"
                   rows={2}
                   maxLength={600}
                   value={citation}
                   onChange={(e) => setCitation(e.target.value)}
-                  placeholder="Recognition text printed on the certificate."
+                  placeholder={t("rc_citationPh")}
                 />
               </div>
 
               <button type="submit" className="emprec__btn" disabled={busy || !employeeNumber}>
-                {busy ? "Issuing…" : "Issue certificate"}
+                {busy ? t("rc_issuing") : t("rc_issueButton")}
               </button>
             </form>
           </section>
 
           <section className="emprec__panel">
-            <h2 className="emprec__paneltitle">Issued certificates</h2>
-            {loading ? <p className="emprec__muted">Loading…</p> : null}
+            <h2 className="emprec__paneltitle">{t("rc_issuedTitle")}</h2>
+            {loading ? <p className="emprec__muted">{t("rc_loading")}</p> : null}
             {!loading && certs.length === 0 ? (
-              <p className="emprec__muted">No certificates issued yet.</p>
+              <p className="emprec__muted">{t("rc_none")}</p>
             ) : null}
             {certs.length ? (
               <div className="emprec__tablewrap">
                 <table className="emprec__table">
                   <thead>
                     <tr>
-                      <th>Certificate</th>
-                      <th>Recipient</th>
-                      <th>Category</th>
-                      <th>Issued</th>
-                      <th>Prints</th>
-                      <th>Status</th>
+                      <th>{t("rc_colCert")}</th>
+                      <th>{t("rc_colRecipient")}</th>
+                      <th>{t("rc_colCategory")}</th>
+                      <th>{t("rc_colIssued")}</th>
+                      <th>{t("rc_colPrints")}</th>
+                      <th>{t("rc_colStatus")}</th>
                       <th>
-                        <span className="emprec__sr">Actions</span>
+                        <span className="emprec__sr">{t("rc_colActions")}</span>
                       </th>
                     </tr>
                   </thead>
@@ -237,14 +241,16 @@ export default function EmployeeRecognitionCenter() {
                             — {cert.position}, {cert.department}
                           </span>
                         </td>
-                        <td>{cert.category_label}</td>
+                        <td>{CATEGORIES.includes(cert.category) ? t(`rc_cat_${cert.category}`) : cert.category_label}</td>
                         <td>{cert.issue_date}</td>
                         <td>{cert.print_count}</td>
                         <td>
                           <span
                             className={`emprec__status emprec__status--${cert.status}`}
                           >
-                            {cert.status}
+                            {cert.status === "issued" || cert.status === "revoked"
+                              ? t(`rc_status_${cert.status}`)
+                              : cert.status}
                           </span>
                         </td>
                         <td>
@@ -254,7 +260,7 @@ export default function EmployeeRecognitionCenter() {
                               className="emprec__btn emprec__btn--sm"
                               onClick={() => handlePrint(cert)}
                             >
-                              {cert.print_count ? "Reprint" : "Print"} PDF
+                              {cert.print_count ? t("rc_reprint") : t("rc_print")}
                             </button>
                             <button
                               type="button"
@@ -262,7 +268,7 @@ export default function EmployeeRecognitionCenter() {
                               disabled={cert.status === "revoked"}
                               onClick={() => handleRevoke(cert)}
                             >
-                              Revoke
+                              {t("rc_revoke")}
                             </button>
                           </span>
                         </td>

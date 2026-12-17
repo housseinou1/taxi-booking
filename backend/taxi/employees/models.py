@@ -73,6 +73,8 @@ class CardStatus(models.TextChoices):
     REPLACED = "replaced", "Replaced"
     REVOKED = "revoked", "Revoked"
     LOST = "lost", "Lost"
+    SUSPENDED = "suspended", "Suspended"
+    DAMAGED = "damaged", "Damaged"
 
 
 class ApprovalStage(models.TextChoices):
@@ -1734,11 +1736,14 @@ class PayrollPeriod(models.Model):
         PENDING_CEO = "pending_ceo", "Pending CEO approval"
         CEO_APPROVED = "ceo_approved", "CEO approved"
         REJECTED = "rejected", "Rejected"
+        PAID = "paid", "Paid"
 
     label = models.CharField(max_length=40)
     starts_on = models.DateField()
     ends_on = models.DateField()
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=200, blank=True, default="")
     approved_at = models.DateTimeField(null=True, blank=True)
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -1772,6 +1777,27 @@ class PayrollEntry(models.Model):
     deductions_mru = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     gross_salary_mru = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     net_salary_mru = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+
+    # Payment record. Yala records that an authorized administrator paid the employee
+    # outside this system; no payment provider is ever called from here.
+    class PaymentMethod(models.TextChoices):
+        BANK_TRANSFER = "bank_transfer", "Bank transfer"
+        CASH = "cash", "Cash"
+        MOBILE_MONEY = "mobile_money", "Mobile money"
+        OTHER = "other", "Other"
+
+    paid_at = models.DateTimeField(null=True, blank=True)
+    payment_method = models.CharField(
+        max_length=20, choices=PaymentMethod.choices, blank=True, default=""
+    )
+    payment_reference = models.CharField(max_length=80, blank=True, default="")
+    paid_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="payroll_payments_recorded",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -1780,4 +1806,141 @@ class PayrollEntry(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["period", "employee"], name="unique_payroll_entry"),
         ]
+
+
+class CandidateApplication(models.Model):
+    """A job candidate, before any employee record exists.
+
+    The pipeline is applied -> verified -> interview -> pending_ceo -> ceo_approved ->
+    registered. A candidate is not an employee: no employee number, ID card or payroll
+    record exists until HR registers an approved candidate.
+    """
+
+    class Stage(models.TextChoices):
+        APPLIED = "applied", "Application received"
+        VERIFIED = "verified", "Verified"
+        INTERVIEW = "interview", "Interview stage"
+        PENDING_CEO = "pending_ceo", "Pending CEO approval"
+        CEO_APPROVED = "ceo_approved", "CEO approved, awaiting registration"
+        REGISTERED = "registered", "Registered as employee"
+        REJECTED = "rejected", "Rejected"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+
+    full_name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=40, blank=True, default="")
+    email = models.EmailField(blank=True, default="")
+    position = models.CharField(max_length=120, blank=True, default="")
+    department = models.CharField(max_length=120, blank=True, default="")
+    office_city = models.CharField(max_length=60, default="Nouakchott")
+    source = models.CharField(max_length=80, blank=True, default="")
+    notes = models.TextField(blank=True, default="")
+    applied_on = models.DateField(default=timezone.localdate)
+    stage = models.CharField(
+        max_length=20, choices=Stage.choices, default=Stage.APPLIED, db_index=True
+    )
+
+    # Candidate verification: each check is a deliberate HR decision, never automatic.
+    identity_verified = models.BooleanField(default=False)
+    references_verified = models.BooleanField(default=False)
+    qualifications_verified = models.BooleanField(default=False)
+    verification_notes = models.CharField(max_length=300, blank=True, default="")
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="candidates_verified",
+    )
+
+    # CEO hiring decision.
+    decision_note = models.CharField(max_length=300, blank=True, default="")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="candidates_decided",
+    )
+
+    employee = models.OneToOneField(
+        StaffEmployee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="candidate_application",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="candidates_recorded",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def reference(self) -> str:
+        return f"YALA-CAN-{self.pk:06d}" if self.pk else ""
+
+    @property
+    def verification_complete(self) -> bool:
+        return self.identity_verified and self.references_verified and self.qualifications_verified
+
+    def __str__(self):
+        return f"{self.reference} {self.full_name}"
+
+
+class CandidateInterview(models.Model):
+    """An interview with a candidate. Scores and recommendations are written by people."""
+
+    class Mode(models.TextChoices):
+        IN_PERSON = "in_person", "In person"
+        PHONE = "phone", "Phone"
+        VIDEO = "video", "Video"
+
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+        NO_SHOW = "no_show", "Candidate absent"
+
+    class Recommendation(models.TextChoices):
+        HIRE = "hire", "Recommend hiring"
+        HOLD = "hold", "Keep on hold"
+        REJECT = "reject", "Do not hire"
+
+    candidate = models.ForeignKey(
+        CandidateApplication, on_delete=models.CASCADE, related_name="interviews"
+    )
+    scheduled_at = models.DateTimeField()
+    mode = models.CharField(max_length=12, choices=Mode.choices, default=Mode.IN_PERSON)
+    location = models.CharField(max_length=160, blank=True, default="")
+    interviewer_name = models.CharField(max_length=120, blank=True, default="")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.SCHEDULED)
+    score = models.PositiveSmallIntegerField(null=True, blank=True)
+    recommendation = models.CharField(
+        max_length=8, choices=Recommendation.choices, blank=True, default=""
+    )
+    notes = models.TextField(blank=True, default="")
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="candidate_interviews_recorded",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["scheduled_at"]
+
+    def __str__(self):
+        return f"{self.candidate.reference} {self.scheduled_at:%Y-%m-%d %H:%M}"
 

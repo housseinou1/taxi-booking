@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./BreakNotificationCenter.css";
 import { fetchEmployeeLinkage } from "./attendanceApi";
+import { useHrLang } from "./HrChrome";
 import {
   CLOCK_OUT_REMINDERS,
   WORK_SCHEDULE,
@@ -24,16 +25,16 @@ import {
  */
 
 const TABS = [
-  { id: "mine", label: "My Notifications" },
-  { id: "schedule", label: "Schedule & Clock-out" },
-  { id: "supervisor", label: "Supervisor Break Status" },
+  { id: "mine", labelKey: "bn_tab_mine" },
+  { id: "schedule", labelKey: "bn_tab_schedule" },
+  { id: "supervisor", labelKey: "bn_tab_supervisor" },
 ];
 
-function message(error) {
+function message(error, t) {
   const detail = error?.response?.data?.detail;
   if (detail) return detail;
-  if (error?.response?.status === 403) return "Your role does not permit this view.";
-  return "The request could not be completed.";
+  if (error?.response?.status === 403) return t("bn_err403");
+  return t("bn_errGeneric");
 }
 
 /** A short, professional two-tone chime generated locally — no audio asset required. */
@@ -63,6 +64,11 @@ function playTone() {
 }
 
 export default function BreakNotificationCenter() {
+  const { t } = useHrLang();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const tt = (key) => tRef.current(key);
+  const fill = (text, n) => text.replace("{n}", n);
   const [tab, setTab] = useState("mine");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -106,7 +112,7 @@ export default function BreakNotificationCenter() {
         setRows(response.data?.rows || []);
       }
     } catch (err) {
-      setError(message(err));
+      setError(message(err, tRef.current));
     } finally {
       setLoading(false);
     }
@@ -131,18 +137,15 @@ export default function BreakNotificationCenter() {
       setNotice(ok);
       await load();
     } catch (err) {
-      setError(message(err));
+      setError(message(err, tt));
     }
   };
 
   return (
     <div className="bn">
       <header className="bn__head">
-        <h2>Break Notifications &amp; Clock-out Reminders</h2>
-        <p className="bn__sub">
-          Automatic, schedule-driven notifications. They never create or modify an actual break
-          record and nobody is ever clocked out automatically — they simply remind the employee.
-        </p>
+        <h2>{t("bn_title")}</h2>
+        <p className="bn__sub">{t("bn_sub")}</p>
       </header>
 
       <nav className="bn__tabs">
@@ -153,17 +156,17 @@ export default function BreakNotificationCenter() {
             className={`bn__tab ${tab === item.id ? "is-active" : ""}`}
             onClick={() => setTab(item.id)}
           >
-            {item.label}
+            {t(item.labelKey)}
           </button>
         ))}
       </nav>
 
       {error ? <div className="bn__alert bn__alert--error">{error}</div> : null}
       {notice ? <div className="bn__alert bn__alert--ok">{notice}</div> : null}
-      {loading ? <div className="bn__loading">Loading…</div> : null}
+      {loading ? <div className="bn__loading">{t("bn_loading")}</div> : null}
 
       {popup ? (
-        <div className="bn__popup" role="alertdialog" aria-label="Break notification">
+        <div className="bn__popup" role="alertdialog" aria-label={t("bn_popupLabel")}>
           <div className="bn__popup-icon" aria-hidden="true">
             ⏰
           </div>
@@ -179,15 +182,15 @@ export default function BreakNotificationCenter() {
               run(async () => {
                 await acknowledgeBreakNotification(popup.id);
                 setPopup(null);
-              }, "Notification acknowledged.")
+              }, t("bn_acked"))
             }
           >
-            Acknowledge
+            {t("bn_acknowledge")}
           </button>
           <button
             type="button"
             className="bn__popup-close"
-            aria-label="Dismiss"
+            aria-label={t("bn_dismiss")}
             onClick={() => setPopup(null)}
           >
             ×
@@ -198,15 +201,12 @@ export default function BreakNotificationCenter() {
       {tab === "mine" ? (
         <section className="bn__panel">
           {linked === false ? (
-            <div className="bn__alert bn__alert--info">
-              This account has no employee profile, so it has no break notifications of its own.
-              Use the Supervisor tab to see the break status of working employees.
-            </div>
+            <div className="bn__alert bn__alert--info">{t("bn_noProfile")}</div>
           ) : null}
-          <h3>Pending notifications ({pending.length})</h3>
+          <h3>{fill(t("bn_pending"), pending.length)}</h3>
           <div className="bn__list">
             {pending.length === 0 ? (
-              <p className="bn__empty">No pending break notifications.</p>
+              <p className="bn__empty">{t("bn_noPending")}</p>
             ) : (
               pending.map((item) => (
                 <div key={item.id} className="bn__item">
@@ -221,50 +221,47 @@ export default function BreakNotificationCenter() {
                       onClick={() =>
                         run(
                           () => acknowledgeBreakNotification(item.id),
-                          "Notification acknowledged."
+                          t("bn_acked")
                         )
                       }
                     >
-                      Acknowledge
+                      {t("bn_acknowledge")}
                     </button>
                   </div>
                 </div>
               ))
             )}
           </div>
-          <p className="bn__hint">
-            Notifications are read once. Reading them marks them delivered — they never create or
-            modify a break record.
-          </p>
+          <p className="bn__hint">{t("bn_readOnce")}</p>
         </section>
       ) : null}
 
       {tab === "schedule" ? (
         <section className="bn__panel">
-          <h3>Clock-out reminders</h3>
+          <h3>{t("bn_clockout")}</h3>
           <div className="bn__cards">
             {CLOCK_OUT_REMINDERS.map((item) => (
               <div key={item.time} className="bn__card bn__card--clockout">
                 <span className="bn__card-time">{item.time}</span>
-                <span className="bn__card-label">{item.label}</span>
+                <span className="bn__card-label">{t(`bn_s_${item.time.replace(":", "")}`)}</span>
               </div>
             ))}
           </div>
 
-          <h3>Full working-day schedule</h3>
+          <h3>{t("bn_fullDay")}</h3>
           <div className="bn__tablewrap">
             <table className="bn__table">
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Event</th>
+                  <th>{t("bn_time")}</th>
+                  <th>{t("bn_event")}</th>
                 </tr>
               </thead>
               <tbody>
                 {WORK_SCHEDULE.map((item) => (
                   <tr key={item.time}>
                     <td className="bn__time">{item.time}</td>
-                    <td>{item.label}</td>
+                    <td>{t(`bn_s_${item.time.replace(":", "")}`)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -273,15 +270,15 @@ export default function BreakNotificationCenter() {
 
           {schedule.length ? (
             <>
-              <h3>Backend schedule for this employee</h3>
+              <h3>{t("bn_backend")}</h3>
               <div className="bn__tablewrap">
                 <table className="bn__table">
                   <thead>
                     <tr>
-                      <th>Time</th>
-                      <th>Kind</th>
-                      <th>Break</th>
-                      <th>Message</th>
+                      <th>{t("bn_time")}</th>
+                      <th>{t("bn_kind")}</th>
+                      <th>{t("bn_break")}</th>
+                      <th>{t("bn_message")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -304,7 +301,7 @@ export default function BreakNotificationCenter() {
       {tab === "supervisor" ? (
         <section className="bn__panel">
           <div className="bn__toolbar">
-            <h3>Break status ({rows.length})</h3>
+            <h3>{fill(t("bn_statusTitle"), rows.length)}</h3>
             <button
               type="button"
               className="bn__btn-secondary"
@@ -312,37 +309,37 @@ export default function BreakNotificationCenter() {
                 run(async () => {
                   const response = await runBreakDispatch();
                   setDispatchInfo(response.data);
-                }, "Break notification dispatch sweep executed.")
+                }, t("bn_swept"))
               }
             >
-              Run dispatch sweep
+              {t("bn_sweep")}
             </button>
           </div>
           {dispatchInfo ? (
             <p className="bn__hint">
-              Last sweep: <strong>{dispatchInfo.dispatched ?? 0}</strong> notification(s)
-              dispatched.
+              {t("bn_lastSweepA")} <strong>{dispatchInfo.dispatched ?? 0}</strong>{" "}
+              {t("bn_lastSweepB")}
             </p>
           ) : null}
           <div className="bn__tablewrap">
             <table className="bn__table">
               <thead>
                 <tr>
-                  <th>Employee</th>
-                  <th>Department</th>
-                  <th>Mode</th>
-                  <th>On break</th>
-                  <th>Break type</th>
-                  <th>Started</th>
-                  <th>Overdue</th>
-                  <th>Next notification</th>
+                  <th>{t("bn_employee")}</th>
+                  <th>{t("bn_department")}</th>
+                  <th>{t("bn_mode")}</th>
+                  <th>{t("bn_onBreak")}</th>
+                  <th>{t("bn_breakType")}</th>
+                  <th>{t("bn_started")}</th>
+                  <th>{t("bn_overdueCol")}</th>
+                  <th>{t("bn_next")}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="bn__empty">
-                      No employees are currently clocked in.
+                      {t("bn_noneClocked")}
                     </td>
                   </tr>
                 ) : (
@@ -354,12 +351,12 @@ export default function BreakNotificationCenter() {
                       </td>
                       <td>{row.department || "—"}</td>
                       <td>{row.work_mode}</td>
-                      <td>{row.on_break ? "Yes" : "No"}</td>
+                      <td>{row.on_break ? t("bn_yes") : t("bn_no")}</td>
                       <td>{row.break_type || "—"}</td>
                       <td>{row.break_started_at || "—"}</td>
                       <td>
                         {row.break_overdue ? (
-                          <span className="bn__pill bn__pill--overdue">overdue</span>
+                          <span className="bn__pill bn__pill--overdue">{t("bn_overdue")}</span>
                         ) : (
                           "—"
                         )}

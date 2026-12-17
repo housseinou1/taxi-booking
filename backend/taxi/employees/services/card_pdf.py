@@ -626,3 +626,38 @@ def build_card_pdf(
     pdf.save()
     return buffer.getvalue()
 
+
+def build_cards_pdf(entries, *, logo_bytes: bytes | None = None) -> bytes:
+    """Render several employee ID cards into ONE CR80 PDF (front then back, per card).
+
+    ``entries`` is an iterable of dicts with ``employee``, ``card``, ``qr_png``,
+    ``photo_bytes``, ``signature_bytes`` and ``ceo_signature_bytes``. Read-only, like
+    :func:`build_card_pdf`; the caller decides which cards may be printed.
+    """
+    logo = logo_bytes if logo_bytes is not None else load_official_logo()
+    buffer = io.BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=card_page_size())
+    pdf.setTitle("Yala employee ID cards")
+    pdf.setAuthor("Yala Technologies")
+    pdf.setSubject("Official employee identification cards")
+    for entry in entries:
+        _draw_front(
+            pdf,
+            employee=entry["employee"],
+            card=entry["card"],
+            photo_bytes=entry.get("photo_bytes"),
+            signature_bytes=entry.get("signature_bytes"),
+            ceo_signature_bytes=entry.get("ceo_signature_bytes"),
+            logo_bytes=logo,
+        )
+        _draw_back(
+            pdf,
+            employee=entry["employee"],
+            card=entry["card"],
+            qr_png=entry.get("qr_png"),
+            logo_bytes=logo,
+            ceo_signature_bytes=entry.get("ceo_signature_bytes"),
+        )
+    pdf.save()
+    return buffer.getvalue()
+

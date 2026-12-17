@@ -5,8 +5,9 @@ import EmployeeManagementCenter from "../EmployeeManagementCenter";
 import {
   HrAttendanceLeavePage,
   HrDashboardPage,
-  HrOrganizationPage,
   HrPayrollPage,
+  HrRecordsPage,
+  HrRecruitmentPage,
 } from "../HrSections";
 import { hrText } from "../hrCopy";
 import * as employeesApi from "../employeesApi";
@@ -42,6 +43,7 @@ jest.mock("../employeesApi", () => ({
   fetchDepartments: jest.fn(),
   fetchDocuments: jest.fn(),
   fetchPayrollPeriods: jest.fn(),
+  fetchCandidates: jest.fn(),
   fetchEmployees: jest.fn(),
   fetchIdCardDashboard: jest.fn(),
 }));
@@ -72,6 +74,7 @@ beforeEach(() => {
   employeesApi.fetchDepartments.mockImplementation(empty);
   employeesApi.fetchDocuments.mockImplementation(empty);
   employeesApi.fetchPayrollPeriods.mockImplementation(empty);
+  employeesApi.fetchCandidates.mockImplementation(() => Promise.resolve({ data: { results: [], counts: {} } }));
   employeesApi.fetchEmployees.mockImplementation(() =>
     Promise.resolve({ data: { count: 0, next: null, results: [] } })
   );
@@ -94,7 +97,8 @@ describe.each(["en", "fr", "ar"])("six HR sections in %s", (lang) => {
 
   test.each([
     ["hr-dashboard", HrDashboardPage, "/admin/hr"],
-    ["hr-organization", HrOrganizationPage, "/admin/hr/organization"],
+    ["hr-recruitment", HrRecruitmentPage, "/admin/hr/recruitment"],
+    ["hr-records", HrRecordsPage, "/admin/hr/records"],
     ["hr-attendance", HrAttendanceLeavePage, "/admin/attendance"],
     ["hr-payroll", HrPayrollPage, "/admin/hr/payroll"],
     ["hr-employees", EmployeeManagementCenter, "/admin/employees"],
@@ -120,6 +124,28 @@ describe("HR Dashboard", () => {
     expect(window.location.search).toBe("?tab=reports");
   });
 
+  test("pending approvals count real work and link to the page that handles each", async () => {
+    employeesApi.fetchIdCardDashboard.mockImplementation(() =>
+      Promise.resolve({ data: { pending_approvals: { candidates_ceo_decision: 2, payroll_awaiting_ceo: 1, leave_requests: 0 } } })
+    );
+    setUrl("/admin/hr");
+    render(<HrDashboardPage />);
+    await settled("en");
+    const ceo = (await screen.findByText(hrText("en", "approvalCandidatesCeo") + ":")).closest("li");
+    expect(within(ceo).getByText("2")).toBeInTheDocument();
+    expect(within(ceo).getByRole("link")).toHaveAttribute("href", "/admin/hr/recruitment?tab=ceo");
+    const payroll = screen.getByText(hrText("en", "approvalPayroll") + ":").closest("li");
+    expect(within(payroll).getByRole("link")).toHaveAttribute("href", "/admin/hr/payroll?tab=approvals");
+    expect(screen.queryByText(hrText("en", "pendingLeave") + ":")).not.toBeInTheDocument();
+  });
+
+  test("with nothing waiting, the approvals panel says so instead of inventing figures", async () => {
+    setUrl("/admin/hr");
+    render(<HrDashboardPage />);
+    await settled("en");
+    expect(await screen.findByText(hrText("en", "noApprovals"))).toBeInTheDocument();
+  });
+
   test("the workforce figures appear only once", async () => {
     setUrl("/admin/hr");
     render(<HrDashboardPage />);
@@ -128,31 +154,6 @@ describe("HR Dashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "HR Reports" }));
     await settled("en");
     expect(screen.queryByText("Employees by city")).not.toBeInTheDocument();
-  });
-});
-
-describe("Organization & Performance", () => {
-  test("departments are the default tab; the performance menu opens each development tab", async () => {
-    setUrl("/admin/hr/organization");
-    render(<HrOrganizationPage />);
-    await settled("en");
-    expect(screen.queryByTestId("center-performance")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Performance & development/ }));
-    const menu = screen.getByRole("list");
-    fireEvent.click(within(menu).getByRole("button", { name: "Training" }));
-    expect(screen.getByTestId("center-training")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Performance & development/ }));
-    fireEvent.click(within(screen.getByRole("list")).getByRole("button", { name: "Certificates" }));
-    expect(screen.getByTestId("certificates")).toBeInTheDocument();
-    expect(screen.queryByTestId("center-training")).not.toBeInTheDocument();
-  });
-
-  test("an old link opens the requested tab", async () => {
-    setUrl("/admin/hr/organization?tab=recognition");
-    render(<HrOrganizationPage />);
-    expect(screen.getByTestId("center-recognition")).toBeInTheDocument();
   });
 });
 
@@ -198,36 +199,58 @@ describe("Attendance & Leave", () => {
   test("the narrow-screen list offers every tab", () => {
     setUrl("/admin/attendance");
     render(<HrAttendanceLeavePage />);
-    const select = screen.getByRole("combobox", { name: "Attendance & Leave" });
+    const select = screen.getByRole("combobox", { name: hrText("en", "hr-attendance") });
     const values = Array.from(select.querySelectorAll("option")).map((o) => o.value);
     expect(values).toEqual(["attendance", "leave", "exit", "verification", "notices"]);
   });
 });
 
 describe("Employee Management", () => {
-  test("hiring and records live in dropdown menus of the same page", async () => {
+  const en = (key) => hrText("en", key);
+
+  test("the directory is the default; performance and conduct are dropdown menus of the same page", async () => {
     setUrl("/admin/employees");
     render(<EmployeeManagementCenter />);
     expect(screen.getByTestId("directory")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Employee Registration" }));
-    expect(screen.getByTestId("register")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Hiring/ }));
-    fireEvent.click(within(screen.getByRole("list")).getByRole("button", { name: "Recruitment" }));
-    await settled("en");
     expect(screen.queryByTestId("register")).not.toBeInTheDocument();
-    expect(screen.getByText("Recruitment decisions")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Records/ }));
-    fireEvent.click(within(screen.getByRole("list")).getByRole("button", { name: "Discipline" }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(en("menu_performance")) }));
+    fireEvent.click(within(screen.getByRole("list")).getByRole("button", { name: en("hrTab_training") }));
+    expect(screen.getByTestId("center-training")).toBeInTheDocument();
+    expect(screen.queryByTestId("directory")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(en("menu_performance")) }));
+    fireEvent.click(within(screen.getByRole("list")).getByRole("button", { name: en("hrTab_certificates") }));
+    expect(screen.getByTestId("certificates")).toBeInTheDocument();
+    expect(screen.queryByTestId("center-training")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(en("menu_conduct")) }));
+    fireEvent.click(within(screen.getByRole("list")).getByRole("button", { name: en("hrTab_discipline") }));
     expect(screen.getByTestId("center-discipline")).toBeInTheDocument();
   });
 
-  test.each(["recruitment", "contracts", "documents"])("old link ?view=%s opens that tab", async (view) => {
-    setUrl(`/admin/employees?view=${view}`);
+  test("departments and positions are a tab, not a separate page", async () => {
+    setUrl("/admin/employees?view=departments");
     render(<EmployeeManagementCenter />);
     await settled("en");
     expect(screen.queryByTestId("directory")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: en("hr-departments") })).toHaveAttribute("aria-current", "page");
   });
+
+  test("an old link to a development tab opens it", () => {
+    setUrl("/admin/employees?view=recognition");
+    render(<EmployeeManagementCenter />);
+    expect(screen.getByTestId("center-recognition")).toBeInTheDocument();
+  });
+
+  test.each(["register", "recruitment", "contracts", "documents"])(
+    "old link ?view=%s is forwarded to the section that owns it",
+    (view) => {
+      setUrl(`/admin/employees?view=${view}`);
+      render(<EmployeeManagementCenter />);
+      // Hiring, contracts and documents no longer render here.
+      expect(screen.queryByTestId("directory")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("register")).not.toBeInTheDocument();
+    }
+  );
 });

@@ -7,8 +7,8 @@ const hrGroup = TOP_NAV_GROUPS.find((group) => group.id === "human-resources");
 const EXPECTED_IDS = [
   "hr-dashboard",
   "hr-employees",
-  "hr-id-cards",
-  "hr-organization",
+  "hr-recruitment",
+  "hr-records",
   "hr-attendance",
   "hr-payroll",
 ];
@@ -42,7 +42,8 @@ describe("HR navigation restructure", () => {
     EXPECTED_IDS.forEach((id) => {
       expect(hrText("ar", id)).toMatch(/[\u0600-\u06FF]/);
     });
-    expect(hrText("fr", "hr-leave")).not.toBe(hrText("en", "hr-leave"));
+    expect(hrText("fr", "hr-recruitment")).toBe("Recrutement et intégration");
+    expect(hrText("en", "hr-records")).toBe("Employee Records & Identification");
   });
 
   test("page copy has the same keys in English, French and Arabic", () => {

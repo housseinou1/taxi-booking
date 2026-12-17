@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   StatusChip,
@@ -19,7 +19,7 @@ import {
 } from "./employeesApi";
 import EmployeePhotoPanel from "./EmployeePhotoPanel";
 import EmployeeSignaturePanel from "./EmployeeSignaturePanel";
-import EmployeeCardPanel from "./EmployeeCardPanel";
+import { useHrLang } from "./HrChrome";
 import { idCardAdminUiEnabled } from "../../config/backendFeatureGates";
 
 function dateOnly(iso) {
@@ -36,6 +36,11 @@ export default function EmployeeProfile({
   notify,
   onBack,
 }) {
+  const { t } = useHrLang();
+  // Callbacks read the latest translator without being recreated when it changes.
+  const tRef = useRef(t);
+  tRef.current = t;
+  const tt = (key) => tRef.current(key);
   const [employee, setEmployee] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -62,9 +67,9 @@ export default function EmployeeProfile({
       setStatusValue(data.employment_status || "");
     } catch (err) {
       if (err?.response?.status === 403) {
-        setError("You are not authorized to view this employee.");
+        setError(tt("pf_noView"));
       } else {
-        setError(err?.response?.data?.detail || err?.message || "Failed to load employee");
+        setError(err?.response?.data?.detail || err?.message || tt("pf_loadFail"));
       }
       setEmployee(null);
     } finally {
@@ -84,7 +89,7 @@ export default function EmployeeProfile({
     } catch (err) {
       setAudit({
         loading: false,
-        error: err?.response?.data?.detail || "Failed to load account activity.",
+        error: err?.response?.data?.detail || tt("pf_auditFail"),
         data: null,
       });
     }
@@ -126,7 +131,7 @@ export default function EmployeeProfile({
   const saveEdit = async (event) => {
     event.preventDefault();
     if (!form.full_name.trim()) {
-      setFieldErrors({ full_name: "Full name is required." });
+      setFieldErrors({ full_name: tt("fullNameRequired") });
       return;
     }
     setSaving(true);
@@ -142,12 +147,12 @@ export default function EmployeeProfile({
       setEmployee(response.data || employee);
       setEditing(false);
       setForm(null);
-      notify?.({ tone: "success", message: "Employee record updated." });
+      notify?.({ tone: "success", message: tt("pf_updated") });
     } catch (err) {
       const status = err?.response?.status;
       const payload = err?.response?.data;
       if (status === 403) {
-        notify?.("danger", "You are not authorized to edit this employee.");
+        notify?.("danger", tt("pf_noEdit"));
       } else if (status === 400 && payload && typeof payload === "object") {
         const nextErrors = {};
         Object.entries(payload).forEach(([key, value]) => {
@@ -157,7 +162,7 @@ export default function EmployeeProfile({
         setFieldErrors(nextErrors);
         if (payload.detail) notify?.("danger", String(payload.detail));
       } else {
-        notify?.("danger", payload?.detail || err?.message || "Update failed.");
+        notify?.("danger", payload?.detail || err?.message || tt("pf_updateFail"));
       }
     } finally {
       setSaving(false);
@@ -174,13 +179,13 @@ export default function EmployeeProfile({
       });
       setEmployee((prev) => ({ ...prev, ...(response.data || {}), employment_status: statusValue }));
       setStatusNote("");
-      notify?.({ tone: "success", message: "Employment status updated." });
+      notify?.({ tone: "success", message: tt("pf_statusUpdated") });
     } catch (err) {
       const status = err?.response?.status;
       if (status === 403) {
-        notify?.("danger", "You are not authorized to change employment status.");
+        notify?.("danger", tt("pf_noStatus"));
       } else {
-        notify?.("danger", err?.response?.data?.detail || "Status change failed.");
+        notify?.("danger", err?.response?.data?.detail || tt("pf_statusFail"));
       }
     } finally {
       setStatusSaving(false);
@@ -190,7 +195,7 @@ export default function EmployeeProfile({
   return (
     <>
       <button type="button" className="beta__back" onClick={onBack}>
-        ← Back to directory
+        {t("pf_back")}
       </button>
 
       {loading ? (
@@ -198,7 +203,7 @@ export default function EmployeeProfile({
       ) : error ? (
         <RetryBlock message={error} onRetry={load} />
       ) : !employee ? (
-        <AlertBanner tone="warning">Employee not found.</AlertBanner>
+        <AlertBanner tone="warning">{t("pf_notFound")}</AlertBanner>
       ) : (
         <div className="emp-profile">
           <div className="emp-profile__head">
@@ -211,11 +216,11 @@ export default function EmployeeProfile({
             />
             <div className="emp-profile__identity">
               <StatusChip
-                label={employee.employment_status || "—"}
+                label={employee.employment_status ? t(`empStatus_${employee.employment_status}`) : "—"}
                 tone={EMPLOYMENT_STATUS_TONES[employee.employment_status] || "neutral"}
               />
               <h2 className="beta__title">{employee.full_name}</h2>
-              <div className="emp-profile__number" title="Permanent employee number">
+              <div className="emp-profile__number" title={t("pf_numberTitle")}>
                 {employee.employee_number}
               </div>
             </div>
@@ -225,15 +230,15 @@ export default function EmployeeProfile({
             <section>
               <div className="emp-detail-grid">
                 <div>
-                  <div className="emp-detail__label">Department</div>
+                  <div className="emp-detail__label">{t("department")}</div>
                   <div className="emp-detail__value">{employee.department || "—"}</div>
                 </div>
                 <div>
-                  <div className="emp-detail__label">Job title</div>
+                  <div className="emp-detail__label">{t("jobTitle")}</div>
                   <div className="emp-detail__value">{employee.job_title || "—"}</div>
                 </div>
                 <div>
-                  <div className="emp-detail__label">Employment start date</div>
+                  <div className="emp-detail__label">{t("pf_startDate")}</div>
                   <div className="emp-detail__value">{dateOnly(employee.employment_start_date)}</div>
                 </div>
                 {/* DOB is sensitive HR data with a backend field-level permission
@@ -241,23 +246,23 @@ export default function EmployeeProfile({
                     field entirely for everyone else, so it is rendered only when
                     the capability is granted — never as a fabricated value. */}
                 <div>
-                  <div className="emp-detail__label">Date of birth</div>
+                  <div className="emp-detail__label">{t("dob")}</div>
                   {canViewDob ? (
                     <div className="emp-detail__value">
                       {employee.date_of_birth
                         ? dateOnly(employee.date_of_birth)
-                        : "Not recorded"}
+                        : t("notRecorded")}
                     </div>
                   ) : (
                     <div className="emp-detail__value emp-detail__value--restricted">
-                      Restricted — Administrator tier only
+                      {t("pf_restricted")}
                     </div>
                   )}
                 </div>
               </div>
               <div className="emp-form__actions" style={{ marginTop: 16 }}>
                 <button type="button" className="admin-lib-btn" onClick={beginEdit}>
-                  Edit record
+                  {t("pf_edit")}
                 </button>
               </div>
             </section>
@@ -265,7 +270,7 @@ export default function EmployeeProfile({
             <form className="emp-form" onSubmit={saveEdit} noValidate>
               <div className="emp-field-grid">
                 <div className={`emp-field ${fieldErrors.full_name ? "emp-field--error" : ""}`.trim()}>
-                  <label htmlFor="emp-edit-full-name">Full name *</label>
+                  <label htmlFor="emp-edit-full-name">{t("pf_fullNameStar")}</label>
                   <input
                     id="emp-edit-full-name"
                     type="text"
@@ -279,7 +284,7 @@ export default function EmployeeProfile({
                   {/* DOB is write-only on the wire. Pre-filled only when the
                       viewer holds employees.view_dob; otherwise the stored value
                       is unknown to the client and the field starts empty. */}
-                  <label htmlFor="emp-edit-dob">Date of birth</label>
+                  <label htmlFor="emp-edit-dob">{t("dob")}</label>
                   <input
                     id="emp-edit-dob"
                     type="date"
@@ -288,7 +293,7 @@ export default function EmployeeProfile({
                   />
                 </div>
                 <div className="emp-field">
-                  <label htmlFor="emp-edit-department">Department</label>
+                  <label htmlFor="emp-edit-department">{t("department")}</label>
                   <input
                     id="emp-edit-department"
                     type="text"
@@ -297,7 +302,7 @@ export default function EmployeeProfile({
                   />
                 </div>
                 <div className="emp-field">
-                  <label htmlFor="emp-edit-job-title">Job title</label>
+                  <label htmlFor="emp-edit-job-title">{t("jobTitle")}</label>
                   <input
                     id="emp-edit-job-title"
                     type="text"
@@ -306,7 +311,7 @@ export default function EmployeeProfile({
                   />
                 </div>
                 <div className="emp-field">
-                  <label htmlFor="emp-edit-start-date">Employment start date</label>
+                  <label htmlFor="emp-edit-start-date">{t("pf_startDate")}</label>
                   <input
                     id="emp-edit-start-date"
                     type="date"
@@ -317,10 +322,10 @@ export default function EmployeeProfile({
               </div>
               <div className="emp-form__actions">
                 <button type="submit" className="admin-lib-btn admin-lib-btn--primary" disabled={saving}>
-                  {saving ? "Saving…" : "Save changes"}
+                  {saving ? t("pf_saving") : t("pf_save")}
                 </button>
                 <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={cancelEdit}>
-                  Cancel
+                  {t("cancel")}
                 </button>
               </div>
             </form>
@@ -329,16 +334,16 @@ export default function EmployeeProfile({
           {/* Employment status change — HR Manager tier. */}
           {canManage ? (
             <section>
-              <h3 className="beta__section-title">Change employment status</h3>
+              <h3 className="beta__section-title">{t("pf_changeStatus")}</h3>
               <div className="emp-field-grid">
                 <Select
-                  label="Employment status"
+                  label={t("pf_employmentStatus")}
                   value={statusValue}
                   onChange={setStatusValue}
-                  options={EMPLOYMENT_STATUS_OPTIONS}
+                  options={EMPLOYMENT_STATUS_OPTIONS.map((option) => ({ ...option, label: t(`empStatus_${option.value}`) }))}
                 />
                 <div className="emp-field">
-                  <label htmlFor="emp-status-note">Note (optional)</label>
+                  <label htmlFor="emp-status-note">{t("pf_note")}</label>
                   <input
                     id="emp-status-note"
                     type="text"
@@ -354,7 +359,7 @@ export default function EmployeeProfile({
                   onClick={saveStatus}
                   disabled={statusSaving}
                 >
-                  {statusSaving ? "Updating…" : "Update status"}
+                  {statusSaving ? t("pf_updating") : t("pf_updateStatus")}
                 </button>
               </div>
             </section>
@@ -362,30 +367,29 @@ export default function EmployeeProfile({
 
           {idCardAdminUiEnabled() ? (
             <section>
-              <h3 className="beta__section-title">ID card management</h3>
-              <EmployeeCardPanel
-                employeeNumber={employeeNumber}
-                canManage={canManage}
-                canAdminister={canAdminister}
-                canViewDob={canViewDob}
-                notify={notify}
-              />
+              <h3 className="beta__section-title">{t("pf_idCards")}</h3>
+              <p className="emp-note">{t("cardsLivesInRecords")}</p>
+              <a
+                className="admin-lib-btn"
+                href={`/admin/hr/records?tab=cards&employee=${encodeURIComponent(employeeNumber)}`}
+              >
+                {t("openCardRecords")}
+              </a>
             </section>
           ) : null}
 
           {canAdminister ? (
             <section>
-              <h3 className="beta__section-title">Account activity</h3>
+              <h3 className="beta__section-title">{t("pf_activity")}</h3>
               <p className="emp-detail__label">
-                Read-only audit trail for this employee and their ID cards
-                (Administrator tier).
+                {t("pf_auditNote")}
               </p>
               {audit.loading ? (
                 <CardSkeleton />
               ) : audit.error ? (
                 <RetryBlock message={audit.error} onRetry={loadAudit} />
               ) : (audit.data?.results || []).length === 0 ? (
-                <AlertBanner tone="info">No activity recorded for this employee yet.</AlertBanner>
+                <AlertBanner tone="info">{t("pf_noActivity")}</AlertBanner>
               ) : (
                 <ul className="emp-audit">
                   {audit.data.results.map((entry) => (

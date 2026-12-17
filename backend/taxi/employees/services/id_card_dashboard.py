@@ -10,12 +10,15 @@ from django.utils import timezone
 from employees.models import (
     ApprovalStage,
     AttendanceRecord,
+    CandidateApplication,
+    CandidateInterview,
     CardStatus,
     EmployeeDocument,
     EmployeeIDCard,
     EmploymentContract,
     EmploymentStatus,
     LeaveRecord,
+    PayrollPeriod,
     StaffEmployee,
 )
 from security.models import AuditLog
@@ -81,7 +84,8 @@ def build_id_card_dashboard() -> dict:
         "total_cards_issued": cards.count(),
         "active_cards": active_cards.count(),
         "expired_cards": expired_cards.count(),
-        "suspended_cards": employees.filter(employment_status=EmploymentStatus.SUSPENDED).count(),
+        "suspended_cards": cards.filter(status=CardStatus.SUSPENDED).count(),
+        "damaged_cards": cards.filter(status=CardStatus.DAMAGED).count(),
         "lost_cards": cards.filter(status=CardStatus.LOST).count(),
         "replacement_requests": cards.filter(status=CardStatus.REPLACED).count(),
         "revoked_cards": cards.filter(status=CardStatus.REVOKED).count(),
@@ -148,5 +152,42 @@ def build_id_card_dashboard() -> dict:
             )
         },
         "employment_document_expiry_tracked": True,
+        "pending_approvals": {
+            "employees_hr_verification": employees.filter(
+                approval_stage=ApprovalStage.PENDING_HR
+            ).count(),
+            "employees_ceo_approval": employees.filter(
+                approval_stage=ApprovalStage.PENDING_CEO
+            ).count(),
+            "employees_awaiting_activation": employees.filter(
+                approval_stage=ApprovalStage.CEO_APPROVED
+            ).count(),
+            "candidates_to_verify": CandidateApplication.objects.filter(
+                stage=CandidateApplication.Stage.APPLIED
+            ).count(),
+            "candidates_ceo_decision": CandidateApplication.objects.filter(
+                stage=CandidateApplication.Stage.PENDING_CEO
+            ).count(),
+            "candidates_to_register": CandidateApplication.objects.filter(
+                stage=CandidateApplication.Stage.CEO_APPROVED
+            ).count(),
+            "interviews_scheduled": CandidateInterview.objects.filter(
+                status=CandidateInterview.Status.SCHEDULED
+            ).count(),
+            "leave_requests": LeaveRecord.objects.filter(status=LeaveRecord.Status.PENDING).count(),
+            "contracts_awaiting_approval": EmploymentContract.objects.filter(
+                status=EmploymentContract.Status.DRAFT
+            )
+            .exclude(document_key="")
+            .count(),
+            "documents_unverified": EmployeeDocument.objects.filter(
+                verification_status=EmployeeDocument.Verification.UNVERIFIED
+            )
+            .exclude(storage_key="")
+            .count(),
+            "payroll_awaiting_ceo": PayrollPeriod.objects.filter(
+                status=PayrollPeriod.Status.PENDING_CEO
+            ).count(),
+        },
         "recent_activity": recent_activity,
     }

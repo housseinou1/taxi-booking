@@ -73,12 +73,12 @@ import AmbassadorAdmin from "./admin/ambassador/AmbassadorAdmin";
 import AmbassadorDashboard from "./ambassador/AmbassadorDashboard";
 import CityTransferApprovalsCenter from "./admin/city/CityTransferApprovalsCenter";
 import EmployeeManagementCenter from "./admin/employees/EmployeeManagementCenter";
-import EmployeeIdCardsPage from "./admin/employees/EmployeeIdCardsPage";
 import {
   HrAttendanceLeavePage,
   HrDashboardPage,
-  HrOrganizationPage,
   HrPayrollPage,
+  HrRecordsPage,
+  HrRecruitmentPage,
 } from "./admin/employees/HrSections";
 import FinanceOperationsCenter from "./admin/finance/FinanceOperationsCenter";
 import ZawajFinanceCenter from "./admin/zawaj/ZawajFinanceCenter";
@@ -614,18 +614,19 @@ function App() {
     else if (currentPath === "/admin/vehicles") setPage("admin-vehicles");
     else if (currentPath === "/admin/cities") setPage("admin-cities");
     else if (currentPath === "/admin/administration/city-transfers") setPage("admin-city-transfers");
-    else if (currentPath === "/admin/employees/id-cards") setPage("admin-id-cards");
     else if (currentPath === "/admin/employees") setPage("admin-employees");
-    else if (currentPath === "/admin/employee-recognition") window.location.replace("/admin/hr/organization?tab=certificates");
     else if (currentPath === "/admin/attendance") setPage("admin-attendance");
-    else if (currentPath === "/admin/hr/organization") setPage("admin-hr-organization");
+    else if (currentPath === "/admin/hr/recruitment") setPage("admin-hr-recruitment");
+    else if (currentPath === "/admin/hr/records") setPage("admin-hr-records");
     else if (currentPath === "/admin/hr/payroll") setPage("admin-hr-payroll");
     // Retired HR pages: each old address opens the tab of the six-section layout that now owns it.
-    else if (currentPath === "/admin/hr/departments") window.location.replace("/admin/hr/organization?tab=departments");
-    else if (currentPath === "/admin/hr/performance") window.location.replace("/admin/hr/organization?tab=performance");
-    else if (currentPath === "/admin/hr/recruitment") window.location.replace("/admin/employees?view=recruitment");
-    else if (currentPath === "/admin/hr/contracts") window.location.replace("/admin/employees?view=contracts");
-    else if (currentPath === "/admin/hr/documents") window.location.replace("/admin/employees?view=documents");
+    else if (currentPath === "/admin/employees/id-cards") window.location.replace(`/admin/hr/records?tab=cards${window.location.search ? `&${window.location.search.slice(1)}` : ""}`);
+    else if (currentPath === "/admin/employee-recognition") window.location.replace("/admin/employees?view=certificates");
+    else if (currentPath === "/admin/hr/organization") window.location.replace(`/admin/employees?view=${new URLSearchParams(window.location.search).get("tab") || "departments"}`);
+    else if (currentPath === "/admin/hr/departments") window.location.replace("/admin/employees?view=departments");
+    else if (currentPath === "/admin/hr/performance") window.location.replace("/admin/employees?view=performance");
+    else if (currentPath === "/admin/hr/contracts") window.location.replace("/admin/hr/records?tab=contracts");
+    else if (currentPath === "/admin/hr/documents") window.location.replace("/admin/hr/records?tab=documents");
     else if (currentPath === "/admin/hr/leave") window.location.replace("/admin/attendance?section=leave");
     else if (currentPath === "/admin/hr/reports") window.location.replace("/admin/hr?tab=reports");
     else if (currentPath === "/admin/hr/operations") window.location.replace("/admin/hr");
@@ -1745,14 +1746,14 @@ function App() {
   if (page === "admin-hr-dashboard") {
     return withInstall(<HrDashboardPage />);
   }
-  if (page === "admin-hr-organization") {
-    return withInstall(<HrOrganizationPage />);
+  if (page === "admin-hr-recruitment") {
+    return withInstall(<HrRecruitmentPage />);
+  }
+  if (page === "admin-hr-records") {
+    return withInstall(<HrRecordsPage />);
   }
   if (page === "admin-hr-payroll") {
     return withInstall(<HrPayrollPage />);
-  }
-  if (page === "admin-id-cards") {
-    return withInstall(<EmployeeIdCardsPage />);
   }
   if (page === "admin-employees") {
     return withInstall(<EmployeeManagementCenter />);
