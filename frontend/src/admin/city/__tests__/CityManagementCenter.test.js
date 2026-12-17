@@ -68,8 +68,11 @@ beforeEach(() => {
 
 // "Atar" is both the name and the French name, so text queries match twice.
 // Address rows by their first-column <strong> instead.
-const waitForTable = () =>
-  waitFor(() => expect(document.querySelector(".cmc-table tbody tr")).not.toBeNull());
+const waitForTable = async () => {
+  const picker = await screen.findByLabelText("City Management section");
+  fireEvent.change(picker, { target: { value: "directory" } });
+  await waitFor(() => expect(document.querySelector(".cmc-table tbody tr")).not.toBeNull());
+};
 
 const rowFor = (name) => {
   const strongs = Array.from(document.querySelectorAll(".cmc-table tbody tr td:first-child strong"));

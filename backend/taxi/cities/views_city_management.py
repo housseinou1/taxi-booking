@@ -24,7 +24,7 @@ from operations.executive_permissions import (
     user_in_groups,
 )
 
-from .models import SERVICE_CATALOG, SERVICE_LABELS, City, CityServiceArea, Region
+from .models import SERVICE_CATALOG, SERVICE_LABELS, City, CityProfile, CityServiceArea, Region
 from .services import (
     CITY_MANAGEMENT_MIGRATION,
     ServiceUnavailable,
@@ -37,6 +37,7 @@ from .services import (
     get_pricing,
     list_cities,
     people_by_city,
+    registry_summary,
     serialize_city,
     services_for_city,
     set_city_active,
@@ -105,6 +106,17 @@ class CityManagementBaseView(APIView):
         if not can_access_operating_city(request.user, city):
             return Response({"detail": "You cannot access this city."}, status=status.HTTP_403_FORBIDDEN)
         return None
+
+    def configuration_access_response(self, request, city):
+        """City managers may configure a city. Live activation stays city-scoped."""
+        from .operations_center import assigned_operating_keys
+
+        denied = self.city_access_response(request, city)
+        if denied is None or not can_manage_cities(request.user):
+            return denied
+        if assigned_operating_keys(request.user) == set():
+            return None
+        return denied
 
 
 class CityOperationsView(CityManagementBaseView):
@@ -178,6 +190,7 @@ class CityManagementListView(CityManagementBaseView):
                     Region.objects.order_by("name").values("id", "name", "name_fr", "name_ar")
                 ),
                 "count": City.objects.count(),
+                "summary": registry_summary(),
                 "capabilities": self.capabilities(request),
             }
         )
@@ -196,17 +209,20 @@ class CityManagementListView(CityManagementBaseView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        city, created = ensure_city(
-            name=name,
-            region_name=region_name,
-            name_fr=request.data.get("name_fr", ""),
-            name_ar=request.data.get("name_ar", ""),
-            latitude=request.data.get("latitude"),
-            longitude=request.data.get("longitude"),
-            code=request.data.get("code", ""),
-            actor=request.user,
-            reason="City added from the CEO Command Center",
-        )
+        try:
+            city, created = ensure_city(
+                name=name,
+                region_name=region_name,
+                name_fr=request.data.get("name_fr", ""),
+                name_ar=request.data.get("name_ar", ""),
+                latitude=request.data.get("latitude"),
+                longitude=request.data.get("longitude"),
+                code=request.data.get("code", ""),
+                actor=request.user,
+                reason="City added from the CEO Command Center",
+            )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         ensure_service_catalog(city, actor=request.user)
         return Response(
             {
@@ -390,7 +406,7 @@ class CityServicesView(CityManagementBaseView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         city = self.get_city(city_id)
-        denied = self.city_access_response(request, city)
+        denied = self.configuration_access_response(request, city)
         if denied:
             return denied
 
@@ -450,7 +466,7 @@ class CityPricingView(CityManagementBaseView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         city = self.get_city(city_id)
-        denied = self.city_access_response(request, city)
+        denied = self.configuration_access_response(request, city)
         if denied:
             return denied
 
@@ -640,6 +656,65 @@ class CityAuditLogView(CityManagementBaseView):
         )
 
 
+class CityRegistryPrepareView(CityManagementBaseView):
+    """Preview and confirm preparation of cities that already have essentials."""
+
+    permission_classes = [IsCityCeo]
+
+    def get(self, request):
+        from .reconcile import preview_activation
+
+        preview = preview_activation()
+        return Response(
+            {
+                "ready_count": preview["ready_count"],
+                "held_count": preview["held_count"],
+                "already_live": preview["already_live"],
+                "ready": preview["ready"][:40],
+                "held": preview["held"][:40],
+                "message": (
+                    "This is a preview. Cities with a code and stored coordinates can be "
+                    "prepared. Cities missing either stay registered."
+                ),
+            }
+        )
+
+    def post(self, request):
+        if request.data.get("confirm") is not True:
+            return Response(
+                {"detail": "Confirmation is required before cities are prepared."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        from .reconcile import reconcile_and_prepare
+        from .services import ACTION_ACTIVATE, audit
+
+        result = reconcile_and_prepare()
+        audit(
+            request.user,
+            ACTION_ACTIVATE,
+            field_name="registry.prepare",
+            new_value=str(
+                {
+                    "opened": len(result["opened"]),
+                    "held": len(result["held"]),
+                    "subdivisions_created": result["subdivisions_created"],
+                }
+            ),
+            reason="Confirmed preparation of ready cities",
+        )
+        return Response(
+            {
+                "opened_count": len(result["opened"]),
+                "held_count": len(result["held"]),
+                "subdivisions_created": result["subdivisions_created"],
+                "message": (
+                    "Ready locations were prepared. Locations missing essential "
+                    "configuration stayed registered. No city row was deleted."
+                ),
+            }
+        )
+
+
 class CityDuplicatesView(CityManagementBaseView):
     """GET — legacy duplicate city rows, for CEO review. Nothing is deleted."""
 
@@ -650,8 +725,8 @@ class CityDuplicatesView(CityManagementBaseView):
                 "count": len(groups),
                 "groups": groups,
                 "message": (
-                    "Duplicate rows are reported only. No city, identifier or "
-                    "relationship has been deleted or overwritten."
+                    "Active rows that still share a name are listed. No city, identifier "
+                    "or relationship is deleted. Archived duplicates stay in the database."
                 ),
             }
         )
@@ -676,6 +751,9 @@ class PublicCityAvailabilityView(APIView):
         cities = City.objects.filter(is_active=True).select_related("region")
         if city_id:
             cities = cities.filter(pk=city_id)
+        else:
+            live_ids = CityProfile.objects.filter(is_live=True).values_list("city_id", flat=True)
+            cities = cities.filter(pk__in=live_ids)
 
         payload = []
         for city in cities:

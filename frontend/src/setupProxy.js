@@ -27,6 +27,7 @@ const proxyPaths = [
   "/support",
   "/media",
   "/api",
+  "/ws",
 ];
 
 const localServicePrefixes = ["/rides/airports", "/rides/lost-found"];
@@ -61,6 +62,7 @@ module.exports = function setupProxy(app) {
         target: PRODUCTION_API,
         changeOrigin: true,
         secure: false,
+        ws: true,
         logLevel: "warn",
       }
     )

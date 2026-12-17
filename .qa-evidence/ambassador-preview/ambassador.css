@@ -1,0 +1,34 @@
+.ambassador {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  font-family: "Segoe UI", sans-serif;
+  color: #1c1917;
+}
+.ambassador h1 { margin: 4px 0; }
+.ambassador__brand { letter-spacing: 0.08em; font-size: 12px; font-weight: 700; }
+.ambassador__card, .ambassador__stats div {
+  background: #fff;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+.ambassador__stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.ambassador__stats span, .ambassador__card span { display: block; color: #57534e; font-size: 13px; }
+.ambassador__targets, .ambassador__share { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ambassador button, .ambassador select, .ambassador input {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font: inherit;
+}
+.ambassador input, .ambassador select { background: #f5f5f4; width: 100%; margin-top: 6px; }
+.ambassador label { display: block; margin-top: 10px; font-size: 13px; }
+.ambassador--rider { background: #f5f3ff; }
+.ambassador--rider button, .ambassador--rider .is-active { background: #6d28d9; color: white; }
+.ambassador--driver { background: #f0fdf4; }
+.ambassador--driver button, .ambassador--driver .is-active { background: #15803d; color: white; }
+.ambassador--delivery { background: #fff7ed; }
+.ambassador--delivery button, .ambassador--delivery .is-active { background: #ea580c; color: white; }
+.ambassador__qr svg { width: 180px; height: 180px; }

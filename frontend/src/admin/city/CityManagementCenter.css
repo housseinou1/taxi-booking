@@ -38,7 +38,79 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 4px 0 32px;
+  padding: 16px;
+  color: #111827;
+  background: #ffffff;
+  border-radius: 16px;
+}
+
+.cmc-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.cmc-section-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cmc-section-picker select {
+  min-height: 40px;
+  border: 1px solid #006233;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.cmc-pager {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.cmc-root[data-section="directory"] .cmc-hierarchy-card {
+  display: none;
+}
+
+.cmc-root[data-section="geographic"] .cmc-filters,
+.cmc-root[data-section="geographic"] .cmc-identity-bar,
+.cmc-root[data-section="geographic"] .cmc-table-wrap,
+.cmc-root[data-section="geographic"] .cmc-pager {
+  display: none;
+}
+
+.cmc-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 10px;
+}
+
+.cmc-stat {
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid rgba(0, 98, 51, 0.18);
+  border-top: 3px solid #ffc400;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.cmc-stat span {
+  display: block;
+  color: #006233;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cmc-stat strong {
+  color: #111827;
+  font-size: 1.35rem;
 }
 
 .cmc-header {
@@ -214,7 +286,7 @@
 .cmc-link {
   background: none;
   border: none;
-  color: #1f4f9c;
+  color: #006233;
   cursor: pointer;
   text-decoration: underline;
   font-size: 0.82rem;
@@ -707,6 +779,165 @@
   .cmc-table-compact {
     min-width: 520px;
   }
+}
+
+/* Readable text on the white city cards, including the light admin theme. */
+.cmc-root,
+.cmc-root .cmc-card,
+.cmc-root .cmc-table,
+.cmc-root .cmc-table th,
+.cmc-root .cmc-table td,
+.cmc-root .cmc-sort,
+.cmc-root .cmc-hint,
+.cmc-root p,
+.cmc-root label,
+.cmc-root h3,
+.cmc-root dd,
+.cmc-root dt,
+.cmc-root li,
+.cmc-root strong {
+  color: #111827;
+}
+
+.cmc-root .cmc-card,
+.cmc-root .cmc-table,
+.cmc-root .cmc-borough-row > td,
+.cmc-root input,
+.cmc-root select,
+.cmc-root textarea {
+  background: #ffffff;
+  color: #111827;
+}
+
+.cmc-root .cmc-table th,
+.cmc-root .cmc-sort {
+  background: #e8f5ee;
+  color: #006233;
+}
+
+.cmc-root .cmc-header h2,
+.cmc-root .cmc-btn-primary,
+.cmc-root .cmc-stat span {
+  color: #006233;
+}
+
+.cmc-root .cmc-btn-primary {
+  background: #006233;
+  color: #ffffff;
+  border-color: #006233;
+}
+
+.cmc-root .cmc-btn-danger {
+  background: #d01c1f;
+  color: #ffffff;
+  border-color: #d01c1f;
+}
+
+.cmc-root .cmc-status-live,
+.cmc-root .cmc-code--set {
+  background: #e7f3ec;
+  color: #006233;
+}
+
+.cmc-root .cmc-banner-error,
+.cmc-root .cmc-status-warn {
+  color: #d01c1f;
+}
+
+.cmc-root .cmc-link {
+  color: #006233;
+}
+
+.cmc-root .ss__label,
+.cmc-root .ss__value,
+.cmc-root .ss__value--placeholder,
+.cmc-root .ss__value-label,
+.cmc-root .ss__icon,
+.cmc-root .ss__chevron,
+.cmc-root .ss__code,
+.cmc-root .ss__option-label,
+.cmc-root .ss__option-desc {
+  color: #111827;
+}
+
+.cmc-root .ss__trigger {
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid #006233;
+}
+
+.cmc-perf-periods button.is-selected,
+.cmc-perf-tabs button.is-selected {
+  background: #006233;
+  color: #ffffff;
+}
+
+[data-admin-theme="dark"] .cmc-root {
+  background: #0f241c;
+  color: #ffffff;
+}
+
+[data-admin-theme="dark"] .cmc-root .cmc-card,
+[data-admin-theme="dark"] .cmc-root .cmc-stat,
+[data-admin-theme="dark"] .cmc-root .cmc-op-stat,
+[data-admin-theme="dark"] .cmc-root .cmc-table,
+[data-admin-theme="dark"] .cmc-root input,
+[data-admin-theme="dark"] .cmc-root select,
+[data-admin-theme="dark"] .cmc-root textarea,
+[data-admin-theme="dark"] .cmc-root .cmc-city-card {
+  background: #173528;
+  color: #ffffff;
+}
+
+[data-admin-theme="dark"] .cmc-root,
+[data-admin-theme="dark"] .cmc-root p,
+[data-admin-theme="dark"] .cmc-root label,
+[data-admin-theme="dark"] .cmc-root h2,
+[data-admin-theme="dark"] .cmc-root h3,
+[data-admin-theme="dark"] .cmc-root td,
+[data-admin-theme="dark"] .cmc-root li,
+[data-admin-theme="dark"] .cmc-root strong,
+[data-admin-theme="dark"] .cmc-root .cmc-hint,
+[data-admin-theme="dark"] .cmc-root .cmc-op-stat span,
+[data-admin-theme="dark"] .cmc-root .cmc-op-stat strong,
+[data-admin-theme="dark"] .cmc-root .cmc-link,
+[data-admin-theme="dark"] .cmc-root .cmc-city-card,
+[data-admin-theme="dark"] .cmc-root .cmc-city-card span {
+  color: #ffffff;
+}
+
+[data-admin-theme="dark"] .cmc-root .cmc-table th,
+[data-admin-theme="dark"] .cmc-root .cmc-sort,
+[data-admin-theme="dark"] .cmc-root .cmc-stat span {
+  background: #006233;
+  color: #ffc400;
+}
+
+[data-admin-theme="dark"] .cmc-root .cmc-btn-primary,
+[data-admin-theme="dark"] .cmc-perf-periods button.is-selected,
+[data-admin-theme="dark"] .cmc-perf-tabs button.is-selected {
+  background: #006233;
+  color: #ffffff;
+}
+
+[data-admin-theme="dark"] .cmc-root .cmc-btn-danger {
+  background: #d01c1f;
+  color: #ffffff;
+}
+
+[data-admin-theme="dark"] .cmc-root .ss__label,
+[data-admin-theme="dark"] .cmc-root .ss__value,
+[data-admin-theme="dark"] .cmc-root .ss__value--placeholder,
+[data-admin-theme="dark"] .cmc-root .ss__value-label,
+[data-admin-theme="dark"] .cmc-root .ss__chevron,
+[data-admin-theme="dark"] .cmc-root .ss__option-label {
+  color: #ffffff;
+}
+
+[data-admin-theme="dark"] .cmc-root .ss__trigger {
+  background: #173528;
+  color: #ffffff;
+  border-color: #ffc400;
 }
 
 

@@ -69,6 +69,40 @@ def _selected_cities():
     return select_operational_cities(City.objects.select_related("region"))
 
 
+def _with_live_localities(selected):
+    """Add live registry localities that are not one of the approved capitals.
+
+    A locality is included only when it is active, marked live, and has a
+    stored identification code. Approved capitals stay on their catalog row.
+    """
+    known = {row["city"].pk for row in selected}
+    for row in selected:
+        known.update(row["hidden_duplicate_ids"])
+    extra = []
+    queryset = (
+        City.objects.filter(is_active=True, profile__is_live=True)
+        .select_related("region", "profile")
+        .order_by("region__name", "name")
+    )
+    for city in queryset:
+        if city.pk in known or operating_key(city.name):
+            continue
+        code = (getattr(city.profile, "code", "") or "").strip()
+        if not code:
+            continue
+        extra.append(
+            {
+                "city": city,
+                "operating_name": city.name,
+                "operating_region": city.region.name,
+                "place_kind": "locality",
+                "hidden_duplicate_ids": [],
+            }
+        )
+        known.add(city.pk)
+    return list(selected) + extra
+
+
 def _users(include_test: bool):
     User = get_user_model()
     qs = User.objects.all()
@@ -206,7 +240,7 @@ def _ambassador(city_names: list[str], user_ids, include_test: bool) -> dict:
 
 
 def build_city_operations(*, user, include_test: bool = False) -> dict:
-    selected = _selected_cities()
+    selected = _with_live_localities(_selected_cities())
     allowed = assigned_operating_keys(user)
     if allowed is not None:
         selected = [row for row in selected if operating_key(row["city"].name) in allowed]
@@ -268,7 +302,12 @@ def build_city_operations(*, user, include_test: bool = False) -> dict:
     unique_ride_fare = sum((amounts[0] for amounts in ride_amounts.values()), Decimal("0"))
     unique_ride_fee = sum((amounts[1] for amounts in ride_amounts.values()), Decimal("0"))
     unique_delivery_fare = sum((amounts[0] for amounts in delivery_amounts.values()), Decimal("0"))
+    unique_courier_earning = sum((amounts[1] for amounts in delivery_amounts.values()), Decimal("0"))
     unique_delivery_fee = sum((amounts[2] for amounts in delivery_amounts.values()), Decimal("0"))
+    ambassador_names = [row["name"] for row in cities]
+    ambassador_national = _ambassador(ambassador_names, None, include_test) if ambassador_names else {
+        "rewards_earned_mru": "0.00",
+    }
 
     if allowed is None:
         known_ids = set()
@@ -303,8 +342,12 @@ def build_city_operations(*, user, include_test: bool = False) -> dict:
         "completed_deliveries": len(delivery_amounts),
         "cross_city_rides": len(shared_rides),
         "cross_city_deliveries": len(shared_deliveries),
+        "online_couriers": sum(row["couriers"]["online"] for row in cities),
         "revenue_mru": mru(unique_ride_fare + unique_delivery_fare),
+        "driver_earnings_mru": mru(unique_ride_fare - unique_ride_fee),
+        "courier_earnings_mru": mru(unique_courier_earning),
         "platform_commission_mru": mru(unique_ride_fee + unique_delivery_fee),
+        "ambassador_rewards_mru": ambassador_national["rewards_earned_mru"],
         "counting": (
             "Each completed ride, delivery, revenue amount and commission is counted once. "
             "A city figure can include a transaction that also appears in another city."
@@ -329,7 +372,7 @@ ATTRIBUTION = (
     "Ambassador reward expenses follow the referrer's operating city, otherwise Unassigned. "
     "Refunds follow the customer's operating city, otherwise Unassigned. "
     "A transaction is never added to two cities. "
-    "National financial totals equal the 13 city totals plus Unassigned. "
+    "National financial totals equal the sum of the city rows plus Unassigned. "
     "Registered people and who is online are current figures. "
     "Completed work, revenue, commissions, rewards, refunds and new registrations follow the selected period. "
     "Historical fares and commissions are reported as stored. They are not recalculated. "
@@ -341,7 +384,7 @@ ATTRIBUTION = (
 def _canonical_city_ids():
     mapping = {}
     order = []
-    for row in _selected_cities():
+    for row in _with_live_localities(_selected_cities()):
         city_id = row["city"].pk
         order.append(city_id)
         mapping[city_id] = city_id
@@ -429,7 +472,7 @@ def build_city_performance(*, user, include_test: bool = False, period: str = "a
     period_key, start_dt, end_dt, label = _period_bounds(period, start, end)
     canonical, order = _canonical_city_ids()
     allowed = assigned_operating_keys(user)
-    selected = _selected_cities()
+    selected = _with_live_localities(_selected_cities())
     if allowed is not None:
         selected = [row for row in selected if operating_key(row["city"].name) in allowed]
         order = [row["city"].pk for row in selected]

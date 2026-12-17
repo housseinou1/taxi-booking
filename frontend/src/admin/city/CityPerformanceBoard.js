@@ -1,8 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-import CouriersManagement from "../delivery/CouriersManagement";
-import DriversManagementPage from "../drivers/DriversManagementPage";
-import RidersManagementPage from "../riders/RidersManagementPage";
 import { operatingPlaceKind } from "./majorOperatingCities";
 import { officialCityNamesForAccess } from "./officialCityOptions";
 import { fetchCityOperations } from "./cityManagementApi";
@@ -70,7 +67,9 @@ function blankPerformanceRow(name) {
   };
 }
 
-export default function CityPerformanceBoard({ includeTest, selectedCity, onOpenCity }) {
+export default function CityPerformanceBoard({ includeTest = false, selectedCity, onOpenCity, showTestToggle = false }) {
+  const [localTest, setLocalTest] = useState(includeTest);
+  const testFlag = showTestToggle ? localTest : includeTest;
   const [period, setPeriod] = useState("all");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -88,7 +87,7 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
       period,
       start,
       end,
-      include_test: includeTest ? "1" : "0",
+      include_test: testFlag ? "1" : "0",
     })
       .then((response) => {
         if (!cancelled) {
@@ -102,13 +101,13 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
     return () => {
       cancelled = true;
     };
-  }, [period, start, end, includeTest]);
+  }, [period, start, end, testFlag]);
 
   const allowedCityNames = officialCityNamesForAccess(useOptionalPermissions()?.permissions);
   const rows = useMemo(() => {
     const source = Array.isArray(report?.rows) ? report.rows : [];
-    const byName = new Map(source.map((row) => [row.name, row]));
-    return allowedCityNames.map((name) => byName.get(name) || blankPerformanceRow(name));
+    if (source.length) return source;
+    return allowedCityNames.map((name) => blankPerformanceRow(name));
   }, [report, allowedCityNames]);
   const ranked = useMemo(() => {
     return [...rows].sort((left, right) => numberValue(right, rank) - numberValue(left, rank));
@@ -121,8 +120,19 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
       <div className="cmc-op-head">
         <div>
           <h3>City performance</h3>
-          <p>{report?.period_label || "All time"} · amounts in MRU</p>
+          <p>{report?.period_label || "All time"} · amounts in MRU. Account counts are current. Activity and money follow this period.</p>
+          {report?.attribution ? <p className="cmc-perf-rule">{report.attribution}</p> : null}
         </div>
+        {showTestToggle ? (
+          <label className="cmc-op-test">
+            <input
+              type="checkbox"
+              checked={localTest}
+              onChange={(event) => setLocalTest(event.target.checked)}
+            />
+            Include confirmed test accounts
+          </label>
+        ) : null}
         <div className="cmc-perf-periods" role="group" aria-label="Reporting period">
           {PERIODS.map(([id, label]) => (
             <button
@@ -154,55 +164,6 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
       {Array.isArray(report?.rows) ? (
         <>
           <div className="cmc-perf-scroll">
-            <table className="cmc-table cmc-perf-summary">
-              <caption>Drivers, riders, couriers, revenue and YALA earnings by city</caption>
-              <thead>
-                <tr>
-                  <th>City</th>
-                  <th>Drivers</th>
-                  <th>Riders</th>
-                  <th>Couriers</th>
-                  <th>Revenue</th>
-                  <th>YALA earnings</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={`summary-${row.city_id}`}>
-                    <td>
-                      <button type="button" className="cmc-link" onClick={() => onOpenCity?.(row.city_id)}>
-                        {operatingPlaceKind(row.name) === "village" ? `${row.name} (village)` : row.name}
-                      </button>
-                    </td>
-                    <td>{row.drivers}</td>
-                    <td>{row.riders}</td>
-                    <td>{row.couriers}</td>
-                    <td>{money(row.service_revenue_mru)}</td>
-                    <td>{money(row.yala_commission_mru)}</td>
-                  </tr>
-                ))}
-                {report.unassigned ? (
-                  <tr>
-                    <td>Unassigned</td>
-                    <td>{report.unassigned.drivers}</td>
-                    <td>{report.unassigned.riders}</td>
-                    <td>{report.unassigned.couriers}</td>
-                    <td>{money(report.unassigned.service_revenue_mru)}</td>
-                    <td>{money(report.unassigned.yala_commission_mru)}</td>
-                  </tr>
-                ) : null}
-                <tr>
-                  <td>National total</td>
-                  <td>{report.national.drivers}</td>
-                  <td>{report.national.riders}</td>
-                  <td>{report.national.couriers}</td>
-                  <td>{money(report.national.service_revenue_mru)}</td>
-                  <td>{money(report.national.yala_commission_mru)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="cmc-perf-scroll">
             <table className="cmc-table cmc-perf-table">
               <thead>
                 <tr>
@@ -217,7 +178,7 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
                   <th>Service revenue</th>
                   <th>Driver earnings</th>
                   <th>Courier earnings</th>
-                  <th>YALA commissions</th>
+                  <th>YALA earnings</th>
                   <th>Ambassador rewards</th>
                 </tr>
               </thead>
@@ -278,6 +239,9 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
               </tbody>
             </table>
           </div>
+          <p className="cmc-perf-rule">
+            This national total adds the city rows and Unassigned. The National Overview counts each completed transaction once, so a ride shared by two cities can make the two totals differ. Confirmed test accounts stay out unless the box above is checked.
+          </p>
           <div className="cmc-perf-rank">
             <label>
               Rank cities by
@@ -292,7 +256,7 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
             <div className="cmc-perf-bars">
               {ranked.slice(0, 8).map((row) => {
                 const value = numberValue(row, rank);
-                const width = peak > 0 ? Math.max(4, Math.round((value / peak) * 100)) : 0;
+                const width = peak > 0 && value > 0 ? Math.round((value / peak) * 100) : 0;
                 return (
                   <div key={row.city_id} className="cmc-perf-bar">
                     <span>{row.name}</span>
@@ -334,10 +298,25 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
               <p>Rides also counted in another city: {selectedCity.overlap?.completed_rides ?? 0}</p>
             </div>
           ) : null}
-          {tab === "drivers" ? <DriversManagementPage lockedCity={selectedCity.name} /> : null}
-          {tab === "riders" ? <RidersManagementPage lockedCity={selectedCity.name} /> : null}
+          {tab === "drivers" ? (
+            <div className="cmc-op-grid">
+              <p>Drivers {selected?.drivers ?? "—"}</p>
+              <p>Online drivers {selected?.online_drivers ?? "—"}</p>
+              <p>Driver earnings {money(selected?.driver_earnings_mru)}</p>
+            </div>
+          ) : null}
+          {tab === "riders" ? (
+            <div className="cmc-op-grid">
+              <p>Riders {selected?.riders ?? "—"}</p>
+            </div>
+          ) : null}
           {tab === "delivery" ? (
-            <CouriersManagement embedded lockedCity={selectedCity.name} pathname="/admin/cities" />
+            <div className="cmc-op-grid">
+              <p>Couriers {selected?.couriers ?? "—"}</p>
+              <p>Online couriers {selected?.online_couriers ?? "—"}</p>
+              <p>Courier earnings {money(selected?.courier_earnings_mru)}</p>
+              <p>Completed deliveries {selected?.completed_deliveries ?? "—"}</p>
+            </div>
           ) : null}
           {tab === "finance" && selected?.finance ? (
             <div className="cmc-op-grid">

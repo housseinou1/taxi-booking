@@ -1,0 +1,53 @@
+=============================================================
+YALA RIDER — VERSION 1.4.2 — RELEASE NOTES
+=============================================================
+
+---------------------------------------------------------------
+ENGLISH (Google Play: en-US | App Store: English)
+---------------------------------------------------------------
+What's new in YALA Rider 1.4.2:
+
+• Simpler booking screen — the route selection step is now clean
+  and uncluttered: enter your pickup, add stops (up to 3), and
+  choose your destination. Nothing else in the way.
+• Automatic pickup detection — your current location is detected
+  automatically when you start booking (with your location
+  permission), so you can request a ride in fewer taps.
+• Full English, French and Arabic support on the booking screen,
+  including right-to-left layout in Arabic.
+
+Your fare, payment methods and ride experience are unchanged.
+
+---------------------------------------------------------------
+FRANÇAIS (Google Play: fr-FR | App Store: Français)
+---------------------------------------------------------------
+Nouveautés de YALA Rider 1.4.2 :
+
+• Écran de réservation simplifié — l'étape de choix d'itinéraire
+  est désormais claire et épurée : indiquez votre départ, ajoutez
+  des arrêts (jusqu'à 3) et choisissez votre destination.
+• Détection automatique du départ — votre position actuelle est
+  détectée automatiquement au début de la réservation (avec votre
+  autorisation de localisation), pour réserver en moins de gestes.
+• Prise en charge complète de l'anglais, du français et de
+  l'arabe sur l'écran de réservation, y compris l'affichage de
+  droite à gauche en arabe.
+
+Votre tarif, vos moyens de paiement et votre expérience de trajet
+restent inchangés.
+
+---------------------------------------------------------------
+العربية (Google Play: ar | App Store: Arabic)
+---------------------------------------------------------------
+ما الجديد في يالا راكب 1.4.2:
+
+• شاشة حجز أبسط — أصبحت خطوة اختيار المسار نظيفة وواضحة: أدخل
+  نقطة الانطلاق، وأضف التوقفات (حتى 3)، واختر وجهتك.
+• الكشف التلقائي عن موقع الانطلاق — يتم تحديد موقعك الحالي
+  تلقائياً عند بدء الحجز (مع إذن الموقع)، لطلب الرحلة بعدد أقل
+  من الخطوات.
+• دعم كامل للإنجليزية والفرنسية والعربية في شاشة الحجز، بما في
+  ذلك التخطيط من اليمين إلى اليسار بالعربية.
+
+أجرتك وطرق الدفع وتجربة رحلتك لم تتغير.
+=============================================================

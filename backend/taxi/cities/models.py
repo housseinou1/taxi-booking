@@ -370,6 +370,45 @@ def _service_area_contains(self, latitude, longitude):
 CityServiceArea.contains = _service_area_contains
 
 
+class CityAlias(models.Model):
+    """An alternative spelling of one operational city. Not a second city."""
+
+    city = models.ForeignKey(City, on_delete=models.CASCADE, related_name="aliases")
+    name = models.CharField(max_length=100)
+    normalized_name = models.CharField(max_length=120, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "city aliases"
+
+    def __str__(self):
+        return self.name
+
+
+class CitySubdivision(models.Model):
+    """A reporting area inside one city. Nouakchott stays a single city."""
+
+    city = models.ForeignKey(City, on_delete=models.CASCADE, related_name="subdivisions")
+    group_name = models.CharField(max_length=120)
+    group_name_ar = models.CharField(max_length=120, blank=True, default="")
+    name = models.CharField(max_length=120)
+    name_ar = models.CharField(max_length=120, blank=True, default="")
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["city", "group_name", "name"],
+                name="unique_city_subdivision",
+            ),
+        ]
+        ordering = ["city__name", "group_name", "name"]
+
+    def __str__(self):
+        return f"{self.name} · {self.group_name}"
+
+
 class CityProfile(models.Model):
     """Additive metadata for a city: geography, identity and the live gate.
 
@@ -401,6 +440,13 @@ class CityProfile(models.Model):
 
     class Meta:
         verbose_name = "city profile"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["code"],
+                condition=~models.Q(code=""),
+                name="unique_nonblank_city_code",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.city.name} profile"

@@ -14,6 +14,7 @@ from .views_city_management import (
     CityPeopleView,
     CityPerformanceView,
     CityPricingView,
+    CityRegistryPrepareView,
     CityServiceAreaView,
     CityServicesView,
     PublicCityAvailabilityView,
@@ -28,6 +29,11 @@ urlpatterns = [
         "management/duplicates/",
         CityDuplicatesView.as_view(),
         name="city-management-duplicates",
+    ),
+    path(
+        "management/prepare/",
+        CityRegistryPrepareView.as_view(),
+        name="city-management-prepare",
     ),
     path("management/<int:city_id>/", CityDetailView.as_view(), name="city-management-detail"),
     path(

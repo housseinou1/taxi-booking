@@ -67,9 +67,30 @@ export const NOUAKCHOTT = {
   // Nouakchott is its own wilaya (district) as well as the national capital.
   wilaya: "Nouakchott",
   boroughs: [
-    { name: "Nouakchott Nord", nameFr: "Nouakchott Nord", code: "MR-NKC-N", borough: "Nord" },
-    { name: "Nouakchott Ouest", nameFr: "Nouakchott Ouest", code: "MR-NKC-W", borough: "Ouest" },
-    { name: "Nouakchott Sud", nameFr: "Nouakchott Sud", code: "MR-NKC-S", borough: "Sud" },
+    {
+      name: "Nouakchott Nord",
+      nameFr: "Nouakchott Nord",
+      nameAr: "نواكشوط الشمالية",
+      code: "MR-NKC-N",
+      borough: "Nord",
+      communes: ["Dar Naim", "Teyarett", "Toujounine"],
+    },
+    {
+      name: "Nouakchott Ouest",
+      nameFr: "Nouakchott Ouest",
+      nameAr: "نواكشوط الغربية",
+      code: "MR-NKC-W",
+      borough: "Ouest",
+      communes: ["Tevragh Zeina", "Ksar", "Sebkha"],
+    },
+    {
+      name: "Nouakchott Sud",
+      nameFr: "Nouakchott Sud",
+      nameAr: "نواكشوط الجنوبية",
+      code: "MR-NKC-S",
+      borough: "Sud",
+      communes: ["Arafat", "El Mina", "Riyad"],
+    },
   ],
 };
 

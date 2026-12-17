@@ -161,7 +161,8 @@ def select_operational_cities(cities) -> list[dict]:
             refs = counts.get(city.pk, 0)
             region_score = _region_score(city.region.name, spec["region"])
             active = 1 if city.is_active else 0
-            return (borough, -min(refs, 1), -region_score, -refs, -active, city.pk)
+            # The official wilaya wins over a legacy region row that happens to have accounts.
+            return (borough, -region_score, -active, -refs, city.pk)
 
         pick = sorted(matches, key=sort_key)[0]
         hidden = [city.pk for city in matches if city.pk != pick.pk]

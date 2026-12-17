@@ -94,6 +94,14 @@ export function updateCityPricing(cityId, payload) {
   return authenticatedApi.post(`${BASE}/management/${cityId}/pricing/`, payload);
 }
 
+export function fetchRegistryPreview() {
+  return authenticatedApi.get(`${BASE}/management/prepare/`);
+}
+
+export function confirmRegistryPrepare() {
+  return authenticatedApi.post(`${BASE}/management/prepare/`, { confirm: true });
+}
+
 export function fetchCityPerformance(cityId) {
   return authenticatedApi.get(`${BASE}/management/${cityId}/performance/`);
 }

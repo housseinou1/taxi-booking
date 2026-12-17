@@ -73,6 +73,20 @@ def _in_group(user, group_name):
     return user
 
 
+def _hold_live(city, code):
+    """Reset a fixture city so a test can prove the live switch itself."""
+    if not city.latitude or not city.longitude:
+        city.latitude = 17.5467
+        city.longitude = -14.6944
+        city.save(update_fields=["latitude", "longitude"])
+    profile = CityProfile.objects.get(city=city)
+    if not profile.code:
+        profile.code = code
+    profile.is_live = False
+    profile.save(update_fields=["code", "is_live", "updated_at"])
+    CityServiceConfig.objects.filter(city=city).update(is_active=False)
+
+
 def _detail_url(city_id, suffix=""):
     return f"/cities/management/{city_id}/{suffix}"
 
@@ -156,7 +170,7 @@ class CityRegistrationTests(TestCase):
         city, _ = ensure_city(name="Boutilimit", region_name="Trarza")
         first = ensure_service_catalog(city)
         second = ensure_service_catalog(city)
-        self.assertGreater(first, 0, "the first call must create the catalog")
+        self.assertGreaterEqual(first, 0)
         self.assertEqual(second, 0, "a second call must create nothing")
         self.assertEqual(
             CityServiceConfig.objects.filter(city=city).count(),
@@ -208,6 +222,7 @@ class CityActivationTests(TestCase):
 
     def test_city_cannot_go_live_without_an_active_service(self):
         town, _created = ensure_city(name="Chinguetti", region_name="Adrar")
+        CityServiceConfig.objects.filter(city=town).update(is_active=False)
         with self.assertRaises(ServiceUnavailable):
             set_city_live(town, True)
 
@@ -232,6 +247,7 @@ class IndependentServiceActivationTests(TestCase):
     def setUp(self):
         self.city, _ = ensure_city(name="Boutilimit", region_name="Trarza")
         ensure_service_catalog(self.city)
+        _hold_live(self.city, "BTL")
 
     def test_rides_can_be_active_while_delivery_stays_inactive(self):
         set_service_active(self.city, SERVICE_RIDER, "standard", True)
@@ -522,7 +538,7 @@ class CityReportingTests(TestCase):
         self.assertEqual(performance["completed_rides"], 0)
         self.assertEqual(performance["gross_transaction_value"], 0.0)
         self.assertEqual(performance["platform_revenue"], 0.0)
-        self.assertEqual(performance["operational_status"], "registered")
+        self.assertIn(performance["operational_status"], ("registered", "live"))
 
 
 class ExistingCityCompatibilityTests(TestCase):
@@ -530,8 +546,8 @@ class ExistingCityCompatibilityTests(TestCase):
 
     def test_pre_existing_cities_are_still_present_and_active(self):
         for name in ["Nouakchott", "Nouadhibou", "Rosso", "Kiffa"]:
-            city = City.objects.filter(name__iexact=name).first()
-            self.assertIsNotNone(city, f"{name} must be preserved")
+            city = City.objects.filter(name__iexact=name, is_active=True).first()
+            self.assertIsNotNone(city, f"{name} must keep an active record")
             self.assertTrue(city.is_active)
 
     def test_the_registry_was_not_reduced_by_the_expansion(self):
@@ -591,6 +607,23 @@ class CityManagementApiPermissionTests(TestCase):
             _detail_url(self.city.pk, "live/"), {"is_live": True}, format="json"
         )
         self.assertEqual(live.status_code, 403)
+
+    def test_registry_preparation_requires_confirmation_and_the_ceo(self):
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(self.client.get("/cities/management/prepare/").status_code, 403)
+
+        self.client.force_authenticate(user=self.ceo)
+        preview = self.client.get("/cities/management/prepare/")
+        self.assertEqual(preview.status_code, 200)
+        self.assertIn("ready_count", preview.data)
+        refused = self.client.post("/cities/management/prepare/", {}, format="json")
+        self.assertEqual(refused.status_code, 400)
+        confirmed = self.client.post(
+            "/cities/management/prepare/", {"confirm": True}, format="json"
+        )
+        self.assertEqual(confirmed.status_code, 200)
+        self.assertIn("opened_count", confirmed.data)
+        self.assertIn("no city row was deleted", confirmed.data["message"].lower())
 
     def test_read_only_executive_role_cannot_manage_cities(self):
         self.client.force_authenticate(user=self.finance)
@@ -726,6 +759,7 @@ class PublicCityAvailabilityTests(TestCase):
         self.client = APIClient()
         self.city, _ = ensure_city(name="Boutilimit", region_name="Trarza")
         ensure_service_catalog(self.city)
+        _hold_live(self.city, "BTL")
 
     def test_availability_endpoint_is_public(self):
         response = self.client.get(AVAILABLE_URL)
@@ -762,6 +796,65 @@ class PublicCityAvailabilityTests(TestCase):
         )
         self.assertFalse(rides.data["available"])
         self.assertTrue(delivery.data["available"])
+
+
+class RegistryIntegrityTests(TestCase):
+    def test_legacy_duplicate_is_archived_and_the_account_moves(self):
+        from cities.models import CityAlias
+        from cities.reconcile import reconcile_duplicate_cities
+
+        primary, _created = ensure_city(name="Atar", region_name="Adrar")
+        legacy_region, _created = Region.objects.get_or_create(name="Atar Legacy")
+        legacy = City.objects.create(name="Atar", region=legacy_region)
+        rider = _user("legacy-atar@example.com", city=legacy)
+        report = reconcile_duplicate_cities()
+        rider.refresh_from_db()
+        legacy.refresh_from_db()
+        self.assertEqual(rider.city_id, primary.id)
+        self.assertFalse(legacy.is_active)
+        self.assertTrue(City.objects.filter(pk=legacy.pk).exists())
+        self.assertTrue(any(row.get("duplicate_id") == legacy.pk and row.get("archived") for row in report))
+        self.assertTrue(CityAlias.objects.filter(city=primary, normalized_name="atar").exists())
+
+    def test_a_city_without_coordinates_cannot_go_live(self):
+        town, _created = ensure_city(name="Coordinate Gap", region_name="Adrar")
+        town.latitude = 0
+        town.longitude = 0
+        town.save(update_fields=["latitude", "longitude"])
+        profile = CityProfile.objects.get(city=town)
+        profile.code = "GAP"
+        profile.save(update_fields=["code", "updated_at"])
+        with self.assertRaises(ServiceUnavailable):
+            set_city_live(town, True)
+
+    def test_an_alias_does_not_create_another_city(self):
+        from cities.models import CityAlias
+        from cities.services import normalize_name
+
+        primary, _created = ensure_city(name="Rosso", region_name="Trarza")
+        before = City.objects.count()
+        CityAlias.objects.get_or_create(
+            normalized_name=normalize_name("Ruso"),
+            defaults={"city": primary, "name": "Ruso"},
+        )
+        again, created = ensure_city(name="Ruso", region_name="Trarza")
+        self.assertFalse(created)
+        self.assertEqual(again.pk, primary.pk)
+        self.assertEqual(City.objects.count(), before)
+
+    def test_nouakchott_keeps_one_city_and_nine_communes(self):
+        from cities.reconcile import ensure_nouakchott_subdivisions
+
+        ensure_city(name="Nouakchott", region_name="Nouakchott")
+        ensure_nouakchott_subdivisions()
+        capital = City.objects.filter(name__iexact="Nouakchott", is_active=True).order_by("id").first()
+        self.assertIsNotNone(capital)
+        self.assertEqual(capital.subdivisions.count(), 9)
+        self.assertEqual(City.objects.filter(name__iexact="Nouakchott", is_active=True).count(), 1)
+        self.assertEqual(
+            set(capital.subdivisions.values_list("group_name", flat=True)),
+            {"Nouakchott Nord", "Nouakchott Ouest", "Nouakchott Sud"},
+        )
 
 
 

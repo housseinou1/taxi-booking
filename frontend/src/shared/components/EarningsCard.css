@@ -1,0 +1,45 @@
+.earnings-card {
+  position: fixed;
+  top: 80px;
+  width: 90%;
+  transform: translateX(-50%);
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  max-width: 400px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+}
+.earnings-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.earnings-card__label {
+  font-size: 14px;
+  color: #666;
+  font-weight: 500;
+}
+.earnings-card__status {
+  padding: 4px 8px;
+  background: #00A651;
+  color: white;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.earnings-card__body {
+}
+.earnings-card__amount {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  color: #006233;
+}

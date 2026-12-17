@@ -15,6 +15,8 @@ import {
   fetchCityPerformance,
   fetchCityPricing,
   fetchDuplicateCities,
+  fetchRegistryPreview,
+  confirmRegistryPrepare,
   setCityLive,
   setCityService,
   updateCity,
@@ -33,6 +35,8 @@ import {
   resolveRegion,
 } from "./mauritaniaGeoIdentity";
 import CityOperationsOverview from "./CityOperationsOverview";
+import CityPerformanceBoard from "./CityPerformanceBoard";
+import { CITY_LANGS, cityText } from "./cityManagementI18n";
 import "./CityManagementCenter.css";
 
 /** The service families the platform sells, with a small icon for the dropdown. */
@@ -188,6 +192,7 @@ const SORTABLE = {
 
 export default function CityManagementCenter() {
   const [cities, setCities] = useState([]);
+  const [summary, setSummary] = useState(null);
   const [regions, setRegions] = useState([]);
   const [capabilities, setCapabilities] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -222,6 +227,16 @@ export default function CityManagementCenter() {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [section, setSection] = useState("dashboard");
+  const [page, setPage] = useState(1);
+  const [lang, setLang] = useState(() => {
+    try {
+      return sessionStorage.getItem("yala_city_lang") || "en";
+    } catch (err) {
+      return "en";
+    }
+  });
+  const pageSize = 15;
   const [addForm, setAddForm] = useState(EMPTY_CITY);
   const [editForm, setEditForm] = useState(null);
   const [pricingForm, setPricingForm] = useState(null);
@@ -241,6 +256,7 @@ export default function CityManagementCenter() {
         status: statusFilter,
       });
       setCities(response.data.cities || []);
+      setSummary(response.data.summary || null);
       setRegions(response.data.regions || []);
       setCapabilities(response.data.capabilities || null);
     } catch (err) {
@@ -494,6 +510,7 @@ export default function CityManagementCenter() {
     // is what makes the collision obvious, so flag it here rather than leaving the CEO to
     // spot two identical strings in a 60-row table.
     const counts = rows.reduce((map, row) => {
+      if (row.city.is_active === false) return map;
       const id = row.geo.yalaId;
       if (id) map[id] = (map[id] || 0) + 1;
       return map;
@@ -514,6 +531,11 @@ export default function CityManagementCenter() {
     const duplicates = geoRows.filter((row) => row.duplicateId).length;
     return { assigned, proposed, missing, legacy, duplicates, total: geoRows.length };
   }, [geoRows]);
+
+  const pageCount = Math.max(1, Math.ceil(geoRows.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const pagedRows = geoRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const t = (key) => cityText(lang, key);
 
   const run = useCallback(async (action, successMessage) => {
     setBusy(true);
@@ -598,46 +620,149 @@ export default function CityManagementCenter() {
       return response;
     }, activate ? "City pricing activated." : "City pricing saved (not live).");
 
-  const handleLoadDuplicates = () =>
-    run(async () => {
+  const handleLoadDuplicates = () => {
+    setSection("duplicates");
+    return run(async () => {
       const response = await fetchDuplicateCities();
       setDuplicates(response.data);
       return null;
     });
+  };
+
+  const resetFilters = () => {
+    setSearch("");
+    setRegionFilter("");
+    setStatusFilter("");
+    setPage(1);
+    setHierarchy({
+      region: "",
+      cityId: "",
+      borough: "",
+      service: "",
+      category: "",
+      status: "",
+      cityStatus: "",
+      operationalStatus: "",
+    });
+  };
 
   const matrix = detail?.city?.services;
   const pricing = detail?.pricing;
 
   return (
-    <div className="cmc-root">
-      <CityOperationsOverview
-        onOpenCity={(cityId) => {
-          setSelectedId(cityId);
-          setTab("performance");
-          loadDetail(cityId);
-        }}
-      />
+    <div className="cmc-root" dir={lang === "ar" ? "rtl" : "ltr"} data-section={section}>
       <header className="cmc-header">
+        <div>
+          <h2>City Management</h2>
+          <label className="cmc-section-picker">
+            <span>{t("sectionLabel")}</span>
+            <select
+              aria-label="City Management section"
+              value={section}
+              onChange={(event) => setSection(event.target.value)}
+            >
+              {["dashboard", "national", "performance", "directory", "activation", "geographic", "duplicates", "reports"].map((id) => (
+                <option key={id} value={id}>{t(id)}</option>
+              ))}
+            </select>
+          </label>
+        </div>
         <div className="cmc-header-actions">
+          <label className="cmc-section-picker">
+            <span>Language</span>
+            <select
+              aria-label="City Management language"
+              value={lang}
+              onChange={(event) => {
+                const next = event.target.value;
+                setLang(next);
+                try {
+                  sessionStorage.setItem("yala_city_lang", next);
+                } catch (err) {
+                  /* the page still switches for this visit */
+                }
+              }}
+            >
+              {CITY_LANGS.map(([id, label]) => (
+                <option key={id} value={id}>{label}</option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="cmc-btn cmc-btn-ghost"
             onClick={handleLoadDuplicates}
             disabled={busy}
           >
-            Review duplicates
+            {t("reviewDuplicates")}
           </button>
           <button
             type="button"
             className="cmc-btn cmc-btn-primary"
-            onClick={() => setShowAdd((value) => !value)}
+            onClick={() => {
+              setSection("activation");
+              setShowAdd((value) => !value);
+            }}
             disabled={!canManage}
             title={canManage ? "" : "Your role cannot add cities."}
           >
-            {showAdd ? "Close" : "Add City"}
+            {showAdd ? t("close") : t("addCity")}
           </button>
         </div>
       </header>
+
+      {(section === "national" || section === "reports") && (
+        <CityOperationsOverview
+          showBoard={false}
+          showCards={false}
+          onOpenCity={(cityId) => {
+            setSelectedId(cityId);
+            setSection("activation");
+            setTab("details");
+            loadDetail(cityId);
+          }}
+        />
+      )}
+      {section === "reports" && <p className="cmc-perf-rule">{t("reportsLead")}</p>}
+      {section === "performance" && (
+        <CityPerformanceBoard
+          showTestToggle
+          onOpenCity={(cityId) => {
+            setSelectedId(cityId);
+            setSection("activation");
+            setTab("details");
+            loadDetail(cityId);
+          }}
+        />
+      )}
+
+      {section === "dashboard" && (
+        <>
+        <p className="cmc-perf-rule">{t("dashboardLead")}</p>
+        <section className="cmc-stats" aria-label="City registry summary">
+          {[
+            [t("registered"), cities.length ? cities.filter((city) => city.is_active !== false).length : (summary?.registered_cities ?? 0)],
+            [t("registryRows"), summary?.registry_rows ?? cities.length],
+            [t("live"), summary?.live_cities ?? cities.filter((city) => city.operational_status === "live").length],
+            [t("notLive"), summary?.not_live_cities ?? cities.filter((city) => city.is_active !== false && city.operational_status !== "live").length],
+            [t("inactive"), summary?.inactive_cities ?? cities.filter((city) => city.is_active === false).length],
+            [t("regions"), summary?.regions ?? new Set(cities.map((city) => city.region).filter(Boolean)).size],
+            [t("subdivisions"), summary?.subdivisions ?? "—"],
+            [t("drivers"), summary?.drivers ?? "—"],
+            [t("riders"), summary?.riders ?? "—"],
+            [t("couriers"), summary?.couriers ?? "—"],
+            [t("rides"), summary?.completed_rides ?? "—"],
+            [t("deliveries"), summary?.completed_deliveries ?? "—"],
+            [t("awaiting"), summary?.cities_awaiting_configuration ?? cities.filter((city) => (city.activation_blockers || []).length).length],
+          ].map(([label, value]) => (
+            <article className="cmc-stat" key={label}>
+              <span>{label}</span>
+              <strong>{value ?? "—"}</strong>
+            </article>
+          ))}
+        </section>
+        </>
+      )}
 
       {!schemaReady && (
         <div className="cmc-banner cmc-banner-warn">
@@ -651,7 +776,7 @@ export default function CityManagementCenter() {
       {error && <div className="cmc-banner cmc-banner-error">{error}</div>}
       {notice && <div className="cmc-banner cmc-banner-ok">{notice}</div>}
 
-      {duplicates && (
+      {section === "duplicates" && duplicates && (
         <div className="cmc-banner cmc-banner-info">
           <strong>Duplicate review:</strong> {duplicates.count} group(s).{" "}
           {duplicates.message}{" "}
@@ -669,6 +794,7 @@ export default function CityManagementCenter() {
             <p className="cmc-hint">No duplicate groups found.</p>
           ) : (
             <div className="cmc-duplicates">
+              <p className="cmc-hint">This review is read-only. No city is deleted, merged, or removed here.</p>
               {Object.entries(duplicates.groups || {}).map(([key, rows]) => (
                 <div className="cmc-duplicate-group" key={key}>
                   <div className="cmc-duplicate-head">
@@ -708,7 +834,7 @@ export default function CityManagementCenter() {
         </div>
       )}
 
-      {showAdd && (
+      {section === "activation" && showAdd && (
         <section className="cmc-card">
           <h3>Add City</h3>
           <div className="cmc-grid">
@@ -788,15 +914,19 @@ export default function CityManagementCenter() {
         </section>
       )}
 
+      {(section === "directory" || section === "geographic") && (
       <section className="cmc-card">
         <div className="cmc-filters">
           <label className="cmc-field">
-            <span>Search cities</span>
+            <span>{t("search")}</span>
             <input
               type="search"
-              placeholder="Name, region or Arabic spelling"
+              placeholder={t("searchPlaceholder")}
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
             />
           </label>
           <SearchableSelect
@@ -806,7 +936,10 @@ export default function CityManagementCenter() {
             clearLabel="Show all regions"
             className="cmc-filter-select"
             value={regionFilter}
-            onChange={(value) => setRegionFilter(value)}
+            onChange={(value) => {
+              setRegionFilter(value);
+              setPage(1);
+            }}
             options={regionOptions}
             placeholder="All regions"
             searchPlaceholder="Search wilayas…"
@@ -819,7 +952,10 @@ export default function CityManagementCenter() {
             clearLabel="Show all statuses"
             className="cmc-filter-select"
             value={statusFilter}
-            onChange={(value) => setStatusFilter(value)}
+            onChange={(value) => {
+              setStatusFilter(value);
+              setPage(1);
+            }}
             options={[
               { value: "active", label: "Active" },
               { value: "inactive", label: "Inactive" },
@@ -833,6 +969,14 @@ export default function CityManagementCenter() {
           <div className="cmc-counter">
             <strong>{cities.length}</strong>
             <span>cities shown</span>
+          </div>
+          <div className="cmc-actions">
+            <button type="button" className="cmc-btn cmc-btn-primary" onClick={() => load()}>
+              {t("apply")}
+            </button>
+            <button type="button" className="cmc-btn cmc-btn-ghost" onClick={resetFilters}>
+              {t("reset")}
+            </button>
           </div>
         </div>
 
@@ -888,6 +1032,7 @@ export default function CityManagementCenter() {
           <h3 className="cmc-hierarchy-title">
             <span aria-hidden="true">🗺️</span> Location &amp; service selection
           </h3>
+          <p className="cmc-hint">Opening live operations is Founder/CEO-only. This selector does not activate a city.</p>
 
           <div className="cmc-hierarchy">
             <SearchableSelect
@@ -1083,7 +1228,7 @@ export default function CityManagementCenter() {
                 </tr>
               </thead>
               <tbody>
-                {geoRows.map(({ city, geo, duplicateId }) => (
+                {pagedRows.map(({ city, geo, duplicateId }) => (
                   <React.Fragment key={city.id}>
                     <tr className={city.id === selectedId ? "cmc-row-selected" : ""}>
                       <td>
@@ -1108,10 +1253,14 @@ export default function CityManagementCenter() {
                         <CodeBadge code={geo.regionCode} assigned label="region" />
                       </td>
                       <td>
-                        <CodeBadge code={geo.cityCode} assigned={geo.assigned} label="city" />
+                        <CodeBadge
+                          code={city.is_active === false ? (city.code || "") : geo.cityCode}
+                          assigned={city.is_active === false ? Boolean(city.code) : geo.assigned}
+                          label="city"
+                        />
                       </td>
                       <td className="cmc-mono">
-                        {geo.yalaId || "—"}
+                        {city.is_active === false ? (city.code || "—") : (geo.yalaId || "—")}
                         {duplicateId ? (
                           <span
                             className="cmc-flag cmc-flag--dup"
@@ -1133,6 +1282,7 @@ export default function CityManagementCenter() {
                           className="cmc-btn cmc-btn-ghost"
                           onClick={() => {
                             setSelectedId(city.id);
+                            setSection("activation");
                             setTab("details");
                           }}
                         >
@@ -1151,16 +1301,21 @@ export default function CityManagementCenter() {
                               {nouakchottBoroughs().map((borough) => (
                                 <li key={borough.code}>
                                   <span className="cmc-boroughs__name">{borough.name}</span>
+                                  {borough.nameAr ? (
+                                    <span className="cmc-boroughs__name" dir="rtl" lang="ar">
+                                      {borough.nameAr}
+                                    </span>
+                                  ) : null}
                                   <span className="cmc-code cmc-code--set">{borough.code}</span>
                                   <span className="cmc-boroughs__note">
-                                    Wilaya: {borough.regionCode} · separate operational reporting
+                                    {(borough.communes || []).join(" · ")}
                                   </span>
                                 </li>
                               ))}
                             </ul>
                             <span className="cmc-hint">
-                              The boroughs are not separate cities in the registry yet. Registering
-                              them is a backend step; nothing here creates a record.
+                              One capital city. The three moughataas and their communes are reporting
+                              areas of that city, not additional city records.
                             </span>
                           </div>
                         </td>
@@ -1172,9 +1327,57 @@ export default function CityManagementCenter() {
             </table>
           </div>
         )}
+        {section === "directory" && pageCount > 1 ? (
+          <div className="cmc-pager">
+            <button type="button" className="cmc-btn cmc-btn-ghost" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={safePage <= 1}>
+              {t("previous")}
+            </button>
+            <span>{t("page")} {safePage} / {pageCount}</span>
+            <button type="button" className="cmc-btn cmc-btn-ghost" onClick={() => setPage((value) => Math.min(pageCount, value + 1))} disabled={safePage >= pageCount}>
+              {t("next")}
+            </button>
+          </div>
+        ) : null}
       </section>
+      )}
 
-      {selectedCity && (
+      {section === "activation" && canCeo && (
+        <section className="cmc-card">
+          <h3>Prepare registered cities</h3>
+          <p className="cmc-hint">
+            A preview lists locations that already have a code and stored coordinates. Confirmation prepares those locations and leaves the others registered. No row is deleted.
+          </p>
+          <button
+            type="button"
+            className="cmc-btn cmc-btn-primary"
+            disabled={busy}
+            onClick={() => {
+              run(async () => {
+                const preview = await fetchRegistryPreview();
+                const data = preview.data || {};
+                setConfirm({
+                  title: "Prepare ready cities",
+                  message: `${data.ready_count ?? 0} locations can be prepared. ${data.held_count ?? 0} stay registered because essential configuration is missing. ${data.already_live ?? 0} of the ready locations are already live.`,
+                  confirmLabel: "Prepare ready cities",
+                  onConfirm: () => {
+                    setConfirm(null);
+                    run(async () => {
+                      const response = await confirmRegistryPrepare();
+                      await load();
+                      return response;
+                    }, "Ready cities were prepared.");
+                  },
+                });
+                return null;
+              });
+            }}
+          >
+            Preview activation
+          </button>
+        </section>
+      )}
+
+      {section === "activation" && selectedCity && (
         <section className="cmc-card cmc-detail">
           <div className="cmc-detail-head">
             <div>

@@ -101,7 +101,23 @@ const APPS = [
  * and on the Apple App Store, so each panel shows both store badges plus the
  * matching QR pair. Google Play links and QR codes are unchanged.
  */
-export default function AppDownloadSections({ t = (key) => key }) {
+const STORE_BADGES = {
+  en: {
+    play: "/badges/google-play-badge.png",
+    apple: "/badges/app-store-badge.svg",
+  },
+  fr: {
+    play: "/badges/google-play-badge-fr.png",
+    apple: "/badges/app-store-badge-fr.svg",
+  },
+  ar: {
+    play: "/badges/google-play-badge-ar.png",
+    apple: "/badges/app-store-badge-ar.svg",
+  },
+};
+
+export default function AppDownloadSections({ t = (key) => key, lang = "en" }) {
+  const badges = STORE_BADGES[lang] || STORE_BADGES.en;
   return (
     <section className="ys-app-download" id="download-apps" aria-labelledby="ys-apps-title">
       <div className="ys-wrap">
@@ -154,7 +170,7 @@ export default function AppDownloadSections({ t = (key) => key }) {
                     rel="noopener noreferrer"
                     aria-label={`${t("getItOnGooglePlay")} — ${name}`}
                   >
-                    <img src="/badges/google-play-badge.png" alt={t("getItOnGooglePlay")} />
+                    <img src={badges.play} alt={t("getItOnGooglePlay")} />
                   </a>
 
                   {appleLive ? (
@@ -166,7 +182,7 @@ export default function AppDownloadSections({ t = (key) => key }) {
                       rel="noopener noreferrer"
                       aria-label={`${t("downloadOnAppStore")} — ${name}`}
                     >
-                      <img src="/badges/app-store-badge.svg" alt={t("downloadOnAppStore")} />
+                      <img src={badges.apple} alt={t("downloadOnAppStore")} />
                     </a>
                   ) : (
                     <span
@@ -177,7 +193,7 @@ export default function AppDownloadSections({ t = (key) => key }) {
                       aria-disabled="true"
                       aria-label={`${t("downloadOnAppStore")} — ${name} — ${t("appStoreComingSoonBadge")}`}
                     >
-                      <img src="/badges/app-store-badge.svg" alt="" />
+                      <img src={badges.apple} alt="" />
                     </span>
                   )}
                 </div>

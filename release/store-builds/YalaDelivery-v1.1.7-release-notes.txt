@@ -1,0 +1,47 @@
+YALA Delivery — Release Notes / Notes de version / ملاحظات الإصدار
+Version: Android 1.1.7 (17) · iOS 1.0.2 (15)
+Package: com.yala.delivery.mr
+
+=================================================================
+ENGLISH
+=================================================================
+What's New in YALA Delivery
+
+- Walking courier deliveries: couriers can now complete nearby
+  deliveries on foot, with dedicated navigation and distances
+  adapted to walking.
+- Improved delivery assignment with smarter automatic courier
+  ranking for faster, fairer dispatch.
+- Automatic wallet refunds: when a prepaid delivery is cancelled
+  before pickup, the customer is refunded to their wallet
+  automatically.
+- Bug fixes and stability improvements.
+
+=================================================================
+FRANCAIS
+=================================================================
+Nouveautés de YALA Delivery
+
+- Livraisons à pied : les coursiers peuvent désormais effectuer les
+  livraisons proches à pied, avec une navigation dédiée et des
+  distances adaptées à la marche.
+- Attribution des livraisons améliorée grâce à un classement
+  automatique plus intelligent des coursiers, pour un envoi plus
+  rapide et plus équitable.
+- Remboursements automatiques dans le portefeuille : lorsqu'une
+  livraison prépayée est annulée avant le ramassage, le client est
+  remboursé automatiquement dans son portefeuille.
+- Corrections de bugs et améliorations de stabilité.
+
+=================================================================
+العربية
+=================================================================
+الجديد في YALA Delivery
+
+- التوصيل سيرًا على الأقدام: يمكن للموصلين الآن إكمال الطلبات
+  القريبة مشيًا، مع تنقّل مخصص ومسافات مناسبة للمشي.
+- تحسين تعيين الطلبات بفضل ترتيب تلقائي أذكى للموصلين، لإرسال
+  أسرع وأكثر عدلًا.
+- استرداد تلقائي في المحفظة: عند إلغاء طلب مدفوع مسبقًا قبل
+  الاستلام، يُعاد المبلغ إلى محفظة العميل تلقائيًا.
+- إصلاحات للأخطاء وتحسينات في الاستقرار.

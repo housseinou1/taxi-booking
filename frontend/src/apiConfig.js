@@ -110,8 +110,14 @@ export const isRemoteApiConfigured =
 
 const preferLocalDevApi = isBrowserLocalDev && !isRemoteApiConfigured;
 
-const localDevApiUrl = `${browserProtocol}://${browserHost}:8000`;
-const localDevWsBase = `${browserProtocol === "https" ? "wss" : "ws"}://${browserHost}:8000/ws`;
+const localDevApiUrl =
+  typeof window !== "undefined" && window.location?.origin
+    ? window.location.origin
+    : `${browserProtocol}://${browserHost}:8000`;
+const localDevWsBase =
+  typeof window !== "undefined" && window.location?.host
+    ? `${browserProtocol === "https" ? "wss" : "ws"}://${window.location.host}/ws`
+    : `${browserProtocol === "https" ? "wss" : "ws"}://${browserHost}:8000/ws`;
 const localDevWsUrl = `${localDevWsBase}/rides/`;
 const localDevDeliveryWsUrl = `${localDevWsBase}/deliveries/`;
 

@@ -90,7 +90,8 @@ test("city performance lists every city, the national total and unassigned accou
 
   render(<CityOperationsOverview />);
   expect(await screen.findByRole("columnheader", { name: "YALA earnings" })).toBeTruthy();
-  expect(screen.getByRole("columnheader", { name: "YALA commissions" })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "Completed rides" })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "Completed deliveries" })).toBeTruthy();
   expect(screen.getAllByRole("cell", { name: "National total" }).length).toBeGreaterThan(0);
   expect(screen.getAllByRole("cell", { name: "Unassigned" }).length).toBeGreaterThan(0);
 });

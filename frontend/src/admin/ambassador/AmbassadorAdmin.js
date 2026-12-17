@@ -4,6 +4,7 @@ import { API_URL } from "../../apiConfig";
 import authenticatedApi from "../../auth/authenticatedApi";
 import { fetchCityOperations } from "../city/cityManagementApi";
 import { MAJOR_OPERATING_CITIES, operatingCityKey, operatingCityLabel } from "../city/majorOperatingCities";
+import { useOperatingCityOptions } from "../layouts/useOperatingCityOptions";
 import {
   AlertBanner,
   ConfirmationDialog,
@@ -91,7 +92,20 @@ function asList(payload) {
 }
 
 export default function AmbassadorAdmin() {
-  const cityNames = useMemo(() => MAJOR_OPERATING_CITIES.map((spec) => spec.name), []);
+  const { cities: operatingCities } = useOperatingCityOptions({ includeAll: false });
+  const cityNames = useMemo(() => {
+    const names = MAJOR_OPERATING_CITIES.map((spec) => spec.name);
+    const seen = new Set(names.map((name) => operatingCityKey(name) || name.toLowerCase()));
+    for (const city of operatingCities) {
+      const name = city.name || city.canonical_name;
+      if (!name) continue;
+      const key = operatingCityKey(name) || String(name).trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      names.push(name);
+    }
+    return names;
+  }, [operatingCities]);
   const [selectedCity, setSelectedCity] = useState("");
   const [summary, setSummary] = useState(null);
   const [referrals, setReferrals] = useState([]);
@@ -204,12 +218,12 @@ export default function AmbassadorAdmin() {
   const citySelectOptions = useMemo(
     () => [
       { value: "", label: "All cities" },
-      ...MAJOR_OPERATING_CITIES.map((spec) => ({
-        value: spec.name,
-        label: operatingCityLabel(spec.name),
+      ...cityNames.map((name) => ({
+        value: name,
+        label: operatingCityLabel(name),
       })),
     ],
-    []
+    [cityNames]
   );
 
   const visibleCityRows = useMemo(() => {

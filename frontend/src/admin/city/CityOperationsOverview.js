@@ -25,7 +25,7 @@ function Stat({ label, value }) {
   );
 }
 
-export default function CityOperationsOverview({ onOpenCity }) {
+export default function CityOperationsOverview({ onOpenCity, showBoard = true, showCards = true }) {
   const allowedCityNames = officialCityNamesForAccess(useOptionalPermissions()?.permissions);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -122,27 +122,41 @@ export default function CityOperationsOverview({ onOpenCity }) {
       {error ? <p className="cmc-error">{error}</p> : null}
       {!data && !error ? <p className="cmc-op-loading">Loading city figures…</p> : null}
       {national ? (
+        <p className="cmc-perf-rule">
+          Account counts are the current registry. Rides, deliveries and money follow the selected reporting rules and count each completed transaction once. Unassigned is not an operating city.
+        </p>
+      ) : null}
+      {national ? (
         <div className="cmc-op-grid">
           <Stat label="Drivers" value={national.drivers} />
           <Stat label="Riders" value={national.riders} />
           <Stat label="Couriers" value={national.couriers} />
           <Stat label="Online drivers" value={national.online_drivers} />
+          <Stat label="Online couriers" value={national.online_couriers ?? "—"} />
           <Stat label="Approved drivers" value={national.approved_drivers} />
           <Stat label="Pending drivers" value={national.pending_drivers} />
           <Stat label="Completed rides" value={national.completed_rides} />
           <Stat label="Completed deliveries" value={national.completed_deliveries} />
-          <Stat label="Revenue" value={`${national.revenue_mru} MRU`} />
-          <Stat label="YALA commission" value={`${national.platform_commission_mru} MRU`} />
+          <Stat label="Revenue" value={`${national.revenue_mru ?? "—"} MRU`} />
+          <Stat label="Driver earnings" value={`${national.driver_earnings_mru ?? "—"} MRU`} />
+          <Stat label="Courier earnings" value={`${national.courier_earnings_mru ?? "—"} MRU`} />
+          <Stat label="YALA commission" value={`${national.platform_commission_mru ?? "—"} MRU`} />
+          <Stat label="Ambassador rewards" value={`${national.ambassador_rewards_mru ?? "—"} MRU`} />
+          <Stat label="Unassigned drivers" value={national.unassigned_drivers ?? "—"} />
+          <Stat label="Unassigned riders" value={national.unassigned_riders ?? "—"} />
         </div>
       ) : null}
-      <CityPerformanceBoard
-        includeTest={includeTest}
-        selectedCity={city}
-        onOpenCity={(cityId) => {
-          setSelected(cityId);
-          onOpenCity?.(cityId);
-        }}
-      />
+      {showBoard ? (
+        <CityPerformanceBoard
+          includeTest={includeTest}
+          selectedCity={city}
+          onOpenCity={(cityId) => {
+            setSelected(cityId);
+            onOpenCity?.(cityId);
+          }}
+        />
+      ) : null}
+      {showCards ? (
       <div className="cmc-op-cities">
         <button type="button" className={!selected ? "is-selected" : ""} onClick={() => setSelected(null)}>
           All cities
@@ -179,6 +193,7 @@ export default function CityOperationsOverview({ onOpenCity }) {
           </div>
         ) : null}
       </div>
+      ) : null}
       {city ? (
         <div className="cmc-op-detail">
           <h4>{city.name}</h4>

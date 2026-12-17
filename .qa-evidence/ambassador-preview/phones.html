@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YALA Ambassador phones</title>
+  <link rel="stylesheet" href="ambassador.css" />
+  <style>
+    body { margin: 0; background: #111; }
+    .phone { width: 390px; min-height: 780px; }
+  </style>
+</head>
+<body>
+  <main id="screen" class="ambassador phone"></main>
+  <script>
+    const screens = {
+      "rider-en": { theme: "rider", dir: "ltr", brand: "YALA AMBASSADOR PROGRAM", title: "Invite & Earn", tagline: "Invite, Earn & Grow with YALA.", codeLabel: "Your referral code" },
+      "rider-fr": { theme: "rider", dir: "ltr", brand: "YALA AMBASSADOR PROGRAM", title: "Invitez et gagnez", tagline: "Invitez, gagnez et grandissez avec YALA.", codeLabel: "Votre code de parrainage" },
+      "rider-ar": { theme: "rider", dir: "rtl", brand: "برنامج يالا للسفراء", title: "ادعُ واربح", tagline: "ادعُ أصدقاءك، اربح وانمُ مع يالا.", codeLabel: "رمز الإحالة" },
+      "driver-en": { theme: "driver", dir: "ltr", brand: "YALA AMBASSADOR PROGRAM", title: "Invite & Earn", tagline: "Invite, Earn & Grow with YALA.", codeLabel: "Your referral code" },
+      "driver-fr": { theme: "driver", dir: "ltr", brand: "YALA AMBASSADOR PROGRAM", title: "Invitez et gagnez", tagline: "Invitez, gagnez et grandissez avec YALA.", codeLabel: "Votre code de parrainage" },
+      "driver-ar": { theme: "driver", dir: "rtl", brand: "برنامج يالا للسفراء", title: "ادعُ واربح", tagline: "ادعُ أصدقاءك، اربح وانمُ مع يالا.", codeLabel: "رمز الإحالة" },
+      "delivery-en": { theme: "delivery", dir: "ltr", brand: "YALA AMBASSADOR PROGRAM", title: "Invite & Earn", tagline: "Invite, Earn & Grow with YALA.", codeLabel: "Your referral code" },
+      "delivery-fr": { theme: "delivery", dir: "ltr", brand: "YALA AMBASSADOR PROGRAM", title: "Invitez et gagnez", tagline: "Invitez, gagnez et grandissez avec YALA.", codeLabel: "Votre code de parrainage" },
+      "delivery-ar": { theme: "delivery", dir: "rtl", brand: "برنامج يالا للسفراء", title: "ادعُ واربح", tagline: "ادعُ أصدقاءك، اربح وانمُ مع يالا.", codeLabel: "رمز الإحالة" }
+    };
+    const params = new URLSearchParams(location.search);
+    const screen = screens[params.get("screen") || "rider-en"];
+    const root = document.getElementById("screen");
+    root.className = "ambassador phone ambassador--" + screen.theme;
+    root.dir = screen.dir;
+    root.innerHTML = `
+      <p class="ambassador__brand">${screen.brand}</p>
+      <h1>${screen.title}</h1>
+      <p>${screen.tagline}</p>
+      <section class="ambassador__card">
+        <span>${screen.codeLabel}</span>
+        <strong>AMN4K7QX</strong>
+        <p>500.00 MRU</p>
+        <div class="ambassador__share">
+          <button type="button">WhatsApp</button>
+          <button type="button">SMS</button>
+        </div>
+      </section>`;
+  </script>
+</body>
+</html>

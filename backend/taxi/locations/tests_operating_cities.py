@@ -1,5 +1,6 @@
 from django.test import TestCase
 
+from cities.models import City as RegistryCity
 from locations.models import City as LocationCity, Region as LocationRegion
 from locations.operating_cities import (
     OPERATING_METRO_SPECS,
@@ -34,7 +35,10 @@ class OperatingCitiesTests(TestCase):
         rosso_row = next((r for r in payload if r.get("canonical_name") == "Rosso"), None)
         self.assertIsNotNone(rosso_row)
         self.assertTrue(is_operating_location_city_id(rosso_row["id"]))
-        self.assertFalse(is_operating_location_city_id(small.id))
+        ouadane_live = RegistryCity.objects.filter(
+            name__iexact="Ouadane", is_active=True, profile__is_live=True
+        ).exists()
+        self.assertEqual(is_operating_location_city_id(small.id), ouadane_live)
 
     def test_ensure_operating_metros_seeds_missing(self):
         """Only Nouakchott active — repair creates the other 12 metros."""

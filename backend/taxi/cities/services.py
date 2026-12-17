@@ -35,10 +35,12 @@ from .models import (
     SERVICE_LABELS,
     SERVICE_RIDER,
     City,
+    CityAlias,
     CityPricingProfile,
     CityProfile,
     CityServiceArea,
     CityServiceConfig,
+    CitySubdivision,
     Region,
     service_categories,
 )
@@ -186,6 +188,14 @@ def find_city(name=None, *, region_name=None, city_id=None):
         candidates = candidates.filter(region__name__iexact=str(region_name).strip())
 
     matches = [c for c in candidates if normalize_name(c.name) == key]
+    if not matches:
+        alias = (
+            CityAlias.objects.select_related("city__region")
+            .filter(normalized_name=key)
+            .first()
+        )
+        if alias is not None:
+            return alias.city, [alias.city]
     if not matches and region_name:
         # Same city filed under a legacy/duplicate region (e.g. the "Atar"
         # region created by an earlier data migration alongside "Adrar").
@@ -314,6 +324,9 @@ def ensure_city(
                 reason="Duplicate city rows detected — CEO review required, nothing deleted",
             )
         return existing, False
+
+    if code and CityProfile.objects.filter(code=str(code).strip().upper()).exists():
+        raise ValueError("That identification code is already assigned to a city.")
 
     region, _ = ensure_region(region_name)
     payload = {
@@ -451,6 +464,11 @@ def set_city_live(city, is_live, *, actor=None, reason=""):
             f"Live-operations gating requires migration {CITY_MANAGEMENT_MIGRATION}."
         )
     if is_live:
+        from cities.reconcile import activation_blockers
+
+        blockers = activation_blockers(city)
+        if blockers:
+            raise ServiceUnavailable(" ".join(blockers))
         matrix = services_for_city(city)
         if not matrix.get("ready") or not any(
             entry["any_active"] for entry in matrix["services"].values()
@@ -665,6 +683,7 @@ def serialize_city(city, *, include_services=False, include_performance=False):
         "is_active": city.is_active,
         "is_live": bool(getattr(profile, "is_live", False)),
         "operational_status": operational_status(city),
+        "activation_blockers": activation_blockers_for(city),
         "created_at": city.created_at,
         "updated_at": getattr(profile, "updated_at", None) or city.created_at,
         "base_price_regular": (
@@ -684,12 +703,21 @@ def list_cities(*, search="", region="", status="", limit=None):
     queryset = City.objects.select_related("region")
     search = (search or "").strip()
     if search:
-        queryset = queryset.filter(
+        query = (
             Q(name__icontains=search)
             | Q(name_fr__icontains=search)
             | Q(name_ar__icontains=search)
             | Q(region__name__icontains=search)
+            | Q(region__name_fr__icontains=search)
+            | Q(region__name_ar__icontains=search)
         )
+        if city_management_ready():
+            query |= Q(profile__code__icontains=search)
+        from django.db import connection
+
+        if "cities_cityalias" in connection.introspection.table_names():
+            query |= Q(aliases__name__icontains=search) | Q(aliases__normalized_name__icontains=search)
+        queryset = queryset.filter(query).distinct()
     region = (region or "").strip()
     if region:
         queryset = queryset.filter(region__name__iexact=region)
@@ -714,10 +742,56 @@ def list_cities(*, search="", region="", status="", limit=None):
     return [serialize_city(city) for city in rows]
 
 
+def activation_blockers_for(city):
+    from cities.reconcile import activation_blockers
+
+    return activation_blockers(city)
+
+
+def registry_summary():
+    """Real registry totals. Counts come from stored rows, never from placeholders."""
+    User = get_user_model()
+    from deliveries.models import Delivery, DriverDeliverySettings
+    from taxi.rides.models import Ride
+
+    live = inactive = registered = blocked = 0
+    for city in City.objects.all():
+        if not city.is_active:
+            inactive += 1
+            continue
+        if operational_status(city) == "live":
+            live += 1
+        else:
+            registered += 1
+        if activation_blockers_for(city):
+            blocked += 1
+    courier_ids = DriverDeliverySettings.objects.filter(driver__city__isnull=False).values("driver_id")
+    return {
+        "registered_cities": live + registered,
+        "registry_rows": City.objects.count(),
+        "live_cities": live,
+        "inactive_cities": inactive,
+        "not_live_cities": registered,
+        "regions": Region.objects.count(),
+        "subdivisions": CitySubdivision.objects.count(),
+        "drivers": User.objects.filter(user_type="driver", city__isnull=False)
+        .exclude(pk__in=courier_ids)
+        .count(),
+        "riders": User.objects.filter(user_type="rider", city__isnull=False).count(),
+        "couriers": DriverDeliverySettings.objects.filter(driver__city__isnull=False)
+        .values("driver_id")
+        .distinct()
+        .count(),
+        "completed_rides": Ride.objects.filter(status="completed").count(),
+        "completed_deliveries": Delivery.objects.filter(status="delivered").count(),
+        "cities_awaiting_configuration": blocked,
+    }
+
+
 def duplicate_city_groups():
-    """Legacy duplicate city rows grouped by normalised name (review only)."""
+    """Active duplicate city rows grouped by normalised name."""
     groups = {}
-    for city in City.objects.select_related("region"):
+    for city in City.objects.select_related("region").filter(is_active=True):
         groups.setdefault(normalize_name(city.name), []).append(city)
     return {
         key: [serialize_city(city) for city in cities]

@@ -1,8 +1,7 @@
 """YALA operating locations — resolves ``locations.City`` rows by name (not hardcoded PKs).
 
-The catalog is the 13 wilaya capitals plus the village of Toulel. Smaller towns
-remain in the database but are excluded from admin operating lists and from
-dispatch eligibility for new offers.
+The catalog starts with the wilaya capitals and Toulel. Any other town is
+included only when the service registry already marks that same city live.
 """
 
 from __future__ import annotations
@@ -131,5 +130,46 @@ def build_operating_city_payload() -> tuple[dict, ...]:
             }
         )
 
+    used_ids = {row["id"] for row in rows}
+    rows.extend(_live_registry_location_rows(active, used_ids, len(rows)))
     rows.sort(key=lambda r: r["display_order"])
     return tuple(rows)
+
+
+def _live_registry_location_rows(active, used_ids, start_order):
+    """Append a location only when the service registry already marks that city live."""
+    from cities.models import City as RegistryCity
+
+    live_names = {
+        _normalize_key(city.name)
+        for city in RegistryCity.objects.filter(
+            is_active=True,
+            profile__is_live=True,
+        ).exclude(profile__code="")
+    }
+    extras = []
+    seen = set()
+    for city in active.order_by("name", "id"):
+        if city.id in used_ids or canonical_operating_name(city.name):
+            continue
+        key = _normalize_key(city.name)
+        if key not in live_names or key in seen:
+            continue
+        seen.add(key)
+        extras.append(
+            {
+                "id": city.id,
+                "name": city.name,
+                "slug": city.slug,
+                "display_order": start_order + len(extras),
+                "canonical_name": city.name,
+                "region": {
+                    "id": city.region_id,
+                    "name": getattr(city.region, "name", ""),
+                    "slug": getattr(city.region, "slug", ""),
+                },
+                "registry_city_ids": [],
+                "primary_registry_city_id": None,
+            }
+        )
+    return extras
