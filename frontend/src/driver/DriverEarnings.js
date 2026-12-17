@@ -6,6 +6,7 @@ import { bindDriverTheme } from "./themeRefresh";
 import authenticatedApi from "../auth/authenticatedApi";
 import { navigateInApp } from "../navigation/inAppNavigation";
 import { DriverLoadingState, DriverErrorState } from "./ui/DriverAppStates";
+import DriverPerformanceRewards from "./components/DriverPerformanceRewards";
 import "./DriverEarnings.css";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -427,6 +428,9 @@ export default function DriverEarnings() {
   const [error, setError] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [showWithdraw, setShowWithdraw] = useState(false);
+  const focusPerformance =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("view") === "performance";
 
   const retryCountRef = useRef(0);
   const retryTimerRef = useRef(null);
@@ -789,6 +793,9 @@ export default function DriverEarnings() {
           </ul>
         )}
       </section>
+
+      {/* Trip statistics + monthly rewards (moved off the map-first home screen). */}
+      <DriverPerformanceRewards focus={focusPerformance} />
 
       <button
         type="button"

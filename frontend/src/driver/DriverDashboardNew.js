@@ -281,7 +281,7 @@ function DriverDashboardContentView() {
   const [currentView, setCurrentView] = useState("dashboard");
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [driverNotice, setDriverNotice] = useState("");
-  const [offlineRequest, setOfflineRequest] = useState(0);
+  const [recenterToken, setRecenterToken] = useState(0);
   const [acceptError, setAcceptError] = useState("");
   const [statusLoadError, setStatusLoadError] = useState("");
   const [toggleError, setToggleError] = useState("");
@@ -1658,6 +1658,7 @@ function DriverDashboardContentView() {
           activeRide={activeRide}
           busyAreas={isOnline ? busyAreas : []}
           routePath={routePath}
+          recenterToken={recenterToken}
         />
       </div>
 
@@ -1741,7 +1742,7 @@ function DriverDashboardContentView() {
         recentRides={driverRides}
         onToggleAvailability={toggleAvailability}
         onOpenMenu={() => setMenuOpen(true)}
-        openOfflineRequest={offlineRequest}
+        onRecenter={() => setRecenterToken((value) => value + 1)}
         loading={!driverProfile && !statusLoadError}
         error={statusLoadError}
         onRetry={fetchDriverStatus}
@@ -2007,7 +2008,10 @@ function DriverDashboardContentView() {
           navigateInApp(path);
         }}
         onLogout={logout}
-        onGoOffline={() => setOfflineRequest((value) => value + 1)}
+        onGoOffline={() => {
+          // Going offline is silent and immediate: no confirmation dialog.
+          if (isOnlineRef.current) toggleAvailability();
+        }}
       />
     </main>
   );

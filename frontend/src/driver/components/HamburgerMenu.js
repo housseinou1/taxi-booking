@@ -4,6 +4,7 @@ import Icon from "../../design-system/components/Icon";
 import MauritaniaFlag from "../../admin/employees/MauritaniaFlag";
 import DriverAvatar from "./DriverAvatar";
 import DriverLevelBadge from "./DriverLevelBadge";
+import { AVAILABILITY_LABELS } from "../utils/availabilityLabels";
 import "./DriverAvatar.css";
 import "./HamburgerMenu.css";
 
@@ -40,6 +41,7 @@ const MENU_SECTIONS = [
     titleKey: "driverMenu.money",
     items: [
       { id: "earnings", icon: "earnings", labelKey: "driverMenu.earnings", path: "/driver/earnings" },
+      { id: "performance", icon: "trips", labelKey: "driverMenu.performance", path: "/driver/earnings?view=performance" },
       { id: "wallet", icon: "wallet", labelKey: "driverMenu.wallet", path: "/driver/wallet" },
     ],
   },
@@ -125,7 +127,7 @@ export default function HamburgerMenu({
               onGoOffline?.();
             }}
           >
-            GO OFFLINE
+            {AVAILABILITY_LABELS.goOffline}
           </button>
         ) : null}
         <header className="hm-header">
@@ -159,7 +161,7 @@ export default function HamburgerMenu({
               </div>
               <span className={`hm-status ${is_online ? "online" : ""}`}>
                 <span className="hm-status-dot" aria-hidden="true" />
-                {is_online ? t("driverMenu.online", "Online") : t("driverMenu.offline", "Offline")}
+                {is_online ? AVAILABILITY_LABELS.online : AVAILABILITY_LABELS.offline}
               </span>
             </div>
           </div>

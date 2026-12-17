@@ -21,6 +21,18 @@ let html = fs.readFileSync(indexPath, "utf8");
 html = html.replace(/<script>window\.__YALA_APP_TYPE__="[^"]*"<\/script>/g, "");
 html = html.replace("<head>", `<head>${stamp}`);
 
+// Driver and Delivery draw edge to edge: expose the device safe areas (notch, status bar,
+// home indicator) to CSS env(safe-area-inset-*). Rider and Admin keep the original viewport.
+if (appType === "driver" || appType === "delivery") {
+  html = html.replace(
+    /<meta name="viewport" content="([^"]*)"\s*\/?>/,
+    (match, content) =>
+      /viewport-fit\s*=/.test(content)
+        ? match
+        : `<meta name="viewport" content="${content}, viewport-fit=cover" />`
+  );
+}
+
 if (appType === "delivery") {
   html = html
     .replace(/<title>[^<]*<\/title>/, "<title>Yala Delivery</title>")

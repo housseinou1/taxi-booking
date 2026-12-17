@@ -5,7 +5,11 @@ import NotificationCenter from "../components/NotificationCenter";
 import DeliveryCourierMenu from "./DeliveryCourierMenu";
 import DeliveryMapBackdrop from "./DeliveryMapBackdrop";
 import CourierBottomNav from "./components/CourierBottomNav";
-import CourierBottomSheet from "./components/CourierBottomSheet";
+import GoOnlineButton from "../driver/components/GoOnlineButton";
+import { CoinsIcon, LocateIcon } from "../driver/components/AvailabilityIcons";
+import { formatDailyEarnings } from "../driver/utils/earningsDisplay";
+import { AVAILABILITY_LABELS } from "../driver/utils/availabilityLabels";
+import { initSafeArea } from "../native/safeArea";
 import { isDeliveryUberUI } from "../native/platform";
 import "./delivery-uber.css";
 import "./delivery-premium-ui.css";
@@ -14,6 +18,7 @@ import "./delivery-courier-flow.css";
 import "./delivery-courier-eats.css";
 import "./delivery-mauritania.css";
 import "./delivery-instructions.css";
+import "./delivery-courier-home.css";
 
 export function DeliveryUberPage({ title, onBack, children }) {
   if (!isDeliveryUberUI()) {
@@ -41,50 +46,45 @@ export function DeliveryCourierShell({
   statusOnline,
   notice,
   error,
-  onRefresh,
   activeDelivery = null,
   incomingOfferActive = false,
-  earningsLabel = "",
+  managementPanel = null,
   todayEarnings = null,
-  courierStats = null,
+  documentAlerts = [],
   onToggleOnline = null,
   onlineToggleLoading = false,
   onlineToggleDisabled = false,
   children,
   showNav = true,
   activeNav = "home",
-  onlineTimeLabel = "0h 0m",
-  sheetState = "half",
-  onSheetStateChange,
 }) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [confirmOffline, setConfirmOffline] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [notifyCount, setNotifyCount] = useState(0);
-  const [internalSheet, setInternalSheet] = useState(sheetState);
   const [mapRecenterToken, setMapRecenterToken] = useState(0);
+  const [manageOpen, setManageOpen] = useState(false);
 
+  // The native web view is drawn edge to edge: publish the real safe-area insets once.
   useEffect(() => {
-    setInternalSheet(sheetState);
-  }, [sheetState]);
+    initSafeArea();
+  }, []);
 
+  // Accepting a delivery hands the screen over to the trip panel.
   useEffect(() => {
-    if (!statusOnline) setConfirmOffline(false);
-  }, [statusOnline]);
+    if (activeDelivery) setManageOpen(false);
+  }, [activeDelivery]);
 
-  const handleSheetChange = (next) => {
-    setInternalSheet(next);
-    onSheetStateChange?.(next);
-  };
-
-  const resolvedSheet = onSheetStateChange ? sheetState : internalSheet;
+  // OFFLINE: large GO ONLINE dock. ONLINE: no bottom panel, the map uses the whole screen.
+  const showDock = !activeDelivery && !statusOnline && Boolean(onToggleOnline);
 
   return (
     <main
-      className={`delivery-uber delivery-uber--courier delivery-uber--mauritania delivery-uber--eats${
+      className={`delivery-uber delivery-uber--courier delivery-uber--mauritania delivery-uber--eats dch${
         activeDelivery ? " delivery-uber--trip-active" : ""
-      }${incomingOfferActive ? " delivery-uber--offer-active" : ""}`}
+      }${incomingOfferActive ? " delivery-uber--offer-active" : ""}${
+        statusOnline ? " dch--online" : " dch--offline"
+      }`}
     >
       <DeliveryMapBackdrop activeDelivery={activeDelivery} recenterToken={mapRecenterToken} />
       <DeliveryCourierMenu
@@ -92,95 +92,130 @@ export function DeliveryCourierShell({
         online={statusOnline}
         onClose={() => setMenuOpen(false)}
         onGoOffline={() => {
+          // Going offline is silent and immediate: no confirmation panel.
           setMenuOpen(false);
-          setConfirmOffline(true);
+          if (statusOnline) onToggleOnline?.();
         }}
         onOpenNotifications={() => {
           setMenuOpen(false);
           setNotifyOpen(true);
         }}
+        onOpenManagement={
+          managementPanel
+            ? () => {
+                setMenuOpen(false);
+                setManageOpen(true);
+              }
+            : undefined
+        }
         notificationCount={notifyCount}
       />
 
-      <div className="cce-map-controls" aria-label="Map controls">
-        <button
-          type="button"
-          className="cce-glass-btn cce-map-controls__btn"
-          aria-label="Recenter map on your location"
-          onClick={() => setMapRecenterToken((value) => value + 1)}
-        >
-          ⌖
-        </button>
-      </div>
-
-      <header className="cce-topbar">
-        <button type="button" className="cce-glass-btn cce-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Menu">
-          ☰
-        </button>
-
-        <div className="cce-topbar__status-wrap">
+      <header className="dch-top" aria-label={t("driverHome.topbar", "Top bar")}>
+        <div className="dch-bar">
           <button
             type="button"
-            className="cce-earnings"
-            onClick={() => { window.location.href = "/delivery/earnings"; }}
+            className="dch-round-btn"
+            onClick={() => setMenuOpen(true)}
+            aria-label={t("driverHome.openMenu", "Open menu")}
           >
-            <span>{t("delivery.home.todaysEarnings", "Today's earnings")}</span>
-            <strong>
-              {todayEarnings?.amount
-                ? `${todayEarnings.amount} MRU`
-                : earningsLabel || "0.00 MRU"}
-            </strong>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
           </button>
-          {statusOnline ? (
+
+          <span className={`dch-pill ${statusOnline ? "is-online" : "is-offline"}`} role="status">
+            <span className="dch-pill__dot" aria-hidden="true" />
+            {statusOnline ? AVAILABILITY_LABELS.online : AVAILABILITY_LABELS.offline}
+          </span>
+
+          <div className="dch-bar__notify">
             <button
               type="button"
-              className="cce-availability is-online"
-              onClick={() => setConfirmOffline(true)}
+              className="dch-round-btn"
+              onClick={() => setNotifyOpen(true)}
+              aria-label={
+                notifyCount > 0
+                  ? t("driverHome.openNotificationsWithCount", { count: notifyCount })
+                  : t("driverHome.openNotifications")
+              }
             >
-              ONLINE
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <path
+                  d="M6 17h12l-1.6-2.4V10a4.4 4.4 0 0 0-8.8 0v4.6L6 17Zm4.4 2.4a1.8 1.8 0 0 0 3.2 0"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              {notifyCount > 0 ? (
+                <span className="dch-badge" aria-hidden="true">
+                  {notifyCount > 9 ? "9+" : notifyCount}
+                </span>
+              ) : null}
             </button>
-          ) : (
-            <span className="cce-availability is-offline" role="status">OFFLINE</span>
-          )}
+          </div>
         </div>
 
-        <div className="cce-topbar__notify cce-topbar__notify--menu-anchor">
-          <NotificationCenter
-            mode="delivery"
-            variant="inline"
-            hideTrigger
-            open={notifyOpen}
-            onOpenChange={setNotifyOpen}
-            onUnreadCountChange={setNotifyCount}
-          />
-        </div>
+        <button
+          type="button"
+          className="dch-earnings"
+          aria-label={t("driverHome.dailyEarnings")}
+          onClick={() => {
+            window.location.href = "/delivery/earnings";
+          }}
+        >
+          <span className="dch-earnings__icon" aria-hidden="true">
+            <CoinsIcon size={28} />
+          </span>
+          <span className="dch-earnings__text">
+            <strong>{formatDailyEarnings(todayEarnings?.amount)}</strong>
+            <span>{t("driverHome.dailyEarnings")}</span>
+          </span>
+        </button>
 
-        <div className="cce-topbar__actions">
-          <button
-            type="button"
-            className="cce-glass-btn cce-notify-btn"
-            onClick={() => setNotifyOpen(true)}
-            aria-label={
-              notifyCount > 0
-                ? t("shell.openNotificationsUnread", { count: notifyCount, defaultValue: `Open notifications — ${notifyCount} unread` })
-                : t("shell.openNotifications", "Open notifications")
-            }
-          >
-            🔔
-            {notifyCount > 0 ? (
-              <span className="cce-menu-btn__badge" aria-label={`${notifyCount} unread notifications`}>
-                {notifyCount > 9 ? "9+" : notifyCount}
-              </span>
-            ) : null}
-          </button>
-          <button type="button" className="cce-glass-btn cce-refresh-btn" onClick={onRefresh} aria-label="Refresh delivery dashboard">
-            ↻
-          </button>
-        </div>
+        {documentAlerts.length > 0 && !activeDelivery ? (
+          <div className="dch-alert" role="alert">
+            <p>
+              {documentAlerts.map((alert) => alert.label).join(", ")} — {t("driverHome.docsExpired")}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                window.location.href = "/delivery/documents";
+              }}
+            >
+              {t("driverHome.reviewDocuments")}
+            </button>
+          </div>
+        ) : null}
       </header>
 
-      {notice ? <div className="cce-toast">{notice}</div> : null}
-      {error ? <div className="cce-toast cce-toast--error">{error}</div> : null}
+      <div className="cce-topbar__notify cce-topbar__notify--menu-anchor dch-notify-anchor">
+        <NotificationCenter
+          mode="delivery"
+          variant="inline"
+          hideTrigger
+          open={notifyOpen}
+          onOpenChange={setNotifyOpen}
+          onUnreadCountChange={setNotifyCount}
+        />
+      </div>
+
+      {notice ? <div className="dch-toast">{notice}</div> : null}
+      {error ? <div className="dch-toast dch-toast--error">{error}</div> : null}
+
+      {!activeDelivery ? (
+        <button
+          type="button"
+          className={`dch-gps${showDock ? " has-dock" : ""}`}
+          aria-label={t("driverHome.recenterMap")}
+          onClick={() => setMapRecenterToken((value) => value + 1)}
+        >
+          <LocateIcon size={24} />
+        </button>
+      ) : null}
 
       {activeDelivery ? (
         <div className="cce-sheet-panel cce-sheet-panel--trip">
@@ -191,48 +226,37 @@ export function DeliveryCourierShell({
             <div className="bottom-sheet__content cce-sheet__content cce-sheet__content--trip">{children}</div>
           </div>
         </div>
-      ) : (
-        <CourierBottomSheet
-          state={resolvedSheet}
-          onStateChange={handleSheetChange}
-          contentClassName={resolvedSheet === "collapsed" ? "cce-sheet__content--peek" : ""}
-        >
-          {children}
-        </CourierBottomSheet>
-      )}
-
-      {!activeDelivery && onToggleOnline && !statusOnline ? (
-        <div className="cce-go">
-          <button
-            type="button"
-            className="cce-go__btn is-online"
-            disabled={onlineToggleLoading || onlineToggleDisabled}
-            onClick={onToggleOnline}
-          >
-            {onlineToggleLoading
-              ? t("delivery.home.updating", "Updating...")
-              : "GO ONLINE"}
-          </button>
-        </div>
       ) : null}
 
-      {confirmOffline && statusOnline ? (
-        <div className="cce-offline-confirm" role="dialog" aria-label="GO OFFLINE">
-          <button
-            type="button"
-            className="cce-offline-confirm__go"
-            disabled={onlineToggleLoading || onlineToggleDisabled}
-            onClick={() => {
-              setConfirmOffline(false);
-              onToggleOnline?.();
-            }}
-          >
-            {onlineToggleLoading ? t("delivery.home.updating", "Updating...") : "GO OFFLINE"}
-          </button>
-          <button type="button" className="cce-offline-confirm__cancel" onClick={() => setConfirmOffline(false)}>
-            {t("common.cancel", "Cancel")}
-          </button>
-        </div>
+      {showDock ? (
+        <section className="dch-dock" aria-label={t("driverHome.dashboardSheet")}>
+          <GoOnlineButton
+            isOnline={false}
+            variant="delivery"
+            loading={onlineToggleLoading}
+            disabled={onlineToggleDisabled}
+            onToggle={onToggleOnline}
+          />
+        </section>
+      ) : null}
+
+      {manageOpen && managementPanel && !activeDelivery ? (
+        <section className="dch-manage" role="dialog" aria-modal="true" aria-label={t("deliveryMenu.manage", "Delivery management")}>
+          <header className="dch-manage__bar">
+            <button
+              type="button"
+              className="dch-round-btn"
+              onClick={() => setManageOpen(false)}
+              aria-label={t("deliveryMenu.manageBack", "Back")}
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <h2>{t("deliveryMenu.manage", "Delivery management")}</h2>
+          </header>
+          <div className="dch-manage__body">{managementPanel}</div>
+        </section>
       ) : null}
 
       {showNav ? <CourierBottomNav activeNav={activeNav} /> : null}

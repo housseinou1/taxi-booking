@@ -201,12 +201,15 @@
     "openMenu": "Ouvrir le menu",
     "openNotifications": "Ouvrir les notifications",
     "openNotificationsWithCount": "Ouvrir les notifications — {{count}} non lues",
-    "onlineIndicator": "EN LIGNE",
+    "onlineIndicator": "ONLINE",
+    "dailyEarnings": "Gains du jour",
+    "offlineIndicator": "OFFLINE",
+    "recenterMap": "Centrer sur ma position",
     "youAreOnline": "Vous êtes en ligne.",
     "youAreOffline": "Vous êtes hors ligne.",
     "receivingRequests": "Vous recevez les demandes de course à proximité.",
     "goOnlineToAcceptTrips": "Passez en ligne pour accepter des courses.",
-    "goOnline": "Passer en ligne",
+    "goOnline": "GO ONLINE",
     "online": "En ligne",
     "tapToGoOffline": "Appuyez pour passer hors ligne",
     "connecting": "Connexion…",
@@ -774,6 +777,7 @@
     "level": "Niveau chauffeur",
     "money": "Paiements",
     "earnings": "Revenus",
+    "performance": "Performance et récompenses",
     "wallet": "Portefeuille et retraits",
     "inviteSection": "Inviter et gagner",
     "invite": "Programme Ambassadeur YALA",
@@ -783,8 +787,8 @@
     "logout": "Déconnexion",
     "logoutTitle": "Se déconnecter ?",
     "cancel": "Annuler",
-    "online": "En ligne",
-    "offline": "Hors ligne"
+    "online": "ONLINE",
+    "offline": "OFFLINE"
   },
   "deliveryMenu": {
     "label": "Menu coursier",
@@ -800,6 +804,8 @@
     "documents": "Mes documents",
     "work": "Activité",
     "history": "Historique des livraisons",
+    "manage": "Gestion des livraisons",
+    "manageBack": "Retour",
     "code": "Code coursier",
     "money": "Paiements",
     "earnings": "Revenus",
@@ -811,8 +817,8 @@
     "notifications": "Notifications",
     "support": "Assistance client",
     "logout": "Déconnexion",
-    "online": "En ligne",
-    "offline": "Hors ligne"
+    "online": "ONLINE",
+    "offline": "OFFLINE"
   },
   "riderMenu": {
     "label": "Menu client",

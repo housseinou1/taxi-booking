@@ -9,7 +9,6 @@ import DeliveryCourierOffer from "./DeliveryCourierOffer";
 import DeliveryCourierTrip from "./DeliveryCourierTrip";
 import DeliveryCourierComplete from "./DeliveryCourierComplete";
 import DeliveryChatSheet from "./DeliveryChatSheet";
-import DeliveryCourierHomeSheet from "./components/DeliveryCourierHomeSheet";
 import {
   apiRequest,
   CONNECTION_ERROR_MESSAGE,
@@ -21,6 +20,8 @@ import {
   STATUS_ORDER,
 } from "./DeliveryShared";
 import { DeliveryCourierShell } from "./DeliveryUberLayout";
+import DeliveryCourierHomeSheet from "./components/DeliveryCourierHomeSheet";
+import { pickNextWaitingOffer, pruneResolvedIds } from "./utils/offerQueue";
 import { getDeliveryVehicleLabel } from "./deliveryVehicleTypes";
 import useDeliveryCourierRealtime from "./useDeliveryCourierRealtime";
 import useCourierLocationReporter from "./useCourierLocationReporter";
@@ -140,6 +141,9 @@ export default function DeliveryCourierDashboard() {
   const [onlineTimeMs, setOnlineTimeMs] = useState(readStoredOnlineMs);
   const actionLockRef = useRef(false);
   const seenOfferIdsRef = useRef(new Set());
+  // Requests the courier already accepted, declined or let time out. They are never
+  // presented again while the server still lists them.
+  const resolvedOfferIdsRef = useRef(new Set());
   const offersBaselineReadyRef = useRef(false);
   const alertedOfferIdRef = useRef(null);
   const onlineSinceRef = useRef(null);
@@ -392,6 +396,7 @@ export default function DeliveryCourierDashboard() {
     if (!deliveryMode) {
       offersBaselineReadyRef.current = false;
       seenOfferIdsRef.current.clear();
+      resolvedOfferIdsRef.current.clear();
       return;
     }
     if (offersBaselineReadyRef.current || loading) return;
@@ -410,7 +415,9 @@ export default function DeliveryCourierDashboard() {
     );
     if (freshOffers.length === 0) return;
 
-    freshOffers.forEach((item) => seenOfferIdsRef.current.add(item.id));
+    freshOffers.forEach((item) => {
+      seenOfferIdsRef.current.add(item.id);
+    });
     const offer = freshOffers[0];
     setDismissedOfferId(null);
     setHighlightedOfferId(offer.id);
@@ -420,6 +427,27 @@ export default function DeliveryCourierDashboard() {
       body: `${offer.pickup || "Pickup"} → ${offer.destination || "Dropoff"} · ${offer.fare || "0"} MRU`,
     }).catch(() => {});
   }, [available, deliveryMode, activeDelivery]);
+
+  // Forget resolved requests the server no longer lists, so a genuine re-dispatch of the
+  // same delivery is presented again.
+  useEffect(() => {
+    if (!deliveryMode || loading) return;
+    pruneResolvedIds(resolvedOfferIdsRef.current, available);
+  }, [available, deliveryMode, loading]);
+
+  // The home screen has no inline request list (the bottom panel is hidden while online),
+  // so a request that was already waiting when the courier went online - or one that was
+  // pre-empted by a newer request, or that follows a resolved one - is presented in the
+  // same full-screen offer card as a new one. Exactly one card is shown at a time
+  // (showIncomingOffer), and a resolved request is never presented again.
+  useEffect(() => {
+    if (!deliveryMode || activeDelivery || showIncomingOffer || loading) return;
+    if (!offersBaselineReadyRef.current) return;
+    const next = pickNextWaitingOffer(available, resolvedOfferIdsRef.current);
+    if (!next) return;
+    setDismissedOfferId(null);
+    setHighlightedOfferId(next.id);
+  }, [available, deliveryMode, activeDelivery, showIncomingOffer, loading]);
 
   const saveDeliveryCities = async (cities) => {
     try {
@@ -490,6 +518,7 @@ export default function DeliveryCourierDashboard() {
         stopDeliveryOfferAlert();
         offersBaselineReadyRef.current = false;
         seenOfferIdsRef.current.clear();
+        resolvedOfferIdsRef.current.clear();
         setAvailable([]);
       }
       load().catch(() => {});
@@ -527,6 +556,7 @@ export default function DeliveryCourierDashboard() {
 
       let updated = await postDeliveryAction(delivery.id, action, body);
       mergeDeliveryUpdate(updated);
+      if (action === "accept") resolvedOfferIdsRef.current.add(delivery.id);
       setError("");
       showNotice(noticeMessage || `Delivery #${delivery.id} updated`);
       setDismissedOfferId(null);
@@ -594,6 +624,7 @@ export default function DeliveryCourierDashboard() {
   const handleDeclineOffer = async (delivery) => {
     stopDeliveryOfferAlert();
     alertedOfferIdRef.current = null;
+    resolvedOfferIdsRef.current.add(delivery.id);
     setDismissedOfferId(delivery.id);
     setHighlightedOfferId(null);
     try {
@@ -607,6 +638,7 @@ export default function DeliveryCourierDashboard() {
   const handleOfferTimeout = async (delivery) => {
     stopDeliveryOfferAlert();
     alertedOfferIdRef.current = null;
+    resolvedOfferIdsRef.current.add(delivery.id);
     setDismissedOfferId(delivery.id);
     setHighlightedOfferId(null);
     try {
@@ -724,37 +756,14 @@ export default function DeliveryCourierDashboard() {
         statusOnline={deliveryMode}
         notice={notice}
         error={error}
-        onRefresh={load}
         onToggleOnline={toggleMode}
         onlineToggleLoading={toggleBusy || modeLoading}
         onlineToggleDisabled={toggleBusy || modeLoading}
         activeDelivery={activeDelivery}
         incomingOfferActive={showIncomingOffer}
         todayEarnings={todayEarnings}
-        courierStats={courierStats}
-        earningsLabel={todayEarnings ? `${todayEarnings.amount} MRU` : "0 MRU"}
-        onlineTimeLabel={formatOnlineDuration(liveOnlineMs)}
-        sheetState={sheetState}
-        onSheetStateChange={setSheetState}
-      >
-        {activeDelivery ? (
-          <DeliveryCourierTrip
-            delivery={activeDelivery}
-            busy={actionBusy}
-            onArrive={() => act(activeDelivery, "arrive")}
-            onPickup={handlePickup}
-            onStart={() => act(activeDelivery, "start")}
-            onConfirm={handleConfirm}
-            onConfirmStop={handleConfirmStop}
-            onDeliveryException={handleDeliveryException}
-            onCancel={handleCourierCancel}
-            onCall={handleMaskedCall}
-            onChat={() => setChatOpen(true)}
-            chatUnread={chatUnread}
-            onResendPin={() => showNotice("PIN resend requested. Yala support can verify the recipient.")}
-            onAdminSupport={() => showNotice("Admin support request will be included with your review proof.")}
-          />
-        ) : (
+        documentAlerts={expiredDocAlerts}
+        managementPanel={
           <DeliveryCourierHomeSheet
             deliveryMode={deliveryMode}
             loading={loading}
@@ -774,10 +783,28 @@ export default function DeliveryCourierDashboard() {
             todayEarnings={todayEarnings}
             courierStats={courierStats}
             onlineTimeLabel={formatOnlineDuration(liveOnlineMs)}
-            sheetState={sheetState}
-            onSheetStateChange={setSheetState}
+            sheetState="half"
           />
-        )}
+        }
+      >
+        {activeDelivery ? (
+          <DeliveryCourierTrip
+            delivery={activeDelivery}
+            busy={actionBusy}
+            onArrive={() => act(activeDelivery, "arrive")}
+            onPickup={handlePickup}
+            onStart={() => act(activeDelivery, "start")}
+            onConfirm={handleConfirm}
+            onConfirmStop={handleConfirmStop}
+            onDeliveryException={handleDeliveryException}
+            onCancel={handleCourierCancel}
+            onCall={handleMaskedCall}
+            onChat={() => setChatOpen(true)}
+            chatUnread={chatUnread}
+            onResendPin={() => showNotice("PIN resend requested. Yala support can verify the recipient.")}
+            onAdminSupport={() => showNotice("Admin support request will be included with your review proof.")}
+          />
+        ) : null}
       </DeliveryCourierShell>
 
       {completedDelivery ? (

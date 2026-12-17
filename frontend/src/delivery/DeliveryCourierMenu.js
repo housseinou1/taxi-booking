@@ -6,6 +6,7 @@ import { stopBackgroundLocationTracking } from "../native/location";
 import Icon from "../design-system/components/Icon";
 import MauritaniaFlag from "../admin/employees/MauritaniaFlag";
 import { useCourierMenuData } from "./useCourierMenuData";
+import { AVAILABILITY_LABELS } from "../driver/utils/availabilityLabels";
 import "./delivery-courier-profile.css";
 
 const MENU_SECTIONS = [
@@ -31,6 +32,7 @@ const MENU_SECTIONS = [
   {
     titleKey: "deliveryMenu.work",
     items: [
+      { id: "manage", icon: "delivery", labelKey: "deliveryMenu.manage", action: "manage" },
       { id: "history", icon: "delivery", labelKey: "deliveryMenu.history", path: "/delivery/history" },
       { id: "code", icon: "documents", labelKey: "deliveryMenu.code", path: "/delivery/account#courier-code" },
     ],
@@ -80,6 +82,7 @@ export default function DeliveryCourierMenu({
   onClose,
   onGoOffline,
   onOpenNotifications,
+  onOpenManagement,
   notificationCount = 0,
 }) {
   const { t } = useTranslation();
@@ -119,7 +122,7 @@ export default function DeliveryCourierMenu({
               {t(`riderMenu.status.${verification}`)}
             </span>
             <span className={`delivery-uber__menu-status ${(online || profile?.online) ? "is-online" : "is-offline"}`}>
-              {(online || profile?.online) ? "ONLINE" : "OFFLINE"}
+              {(online || profile?.online) ? AVAILABILITY_LABELS.online : AVAILABILITY_LABELS.offline}
             </span>
           </div>
         </header>
@@ -143,6 +146,10 @@ export default function DeliveryCourierMenu({
                     onClick={() => {
                       if (item.action === "notifications") {
                         onOpenNotifications?.();
+                        return;
+                      }
+                      if (item.action === "manage") {
+                        onOpenManagement?.();
                         return;
                       }
                       navigate(item.path);
@@ -174,7 +181,7 @@ export default function DeliveryCourierMenu({
                 onGoOffline?.();
               }}
             >
-              GO OFFLINE
+              {AVAILABILITY_LABELS.goOffline}
             </button>
           ) : null}
           <button type="button" className="delivery-uber__menu-signout" onClick={courierLogout}>

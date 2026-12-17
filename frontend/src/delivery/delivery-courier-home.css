@@ -1,0 +1,394 @@
+/*
+ * YALA Delivery home screen — same design as YALA Driver.
+ *
+ *   top:     menu · OFFLINE (gray) / ONLINE (green) indicator · notifications, then daily earnings
+ *   OFFLINE: white dock with the large green GO ONLINE button (above the bottom navigation)
+ *   ONLINE:  no bottom panel, the map uses the whole screen
+ *
+ * Brand: green #006233, gold #FFC400, red #D01C1F, white #FFFFFF.
+ * Loaded after the other delivery stylesheets; selectors are scoped under `.dch`.
+ */
+.delivery-uber.dch {
+  --dch-green: #006233;
+  --dch-gold: #ffc400;
+  --dch-red: #d01c1f;
+  --dch-ink: #111827;
+  --dch-muted: #4b5563;
+  --dch-safe-top: var(--yala-safe-top, env(safe-area-inset-top, 0px));
+  --dch-safe-right: var(--yala-safe-right, env(safe-area-inset-right, 0px));
+  --dch-safe-bottom: var(--yala-safe-bottom, env(safe-area-inset-bottom, 0px));
+  --dch-safe-left: var(--yala-safe-left, env(safe-area-inset-left, 0px));
+  --cce-nav-height: calc(72px + var(--dch-safe-bottom));
+  --dch-nav-top: calc(var(--dch-safe-bottom) + 64px);
+}
+
+/* The map is light and uncluttered: drop the dark gradients of the old courier theme. */
+.delivery-uber.dch .delivery-uber__map-layer::before {
+  background: none;
+}
+
+/* Bottom navigation (kept): same bar, sized with the published safe-area inset */
+.delivery-uber--courier.delivery-uber--eats.delivery-uber--mauritania.dch .cce-nav {
+  bottom: 0;
+  height: calc(64px + var(--dch-safe-bottom));
+  padding-bottom: var(--dch-safe-bottom);
+}
+
+/* Main menu (holds GO OFFLINE): keep it clear of the status bar and home indicator */
+.delivery-uber.dch .delivery-uber__menu {
+  padding-top: calc(20px + var(--dch-safe-top));
+  padding-bottom: calc(24px + var(--dch-safe-bottom));
+}
+
+/* ── Top: controls + earnings ─────────────────────────────────────────────── */
+.dch-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: calc(var(--dch-safe-top) + 10px) calc(var(--dch-safe-right) + 14px) 0 calc(var(--dch-safe-left) + 14px);
+  pointer-events: none;
+}
+
+.dch-bar {
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 10px;
+}
+
+.dch-bar > * {
+  pointer-events: none;
+}
+
+.dch-bar > .dch-round-btn,
+.dch-bar__notify {
+  pointer-events: auto;
+}
+
+.dch-bar__notify {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dch-round-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  padding: 0;
+  border: 1px solid rgba(0, 98, 51, 0.16);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.97);
+  color: var(--dch-green);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dch-round-btn:active {
+  transform: scale(0.96);
+}
+
+.dch-badge {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--dch-gold);
+  color: var(--dch-ink);
+  border: 2px solid #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Status indicator: display only — going offline is done from the main menu */
+.dch-pill {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.dch-pill.is-online {
+  background: var(--dch-green);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px var(--dch-green), 0 6px 16px rgba(0, 98, 51, 0.35);
+}
+
+.dch-pill.is-offline {
+  background: #eceff1;
+  color: #4b5563;
+  border: 1px solid #d1d5db;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+}
+
+.dch-pill__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dch-pill.is-online .dch-pill__dot {
+  background: #ffffff;
+}
+
+.dch-pill.is-offline .dch-pill__dot {
+  background: #6b7280;
+}
+
+/* Daily earnings card — online and offline */
+.dch-earnings {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 176px;
+  max-width: calc(100% - 8px);
+  padding: 8px 22px 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.97);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.2);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dch-earnings__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.dch-earnings__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.dch-earnings__text strong {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-size: 1.3125rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--dch-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dch-earnings__text span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--dch-muted);
+}
+
+/* Expired-documents alert */
+.dch-alert {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fdecec;
+  color: var(--dch-red);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.dch-alert p {
+  flex: 1;
+  margin: 0;
+}
+
+.dch-alert button {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--dch-red);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--dch-red);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Notification panel anchor: right edge, just under the bell */
+.delivery-uber.dch .cce-topbar__notify.dch-notify-anchor {
+  top: calc(var(--dch-safe-top) + 10px);
+  left: auto;
+  right: calc(var(--dch-safe-right) + 14px);
+}
+
+.delivery-uber.dch .cce-topbar__notify--menu-anchor .sx-notification-panel {
+  top: 62px;
+  left: auto;
+  right: 0;
+  width: min(340px, calc(100vw - 28px));
+}
+
+/* Toasts sit below the earnings card */
+.dch-toast {
+  position: fixed;
+  top: calc(var(--dch-safe-top) + 150px);
+  left: calc(var(--dch-safe-left) + 16px);
+  right: calc(var(--dch-safe-right) + 16px);
+  z-index: 35;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(17, 24, 39, 0.94);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dch-toast--error {
+  background: rgba(208, 28, 31, 0.94);
+}
+
+/* ── GPS / recenter control ───────────────────────────────────────────────── */
+.dch-gps {
+  position: fixed;
+  z-index: 26;
+  inset-inline-end: calc(var(--dch-safe-right) + 14px);
+  bottom: calc(var(--dch-nav-top) + 16px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid rgba(0, 98, 51, 0.16);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.97);
+  color: var(--dch-green);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dch-gps.has-dock {
+  bottom: calc(var(--dch-nav-top) + 108px);
+}
+
+.dch-gps:active {
+  transform: scale(0.96);
+}
+
+/* ── Bottom dock (offline only): just the large GO ONLINE button ─────────── */
+.dch-dock {
+  position: fixed;
+  z-index: 26;
+  left: calc(var(--dch-safe-left) + 12px);
+  right: calc(var(--dch-safe-right) + 12px);
+  bottom: calc(var(--dch-nav-top) + 8px);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.22);
+}
+
+.dch :focus-visible {
+  outline: 3px solid var(--dch-gold);
+  outline-offset: 2px;
+}
+
+/* Landscape phones: keep the controls usable in the short viewport */
+@media (max-height: 480px) and (orientation: landscape) {
+  .dch-earnings {
+    display: none;
+  }
+
+  .dch-toast {
+    top: calc(var(--dch-safe-top) + 80px);
+  }
+}
+
+@media (max-width: 359px) {
+  .dch-pill {
+    padding: 0 14px;
+    font-size: 0.8125rem;
+    gap: 6px;
+  }
+
+  .dch-earnings__text strong {
+    font-size: 1.125rem;
+  }
+}
+
+/* ── Delivery management (opened from the main menu) ──────────────────────── */
+.dch-manage {
+  position: fixed;
+  inset: 0;
+  z-index: 33;
+  display: flex;
+  flex-direction: column;
+  /* Same dark panel the requests / stats used on the old bottom sheet */
+  background: #122c38;
+  color: #f8fafc;
+}
+
+.dch-manage__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(var(--dch-safe-top) + 10px) calc(var(--dch-safe-right) + 14px) 10px calc(var(--dch-safe-left) + 14px);
+  background: #122c38;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dch-manage__bar h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.dch-manage__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px calc(var(--dch-safe-right) + 14px) calc(var(--dch-nav-top) + 24px) calc(var(--dch-safe-left) + 14px);
+}

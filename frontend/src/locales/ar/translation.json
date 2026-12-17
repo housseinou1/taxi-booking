@@ -201,12 +201,15 @@
     "openMenu": "فتح القائمة",
     "openNotifications": "فتح الإشعارات",
     "openNotificationsWithCount": "فتح الإشعارات — {{count}} غير مقروءة",
-    "onlineIndicator": "متصل",
+    "onlineIndicator": "ONLINE",
+    "dailyEarnings": "أرباح اليوم",
+    "offlineIndicator": "OFFLINE",
+    "recenterMap": "التمركز على موقعي",
     "youAreOnline": "أنت متصل.",
     "youAreOffline": "أنت غير متصل.",
     "receivingRequests": "تتلقى طلبات الرحلات القريبة منك.",
     "goOnlineToAcceptTrips": "انتقل إلى متصل لبدء قبول الرحلات.",
-    "goOnline": "انتقل إلى متصل",
+    "goOnline": "GO ONLINE",
     "online": "متصل",
     "tapToGoOffline": "اضغط للانتقال إلى غير متصل",
     "connecting": "جارٍ الاتصال…",
@@ -774,6 +777,7 @@
     "level": "مستوى السائق",
     "money": "المدفوعات",
     "earnings": "الأرباح",
+    "performance": "الأداء والمكافآت",
     "wallet": "المحفظة والسحوبات",
     "inviteSection": "ادعُ واربح",
     "invite": "برنامج سفراء يالا",
@@ -783,8 +787,8 @@
     "logout": "تسجيل الخروج",
     "logoutTitle": "تسجيل الخروج؟",
     "cancel": "إلغاء",
-    "online": "متصل",
-    "offline": "غير متصل"
+    "online": "ONLINE",
+    "offline": "OFFLINE"
   },
   "deliveryMenu": {
     "label": "قائمة المندوب",
@@ -800,6 +804,8 @@
     "documents": "وثائقي",
     "work": "العمل",
     "history": "سجل التوصيل",
+    "manage": "إدارة التوصيل",
+    "manageBack": "رجوع",
     "code": "رمز المندوب",
     "money": "المدفوعات",
     "earnings": "الأرباح",
@@ -811,8 +817,8 @@
     "notifications": "الإشعارات",
     "support": "دعم العملاء",
     "logout": "تسجيل الخروج",
-    "online": "متصل",
-    "offline": "غير متصل"
+    "online": "ONLINE",
+    "offline": "OFFLINE"
   },
   "riderMenu": {
     "label": "قائمة الراكب",

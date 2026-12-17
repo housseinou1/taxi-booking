@@ -71,13 +71,13 @@ const stopIcon = new L.DivIcon({
 /**
  * Auto-centers map on driver position when no active ride
  */
-function MapAutoCenter({ position }) {
+function MapAutoCenter({ position, recenterToken = 0 }) {
   const map = useMap();
   useEffect(() => {
     if (position) {
       map.setView(position, map.getZoom(), { animate: true });
     }
-  }, [position, map]);
+  }, [position, map, recenterToken]);
   return null;
 }
 
@@ -112,6 +112,7 @@ function DriverMapCanvas({
   rideStops,
   courierMarkerIcon = null,
   routeColor = "#0B1220",
+  recenterToken = 0,
 }) {
   return (
     <div className="driver-map-container" data-testid="driver-map-container">
@@ -128,7 +129,9 @@ function DriverMapCanvas({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
 
-        {!activeRide && driverPosition ? <MapAutoCenter position={driverPosition} /> : null}
+        {!activeRide && driverPosition ? (
+          <MapAutoCenter position={driverPosition} recenterToken={recenterToken} />
+        ) : null}
         {activeRide && fitPoints ? <FitBounds points={fitPoints} /> : null}
 
         {driverPosition ? <Marker position={driverPosition} icon={courierMarkerIcon || driverIcon} /> : null}
@@ -203,6 +206,7 @@ export default function DriverMapView({
   routePath = [],
   courierMarkerIcon = null,
   routeColor = "#0B1220",
+  recenterToken = 0,
 }) {
   const instanceId = useId();
   const center = driverPosition || [18.0735, -15.9582];
@@ -250,6 +254,7 @@ export default function DriverMapView({
       rideStops={rideStops}
       courierMarkerIcon={courierMarkerIcon}
       routeColor={routeColor}
+      recenterToken={recenterToken}
     />
   );
 }

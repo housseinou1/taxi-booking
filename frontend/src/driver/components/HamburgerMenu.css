@@ -12,9 +12,9 @@
   --hm-line: #e6ebe8;
   --hm-soft: #f6f8f7;
   --hm-danger: #d7193f;
-  --hm-safe-top: env(safe-area-inset-top, 0px);
-  --hm-safe-bottom: env(safe-area-inset-bottom, 0px);
-  --hm-safe-left: env(safe-area-inset-left, 0px);
+  --hm-safe-top: var(--yala-safe-top, env(safe-area-inset-top, 0px));
+  --hm-safe-bottom: var(--yala-safe-bottom, env(safe-area-inset-bottom, 0px));
+  --hm-safe-left: var(--yala-safe-left, env(safe-area-inset-left, 0px));
 
   position: fixed;
   inset: 0;
@@ -28,7 +28,8 @@
 }
 
 .hm-offline {
-  margin: 16px 16px 0;
+  /* clear the status bar / notch: GO OFFLINE is the first element of the drawer */
+  margin: calc(16px + var(--hm-safe-top)) 16px 0;
   min-height: 48px;
   border-radius: 14px;
   border: 1px solid #D01C1F;
@@ -38,6 +39,14 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   cursor: pointer;
+}
+
+.hm-offline + .hm-header {
+  padding-top: 24px;
+}
+
+.hm-offline + .hm-header .hm-close {
+  top: 16px;
 }
 
 /* ─── Backdrop ─────────────────────────────────────────────────────────── */

@@ -202,11 +202,14 @@
     "openNotifications": "Open notifications",
     "openNotificationsWithCount": "Open notifications — {{count}} unread",
     "onlineIndicator": "ONLINE",
+    "dailyEarnings": "Daily earnings",
+    "offlineIndicator": "OFFLINE",
+    "recenterMap": "Center on my location",
     "youAreOnline": "You are online.",
     "youAreOffline": "You are offline.",
     "receivingRequests": "You are receiving nearby ride requests.",
     "goOnlineToAcceptTrips": "Go online to start accepting trips.",
-    "goOnline": "Go Online",
+    "goOnline": "GO ONLINE",
     "online": "Online",
     "tapToGoOffline": "Tap to go offline",
     "connecting": "Connecting…",
@@ -774,6 +777,7 @@
     "level": "Driver Level",
     "money": "Payments",
     "earnings": "Earnings",
+    "performance": "Performance & rewards",
     "wallet": "Wallet & Payouts",
     "inviteSection": "Invite & Earn",
     "invite": "YALA Ambassador Program",
@@ -783,8 +787,8 @@
     "logout": "Log out",
     "logoutTitle": "Log out?",
     "cancel": "Cancel",
-    "online": "Online",
-    "offline": "Offline"
+    "online": "ONLINE",
+    "offline": "OFFLINE"
   },
   "deliveryMenu": {
     "label": "Courier menu",
@@ -800,6 +804,8 @@
     "documents": "My Documents",
     "work": "Work",
     "history": "Delivery History",
+    "manage": "Delivery management",
+    "manageBack": "Back",
     "code": "Courier Code",
     "money": "Payments",
     "earnings": "Earnings",
@@ -811,8 +817,8 @@
     "notifications": "Notifications",
     "support": "Customer support",
     "logout": "Log out",
-    "online": "Online",
-    "offline": "Offline"
+    "online": "ONLINE",
+    "offline": "OFFLINE"
   },
   "riderMenu": {
     "label": "Rider menu",
