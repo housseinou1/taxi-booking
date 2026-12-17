@@ -23,9 +23,6 @@ import {
   startBreak,
 } from "./attendanceApi";
 import HrChrome, { useHrLang } from "./HrChrome";
-import VerificationCenter from "./VerificationCenter";
-import BreakNotificationCenter from "./BreakNotificationCenter";
-
 /**
  * Employees & HR -> Attendance Management (office + remote).
  *
@@ -43,11 +40,20 @@ const TABS = [
   { id: "corrections", label: "corrections" },
   { id: "schedules", label: "schedules" },
   { id: "exports", label: "reportsExports" },
-  { id: "verification", label: "hr-verification" },
-  { id: "notices", label: "hr-break-notices" },
 ];
 
 const CITIES = ["", "Nouakchott", "Nouadhibou"];
+
+function statusLabel(t, status) {
+  const key = `at_st_${status}`;
+  const text = t(key);
+  return text === key ? status : text;
+}
+
+function optionLabel(t, options, value) {
+  const found = options.find((item) => item.value === value);
+  return found ? t(found.label) : value;
+}
 
 export function minutesToHours(minutes) {
   const value = Number(minutes) || 0;
@@ -68,7 +74,7 @@ function initialAttendanceTab() {
   if (requested === "clock" || requested === "breaks") return "dashboard";
   if (requested === "leave") {
     // Leave requests and approvals live on their own page: Leave Management.
-    window.location.replace("/admin/hr/leave");
+    window.location.replace("/admin/attendance?section=leave");
     return "dashboard";
   }
   return TABS.some((item) => item.id === requested) ? requested : "dashboard";
@@ -194,7 +200,7 @@ export default function AttendanceManagementCenter() {
       <header className="attendance__head">
         <div>
           <span>{t("group")}</span>
-          <h2>{t("hr-attendance")}</h2>
+          <h2>{t("attendanceOnly")}</h2>
           <p>{t("attLead")}</p>
         </div>
         <div className="attendance__filters">
@@ -337,7 +343,7 @@ export default function AttendanceManagementCenter() {
               value={tabletNumber}
               placeholder="YAM110001LAR"
               onChange={(event) => setTabletNumber(event.target.value)}
-              aria-label="Tablet employee number"
+              aria-label={t("tabletNumber")}
             />
           </label>
           <div className="attendance__actions">
@@ -359,18 +365,18 @@ export default function AttendanceManagementCenter() {
             <input
               type="text"
               value={scanValue}
-              placeholder="Paste the scanned card value"
+              placeholder={t("at_qrPh")}
               onChange={(event) => setScanValue(event.target.value)}
-              aria-label="Card QR value"
+              aria-label={t("qrValue")}
             />
           </label>
           <div className="attendance__actions">
             <button
               type="button"
               disabled={working || !scanValue}
-              onClick={() => run(() => clockInByQr(scanValue), "QR clock-in recorded.")}
+              onClick={() => run(() => clockInByQr(scanValue), t("at_qrDone"))}
             >
-              QR clock-in
+              {t("at_qrClock")}
             </button>
           </div>
         </section>
@@ -395,17 +401,17 @@ export default function AttendanceManagementCenter() {
         <>
           <div className="attendance__stats">
             {[
-              ["Total employees", dashboard.total_employees],
-              ["Currently working", dashboard.working],
-              ["Office working", dashboard.office_working],
-              ["Remote working", dashboard.remote_working],
-              ["On break", dashboard.on_break],
-              ["Late arrivals", dashboard.late_arrivals],
-              ["Absent", dashboard.absent],
-              ["On approved leave", dashboard.on_approved_leave],
-              ["Completed shifts", dashboard.completed_shifts],
-              ["Missing clock-outs", dashboard.missed_clock_outs],
-              ["Overtime", minutesToHours(dashboard.overtime_minutes)],
+              [t("at_totalEmployees"), dashboard.total_employees],
+              [t("at_working"), dashboard.working],
+              [t("at_officeWorking"), dashboard.office_working],
+              [t("at_remoteWorking"), dashboard.remote_working],
+              [t("at_onBreak"), dashboard.on_break],
+              [t("at_late"), dashboard.late_arrivals],
+              [t("at_absent"), dashboard.absent],
+              [t("at_onLeave"), dashboard.on_approved_leave],
+              [t("at_completed"), dashboard.completed_shifts],
+              [t("at_missedOut"), dashboard.missed_clock_outs],
+              [t("at_overtime"), minutesToHours(dashboard.overtime_minutes)],
             ].map(([label, value]) => (
               <article key={label}>
                 <span>{label}</span>
@@ -416,21 +422,21 @@ export default function AttendanceManagementCenter() {
 
           {dashboard.holiday ? (
             <p className="attendance__meta">
-              Holiday: {dashboard.holiday.name} ({dashboard.holiday.date})
+              {t("at_holiday")}: {dashboard.holiday.name} ({dashboard.holiday.date})
             </p>
           ) : null}
 
-          <h3>Department attendance</h3>
+          <h3>{t("at_deptAttendance")}</h3>
           {dashboard.departments?.length ? (
             <table className="attendance__table">
               <thead>
                 <tr>
-                  <th>Department</th>
-                  <th>Present</th>
-                  <th>Late</th>
-                  <th>Remote</th>
-                  <th>Completed</th>
-                  <th>Overtime</th>
+                  <th>{t("at_department")}</th>
+                  <th>{t("at_present")}</th>
+                  <th>{t("at_lateShort")}</th>
+                  <th>{t("at_remoteShort")}</th>
+                  <th>{t("at_completedShort")}</th>
+                  <th>{t("at_overtime")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -447,16 +453,16 @@ export default function AttendanceManagementCenter() {
               </tbody>
             </table>
           ) : (
-            <p className="attendance__meta">No attendance recorded for this day yet.</p>
+            <p className="attendance__meta">{t("at_noAttendance")}</p>
           )}
 
           {dashboard.period ? (
             <>
-              <h3>{dashboard.view === "weekly" ? "Weekly" : "Monthly"} totals</h3>
+              <h3>{dashboard.view === "weekly" ? t("at_weeklyTotals") : t("at_monthlyTotals")}</h3>
               <p className="attendance__meta">
-                {dashboard.period.start} → {dashboard.period.end} · worked{" "}
-                {minutesToHours(dashboard.period.totals.worked_minutes)} · overtime{" "}
-                {dashboard.period.totals.overtime_hours}h · breaks{" "}
+                {dashboard.period.start} → {dashboard.period.end} · {t("at_workedLc")}{" "}
+                {minutesToHours(dashboard.period.totals.worked_minutes)} · {t("at_overtimeLc")}{" "}
+                {dashboard.period.totals.overtime_hours}h · {t("at_breaksLc")}{" "}
                 {minutesToHours(dashboard.period.totals.break_minutes)}
               </p>
             </>
@@ -466,42 +472,41 @@ export default function AttendanceManagementCenter() {
 
       {tab === "corrections" ? (
         <>
-          <h3>Request a correction</h3>
+          <h3>{t("at_reqCorrection")}</h3>
           <p className="attendance__meta">
-            Corrections never overwrite the original record: HR approval applies the new time and
-            the original is preserved with a full audit trail.
+            {t("at_corrNote")}
           </p>
           <div className="attendance__clock-row">
             <label>
-              <span>Work date</span>
+              <span>{t("at_workDate")}</span>
               <input
                 type="date"
                 value={correction.work_date}
                 onChange={(event) =>
                   setCorrection({ ...correction, work_date: event.target.value })
                 }
-                aria-label="Correction work date"
+                aria-label={t("at_workDate")}
               />
             </label>
             <label>
-              <span>Corrected clock-out</span>
+              <span>{t("at_corrOut")}</span>
               <input
                 type="datetime-local"
                 value={correction.requested_clock_out}
                 onChange={(event) =>
                   setCorrection({ ...correction, requested_clock_out: event.target.value })
                 }
-                aria-label="Corrected clock out"
+                aria-label={t("at_corrOut")}
               />
             </label>
           </div>
           <label>
-            <span>Reason</span>
+            <span>{t("at_reason")}</span>
             <input
               type="text"
               value={correction.reason}
               onChange={(event) => setCorrection({ ...correction, reason: event.target.value })}
-              aria-label="Correction reason"
+              aria-label={t("at_reason")}
             />
           </label>
           <div className="attendance__actions">
@@ -518,23 +523,23 @@ export default function AttendanceManagementCenter() {
                         : undefined,
                       reason: correction.reason,
                     }),
-                  "Correction request submitted."
+                  t("at_corrSubmitted")
                 )
               }
             >
-              Submit request
+              {t("at_submit")}
             </button>
           </div>
 
-          <h3>Correction requests</h3>
+          <h3>{t("at_corrRequests")}</h3>
           <table className="attendance__table">
             <thead>
               <tr>
-                <th>Employee</th>
-                <th>Date</th>
-                <th>Reason</th>
-                <th>Status</th>
-                <th>Review</th>
+                <th>{t("at_employee")}</th>
+                <th>{t("at_date")}</th>
+                <th>{t("at_reason")}</th>
+                <th>{t("at_status")}</th>
+                <th>{t("at_review")}</th>
               </tr>
             </thead>
             <tbody>
@@ -545,7 +550,7 @@ export default function AttendanceManagementCenter() {
                   </td>
                   <td>{row.work_date}</td>
                   <td>{row.reason}</td>
-                  <td>{row.status}</td>
+                  <td>{statusLabel(t, row.status)}</td>
                   <td>
                     {row.status === "pending" ? (
                       <>
@@ -553,19 +558,19 @@ export default function AttendanceManagementCenter() {
                           type="button"
                           disabled={working}
                           onClick={() =>
-                            run(() => reviewCorrection(row.id, "approve"), "Correction approved.")
+                            run(() => reviewCorrection(row.id, "approve"), t("at_corrApproved"))
                           }
                         >
-                          Approve
+                          {t("at_approve")}
                         </button>{" "}
                         <button
                           type="button"
                           disabled={working}
                           onClick={() =>
-                            run(() => reviewCorrection(row.id, "reject"), "Correction rejected.")
+                            run(() => reviewCorrection(row.id, "reject"), t("at_corrRejected"))
                           }
                         >
-                          Reject
+                          {t("at_reject")}
                         </button>
                       </>
                     ) : (
@@ -576,7 +581,7 @@ export default function AttendanceManagementCenter() {
               ))}
               {corrections.length === 0 ? (
                 <tr>
-                  <td colSpan={5}>No correction requests.</td>
+                  <td colSpan={5}>{t("at_noCorr")}</td>
                 </tr>
               ) : null}
             </tbody>
@@ -587,36 +592,36 @@ export default function AttendanceManagementCenter() {
       {["late", "absences", "overtime"].includes(tab) ? (
         <>
           <h3>
-            {tab === "late" ? "Late arrivals" : tab === "absences" ? "Absences" : "Overtime"}
+            {tab === "late" ? t("lateArrivals") : tab === "absences" ? t("absences") : t("overtime")}
           </h3>
           {tab === "absences" ? (
             <>
-              <h4>On approved leave</h4>
+              <h4>{t("at_onLeave")}</h4>
               <ul>
                 {(issues?.on_leave || []).map((row) => (
                   <li key={row.employee_number}>
                     {row.employee_name} ({row.employee_number})
                   </li>
                 ))}
-                {(issues?.on_leave || []).length === 0 ? <li>None</li> : null}
+                {(issues?.on_leave || []).length === 0 ? <li>{t("at_none")}</li> : null}
               </ul>
-              <h4>Absent</h4>
+              <h4>{t("at_absent")}</h4>
               <ul>
                 {(issues?.absent || []).map((row) => (
                   <li key={row.employee_number}>
                     {row.employee_name} ({row.employee_number})
                   </li>
                 ))}
-                {(issues?.absent || []).length === 0 ? <li>None</li> : null}
+                {(issues?.absent || []).length === 0 ? <li>{t("at_none")}</li> : null}
               </ul>
             </>
           ) : (
             <table className="attendance__table">
               <thead>
                 <tr>
-                  <th>Employee</th>
-                  <th>{tab === "late" ? "Late" : "Overtime"}</th>
-                  <th>Worked</th>
+                  <th>{t("at_employee")}</th>
+                  <th>{tab === "late" ? t("at_lateCol") : t("at_overtime")}</th>
+                  <th>{t("at_worked")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -633,7 +638,7 @@ export default function AttendanceManagementCenter() {
                 ))}
                 {(issues?.rows || []).length === 0 ? (
                   <tr>
-                    <td colSpan={3}>Nothing recorded for this day.</td>
+                    <td colSpan={3}>{t("at_nothing")}</td>
                   </tr>
                 ) : null}
               </tbody>
@@ -644,31 +649,30 @@ export default function AttendanceManagementCenter() {
 
       {tab === "schedules" ? (
         <>
-          <h3>Assign a work schedule (HR Manager)</h3>
+          <h3>{t("at_assign")}</h3>
           <p className="attendance__meta">
-            Supports full-time, part-time, flexible, office-based, remote and hybrid arrangements,
-            each with the employee&apos;s own display timezone (remote staff abroad included).
+            {t("at_scheduleNote")}
           </p>
           <div className="attendance__clock-row">
             <label>
-              <span>Employee number</span>
+              <span>{t("at_employeeNumber")}</span>
               <input
                 type="text"
                 value={scheduleForm.employee_number}
                 onChange={(event) =>
                   setScheduleForm({ ...scheduleForm, employee_number: event.target.value })
                 }
-                aria-label="Schedule employee number"
+                aria-label={t("at_employeeNumber")}
               />
             </label>
             <label>
-              <span>Schedule</span>
+              <span>{t("at_schedule")}</span>
               <select
                 value={scheduleForm.schedule_type}
                 onChange={(event) =>
                   setScheduleForm({ ...scheduleForm, schedule_type: event.target.value })
                 }
-                aria-label="Schedule type"
+                aria-label={t("at_schedule")}
               >
                 {SCHEDULE_TYPES.map((item) => (
                   <option key={item.value} value={item.value}>
@@ -678,13 +682,13 @@ export default function AttendanceManagementCenter() {
               </select>
             </label>
             <label>
-              <span>Work mode</span>
+              <span>{t("at_workMode")}</span>
               <select
                 value={scheduleForm.work_mode}
                 onChange={(event) =>
                   setScheduleForm({ ...scheduleForm, work_mode: event.target.value })
                 }
-                aria-label="Schedule work mode"
+                aria-label={t("at_workMode")}
               >
                 {WORK_MODES.map((item) => (
                   <option key={item.value} value={item.value}>
@@ -694,26 +698,26 @@ export default function AttendanceManagementCenter() {
               </select>
             </label>
             <label>
-              <span>Arrangement</span>
+              <span>{t("at_arrangement")}</span>
               <input
                 type="text"
                 value={scheduleForm.arrangement}
-                placeholder="e.g. Hybrid: Mon/Wed in office"
+                placeholder={t("at_arrangementPh")}
                 onChange={(event) =>
                   setScheduleForm({ ...scheduleForm, arrangement: event.target.value })
                 }
-                aria-label="Schedule arrangement"
+                aria-label={t("at_arrangement")}
               />
             </label>
             <label>
-              <span>Display timezone</span>
+              <span>{t("at_timezone")}</span>
               <input
                 type="text"
                 value={scheduleForm.timezone}
                 onChange={(event) =>
                   setScheduleForm({ ...scheduleForm, timezone: event.target.value })
                 }
-                aria-label="Schedule timezone"
+                aria-label={t("at_timezone")}
               />
             </label>
           </div>
@@ -721,22 +725,22 @@ export default function AttendanceManagementCenter() {
             <button
               type="button"
               disabled={working || !scheduleForm.employee_number}
-              onClick={() => run(() => saveWorkSchedule(scheduleForm), "Work schedule saved.")}
+              onClick={() => run(() => saveWorkSchedule(scheduleForm), t("at_scheduleSaved"))}
             >
-              Save schedule
+              {t("at_saveSchedule")}
             </button>
           </div>
 
-          <h4>Assigned schedules</h4>
+          <h4>{t("at_assigned")}</h4>
           <table className="attendance__table">
             <thead>
               <tr>
-                <th>Employee</th>
-                <th>Department</th>
-                <th>Office</th>
-                <th>Schedule</th>
-                <th>Work mode</th>
-                <th>Timezone</th>
+                <th>{t("at_employee")}</th>
+                <th>{t("at_department")}</th>
+                <th>{t("at_office")}</th>
+                <th>{t("at_schedule")}</th>
+                <th>{t("at_workMode")}</th>
+                <th>{t("at_tz")}</th>
               </tr>
             </thead>
             <tbody>
@@ -747,14 +751,14 @@ export default function AttendanceManagementCenter() {
                   </td>
                   <td>{row.department || "—"}</td>
                   <td>{row.office}</td>
-                  <td>{row.schedule_type}</td>
-                  <td>{row.work_mode}</td>
+                  <td>{optionLabel(t, SCHEDULE_TYPES, row.schedule_type)}</td>
+                  <td>{optionLabel(t, WORK_MODES, row.work_mode)}</td>
                   <td>{row.timezone}</td>
                 </tr>
               ))}
               {schedules.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>No schedules assigned yet.</td>
+                  <td colSpan={6}>{t("at_noSchedules")}</td>
                 </tr>
               ) : null}
             </tbody>
@@ -762,24 +766,19 @@ export default function AttendanceManagementCenter() {
         </>
       ) : null}
 
-      {tab === "verification" ? <VerificationCenter /> : null}
-
-      {tab === "notices" ? <BreakNotificationCenter /> : null}
-
-      {tab === "exports" ? (
+     {tab === "exports" ? (
         <>
-          <h3>Reports &amp; exports</h3>
+          <h3>{t("at_exportsTitle")}</h3>
           <p className="attendance__meta">
-            Authorised CSV and PDF exports for the selected period and office. Grouped reports
-            summarise by department, work mode (office/remote) or office.
+            {t("at_exportsNote")}
           </p>
           <div className="attendance__actions">
             {[
-              ["Daily CSV", { format: "csv" }],
-              ["Daily PDF", { format: "pdf" }],
-              ["Department CSV", { format: "csv", group: "department" }],
-              ["Office / remote CSV", { format: "csv", group: "work_mode" }],
-              ["Remote only CSV", { format: "csv", work_mode: "remote" }],
+              [t("at_exDaily"), { format: "csv" }],
+              [t("at_exDailyPdf"), { format: "pdf" }],
+              [t("at_exDept"), { format: "csv", group: "department" }],
+              [t("at_exMode"), { format: "csv", group: "work_mode" }],
+              [t("at_exRemote"), { format: "csv", work_mode: "remote" }],
             ].map(([label, options]) => (
               <button
                 key={label}
@@ -794,7 +793,7 @@ export default function AttendanceManagementCenter() {
                         city: city || undefined,
                         ...options,
                       }),
-                    `${label} downloaded.`
+                    `${label} — ${t("at_downloaded")}`
                   )
                 }
               >

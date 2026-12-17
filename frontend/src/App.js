@@ -75,17 +75,11 @@ import CityTransferApprovalsCenter from "./admin/city/CityTransferApprovalsCente
 import EmployeeManagementCenter from "./admin/employees/EmployeeManagementCenter";
 import EmployeeIdCardsPage from "./admin/employees/EmployeeIdCardsPage";
 import {
-  HrContractsPage,
+  HrAttendanceLeavePage,
   HrDashboardPage,
-  HrDepartmentsPage,
-  HrDocumentsPage,
-  HrLeavePage,
+  HrOrganizationPage,
   HrPayrollPage,
-  HrPerformancePage,
-  HrRecruitmentPage,
-  HrReportsPage,
-} from "./admin/employees/HrPages";
-import AttendanceManagementCenter from "./admin/employees/AttendanceManagementCenter";
+} from "./admin/employees/HrSections";
 import FinanceOperationsCenter from "./admin/finance/FinanceOperationsCenter";
 import ZawajFinanceCenter from "./admin/zawaj/ZawajFinanceCenter";
 import LaunchCommandCenter from "./admin/ops-center/LaunchCommandCenter";
@@ -622,21 +616,22 @@ function App() {
     else if (currentPath === "/admin/administration/city-transfers") setPage("admin-city-transfers");
     else if (currentPath === "/admin/employees/id-cards") setPage("admin-id-cards");
     else if (currentPath === "/admin/employees") setPage("admin-employees");
-    else if (currentPath === "/admin/employee-recognition") window.location.replace("/admin/hr/performance");
-  else if (currentPath === "/admin/attendance") setPage("admin-attendance");
-    else if (currentPath === "/admin/hr/departments") setPage("admin-hr-departments");
-    else if (currentPath === "/admin/hr/contracts") setPage("admin-hr-contracts");
-    else if (currentPath === "/admin/hr/documents") setPage("admin-hr-documents");
+    else if (currentPath === "/admin/employee-recognition") window.location.replace("/admin/hr/organization?tab=certificates");
+    else if (currentPath === "/admin/attendance") setPage("admin-attendance");
+    else if (currentPath === "/admin/hr/organization") setPage("admin-hr-organization");
     else if (currentPath === "/admin/hr/payroll") setPage("admin-hr-payroll");
-    else if (currentPath === "/admin/hr/reports") setPage("admin-hr-reports");
-    else if (currentPath === "/admin/hr/recruitment") setPage("admin-hr-recruitment");
-    else if (currentPath === "/admin/hr/leave") setPage("admin-hr-leave");
-    else if (currentPath === "/admin/hr/performance") setPage("admin-hr-performance");
-    // Retired duplicate HR entry points: old bookmarks land on the one page that owns the work.
+    // Retired HR pages: each old address opens the tab of the six-section layout that now owns it.
+    else if (currentPath === "/admin/hr/departments") window.location.replace("/admin/hr/organization?tab=departments");
+    else if (currentPath === "/admin/hr/performance") window.location.replace("/admin/hr/organization?tab=performance");
+    else if (currentPath === "/admin/hr/recruitment") window.location.replace("/admin/employees?view=recruitment");
+    else if (currentPath === "/admin/hr/contracts") window.location.replace("/admin/employees?view=contracts");
+    else if (currentPath === "/admin/hr/documents") window.location.replace("/admin/employees?view=documents");
+    else if (currentPath === "/admin/hr/leave") window.location.replace("/admin/attendance?section=leave");
+    else if (currentPath === "/admin/hr/reports") window.location.replace("/admin/hr?tab=reports");
     else if (currentPath === "/admin/hr/operations") window.location.replace("/admin/hr");
     else if (currentPath === "/admin/hr") setPage("admin-hr-dashboard");
-    else if (currentPath === "/admin/verification") window.location.replace("/admin/attendance?tab=verification");
-    else if (currentPath === "/admin/break-notifications") window.location.replace("/admin/attendance?tab=notices");
+    else if (currentPath === "/admin/verification") window.location.replace("/admin/attendance?section=verification");
+    else if (currentPath === "/admin/break-notifications") window.location.replace("/admin/attendance?section=notices");
     else if (currentPath === "/admin/finance-ops") setPage("admin-finance-ops");
     else if (currentPath === "/admin/finance-approvals") setPage("admin-finance-approvals");
     else if (currentPath === "/admin/zawaj-finance") setPage("admin-zawaj-finance");
@@ -1744,48 +1739,20 @@ function App() {
     );
   }
   if (page === "admin-attendance") {
-    // Employees & HR -> Attendance Management (office + remote).
-    //
-    // Backend: employees/views_attendance.py. Clock-in supports the employee portal, an
-    // authorized office tablet, and an employee ID-card QR scan — a scan alone never
-    // authenticates the employee (the endpoint requires a staff session), and no GPS,
-    // camera or facial recognition is used anywhere.
-    return withInstall(
-      <AdminShellPage pathname="/admin/attendance" title="Attendance Management">
-        <AttendanceManagementCenter />
-      </AdminShellPage>
-    );
+    // Attendance & Leave: attendance, leave, exit and absence, verification and break notices.
+    return withInstall(<HrAttendanceLeavePage />);
   }
-
   if (page === "admin-hr-dashboard") {
     return withInstall(<HrDashboardPage />);
   }
-  if (page === "admin-hr-departments") {
-    return withInstall(<HrDepartmentsPage />);
-  }
-  if (page === "admin-hr-contracts") {
-    return withInstall(<HrContractsPage />);
-  }
-  if (page === "admin-hr-documents") {
-    return withInstall(<HrDocumentsPage />);
+  if (page === "admin-hr-organization") {
+    return withInstall(<HrOrganizationPage />);
   }
   if (page === "admin-hr-payroll") {
     return withInstall(<HrPayrollPage />);
   }
-  if (page === "admin-hr-reports") {
-    return withInstall(<HrReportsPage />);
-  }
   if (page === "admin-id-cards") {
     return withInstall(<EmployeeIdCardsPage />);
-  }
-  if (page === "admin-hr-recruitment") {
-    return withInstall(<HrRecruitmentPage />);
-  }
-  if (page === "admin-hr-leave") {
-    return withInstall(<HrLeavePage />);
-  }
-  if (page === "admin-hr-performance") {
-    return withInstall(<HrPerformancePage />);
   }
   if (page === "admin-employees") {
     return withInstall(<EmployeeManagementCenter />);

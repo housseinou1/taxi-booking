@@ -8,19 +8,13 @@ const EXPECTED_IDS = [
   "hr-dashboard",
   "hr-employees",
   "hr-id-cards",
-  "hr-recruitment",
-  "hr-contracts",
+  "hr-organization",
   "hr-attendance",
-  "hr-leave",
   "hr-payroll",
-  "hr-departments",
-  "hr-documents",
-  "hr-performance",
-  "hr-reports",
 ];
 
 describe("HR navigation restructure", () => {
-  test("one HR group exposes the twelve dedicated sections in order", () => {
+  test("one HR group exposes the six sections in order", () => {
     expect(hrGroup.children.map((c) => c.id)).toEqual(EXPECTED_IDS);
   });
 

@@ -130,7 +130,7 @@ export default function EmployeeRecognitionCenter() {
   return (
     <div className="emprec">
       <header className="emprec__header">
-        <h1 className="emprec__title">Employee Recognition</h1>
+        <h2 className="emprec__title">Employee Recognition</h2>
         <p className="emprec__subtitle">
           CEO-issued acknowledgement certificates — verified identity, secure
           numbers, QR verification, green-and-gold print design.

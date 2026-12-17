@@ -8,28 +8,24 @@ import EmployeeDirectory from "./EmployeeDirectory";
 import EmployeeRegistrationForm from "./EmployeeRegistrationForm";
 import EmployeeProfile from "./EmployeeProfile";
 import HrManagementCenter from "./HrManagementCenter";
+import { ContractsBody, DocumentsBody, RecruitmentBody } from "./HrPages";
+import { HrTabs } from "./HrWidgets";
 import "../beta/BetaDashboard.css";
 import "./EmployeeManagementCenter.css";
 import HrChrome, { useHrLang } from "./HrChrome";
 
-const TABS = [
-  { id: "directory", labelKey: "hr-directory" },
-  { id: "register", labelKey: "hr-register" },
-  { id: "discipline", labelKey: "hrTab_discipline" },
-  { id: "policy", labelKey: "hrTab_policy" },
-];
+/**
+ * Employee Management — one page for people, hiring and records:
+ *   Directory | Registration | Hiring ▾ (Recruitment, Contracts) | Records ▾ (Documents, Discipline, Policy)
+ * Each tab is owned by exactly one component; nothing here is repeated on another HR page.
+ */
+const VIEWS = ["directory", "register", "recruitment", "contracts", "documents", "discipline", "policy"];
 
 function initialTabFromLocation() {
   const params = new URLSearchParams(window.location.search);
   const view = (params.get("view") || "").toLowerCase();
-  if (view === "register" || view === "registration") return "register";
-  if (view === "discipline" || view === "policy") return view;
-  return "directory";
-}
-
-function titleKeyForTab(tab) {
-  if (tab === "register") return "hr-register";
-  return "hr-employees";
+  if (view === "registration") return "register";
+  return VIEWS.includes(view) ? view : "directory";
 }
 
 function EmployeeManagementCenterInner() {
@@ -103,53 +99,64 @@ function EmployeeManagementCenterInner() {
     );
   }
 
+  const entries = [
+    { id: "directory", label: t("hr-directory") },
+    { id: "register", label: t("hr-register") },
+    {
+      key: "hiring",
+      label: t("menu_hiring"),
+      items: [
+        { id: "recruitment", label: t("hr-recruitment") },
+        { id: "contracts", label: t("hr-contracts") },
+      ],
+    },
+    {
+      key: "records",
+      label: t("menu_records"),
+      items: [
+        { id: "documents", label: t("hr-documents") },
+        { id: "discipline", label: t("hrTab_discipline") },
+        { id: "policy", label: t("hrTab_policy") },
+      ],
+    },
+  ];
+
+  // Directory, registration and the HR centres keep the existing "beta" panel styling;
+  // hiring and records pages use the HR green panel directly.
+  const inPanel = tab === "directory" || tab === "register" || tab === "discipline" || tab === "policy";
+
   return (
     <HrChrome>
-    <div className="beta emp-center">
-      <h1 className="yala-hr__title">{t(titleKeyForTab(tab))}</h1>
-      <div className="emp-tabs" role="tablist" aria-label={t("hr-employees")}>
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            className={`emp-tab ${tab === item.id ? "emp-tab--active" : ""}`.trim()}
-            onClick={() => selectTab(item.id)}
-          >
-            {t(item.labelKey)}
-          </button>
-        ))}
-      </div>
+      <HrTabs label={t("hr-employees")} entries={entries} active={tab} onChange={selectTab} />
 
-      {tab === "directory" ? (
-        <EmployeeDirectory
-          reloadKey={directoryReloadKey}
-          notify={notify}
-          onSelectEmployee={openProfile}
-        />
+      {inPanel ? (
+        <div className="beta emp-center">
+          {tab === "directory" ? (
+            <EmployeeDirectory
+              reloadKey={directoryReloadKey}
+              notify={notify}
+              onSelectEmployee={openProfile}
+            />
+          ) : null}
+          {tab === "register" ? (
+            <EmployeeRegistrationForm notify={notify} onRegistered={openProfile} />
+          ) : null}
+          {tab === "discipline" || tab === "policy" ? (
+            <HrManagementCenter key={tab} tabs={[tab]} embedded />
+          ) : null}
+        </div>
       ) : null}
 
-      {tab === "register" ? (
-        <EmployeeRegistrationForm
-          notify={notify}
-          onRegistered={openProfile}
-        />
-      ) : null}
-
-      {tab === "discipline" || tab === "policy" ? (
-        <HrManagementCenter key={tab} tabs={[tab]} embedded />
-      ) : null}
-    </div>
+      {tab === "recruitment" ? <RecruitmentBody /> : null}
+      {tab === "contracts" ? <ContractsBody /> : null}
+      {tab === "documents" ? <DocumentsBody /> : null}
     </HrChrome>
   );
 }
-
 export default function EmployeeManagementCenter() {
   const { t } = useHrLang();
-  const titleKey = titleKeyForTab(initialTabFromLocation());
   return (
-    <AdminShellPage pathname="/admin/employees" title={t(titleKey)}>
+    <AdminShellPage pathname="/admin/employees" title={t("hr-employees")}>
       <EmployeeManagementCenterInner />
     </AdminShellPage>
   );

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { fetchEmployees } from "./employeesApi";
 
@@ -190,4 +190,150 @@ export function downloadCsv(filename, columns, rows) {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+/* ───────────────────────── Section tabs and dropdown menus ───────────────────────── */
+
+export function readUrlTab(param, ids, fallback) {
+  try {
+    const value = new URLSearchParams(window.location.search).get(param);
+    return ids.includes(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Active tab kept in the URL (?param=id) so a section can be bookmarked and old links still land. */
+export function useUrlTab(param, ids, fallback, initial) {
+  const key = ids.join("|");
+  const [tab, setTab] = useState(() => initial || readUrlTab(param, ids, fallback));
+
+  useEffect(() => {
+    const sync = () => setTab(readUrlTab(param, key.split("|"), fallback));
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [param, key, fallback]);
+
+  const select = useCallback(
+    (next) => {
+      setTab(next);
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set(param, next);
+        window.history.replaceState({}, "", url.pathname + url.search);
+      } catch {
+        // History is unavailable outside a browser; the tab still switches.
+      }
+    },
+    [param]
+  );
+
+  return [tab, select];
+}
+
+/**
+ * Tabs with optional dropdown menus. `entries` are `{ id, label }` or
+ * `{ key, label, items: [{ id, label }] }`. On narrow screens the bar collapses
+ * into one grouped drop-down list so nothing overflows.
+ */
+export function HrTabs({ label, entries, active, onChange }) {
+  const [openMenu, setOpenMenu] = useState("");
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!openMenu) return undefined;
+    const close = (event) => {
+      if (event.type === "keydown" && event.key !== "Escape") return;
+      if (event.type === "mousedown" && wrapRef.current?.contains(event.target)) return;
+      setOpenMenu("");
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [openMenu]);
+
+  const choose = (id) => {
+    setOpenMenu("");
+    onChange(id);
+  };
+
+  return (
+    <div className="yala-hr__tabs-wrap" ref={wrapRef}>
+      <nav className="yala-hr__tabs" aria-label={label}>
+        {entries.map((entry) => {
+          if (!entry.items) {
+            const isActive = entry.id === active;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                className={`yala-hr__tab${isActive ? " yala-hr__tab--active" : ""}`}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => choose(entry.id)}
+              >
+                {entry.label}
+              </button>
+            );
+          }
+          const current = entry.items.find((item) => item.id === active);
+          const isOpen = openMenu === entry.key;
+          return (
+            <div key={entry.key} className="yala-hr__menu">
+              <button
+                type="button"
+                className={`yala-hr__tab yala-hr__tab--menu${current ? " yala-hr__tab--active" : ""}`}
+                aria-haspopup="true"
+                aria-expanded={isOpen}
+                onClick={() => setOpenMenu(isOpen ? "" : entry.key)}
+              >
+                {current ? `${entry.label}: ${current.label}` : entry.label}
+                <span aria-hidden="true"> ▾</span>
+              </button>
+              {isOpen ? (
+                <ul className="yala-hr__menu-list">
+                  {entry.items.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={item.id === active ? "yala-hr__menu-item yala-hr__menu-item--active" : "yala-hr__menu-item"}
+                        aria-current={item.id === active ? "page" : undefined}
+                        onClick={() => choose(item.id)}
+                      >
+                        {item.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          );
+        })}
+      </nav>
+      <select
+        className="yala-hr__tabs-select"
+        aria-label={label}
+        value={active}
+        onChange={(event) => choose(event.target.value)}
+      >
+        {entries.map((entry) =>
+          entry.items ? (
+            <optgroup key={entry.key} label={entry.label}>
+              {entry.items.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </optgroup>
+          ) : (
+            <option key={entry.id} value={entry.id}>
+              {entry.label}
+            </option>
+          )
+        )}
+      </select>
+    </div>
+  );
 }

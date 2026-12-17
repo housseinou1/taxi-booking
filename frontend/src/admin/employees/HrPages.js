@@ -24,8 +24,6 @@ import {
 } from "./employeesApi";
 import { createLeave, decideLeave, fetchDashboard, fetchLeave, LEAVE_TYPES } from "./attendanceApi";
 import HrChrome, { useHrLang } from "./HrChrome";
-import HrManagementCenter from "./HrManagementCenter";
-import EmployeeRecognitionCenter from "./EmployeeRecognitionCenter";
 import {
   Collapsible,
   CountTable,
@@ -124,13 +122,13 @@ function DashboardBody() {
   if (error && !stats && !attendance) return <p>{t("loadError")}</p>;
 
   const alerts = [
-    [t("pendingHr"), stats?.pending_hr_verification, "/admin/hr/recruitment"],
-    [t("pendingCeo"), stats?.pending_ceo_approval, "/admin/hr/recruitment"],
-    [t("pendingLeave"), stats?.leave_pending, "/admin/hr/leave"],
+    [t("pendingHr"), stats?.pending_hr_verification, "/admin/employees?view=recruitment"],
+    [t("pendingCeo"), stats?.pending_ceo_approval, "/admin/employees?view=recruitment"],
+    [t("pendingLeave"), stats?.leave_pending, "/admin/attendance?section=leave"],
     [t("expiredCards"), stats?.expired_cards, "/admin/employees/id-cards"],
     [t("expiringCards"), stats?.cards_expiring_within_30_days, "/admin/employees/id-cards"],
-    [t("expiringContracts"), stats?.contracts_expiring_within_30_days, "/admin/hr/contracts"],
-    [t("documentsExpiry"), stats?.documents_expiring_within_30_days, "/admin/hr/documents"],
+    [t("expiringContracts"), stats?.contracts_expiring_within_30_days, "/admin/employees?view=contracts"],
+    [t("documentsExpiry"), stats?.documents_expiring_within_30_days, "/admin/employees?view=documents"],
     [t("suspended"), stats?.suspended_employees, "/admin/employees"],
   ].filter(([, count]) => (count || 0) > 0);
 
@@ -152,11 +150,20 @@ function DashboardBody() {
         </div>
       </Collapsible>
 
+      <CountTable
+        title={t("byCity")}
+        rows={stats?.by_city}
+        nameKey="office_city"
+        nameLabel={t("city")}
+        countLabel={t("employees")}
+        blankName={t("unassigned")}
+        emptyMessage={t("empty")}
+      />
+
       <Collapsible title={t("todayAttendance")}>
         <div className="yala-hr__grid">
           <Stat label={t("present")} value={countOrBlank(attendance?.clocked_in, blank)} />
           <Stat label={t("absent")} value={countOrBlank(attendance?.absent, blank)} alert={(attendance?.absent || 0) > 0} />
-          <Stat label={t("onLeave")} value={countOrBlank(attendance?.on_approved_leave ?? attendance?.on_leave, blank)} />
         </div>
       </Collapsible>
 
@@ -186,7 +193,6 @@ function DashboardBody() {
   );
 }
 
-export const HrDashboardPage = shell("/admin/hr", "hr-dashboard", DashboardBody);
 
 /* ───────────────────────── Departments & Positions ───────────────────────── */
 
@@ -319,7 +325,6 @@ function DepartmentsBody() {
   );
 }
 
-export const HrDepartmentsPage = shell("/admin/hr/departments", "hr-departments", DepartmentsBody);
 
 /* ───────────────────────────── Employment Contracts ───────────────────────────── */
 
@@ -497,7 +502,6 @@ function ContractsBody() {
   );
 }
 
-export const HrContractsPage = shell("/admin/hr/contracts", "hr-contracts", ContractsBody);
 
 /* ───────────────────────────── Employee Documents ───────────────────────────── */
 
@@ -660,7 +664,6 @@ function DocumentsBody() {
   );
 }
 
-export const HrDocumentsPage = shell("/admin/hr/documents", "hr-documents", DocumentsBody);
 
 /* ───────────────────────────────── Payroll ───────────────────────────────── */
 
@@ -911,7 +914,6 @@ function RecruitmentBody() {
   );
 }
 
-export const HrRecruitmentPage = shell("/admin/hr/recruitment", "hr-recruitment", RecruitmentBody);
 
 /* ───────────────────────────── Leave Management ───────────────────────────── */
 
@@ -1105,31 +1107,11 @@ function LeaveBody() {
         </div>
       </Collapsible>
 
-      <Collapsible title={t("exitAndAbsence")} defaultOpen={false}>
-        <HrManagementCenter tabs={["exit", "absence"]} embedded />
-      </Collapsible>
     </>
   );
 }
 
-export const HrLeavePage = shell("/admin/hr/leave", "hr-leave", LeaveBody);
 
-/* ───────────────────────────── Performance Management ───────────────────────────── */
-
-function PerformanceBody() {
-  const { t } = useHrLang();
-  return (
-    <>
-      <PageHeader title={t("hr-performance")} lead={t("performanceLead")} />
-      <HrManagementCenter tabs={["performance", "training", "recognition"]} embedded />
-      <Collapsible title={t("hr-recognition")} defaultOpen={false}>
-        <EmployeeRecognitionCenter />
-      </Collapsible>
-    </>
-  );
-}
-
-export const HrPerformancePage = shell("/admin/hr/performance", "hr-performance", PerformanceBody);
 
 /* ───────────────────────────────── HR Reports ───────────────────────────────── */
 
@@ -1229,25 +1211,17 @@ function ReportsBody() {
         <p className="yala-hr__empty">{t("payrollNotExported")}</p>
         <Notice tone="error">{message}</Notice>
       </Collapsible>
-      <Collapsible title={t("workforceSnapshot")}>
-        <div className="yala-hr__grid">
-          <Stat label={t("total")} value={countOrBlank(stats?.total_employees, t("unavailable"))} />
-          <Stat label={t("withStart")} value={countOrBlank(stats?.with_start_date, t("unavailable"))} />
-          <Stat label={t("withoutStart")} value={countOrBlank(stats?.without_start_date, t("unavailable"))} />
-          <Stat label={t("present")} value={countOrBlank(attendance?.clocked_in, t("unavailable"))} />
-        </div>
-      </Collapsible>
-      <CountTable
-        title={t("byCity")}
-        rows={stats?.by_city}
-        nameKey="office_city"
-        nameLabel={t("city")}
-        countLabel={t("employees")}
-        blankName={t("unassigned")}
-        emptyMessage={t("empty")}
-      />
     </>
   );
 }
 
-export const HrReportsPage = shell("/admin/hr/reports", "hr-reports", ReportsBody);
+export {
+  ContractsBody,
+  DashboardBody,
+  DepartmentsBody,
+  DocumentsBody,
+  LeaveBody,
+  RecruitmentBody,
+  ReportsBody,
+  shell,
+};
