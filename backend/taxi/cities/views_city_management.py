@@ -641,7 +641,7 @@ class CityAuditLogView(CityManagementBaseView):
 
 
 class CityDuplicatesView(CityManagementBaseView):
-    """GET — legacy duplicate city rows, for CEO review. Nothing is deleted."""
+    """GET — remaining duplicate groups. POST — permanently merge them."""
 
     def get(self, request):
         groups = duplicate_city_groups()
@@ -650,8 +650,29 @@ class CityDuplicatesView(CityManagementBaseView):
                 "count": len(groups),
                 "groups": groups,
                 "message": (
-                    "Duplicate rows are reported only. No city, identifier or "
-                    "relationship has been deleted or overwritten."
+                    "Any remaining duplicate rows are listed here. "
+                    "POST to this endpoint permanently merges them onto one "
+                    "canonical city and remaps every related record."
+                    if groups
+                    else "No duplicate city rows remain."
+                ),
+            }
+        )
+
+    def post(self, request):
+        from .city_merge import run_permanent_city_correction
+
+        report = run_permanent_city_correction(actor=request.user)
+        groups = duplicate_city_groups()
+        return Response(
+            {
+                "ok": not groups,
+                "report": report,
+                "remaining": groups,
+                "message": (
+                    "Duplicate cities permanently merged."
+                    if not groups
+                    else "Merge finished but some duplicate groups remain — review remaining."
                 ),
             }
         )

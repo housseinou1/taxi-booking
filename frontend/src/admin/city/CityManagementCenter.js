@@ -15,6 +15,7 @@ import {
   fetchCityPerformance,
   fetchCityPricing,
   fetchDuplicateCities,
+  mergeDuplicateCities,
   setCityLive,
   setCityService,
   updateCity,
@@ -605,6 +606,18 @@ export default function CityManagementCenter() {
       return null;
     });
 
+  const handleMergeDuplicates = () =>
+    run(async () => {
+      const response = await mergeDuplicateCities();
+      setDuplicates({
+        count: Object.keys(response.data.remaining || {}).length,
+        groups: response.data.remaining || {},
+        message: response.data.message,
+      });
+      await refreshAll();
+      return response;
+    }, "Duplicate cities permanently merged.");
+
   const matrix = detail?.city?.services;
   const pricing = detail?.pricing;
 
@@ -659,16 +672,22 @@ export default function CityManagementCenter() {
             dismiss
           </button>
 
-          {/*
-            The count alone is not actionable - an administrator cannot identify which
-            cities collide from a number. Each group is listed by normalised name with the
-            exact rows, so a decision can be made and handed to the backend. This panel is
-            strictly read-only: nothing here deletes, merges or edits a record.
-          */}
           {Object.entries(duplicates.groups || {}).length === 0 ? (
             <p className="cmc-hint">No duplicate groups found.</p>
           ) : (
             <div className="cmc-duplicates">
+              {canManage ? (
+                <div className="cmc-actions">
+                  <button
+                    type="button"
+                    className="cmc-btn cmc-btn-primary"
+                    disabled={busy}
+                    onClick={handleMergeDuplicates}
+                  >
+                    Merge duplicates permanently
+                  </button>
+                </div>
+              ) : null}
               {Object.entries(duplicates.groups || {}).map(([key, rows]) => (
                 <div className="cmc-duplicate-group" key={key}>
                   <div className="cmc-duplicate-head">

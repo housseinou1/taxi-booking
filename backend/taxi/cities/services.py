@@ -195,6 +195,19 @@ def find_city(name=None, *, region_name=None, city_id=None):
             if normalize_name(c.name) == key
         ]
     if not matches:
+        # Former duplicate spellings kept as aliases after a permanent merge.
+        try:
+            from .models import CityAlias
+
+            alias = (
+                CityAlias.objects.select_related("city__region")
+                .filter(normalized_name=key)
+                .first()
+            )
+        except Exception:  # pragma: no cover - table may be mid-migration
+            alias = None
+        if alias is not None:
+            return alias.city, [alias.city]
         return None, []
 
     matches.sort(key=lambda c: (not c.is_active, c.pk))

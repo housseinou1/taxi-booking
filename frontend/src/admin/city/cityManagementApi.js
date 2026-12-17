@@ -119,3 +119,8 @@ export function fetchCityAudit(params = {}) {
 export function fetchDuplicateCities() {
   return authenticatedApi.get(`${BASE}/management/duplicates/`);
 }
+
+/** Permanently merge every duplicate group onto one canonical city (CEO). */
+export function mergeDuplicateCities() {
+  return authenticatedApi.post(`${BASE}/management/duplicates/`);
+}

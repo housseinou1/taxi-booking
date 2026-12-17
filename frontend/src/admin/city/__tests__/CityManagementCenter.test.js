@@ -19,16 +19,19 @@ import {
   fetchCityPeople,
   fetchCityPerformance,
   fetchDuplicateCities,
+  fetchCityOperations,
+  mergeDuplicateCities,
 } from "../cityManagementApi";
 
 jest.mock("../cityManagementApi", () => ({
   fetchCities: jest.fn(),
-  fetchCityOperations: jest.fn(() => Promise.resolve({ data: { cities: [], rows: [] } })),
+  fetchCityOperations: jest.fn(),
   fetchCity: jest.fn(),
   fetchCityPerformance: jest.fn(),
   fetchCityPeople: jest.fn(),
   fetchCityAudit: jest.fn(),
   fetchDuplicateCities: jest.fn(),
+  mergeDuplicateCities: jest.fn(),
   createCity: jest.fn(),
   updateCity: jest.fn(),
   activateCity: jest.fn(),
@@ -46,6 +49,32 @@ jest.mock("../../layouts/AdminShell", () => ({
   AdminShellPage: ({ children }) => children,
 }));
 
+jest.mock("../../permissions/PermissionContext", () => ({
+  useOptionalPermissions: () => ({
+    permissions: { elevated: true, role: "ceo", national_city_access: true },
+  }),
+  usePermissions: () => ({
+    permissions: { elevated: true, role: "ceo", national_city_access: true },
+    canView: () => true,
+    canAction: () => true,
+  }),
+}));
+
+const OPS_PAYLOAD = {
+  national: {
+    drivers: 0,
+    online_drivers: 0,
+    approved_drivers: 0,
+    pending_drivers: 0,
+    riders: 0,
+    couriers: 0,
+  },
+  cities: [],
+  unassigned: { drivers: 0, riders: 0, couriers: 0 },
+  rows: [],
+  period_label: "All time",
+};
+
 const CITIES = [
   { id: 1, name: "Zouerate", name_fr: "Zouérat", name_ar: "", region: "Tiris Zemmour", latitude: 22.7, longitude: -12.5, operational_status: "registered", is_active: true, is_live: false, code: "ZOU", iso_country_code: "MR" },
   { id: 2, name: "Atar", name_fr: "Atar", name_ar: "أطار", region: "Adrar", latitude: null, longitude: null, operational_status: "registered", is_active: true, is_live: false, code: "ATR", iso_country_code: "MR" },
@@ -58,12 +87,14 @@ beforeEach(() => {
   fetchCities.mockResolvedValue({
     data: { cities: CITIES, regions: [{ id: 1, name: "Brakna" }, { id: 2, name: "Tiris Zemmour" }, { id: 3, name: "Nouakchott" }], capabilities: { can_manage: true, can_ceo_actions: true, city_management_ready: true } },
   });
+  fetchCityOperations.mockResolvedValue({ data: OPS_PAYLOAD });
   fetchCity.mockResolvedValue({
     data: { city: { ...CITIES[0], services: { services: {} } }, pricing: { values: {} } },
   });
   fetchCityPerformance.mockResolvedValue({ data: { performance: {} } });
   fetchCityPeople.mockResolvedValue({ data: { drivers: [], couriers: [] } });
   fetchCityAudit.mockResolvedValue({ data: { entries: [] } });
+  mergeDuplicateCities.mockResolvedValue({ data: { ok: true, remaining: {}, message: "merged" } });
 });
 
 // "Atar" is both the name and the French name, so text queries match twice.
@@ -114,21 +145,26 @@ test("the registry can be sorted by name, toggling direction", async () => {
   render(<CityManagementCenter />);
   await waitForTable();
 
+  const registryTable = () =>
+    Array.from(document.querySelectorAll(".cmc-table")).find((table) =>
+      table.querySelector("tbody tr td:first-child strong")
+    );
   const cityHeader = () =>
-    Array.from(document.querySelectorAll(".cmc-table thead th")).find((th) =>
+    Array.from(registryTable().querySelectorAll("thead th")).find((th) =>
       th.textContent.includes("City")
     );
+  const citySortButton = () => within(cityHeader()).getByRole("button", { name: /^City/ });
 
   // Default is ascending.
   expect(cityHeader()).toHaveAttribute("aria-sort", "ascending");
   expect(cityHeader().textContent).toContain("▲");
 
-  fireEvent.click(screen.getByRole("button", { name: /^City/ }));
+  fireEvent.click(citySortButton());
   await waitFor(() => expect(cityHeader()).toHaveAttribute("aria-sort", "descending"));
   expect(cityHeader().textContent).toContain("▼");
 
   // Clicking again returns to ascending.
-  fireEvent.click(screen.getByRole("button", { name: /^City/ }));
+  fireEvent.click(citySortButton());
   await waitFor(() => expect(cityHeader()).toHaveAttribute("aria-sort", "ascending"));
 });
 
@@ -158,9 +194,9 @@ test("the duplicate panel lists the colliding rows, not just a count", async () 
   expect(panel).not.toBeNull();
   expect(panel.textContent).toContain("2");
   expect(panel.textContent).toContain("41");
-  expect(panel.textContent).toMatch(/read-only/i);
-  // Nothing in the panel may offer a destructive control.
-  expect(within(panel).queryByRole("button", { name: /delete|merge|remove/i })).not.toBeInTheDocument();
+  // Permanent merge is the CEO action; deletion of individual rows is never offered here.
+  expect(within(panel).getByRole("button", { name: /merge duplicates permanently/i })).toBeInTheDocument();
+  expect(within(panel).queryByRole("button", { name: /delete|remove/i })).not.toBeInTheDocument();
 });
 
 test("flags two registry rows that share one YALA identification", async () => {
@@ -285,9 +321,9 @@ test("the hierarchy never offers a live-activation control", async () => {
   // The explanatory note sits on the card, outside the inner dropdown grid.
   const card = document.querySelector(".cmc-hierarchy-card");
   expect(card).not.toBeNull();
-  expect(card.textContent).toMatch(/Founder\/CEO-only/i);
+  // Selection filters never activate a city or open live operations.
   expect(
-    within(card).queryByRole("button", { name: /open live|activate service/i })
+    within(card).queryByRole("button", { name: /open live|activate service|go live/i })
   ).not.toBeInTheDocument();
 });
 

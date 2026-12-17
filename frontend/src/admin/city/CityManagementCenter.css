@@ -1,3 +1,193 @@
+/*
+ * City Management — Mauritanian flag colours and readable contrast.
+ *
+ * The admin shell defaults to near-white text. City Management uses light cards,
+ * so every surface here sets its own dark text (or white/gold on green). Never
+ * rely on inherited shell colour for labels, table cells, filters or buttons.
+ */
+.cmc-root {
+  --cmc-green: #006233;
+  --cmc-green-deep: #004a26;
+  --cmc-gold: #ffc400;
+  --cmc-red: #d01c1f;
+  --cmc-text: #111827;
+  --cmc-text-muted: #374151;
+  --cmc-surface: #ffffff;
+  --cmc-surface-soft: #f3f6f4;
+  --cmc-border: rgba(0, 98, 51, 0.22);
+  color: var(--cmc-text);
+  background: linear-gradient(180deg, #f7faf8 0%, #eef5f1 100%);
+  border: 1px solid var(--cmc-border);
+  border-top: 4px solid var(--cmc-gold);
+  border-radius: 14px;
+  padding: 16px 16px 28px;
+}
+
+.cmc-root h1,
+.cmc-root h2,
+.cmc-root h3,
+.cmc-root h4,
+.cmc-root p,
+.cmc-root label,
+.cmc-root span,
+.cmc-root td,
+.cmc-root th,
+.cmc-root li,
+.cmc-root strong,
+.cmc-root small,
+.cmc-root caption,
+.cmc-root .cmc-hint,
+.cmc-root .cmc-sub,
+.cmc-root .cmc-field,
+.cmc-root .cmc-counter,
+.cmc-root .cmc-tab,
+.cmc-root .cmc-link,
+.cmc-root .cmc-sort {
+  color: inherit;
+}
+
+.cmc-root .cmc-card,
+.cmc-root .cmc-city-card,
+.cmc-root .cmc-op-stat,
+.cmc-root .cmc-metric,
+.cmc-root .cmc-modal {
+  background: var(--cmc-surface);
+  color: var(--cmc-text);
+  border-color: var(--cmc-border);
+}
+
+.cmc-root .cmc-field,
+.cmc-root .cmc-hint,
+.cmc-root .cmc-sub,
+.cmc-root .cmc-counter,
+.cmc-root .cmc-header p,
+.cmc-root .cmc-boroughs__note,
+.cmc-root .cmc-perf-rule {
+  color: var(--cmc-text-muted);
+}
+
+.cmc-root .cmc-header h2,
+.cmc-root .cmc-card h3,
+.cmc-root .cmc-card h4,
+.cmc-root .cmc-hierarchy-title,
+.cmc-root .cmc-boroughs__title,
+.cmc-root .cmc-boroughs__name,
+.cmc-root .cmc-city-card strong,
+.cmc-root .cmc-op-stat strong,
+.cmc-root .cmc-op-stat span,
+.cmc-root .cmc-perf-summary caption {
+  color: var(--cmc-green);
+}
+
+.cmc-root .cmc-table th {
+  color: var(--cmc-green-deep);
+  background: var(--cmc-surface-soft);
+}
+
+.cmc-root .cmc-table td {
+  color: var(--cmc-text);
+}
+
+.cmc-root .cmc-field input,
+.cmc-root .cmc-field select,
+.cmc-root input[type="search"],
+.cmc-root input[type="text"],
+.cmc-root input[type="number"],
+.cmc-root input[type="date"],
+.cmc-root select,
+.cmc-root textarea {
+  background: #ffffff !important;
+  color: var(--cmc-text) !important;
+  border: 1px solid var(--cmc-border) !important;
+  caret-color: var(--cmc-text);
+}
+
+.cmc-root .cmc-field input::placeholder,
+.cmc-root input::placeholder,
+.cmc-root textarea::placeholder {
+  color: #6b7280;
+  opacity: 1;
+}
+
+.cmc-root .cmc-btn-primary {
+  background: var(--cmc-green);
+  border-color: var(--cmc-green);
+  color: #ffffff;
+}
+
+.cmc-root .cmc-btn-primary:hover:not(:disabled) {
+  background: var(--cmc-green-deep);
+}
+
+.cmc-root .cmc-btn-ghost {
+  background: #ffffff;
+  border-color: var(--cmc-green);
+  color: var(--cmc-green-deep);
+}
+
+.cmc-root .cmc-btn-danger {
+  background: var(--cmc-red);
+  border-color: var(--cmc-red);
+  color: #ffffff;
+}
+
+.cmc-root .cmc-link,
+.cmc-root .cmc-tab-active,
+.cmc-root .cmc-counter strong {
+  color: var(--cmc-green);
+}
+
+.cmc-root .cmc-tab-active {
+  border-bottom-color: var(--cmc-gold);
+}
+
+.cmc-root .cmc-status-live {
+  background: var(--cmc-green);
+  color: #ffffff;
+}
+
+.cmc-root .cmc-status-registered {
+  background: var(--cmc-gold);
+  color: #111827;
+}
+
+.cmc-root .cmc-status-off {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+.cmc-root .cmc-code,
+.cmc-root .cmc-hierarchy__code,
+.cmc-root .cmc-mono {
+  color: var(--cmc-text);
+  font-weight: 700;
+}
+
+.cmc-root .cmc-code--none,
+.cmc-root .cmc-hierarchy__code--empty {
+  color: #4b5563;
+  background: #e5e7eb;
+}
+
+.cmc-root .cmc-code--set,
+.cmc-root .cmc-hierarchy__code {
+  background: var(--cmc-green);
+  color: var(--cmc-gold);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.cmc-root .cmc-perf-periods button.is-selected,
+.cmc-root .cmc-perf-tabs button.is-selected {
+  background: var(--cmc-green);
+  color: #ffffff;
+  border-color: var(--cmc-green);
+}
+
+.cmc-root .cmc-city-card.is-selected {
+  outline: 2px solid var(--cmc-gold);
+}
+
 .cmc-op { display: flex; flex-direction: column; gap: 12px; }
 .cmc-op-head, .cmc-op-grid, .cmc-op-cities { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cmc-op-stat { min-width: 140px; padding: 10px 12px; background: #fff; border: 1px solid rgba(6, 78, 59, 0.12); border-radius: 12px; }

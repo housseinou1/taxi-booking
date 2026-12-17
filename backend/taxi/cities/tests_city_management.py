@@ -692,12 +692,13 @@ class CityManagementApiPermissionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("entries", response.data)
 
-    def test_duplicate_report_is_read_only(self):
+    def test_duplicate_report_lists_remaining_groups(self):
         self.client.force_authenticate(user=self.ceo)
         before = City.objects.count()
         response = self.client.get("/cities/management/duplicates/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("no city", response.data["message"].lower())
+        self.assertIn("groups", response.data)
+        # GET never deletes rows; permanent merge is POST-only.
         self.assertEqual(City.objects.count(), before)
 
     def test_city_detail_reports_services_pricing_and_performance(self):

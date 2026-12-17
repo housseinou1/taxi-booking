@@ -26,6 +26,8 @@ class City(models.Model):
     name = models.CharField(max_length=100)
     name_ar = models.CharField(max_length=100, blank=True, default="")
     name_fr = models.CharField(max_length=100, blank=True, default="")
+    # Accent-insensitive identity used to prevent a second row for the same place.
+    normalized_name = models.CharField(max_length=120, blank=True, default="", db_index=True)
     latitude = models.FloatField(default=0)
     longitude = models.FloatField(default=0)
     is_active = models.BooleanField(default=True)
@@ -44,9 +46,62 @@ class City(models.Model):
         ordering = ["region__name", "name"]
         unique_together = ("region", "name")
         verbose_name_plural = "cities"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["normalized_name"],
+                condition=~models.Q(normalized_name=""),
+                name="unique_city_normalized_name",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        from .services import normalize_name
+
+        self.normalized_name = normalize_name(self.name)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.name} ({self.region.name})"
+
+
+class CityAlias(models.Model):
+    """Former spelling or duplicate name kept after a permanent merge."""
+
+    city = models.ForeignKey(City, on_delete=models.CASCADE, related_name="aliases")
+    name = models.CharField(max_length=100)
+    normalized_name = models.CharField(max_length=120, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["normalized_name"]
+        verbose_name_plural = "city aliases"
+
+    def __str__(self):
+        return f"{self.name} → {self.city.name}"
+
+
+class CitySubdivision(models.Model):
+    """Administrative area under one city (Nouakchott Nord / Ouest / Sud communes)."""
+
+    city = models.ForeignKey(City, on_delete=models.CASCADE, related_name="subdivisions")
+    group_name = models.CharField(max_length=120)
+    group_name_ar = models.CharField(max_length=120, blank=True, default="")
+    name = models.CharField(max_length=120)
+    name_ar = models.CharField(max_length=120, blank=True, default="")
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["group_name", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["city", "group_name", "name"],
+                name="unique_city_subdivision",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.city.name} · {self.group_name} · {self.name}"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -388,6 +443,7 @@ class CityProfile(models.Model):
         blank=True,
         default="",
         help_text="Stable short code for operations, e.g. ATR.",
+        db_index=True,
     )
     is_live = models.BooleanField(
         default=False,
@@ -401,6 +457,13 @@ class CityProfile(models.Model):
 
     class Meta:
         verbose_name = "city profile"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["code"],
+                condition=~models.Q(code=""),
+                name="unique_city_profile_code",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.city.name} profile"

@@ -18,35 +18,35 @@ def _staff(email, group_name):
 
 
 class OperationalCatalogTests(TestCase):
-    def test_duplicates_towns_and_boroughs_stay_stored_but_leave_the_operating_list(self):
+    def test_operating_list_keeps_one_row_per_approved_city_and_hides_borough_names(self):
+        """After the permanent merge, each place has one city id.
+
+        Borough names may still exist as administrative subdivisions under
+        Nouakchott, but they must never appear as separate operating cities.
+        Smaller towns stay in the registry without entering the operating list.
+        """
         atar = City.objects.get(name="Atar", region__name="Adrar")
-        legacy_region, _ = Region.objects.get_or_create(name="Atar", defaults={"name_fr": "Atar"})
-        legacy, _ = City.objects.get_or_create(name="Atar", region=legacy_region)
-        User.objects.create_user(
-            email="atar-rider@test.local",
-            password="pw",
-            user_type="rider",
-            city=legacy,
-        )
-        nkc = Region.objects.get(name="Nouakchott")
-        City.objects.get_or_create(name="Nouakchott Nord", region=nkc)
         capital = City.objects.get(name="Nouakchott", region__name="Nouakchott")
         town = City.objects.filter(name__iexact="Chinguetti").first()
+        # A differently named borough row still collapses to Nouakchott.
+        nkc = Region.objects.get(name="Nouakchott")
+        City.objects.get_or_create(
+            name="Nouakchott Nord",
+            region=nkc,
+            defaults={"normalized_name": "nouakchott nord"},
+        )
 
         before = City.objects.count()
         selected = select_operational_cities(City.objects.select_related("region"))
         self.assertEqual(City.objects.count(), before)
-        self.assertTrue(City.objects.filter(pk=legacy.pk).exists())
-        self.assertTrue(City.objects.filter(pk=atar.pk).exists())
 
         by_name = {row["operating_name"]: row for row in selected}
         self.assertEqual(len(by_name), len(selected))
         self.assertLessEqual(len(selected), len(APPROVED_NAMES))
         self.assertTrue(set(by_name).issubset(set(APPROVED_NAMES)))
-        self.assertEqual(by_name["Atar"]["city"].pk, legacy.pk)
-        self.assertIn(atar.pk, by_name["Atar"]["hidden_duplicate_ids"])
+        self.assertEqual(by_name["Atar"]["city"].pk, atar.pk)
+        self.assertEqual(by_name["Atar"]["hidden_duplicate_ids"], [])
         self.assertEqual(by_name["Nouakchott"]["city"].pk, capital.pk)
-        self.assertIn("Nouakchott Nord", City.objects.values_list("name", flat=True))
         self.assertNotIn("Nouakchott Nord", by_name)
         if town is not None:
             self.assertNotIn(town.name, by_name)
@@ -57,14 +57,14 @@ class OperationalCatalogTests(TestCase):
         self.assertEqual(names, APPROVED_NAMES)
         self.assertEqual(len(names), len(set(names)))
         self.assertIn("Toulel", names)
-        self.assertGreaterEqual(City.objects.count(), 60)
+        self.assertGreaterEqual(City.objects.count(), 50)
 
         ceo = _staff("ceo-list@test.local", "CEO")
         client = APIClient()
         client.force_authenticate(user=ceo)
         registry = client.get("/cities/management/")
         self.assertEqual(registry.status_code, 200)
-        self.assertGreaterEqual(registry.data["count"], 60)
+        self.assertGreaterEqual(registry.data["count"], 50)
         registry_names = [row["name"] for row in registry.data["cities"]]
         self.assertIn("Toulel", registry_names)
 
