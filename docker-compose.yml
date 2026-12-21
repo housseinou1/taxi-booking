@@ -31,6 +31,9 @@ services:
              daphne -b 0.0.0.0 -p 8000 taxi.asgi:application"
     volumes:
       - ./backend/taxi/media:/app/media
+      # Protected assets (company stamp, official CEO signature) must survive
+      # image rebuilds — without a bind mount they live in the container layer.
+      - ./backend/taxi/protected_media:/app/protected_media
     env_file:
       - ./backend/taxi/.env.production
     environment:
@@ -66,6 +69,7 @@ services:
     command: daphne -b 0.0.0.0 -p 8000 taxi.asgi:application
     volumes:
       - ./backend/taxi/media:/app/media
+      - ./backend/taxi/protected_media:/app/protected_media
     env_file:
       - ./backend/taxi/.env.production
     environment:
@@ -90,6 +94,7 @@ services:
     command: daphne -b 0.0.0.0 -p 8000 taxi.asgi:application
     volumes:
       - ./backend/taxi/media:/app/media
+      - ./backend/taxi/protected_media:/app/protected_media
     env_file:
       - ./backend/taxi/.env.production
     environment:
@@ -145,6 +150,8 @@ services:
       context: ./backend/taxi
       dockerfile: Dockerfile
     command: sh -c "celery -A taxi.celery worker --loglevel=info --concurrency=4"
+    volumes:
+      - ./backend/taxi/protected_media:/app/protected_media
     env_file:
       - ./backend/taxi/.env.production
     environment:
@@ -171,6 +178,8 @@ services:
       context: ./backend/taxi
       dockerfile: Dockerfile
     command: sh -c "celery -A taxi.celery worker --loglevel=info --concurrency=4 -n worker2@%h"
+    volumes:
+      - ./backend/taxi/protected_media:/app/protected_media
     env_file:
       - ./backend/taxi/.env.production
     environment:
@@ -191,6 +200,8 @@ services:
       context: ./backend/taxi
       dockerfile: Dockerfile
     command: sh -c "celery -A taxi.celery beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler"
+    volumes:
+      - ./backend/taxi/protected_media:/app/protected_media
     env_file:
       - ./backend/taxi/.env.production
     environment:
