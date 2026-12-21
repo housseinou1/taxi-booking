@@ -56,6 +56,7 @@ from hypothesis.extra.django import TestCase as HypothesisTestCase
 from rest_framework.test import APIClient
 
 from cities.models import City as CitiesCity, Region as CitiesRegion
+from cities.services import normalize_name
 from locations.models import City as LocationsCity, Region as LocationsRegion
 from authapp.serializers import RegisterSerializer
 from taxi.drivers.models import DriverProfile
@@ -115,10 +116,10 @@ def _create_test_city(name_suffix):
         cursor.execute(
             """INSERT OR REPLACE INTO cities_city
                (id, region_id, name, name_ar, name_fr, is_active,
-                latitude, longitude, created_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                latitude, longitude, created_at, normalized_name)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             [pk, cities_region.pk, f"TestCity {name_suffix}", "", "", True,
-             0, 0, now],
+             0, 0, now, normalize_name(f"TestCity {name_suffix}")],
         )
         # Insert into locations_city with same PK
         cursor.execute(

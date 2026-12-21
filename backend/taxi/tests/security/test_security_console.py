@@ -12,7 +12,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -267,6 +267,15 @@ class OutstandingIssuesTests(TestCase):
         else:
             self.assertEqual(pdf["status"], "blocked_dependency")
 
+    # The enforced posture is the shipped default; local .env may relax it
+    # (CASHLESS_POLICY_ENFORCED=False) and may configure real sandbox provider
+    # credentials (Moosyl) — pin both so the check is deterministic.
+    @override_settings(
+        CASHLESS_POLICY_ENFORCED=True,
+        MOOSYL_API_BASE_URL="",
+        MOOSYL_SECRET_KEY="",
+        MOOSYL_WEBHOOK_SECRET="",
+    )
     def test_cashless_and_provider_items_are_tracked(self):
         res = self.client.get(ISSUES_URL)
         cashless = next(item for item in res.data["items"] if item["id"] == "cashless-policy")

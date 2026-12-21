@@ -4,6 +4,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
+from django.utils import timezone
 
 from notifications.models import NotificationHistory
 from taxi.drivers.models import DriverDocument, DriverProfile
@@ -32,7 +33,7 @@ class TestNotifyExpiringDriverDocumentsCommand:
                 content_type="application/pdf",
             ),
             status="approved",
-            expires_at=date.today() + timedelta(days=days_until_expiry),
+            expires_at=timezone.localdate() + timedelta(days=days_until_expiry),
         )
 
     def test_sends_notification_for_documents_expiring_within_30_days(self):

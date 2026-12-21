@@ -34,6 +34,7 @@ AVAILABLE_DRIVERS_URL = "/drivers/available/"
 def _create_test_city():
     """Create matching city rows for registration serializer/model FKs."""
     from cities.models import City as CitiesCity, Region as CitiesRegion
+    from cities.services import normalize_name
     from locations.models import City as LocationsCity, Region as LocationsRegion
 
     pk = 91002
@@ -45,9 +46,9 @@ def _create_test_city():
         cursor.execute(
             """INSERT OR REPLACE INTO cities_city
                (id, region_id, name, name_ar, name_fr, is_active,
-                latitude, longitude, created_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            [pk, cities_region.pk, "Driver Tests City", "", "", True, 0, 0, now],
+                latitude, longitude, created_at, normalized_name)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            [pk, cities_region.pk, "Driver Tests City", "", "", True, 0, 0, now, normalize_name("Driver Tests City")],
         )
         cursor.execute(
             """INSERT OR REPLACE INTO locations_city
@@ -68,6 +69,13 @@ def _create_test_city():
                 now,
             ],
         )
+
+    # Registration validates city against the approved operational registry
+    # (migration-seeded). Return the seeded row, not the synthetic one.
+    from cities.models import City as CitiesCity
+    operational = CitiesCity.objects.filter(name__iexact="nouakchott").first()
+    if operational is not None:
+        return operational
 
     return LocationsCity.objects.get(pk=pk)
 

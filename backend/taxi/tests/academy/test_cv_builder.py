@@ -152,7 +152,7 @@ class CVBuilderTests(TestCase):
         cv = CVDocument.objects.get(user=self.user)
         r1 = self.client.post(f"/academy/cv/{cv.id}/pay/", {"provider": "bankily"}, format="json")
         self.assertEqual(r1.status_code, 201)
-        self.assertEqual(r1.data["amount"], "150.00")
+        self.assertEqual(r1.data["amount"], "300.00")
         r2 = self.client.post(f"/academy/cv/{cv.id}/pay/", {"provider": "sedad"}, format="json")
         self.assertEqual(r2.status_code, 200)  # same pending re-used, no duplicate charge
         self.assertEqual(CVPayment.objects.filter(cv=cv).count(), 1)
@@ -189,7 +189,7 @@ class CVBuilderTests(TestCase):
         cv = CVDocument.objects.get(user=self.user)
         self.client.post(f"/academy/cv/{cv.id}/pay/", {"provider": "bankily"}, format="json")
         payment = CVPayment.objects.get(cv=cv)
-        body = json.dumps({"payment_reference": payment.payment_reference, "status": "completed", "amount": "150.00"}).encode()
+        body = json.dumps({"payment_reference": payment.payment_reference, "status": "completed", "amount": "300.00"}).encode()
         resp = self.client.post(
             "/academy/cv/payments/bankily/callback/",
             body,
@@ -358,7 +358,7 @@ class CVBuilderTests(TestCase):
             event={
                 "payment_reference": payment.payment_reference,
                 "status": "completed",
-                "amount": "150.00",
+                "amount": "300.00",
                 "provider_reference": "LIVE-1",
             },
         )

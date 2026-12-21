@@ -13,6 +13,7 @@ Requirements: 8.1, 8.2, 8.3, 8.6
 import pytest
 from datetime import date, timedelta
 from io import BytesIO
+from unittest.mock import patch
 
 from django.core.cache import cache
 from django.db import connection
@@ -36,6 +37,7 @@ UPLOAD_URL = "/drivers/me/documents/upload/"
 def _create_test_city():
     """Create matching city rows for registration serializer/model FKs."""
     from cities.models import City as CitiesCity, Region as CitiesRegion
+    from cities.services import normalize_name
     from locations.models import City as LocationsCity, Region as LocationsRegion
 
     pk = 91001
@@ -47,9 +49,9 @@ def _create_test_city():
         cursor.execute(
             """INSERT OR REPLACE INTO cities_city
                (id, region_id, name, name_ar, name_fr, is_active,
-                latitude, longitude, created_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            [pk, cities_region.pk, "Driver Docs City", "", "", True, 0, 0, now],
+                latitude, longitude, created_at, normalized_name)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            [pk, cities_region.pk, "Driver Docs City", "", "", True, 0, 0, now, normalize_name("Driver Docs City")],
         )
         cursor.execute(
             """INSERT OR REPLACE INTO locations_city
@@ -70,6 +72,13 @@ def _create_test_city():
                 now,
             ],
         )
+
+    # Registration validates city against the approved operational registry
+    # (migration-seeded). Return the seeded row, not the synthetic one.
+    from cities.models import City as CitiesCity
+    operational = CitiesCity.objects.filter(name__iexact="nouakchott").first()
+    if operational is not None:
+        return operational
 
     return LocationsCity.objects.get(pk=pk)
 
@@ -153,6 +162,18 @@ def _make_png_file(name="photo.png", size=1024):
     return SimpleUploadedFile(name, content, content_type="image/png")
 
 
+def _pass_id_quality():
+    """Bypass the National ID photo-quality gate (unit-tested separately).
+
+    The gate needs a real decodable photo; view tests stub it out so synthetic
+    file fixtures can exercise the upload plumbing."""
+    from taxi.drivers.services.document_image_quality import ImageQualityResult
+    return patch(
+        "taxi.drivers.services.document_image_quality.analyze_national_id_image",
+        return_value=ImageQualityResult(passed=True),
+    )
+
+
 @pytest.mark.django_db
 class TestDriverDocumentListView:
     """Tests for GET /drivers/me/documents/"""
@@ -227,7 +248,7 @@ class TestDriverDocumentListView:
             document_type="license",
             file=_make_valid_file("license.pdf"),
             status="approved",
-            expires_at=date.today() + timedelta(days=15),
+            expires_at=timezone.localdate() + timedelta(days=15),
         )
 
         response = c.get(DOCUMENTS_URL)
@@ -284,10 +305,11 @@ class TestDriverDocumentUploadView:
         c = _get_authenticated_client(token)
 
         file = _make_png_file("id_card.png")
-        response = c.post(UPLOAD_URL, {
-            "document_type": "national_id",
-            "file": file,
-        }, format="multipart")
+        with _pass_id_quality():
+            response = c.post(UPLOAD_URL, {
+                "document_type": "national_id",
+                "file": file,
+            }, format="multipart")
 
         assert response.status_code == 201
         assert response.data["document_type"] == "national_id"
@@ -428,10 +450,12 @@ class TestDriverDocumentUploadView:
             rejection_reason="Please upload a PDF or JPEG.",
         )
 
-        response = c.post(UPLOAD_URL, {
-            "document_type": "national_id",
-            "file": _make_valid_file("new-id.pdf"),
-        }, format="multipart")
+        # National ID resubmission must be a JPEG/PNG photo (PDF is refused).
+        with _pass_id_quality():
+            response = c.post(UPLOAD_URL, {
+                "document_type": "national_id",
+                "file": _make_jpeg_file("new-id.jpg"),
+            }, format="multipart")
 
         assert response.status_code == 201, response.data
         document.refresh_from_db()
@@ -451,22 +475,23 @@ class TestDriverDocumentUploadView:
         payload, token = _register_driver()
         c = _get_authenticated_client(token)
         boundary = "WebKitFormBoundaryYalaDelivery"
-        file_bytes = b"%PDF-" + b"x" * 32
+        file_bytes = b"\xff\xd8\xff" + b"x" * 32
         body = (
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="document_type"\r\n\r\n'
             "national_id\r\n"
             f"--{boundary}\r\n"
-            'Content-Disposition: form-data; name="file"; filename="id.pdf"\r\n'
-            "Content-Type: application/pdf\r\n\r\n"
+            'Content-Disposition: form-data; name="file"; filename="id.jpg"\r\n'
+            "Content-Type: image/jpeg\r\n\r\n"
         ).encode("ascii") + file_bytes + f"\r\n--{boundary}--\r\n".encode("ascii")
 
-        response = c.generic(
-            "POST",
-            UPLOAD_URL,
-            data=body,
-            content_type="multipart/form-data",
-        )
+        with _pass_id_quality():
+            response = c.generic(
+                "POST",
+                UPLOAD_URL,
+                data=body,
+                content_type="multipart/form-data",
+            )
 
         assert response.status_code == 201, getattr(response, "data", response.content)
         assert "Invalid boundary" not in str(getattr(response, "data", response.content))
@@ -516,7 +541,9 @@ class TestAdminDocumentApproveView:
         assert doc.reviewed_at is not None
         assert doc.reviewed_by is not None
 
-    def test_approve_already_approved_returns_400(self):
+    def test_approve_already_approved_is_idempotent(self):
+        """Re-approving an approved document succeeds (review controls rework
+        removed the old 400 guard; re-review records a fresh audit trail)."""
         payload, _ = _register_driver()
         from authapp.models import User
         driver_user = User.objects.get(email=payload["email"])
@@ -533,8 +560,9 @@ class TestAdminDocumentApproveView:
         c = _get_authenticated_client(admin_token)
 
         response = c.post(f"/admin/documents/{doc.id}/approve/")
-        assert response.status_code == 400
-        assert "already approved" in response.data["error"]
+        assert response.status_code == 200
+        doc.refresh_from_db()
+        assert doc.status == "approved"
 
     def test_approve_nonexistent_document_returns_404(self):
         _, admin_token = _register_admin()
@@ -615,7 +643,9 @@ class TestAdminDocumentRejectView:
         assert response.status_code == 400
         assert "reason" in response.data["error"].lower()
 
-    def test_reject_already_rejected_returns_400(self):
+    def test_reject_already_rejected_updates_reason(self):
+        """Re-rejecting is allowed and overwrites the reason/reviewer (the old
+        400 guard was removed in the review-controls rework)."""
         payload, _ = _register_driver()
         from authapp.models import User
         driver_user = User.objects.get(email=payload["email"])
@@ -637,8 +667,10 @@ class TestAdminDocumentRejectView:
             {"reason": "New reason"},
             format="json",
         )
-        assert response.status_code == 400
-        assert "already rejected" in response.data["error"]
+        assert response.status_code == 200
+        doc.refresh_from_db()
+        assert doc.status == "rejected"
+        assert doc.rejection_reason == "New reason"
 
     def test_reject_nonexistent_document_returns_404(self):
         _, admin_token = _register_admin()

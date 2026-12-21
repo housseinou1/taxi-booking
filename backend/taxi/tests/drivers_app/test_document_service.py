@@ -16,6 +16,8 @@ Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7
 from datetime import date, timedelta
 from unittest.mock import MagicMock, patch, PropertyMock
 
+from django.utils import timezone
+
 import pytest
 
 from taxi.drivers.services.document_service import (
@@ -316,6 +318,7 @@ class TestApproveDocument:
         """Approving sets status to 'approved'."""
         document = MagicMock()
         document.status = "pending_review"
+        document.expires_at = None
         reviewer = MagicMock()
 
         result = self.service.approve_document(document, reviewer)
@@ -329,6 +332,7 @@ class TestApproveDocument:
     def test_approve_triggers_notification(self, mock_notify):
         """Approving triggers a notification to the driver."""
         document = MagicMock()
+        document.expires_at = None
         reviewer = MagicMock()
 
         self.service.approve_document(document, reviewer)
@@ -377,7 +381,7 @@ class TestGetExpiringDocuments:
     @patch("taxi.drivers.services.document_service.DriverDocument.objects")
     def test_returns_documents_expiring_within_30_days(self, mock_objects):
         """Returns documents expiring within 30 days."""
-        today = date.today()
+        today = timezone.localdate()
         doc1 = MagicMock()
         doc1.id = 1
         doc1.document_type = "license"
@@ -412,7 +416,7 @@ class TestGetDaysUntilExpiry:
     def test_document_expiring_in_future(self):
         """Document expiring in 20 days returns 20."""
         document = MagicMock()
-        document.expires_at = date.today() + timedelta(days=20)
+        document.expires_at = timezone.localdate() + timedelta(days=20)
 
         result = self.service.get_days_until_expiry(document)
 
@@ -421,7 +425,7 @@ class TestGetDaysUntilExpiry:
     def test_document_expiring_today(self):
         """Document expiring today returns 0."""
         document = MagicMock()
-        document.expires_at = date.today()
+        document.expires_at = timezone.localdate()
 
         result = self.service.get_days_until_expiry(document)
 
@@ -430,7 +434,7 @@ class TestGetDaysUntilExpiry:
     def test_document_already_expired(self):
         """Expired document returns negative days."""
         document = MagicMock()
-        document.expires_at = date.today() - timedelta(days=5)
+        document.expires_at = timezone.localdate() - timedelta(days=5)
 
         result = self.service.get_days_until_expiry(document)
 
