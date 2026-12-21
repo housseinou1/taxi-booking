@@ -669,12 +669,28 @@
 
 /* Letter preview (A4) */
 .corr-preview {
+  position: relative;
+  overflow: hidden;
   background: #fff;
   border: 1px solid rgba(0, 98, 51, 0.2);
   min-height: 780px;
   display: flex;
   flex-direction: column;
   font-family: Georgia, "Times New Roman", serif;
+}
+
+.corr-preview__watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-30deg);
+  color: rgba(208, 28, 31, 0.14);
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .corr-preview__head {

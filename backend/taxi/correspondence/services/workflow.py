@@ -108,36 +108,60 @@ def transition(
         raise WorkflowError("You cannot submit this document.", 403)
 
     if target == DocumentStatus.SIGNED:
-        # Signature and stamp are applied only by an explicit authorized action.
+        # The CEO signature is applied only by an explicit authorized action.
+        # The company stamp is applied automatically at approval — never here.
         if not (can_apply_ceo_signature(user) or can_approve_correspondence(user)):
             raise WorkflowError("Signature authorization is required.", 403)
         if not identity_is_complete():
             missing = ", ".join(missing_mandatory_company_fields())
             raise WorkflowError(
-                f"Official signature and company stamp cannot be applied until mandatory company information is complete ({missing}).",
+                f"Official signature cannot be applied until mandatory company information is complete ({missing}).",
                 409,
             )
         document.signature_applied = True
-        document.stamp_applied = True
         document.signed_at = timezone.now()
         document.signed_by = user
         log_audit(
             action="admin_action",
             entity_type="document",
             entity_id=document.pk,
-            summary=f"Official company stamp applied to {document.reference} by {_actor_name(user)}",
+            summary=f"Authorized signature applied to {document.reference} by {_actor_name(user)}",
             actor=user,
             details={
                 "module": "correspondence",
-                "event": "correspondence.stamp.applied",
+                "event": "correspondence.signature.applied",
                 "reference": document.reference,
                 "applied_at": document.signed_at.isoformat(),
             },
         )
 
     if target == DocumentStatus.APPROVED:
+        # The official company stamp is applied automatically on authorized
+        # approval — no separate stamping action exists. The signature is NOT
+        # applied here; it still requires the dedicated authorized action.
+        if not identity_is_complete():
+            missing = ", ".join(missing_mandatory_company_fields())
+            raise WorkflowError(
+                f"The company stamp cannot be applied until mandatory company information is complete ({missing}).",
+                409,
+            )
         document.approved_at = timezone.now()
         document.approved_by = user
+        document.stamp_applied = True
+        log_audit(
+            action="admin_action",
+            entity_type="document",
+            entity_id=document.pk,
+            summary=f"Official company stamp applied to {document.reference} on approval by {_actor_name(user)}",
+            actor=user,
+            details={
+                "module": "correspondence",
+                "event": "correspondence.stamp.applied",
+                "reference": document.reference,
+                "applied_at": document.approved_at.isoformat(),
+                "approved_by": _actor_name(user),
+            },
+        )
 
     if target == DocumentStatus.ISSUED:
         incomplete = missing_document_fields(document)

@@ -1470,7 +1470,7 @@
     "saveDraft": "Enregistrer le brouillon",
     "submit": "Soumettre pour validation",
     "approve": "Approuver",
-    "sign": "Apposer la signature et le cachet autorisés",
+    "sign": "Apposer la signature autorisée",
     "issue": "Émettre",
     "archive": "Archiver",
     "cancel": "Annuler",
@@ -1481,7 +1481,7 @@
     "saveTemplate": "Enregistrer le modèle",
     "registerIncoming": "Enregistrer une correspondance entrante",
     "saveIncoming": "Enregistrer le courrier entrant",
-    "confirmTransition": "Confirmer cette action officielle ? La signature et le cachet ne sont apposés qu'après autorisation.",
+    "confirmTransition": "Confirmer cette action officielle ? Le cachet de la société est apposé automatiquement lors de l'approbation ; la signature requiert une autorisation distincte.",
     "identityLead": "L'en-tête officiel est fixe. Le NIF et le numéro d'immatriculation restent configurables et masqués jusqu'à réception des documents officiels. Le Fondateur et Directeur Général peut les enregistrer ici sans nouveau déploiement. L'émission officielle des documents qui exigent ces numéros est bloquée jusqu'à ce que les deux valeurs soient enregistrées. Aucun numéro n'est inventé.",
     "issuanceBlocked": "L'émission officielle de ce document est bloquée jusqu'à l'enregistrement du NIF et du numéro d'immatriculation dans Informations de l'entreprise.",
     "identityReadOnly": "Seul le Fondateur et Directeur Général peut mettre à jour le NIF et le numéro d'immatriculation.",
@@ -1527,7 +1527,7 @@
     "bodyEn": "Corps en anglais",
     "bodyFr": "Corps en français",
     "bodyAr": "Corps en arabe",
-    "authHint": "La signature officielle et le cachet de la société ne sont apposés que par le workflow d'approbation autorisé.",
+    "authHint": "Le cachet officiel de la société est apposé automatiquement lors de l'approbation. La signature autorisée nécessite une action distincte.",
     "decisionReason": "Motif de la décision",
     "previewPdf": "Aperçu PDF",
     "downloadWord": "Télécharger Word",
@@ -1577,7 +1577,7 @@
       "content": "Contenu de la lettre",
       "attachments": "Pièces jointes",
       "confidentiality": "Confidentialité du document",
-      "authorization": "Autorisation de signature et de cachet"
+      "authorization": "Autorisation"
     },
     "profile": {
       "legalName": "Dénomination sociale",

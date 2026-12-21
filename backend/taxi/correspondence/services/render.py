@@ -12,7 +12,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 from correspondence.identity import identity_for_language
-from correspondence.models import CorrespondenceDocument
+from correspondence.models import CorrespondenceDocument, DocumentStatus
 
 GREEN = (0 / 255, 98 / 255, 51 / 255)
 GOLD = (1, 196 / 255, 0)
@@ -99,6 +99,22 @@ def stamp_artwork_path() -> Path | None:
     return None
 
 
+INVALIDATED_LABEL = {
+    "en": "CANCELLED — INVALID DOCUMENT",
+    "fr": "ANNULÉ — DOCUMENT INVALIDE",
+    "ar": "ملغى — وثيقة غير صالحة",
+}
+
+
+def _is_invalidated(document: CorrespondenceDocument) -> bool:
+    """Cancelled/rejected documents must never look like valid stamped letters."""
+    return document.status in {DocumentStatus.CANCELLED}
+
+
+def _stamp_visible(document: CorrespondenceDocument) -> bool:
+    return bool(document.stamp_applied) and not _is_invalidated(document)
+
+
 def _qr_png(payload: str) -> bytes | None:
     try:
         import qrcode
@@ -151,6 +167,18 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             pdf.drawString(left, y, rendered)
 
     def header():
+        if _is_invalidated(document):
+            pdf.saveState()
+            try:
+                pdf.setFillAlpha(0.12)
+            except Exception:
+                pass
+            pdf.setFillColorRGB(0.82, 0.11, 0.12)
+            pdf.setFont(font_bold, 56)
+            pdf.translate(width / 2, height / 2)
+            pdf.rotate(45)
+            pdf.drawCentredString(0, 0, _shape(INVALIDATED_LABEL.get(document.language, INVALIDATED_LABEL["en"]), rtl))
+            pdf.restoreState()
         logo = _logo_path()
         if logo:
             from reportlab.lib.utils import ImageReader
@@ -271,7 +299,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             rtl,
         ),
     )
-    stamp_img = stamp_artwork_path() if document.stamp_applied else None
+    stamp_img = stamp_artwork_path() if _stamp_visible(document) else None
     if stamp_img:
         from reportlab.lib.utils import ImageReader
 
@@ -290,7 +318,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             stamp_x + 5 * mm,
             86,
             _shape(
-                labels["stamp_applied"] if document.stamp_applied else labels["stamp_reserved"],
+                labels["stamp_applied"] if _stamp_visible(document) else labels["stamp_reserved"],
                 rtl,
             ),
         )
@@ -312,7 +340,14 @@ def render_word(document: CorrespondenceDocument) -> bytes:
     labels = identity["labels"]
     rtl = 'dir="rtl"' if document.language == "ar" else ""
     signature_line = labels["signature_applied"] if document.signature_applied else labels["signature_reserved"]
-    stamp_img = stamp_artwork_path() if document.stamp_applied else None
+    stamp_img = stamp_artwork_path() if _stamp_visible(document) else None
+    invalidated_banner = ""
+    if _is_invalidated(document):
+        invalidated_banner = (
+            '<p style="border:3px solid #D01C1F;color:#D01C1F;font-weight:700;'
+            'font-size:20px;text-align:center;padding:10px;letter-spacing:2px">'
+            f'{escape(INVALIDATED_LABEL.get(document.language, INVALIDATED_LABEL["en"]))}</p>'
+        )
     stamp_markup = ""
     if stamp_img:
         import base64
@@ -340,6 +375,7 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
 .foot {{ border-top:2px solid #006233; color:#006233; padding:8px 0; text-align:center; font-size:12px; line-height:1.6; }}
 </style></head>
 <body>
+{invalidated_banner}
 <div class="head">
   {logo_img}
   <div style="font-size:18px;font-weight:700">{escape(identity['legal_name'])}</div>

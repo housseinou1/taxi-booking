@@ -417,7 +417,12 @@ export default function CorrespondenceCenter({ pathname }) {
     if (["approved", "signed", "issued"].includes(status)) {
       const ok = window.confirm(
         t("correspondence.confirmTransition", {
-          defaultValue: `Confirm ${status.replace("_", " ")} for ${selected.reference}? Signature and stamp are applied only after this authorization.`,
+          defaultValue:
+            status === "approved"
+              ? `Confirm approval for ${selected.reference}? The official company stamp is applied automatically.`
+              : status === "signed"
+                ? `Confirm signature for ${selected.reference}? The authorized signature is applied only after this authorization.`
+                : `Confirm ${status.replace("_", " ")} for ${selected.reference}?`,
         })
       );
       if (!ok) return;
@@ -1240,7 +1245,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 {t("correspondence.confidential", { defaultValue: "Confidential document" })}
               </label>
             </Fieldset>
-            <Fieldset disabled={locked} legend={t("correspondence.section.authorization", { defaultValue: "Signature and stamp authorization" })}>
+            <Fieldset disabled={locked} legend={t("correspondence.section.authorization", { defaultValue: "Authorization" })}>
               <label>
                 {t("correspondence.status", { defaultValue: "Document status" })}
                 <input
@@ -1253,7 +1258,7 @@ export default function CorrespondenceCenter({ pathname }) {
               <p className="corr-hint corr-form__full">
                 {t("correspondence.authHint", {
                   defaultValue:
-                    "Official signature and company stamp are applied only through the authorized approval workflow.",
+                    "The official company stamp is applied automatically on approval. The authorized signature requires a separate authorized action.",
                 })}
               </p>
             </Fieldset>
@@ -1321,7 +1326,7 @@ export default function CorrespondenceCenter({ pathname }) {
                   ) : null}
                   {nextActions.includes("signed") ? (
                     <button type="button" className="corr-btn" disabled={busy} onClick={() => runTransition("signed")}>
-                      {t("correspondence.sign", { defaultValue: "Apply authorized signature and stamp" })}
+                      {t("correspondence.sign", { defaultValue: "Apply authorized signature" })}
                     </button>
                   ) : null}
                   {nextActions.includes("issued") ? (

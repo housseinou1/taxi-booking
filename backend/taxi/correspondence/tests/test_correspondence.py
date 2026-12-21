@@ -128,6 +128,8 @@ class CorrespondenceWorkflowTests(TestCase):
             format="json",
         )
         self.assertEqual(approved.status_code, 200)
+        self.assertTrue(approved.data["stamp_applied"])
+        self.assertFalse(approved.data["signature_applied"])
         signed = self.client.post(
             f"/correspondence/documents/{pk}/transition/",
             {"status": "signed"},
@@ -181,6 +183,41 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertFalse(created.data["signature_applied"])
         self.assertEqual(created.data["status"], DocumentStatus.DRAFT)
         self.assertTrue(created.data["reference"].startswith("YALA-FIN-"))
+
+    def test_cancelled_document_keeps_audit_but_is_invalidated(self):
+        self.client.force_authenticate(self.ceo)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "official_administrative_letter",
+                "subject": "To be cancelled",
+                "recipient_name": "Ministry",
+                "body": "Body",
+            },
+            format="json",
+        )
+        pk = created.data["id"]
+        for status in ("pending_approval", "approved"):
+            response = self.client.post(
+                f"/correspondence/documents/{pk}/transition/",
+                {"status": status},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 200)
+        cancelled = self.client.post(
+            f"/correspondence/documents/{pk}/transition/",
+            {"status": "cancelled", "reason": "Withdrawn"},
+            format="json",
+        )
+        self.assertEqual(cancelled.status_code, 200)
+        document = CorrespondenceDocument.objects.get(pk=pk)
+        self.assertTrue(document.stamp_applied)
+        pdf = self.client.get(f"/correspondence/documents/{pk}/pdf/")
+        self.assertEqual(pdf.status_code, 200)
+        from correspondence.services.render import _stamp_visible
+
+        self.assertFalse(_stamp_visible(document))
 
     def test_public_verify_hides_body_and_confidential_subject(self):
         self.client.force_authenticate(self.ceo)

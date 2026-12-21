@@ -1,17 +1,19 @@
 import React from "react";
 
 const META_LABELS = {
-  en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Space reserved for the official signature", signatureApplied: "Authorized signature applied", stampReserved: "Space reserved for the company stamp", stampApplied: "Official company stamp applied" },
-  fr: { reference: "Référence :", date: "Date :", place: "Lieu :", to: "À l'attention de :", subject: "Objet :", attachments: "Pièces jointes :", signatureReserved: "Espace réservé à la signature officielle", signatureApplied: "Signature autorisée apposée", stampReserved: "Espace réservé au cachet de l'entreprise", stampApplied: "Cachet officiel de l'entreprise apposé" },
-  ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "مكان مخصص للتوقيع الرسمي", signatureApplied: "تم التوقيع المعتمد", stampReserved: "مكان مخصص لختم الشركة", stampApplied: "تم ختم الشركة الرسمي" },
+  en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Space reserved for the official signature", signatureApplied: "Authorized signature applied", stampReserved: "Space reserved for the company stamp", stampApplied: "Official company stamp applied", invalidated: "CANCELLED — INVALID DOCUMENT" },
+  fr: { reference: "Référence :", date: "Date :", place: "Lieu :", to: "À l'attention de :", subject: "Objet :", attachments: "Pièces jointes :", signatureReserved: "Espace réservé à la signature officielle", signatureApplied: "Signature autorisée apposée", stampReserved: "Espace réservé au cachet de l'entreprise", stampApplied: "Cachet officiel de l'entreprise apposé", invalidated: "ANNULÉ — DOCUMENT INVALIDE" },
+  ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "مكان مخصص للتوقيع الرسمي", signatureApplied: "تم التوقيع المعتمد", stampReserved: "مكان مخصص لختم الشركة", stampApplied: "تم ختم الشركة الرسمي", invalidated: "ملغى — وثيقة غير صالحة" },
 };
 
 export default function LetterPreview({ identity, document, stampUrl }) {
   const rtl = document?.language === "ar";
   const lang = ["en", "fr", "ar"].includes(document?.language) ? document.language : "en";
   const labels = META_LABELS[lang];
+  const invalidated = document?.status === "cancelled";
   return (
     <article className="corr-preview" dir={rtl ? "rtl" : "ltr"} aria-label="Letter preview">
+      {invalidated ? <div className="corr-preview__watermark" aria-hidden="true">{labels.invalidated}</div> : null}
       <header className="corr-preview__head">
         <img src="/yala-technologies-mauritania-logo.png" alt="YALA Technologies" className="corr-preview__logo" />
         <div className="corr-preview__headtext">
@@ -83,11 +85,11 @@ export default function LetterPreview({ identity, document, stampUrl }) {
             <div className="corr-preview__box corr-preview__box--signature">
               {document?.signature_applied ? labels.signatureApplied : labels.signatureReserved}
             </div>
-            {document?.stamp_applied && stampUrl ? (
+            {document?.stamp_applied && !invalidated && stampUrl ? (
               <img className="corr-preview__stamp" src={stampUrl} alt="" />
             ) : (
               <div className="corr-preview__box corr-preview__box--stamp">
-                {document?.stamp_applied ? labels.stampApplied : labels.stampReserved}
+                {document?.stamp_applied && !invalidated ? labels.stampApplied : labels.stampReserved}
               </div>
             )}
           </div>
