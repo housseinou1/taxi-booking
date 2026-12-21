@@ -76,7 +76,7 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
         <div className="corr-preview__sign">
           <div className="corr-preview__signatory">
             <strong className="notranslate" translate="no">
-              {identity?.signatory?.name || "Housseinou Sakho"}
+              {identity?.signatory_name || (lang === "ar" ? "حسينو ساغو" : "Housseinou Sakho")}
             </strong>
             <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_role || "Founder and Chief Executive Officer"}</div>
             <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>

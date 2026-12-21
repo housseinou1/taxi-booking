@@ -879,19 +879,17 @@
 }
 
 .corr-preview__signature {
-  max-width: 170px;
-  max-height: 60px;
+  width: 200px;
+  height: auto;
   object-fit: contain;
-  margin-top: -14px;
-  margin-left: 26px;
+  margin-top: -45px;
+  margin-left: -20px;
   position: relative;
   z-index: 2;
 }
 
-[dir="rtl"] .corr-preview__signature,
-[dir="rtl"] .corr-preview__box--signature {
-  margin-left: 0;
-  margin-right: 26px;
+[dir="rtl"] .corr-preview__signature {
+  margin-left: -20px;
 }
 
 .corr-preview__foot {

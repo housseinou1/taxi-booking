@@ -345,17 +345,20 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     # the stamp with a small natural overlap of its lower edge.
     pdf.setFillColorRGB(*TEXT)
     title_italic = not rtl
-    draw_aligned(identity["signatory"]["name"], 228, 10, bold=True)
+    draw_aligned(identity["signatory_name"], 228, 10, bold=True)
     draw_aligned(identity["signatory_role"], 218, 9, italic=title_italic)
     draw_aligned(identity["signatory_profession"], 208, 9, italic=title_italic)
 
     stamp_d = 42 * mm
-    sig_w = 46 * mm
+    sig_w = 54 * mm
     stamp_x = right - 4 * mm - stamp_d if rtl else left + 4 * mm
-    sig_x = right - 10 * mm - sig_w if rtl else left + 10 * mm
     qr_x = left + 2 * mm if rtl else right - 22 * mm
     stamp_y = 78
-    sig_y = 62
+    # The horizontal signature crosses the stamp's lower portion: centered on
+    # the stamp so it begins left of the stamp's edge and extends past the
+    # right edge — drawn on top, in its original orientation even for RTL.
+    sig_x = stamp_x + (stamp_d - sig_w) / 2
+    sig_y = stamp_y + 2 * mm
 
     stamp_img = stamp_artwork_path() if _stamp_visible(document) else None
     if stamp_img:
@@ -390,20 +393,20 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             sig_x,
             sig_y,
             sig_w,
-            10 * mm,
+            11.5 * mm,
             mask="auto",
             preserveAspectRatio=True,
             anchor="sw",
         )
     elif _signature_visible(document):
         pdf.setFont(font, 8)
-        pdf.drawString(sig_x + 2 * mm, sig_y + 8, _shape(labels["signature_applied"], rtl))
+        pdf.drawString(sig_x + 2 * mm, sig_y + 4, _shape(labels["signature_applied"], rtl))
     else:
         pdf.setStrokeColorRGB(*GREEN)
-        pdf.rect(sig_x, sig_y, sig_w, 26, stroke=1, fill=0)
+        pdf.rect(sig_x, sig_y - 4, sig_w, 30, stroke=1, fill=0)
         pdf.setFillColorRGB(*TEXT)
         pdf.setFont(font, 8)
-        pdf.drawString(sig_x + 2 * mm, sig_y + 10, _shape(labels["signature_reserved"], rtl))
+        pdf.drawString(sig_x + 2 * mm, sig_y + 6, _shape(labels["signature_reserved"], rtl))
 
     qr = _qr_png(verification_url(document))
     if qr:
@@ -447,7 +450,7 @@ def render_word(document: CorrespondenceDocument) -> bytes:
 
         signature_markup = (
             f'<img src="data:image/png;base64,{base64.b64encode(signature_img).decode()}" '
-            f'alt="" width="170" style="display:block;margin-top:-14px;margin-{"right" if document.language == "ar" else "left"}:26px">'
+            'alt="" width="200" style="display:block;margin-top:-45px;margin-left:-20px">'
         )
     elif not _signature_visible(document):
         signature_markup = f'<div style="font-size:12px;color:#6b7280">{escape(signature_line)}</div>'
@@ -483,7 +486,7 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
 <p>{escape(document.greeting)}</p>
 <p>{escape(document.body).replace(chr(10), '<br>')}</p>
 <p>{escape(document.closing)}</p>
-<p><strong>{escape(identity['signatory']['name'])}</strong><br>{title_wrap[0]}{escape(identity['signatory_role'])}{title_wrap[1]}<br>{title_wrap[0]}{escape(identity['signatory_profession'])}{title_wrap[1]}</p>
+<p><strong>{escape(identity['signatory_name'])}</strong><br>{title_wrap[0]}{escape(identity['signatory_role'])}{title_wrap[1]}<br>{title_wrap[0]}{escape(identity['signatory_profession'])}{title_wrap[1]}</p>
 <div>{stamp_markup}</div>
 <div>{signature_markup}</div>
 <div style="clear:both"></div>

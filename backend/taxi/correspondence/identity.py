@@ -27,6 +27,11 @@ COMPANY_IDENTITY = {
     },
     "signatory": {
         "name": "Housseinou Sakho",
+        "names": {
+            "en": "Housseinou Sakho",
+            "fr": "Housseinou Sakho",
+            "ar": "حسينو ساغو",
+        },
         "role": {
             "en": "Founder and Chief Executive Officer",
             "fr": "Fondateur et Directeur Général",
@@ -184,6 +189,7 @@ def identity_for_language(language: str = "en") -> dict:
         "labels": META_LABELS[code],
         "address_display": COMPANY_IDENTITY["address"][code],
         "place_of_issuance_display": COMPANY_IDENTITY["place_of_issuance"][code],
+        "signatory_name": COMPANY_IDENTITY["signatory"]["names"][code],
         "signatory_role": COMPANY_IDENTITY["signatory"]["role"][code],
         "signatory_profession": COMPANY_IDENTITY["signatory"]["profession"][code],
         "signatory_email": COMPANY_IDENTITY["signatory"]["email"],
