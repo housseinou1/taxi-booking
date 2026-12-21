@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
@@ -10,6 +10,9 @@ import {
   downloadBlob,
   downloadCorrespondencePdf,
   downloadCorrespondenceWord,
+  downloadLetterheadPdf,
+  downloadLetterheadWord,
+  exportCorrespondenceDocuments,
   fetchCorrespondenceCatalog,
   fetchCorrespondenceDashboard,
   fetchCorrespondenceDocument,
@@ -17,6 +20,7 @@ import {
   fetchCorrespondenceIdentity,
   fetchCorrespondenceLookups,
   fetchSharedCorrespondence,
+  fetchStampUsage,
   shareCorrespondenceDocument,
   transitionCorrespondenceDocument,
   updateCorrespondenceDocument,
@@ -32,6 +36,7 @@ const SECTIONS = [
   ["/admin/correspondence/outgoing", "outgoing", "Outgoing Correspondence"],
   ["/admin/correspondence/pending", "pending", "Pending Approvals"],
   ["/admin/correspondence/archives", "archives", "Document Archives"],
+  ["/admin/correspondence/letterhead", "letterhead", "Company Letterhead & Stamp"],
   ["/admin/company-information", "identity", "Company Information"],
 ];
 
@@ -44,6 +49,18 @@ const STATUSES = [
   "archived",
   "cancelled",
 ];
+
+const STATUS_LABELS = {
+  draft: "Draft",
+  pending_approval: "Pending approval",
+  approved: "Approved",
+  signed: "Signed",
+  issued: "Issued",
+  archived: "Archived",
+  cancelled: "Cancelled",
+};
+
+const PAGE_SIZE = 25;
 
 function currentSection(pathname) {
   if (pathname?.startsWith("/admin/correspondence/shared/")) return "shared";
@@ -85,6 +102,44 @@ function optionList(values) {
   );
 }
 
+function fmtDate(value) {
+  if (!value) return "—";
+  return String(value).slice(0, 10);
+}
+
+const CERTIFICATE_KEYS = /certificat|attestation|attest/i;
+
+const TEMPLATE_GROUPS = [
+  { key: "administration", label: "General Administration", categories: ["administration"] },
+  { key: "hr", label: "HR Management", categories: ["hr"] },
+  { key: "finance", label: "Financial Administration", categories: ["finance"] },
+  { key: "government", label: "Government and Institutional Correspondence", categories: ["government"] },
+  { key: "operations", label: "Operations Management", categories: ["operations"] },
+  { key: "certificates", label: "Certificates and Attestations", categories: [] },
+  { key: "custom", label: "Custom Documents", categories: ["custom"] },
+];
+
+function groupTemplates(templates) {
+  const groups = TEMPLATE_GROUPS.map((group) => ({ ...group, items: [] }));
+  templates.forEach((item) => {
+    const isCertificate = CERTIFICATE_KEYS.test(item.key) || CERTIFICATE_KEYS.test(item.name || "");
+    const group = isCertificate
+      ? groups.find((g) => g.key === "certificates")
+      : groups.find((g) => g.categories.includes(item.category)) || groups.find((g) => g.key === "custom");
+    if (group) group.items.push(item);
+  });
+  return groups.filter((group) => group.items.length);
+}
+
+function Fieldset({ legend, children }) {
+  return (
+    <fieldset className="corr-fieldset">
+      <legend>{legend}</legend>
+      <div className="corr-form">{children}</div>
+    </fieldset>
+  );
+}
+
 export default function CorrespondenceCenter({ pathname }) {
   const { t, i18n } = useTranslation();
   const section = currentSection(pathname);
@@ -103,6 +158,12 @@ export default function CorrespondenceCenter({ pathname }) {
   const [busy, setBusy] = useState(false);
   const [identityForm, setIdentityForm] = useState({ nif: "", registration_number: "" });
   const [identitySaved, setIdentitySaved] = useState("");
+  const [templateQuery, setTemplateQuery] = useState("");
+  const [templatePreview, setTemplatePreview] = useState(null);
+  const [order, setOrder] = useState("-created_at");
+  const [page, setPage] = useState(1);
+  const [stampUsage, setStampUsage] = useState(null);
+  const [decision, setDecision] = useState(null);
   const [filters, setFilters] = useState({
     q: "",
     category: "",
@@ -116,38 +177,6 @@ export default function CorrespondenceCenter({ pathname }) {
     approved_to: "",
     signatory_name: "",
   });
-  useEffect(() => {
-    const id = "corr-contrast-fix";
-    if (document.getElementById(id)) return undefined;
-    const style = document.createElement("style");
-    style.id = id;
-    style.textContent = `
-      .admin-shell .corr-root input,
-      .admin-shell .corr-root select,
-      .admin-shell .corr-root textarea {
-        background: #ffffff !important;
-        color: #111827 !important;
-        border-color: rgba(0, 98, 51, 0.28) !important;
-      }
-    `;
-    document.head.appendChild(style);
-    const paint = () => {
-      document.querySelectorAll(".corr-root input, .corr-root select, .corr-root textarea").forEach((el) => {
-        el.style.setProperty("background", "#ffffff", "important");
-        el.style.setProperty("background-color", "#ffffff", "important");
-        el.style.setProperty("color", "#111827", "important");
-      });
-    };
-    paint();
-    const observer = new MutationObserver(paint);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => {
-      observer.disconnect();
-      const node = document.getElementById(id);
-      if (node) node.remove();
-    };
-  }, []);
-
   const [custom, setCustom] = useState({
     key: "",
     name_en: "",
@@ -190,20 +219,34 @@ export default function CorrespondenceCenter({ pathname }) {
     if (section === "incoming") {
       setDraft((prev) => ({ ...prev, direction: "incoming" }));
     }
+    setPage(1);
+    setDecision(null);
   }, [section]);
 
-  useEffect(() => {
-    const params = { ...filters };
+  const buildParams = useCallback(() => {
+    const params = { ...filters, order };
     if (section === "incoming") params.direction = "incoming";
     if (section === "outgoing") params.direction = "outgoing";
     if (section === "pending") params.status = "pending_approval";
     if (section === "archives") params.status = params.status || "archived";
-    if (["incoming", "outgoing", "pending", "archives", "dashboard"].includes(section)) {
-      fetchCorrespondenceDocuments(params)
+    return params;
+  }, [filters, order, section]);
+
+  useEffect(() => {
+    if (["incoming", "outgoing", "pending", "archives"].includes(section)) {
+      fetchCorrespondenceDocuments(buildParams())
         .then((response) => setRows(response.data || []))
         .catch((err) => setError(apiErrorMessage(err, { resource: "Correspondence" })));
     }
-  }, [section, filters]);
+  }, [section, buildParams]);
+
+  useEffect(() => {
+    if (section === "letterhead") {
+      fetchStampUsage()
+        .then((response) => setStampUsage(response.data))
+        .catch((err) => setError(apiErrorMessage(err, { resource: "Correspondence" })));
+    }
+  }, [section]);
 
   useEffect(() => {
     if (!detailId) return;
@@ -298,9 +341,9 @@ export default function CorrespondenceCenter({ pathname }) {
     }
   };
 
-  const runTransition = async (status) => {
+  const runTransition = async (status, reason = "") => {
     if (!selected?.id) return;
-    if (["approved", "signed", "issued", "cancelled"].includes(status)) {
+    if (["approved", "signed", "issued"].includes(status)) {
       const ok = window.confirm(
         t("correspondence.confirmTransition", {
           defaultValue: `Confirm ${status.replace("_", " ")} for ${selected.reference}? Signature and stamp are applied only after this authorization.`,
@@ -310,9 +353,10 @@ export default function CorrespondenceCenter({ pathname }) {
     }
     setBusy(true);
     try {
-      const response = await transitionCorrespondenceDocument(selected.id, status);
+      const response = await transitionCorrespondenceDocument(selected.id, status, reason);
       setSelected(response.data);
       setDraft({ ...emptyDraft(), ...response.data });
+      setDecision(null);
     } catch (err) {
       setError(apiErrorMessage(err, { resource: "Correspondence" }));
     } finally {
@@ -320,8 +364,34 @@ export default function CorrespondenceCenter({ pathname }) {
     }
   };
 
+  const openPendingDocument = (row) => {
+    fetchCorrespondenceDocument(row.id)
+      .then((response) => {
+        setSelected(response.data);
+        setDraft({ ...emptyDraft(), ...response.data });
+      })
+      .catch((err) => setError(apiErrorMessage(err, { resource: "Correspondence" })));
+  };
+
+  const toggleSort = (field) => {
+    setPage(1);
+    setOrder((prev) => (prev === field ? `-${field}` : prev === `-${field}` ? "" : field));
+  };
+
+  const sortIndicator = (field) =>
+    order === field ? " ▲" : order === `-${field}` ? " ▼" : "";
+
+  const exportRegister = async () => {
+    try {
+      const response = await exportCorrespondenceDocuments(buildParams());
+      downloadBlob(response.data, `correspondence-${section}.csv`);
+    } catch (err) {
+      setError(apiErrorMessage(err, { resource: "Correspondence" }));
+    }
+  };
+
   const showEditor = section === "create" || section === "detail" || section === "shared";
-  const showTable = ["incoming", "outgoing", "pending", "archives", "dashboard"].includes(section);
+  const showTable = ["incoming", "outgoing", "pending", "archives"].includes(section);
 
   const saveIdentity = async (event) => {
     event.preventDefault();
@@ -352,6 +422,236 @@ export default function CorrespondenceCenter({ pathname }) {
     }
   };
 
+  const pagedRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+
+  const filterBar = (
+    <div className="corr-filters corr-form">
+      <label>
+        {t("correspondence.search", { defaultValue: "Search" })}
+        <input
+          value={filters.q}
+          placeholder={t("correspondence.searchPlaceholder", {
+            defaultValue: "Reference, subject or recipient",
+          })}
+          onChange={(event) => {
+            setPage(1);
+            setFilters({ ...filters, q: event.target.value });
+          }}
+        />
+      </label>
+      <label>
+        {t("correspondence.category", { defaultValue: "Category" })}
+        <select
+          value={filters.category}
+          onChange={(event) => {
+            setPage(1);
+            setFilters({ ...filters, category: event.target.value });
+          }}
+        >
+          <option value="">{t("correspondence.all", { defaultValue: "All" })}</option>
+          {(catalog?.categories || []).map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("correspondence.department", { defaultValue: "Department" })}
+        <select
+          value={filters.department}
+          onChange={(event) => {
+            setPage(1);
+            setFilters({ ...filters, department: event.target.value });
+          }}
+        >
+          <option value="">{t("correspondence.all", { defaultValue: "All" })}</option>
+          {(lookups?.departments || []).map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("correspondence.recipient", { defaultValue: "Recipient" })}
+        <input
+          value={filters.recipient}
+          onChange={(event) => {
+            setPage(1);
+            setFilters({ ...filters, recipient: event.target.value });
+          }}
+        />
+      </label>
+      <label>
+        {t("correspondence.city", { defaultValue: "City" })}
+        <select
+          className="notranslate"
+          translate="no"
+          value={filters.city_name}
+          onChange={(event) => {
+            setPage(1);
+            setFilters({ ...filters, city_name: event.target.value });
+          }}
+        >
+          <option value="">{t("correspondence.all", { defaultValue: "All" })}</option>
+          {(lookups?.cities || []).map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("correspondence.status", { defaultValue: "Status" })}
+        <select
+          value={filters.status}
+          onChange={(event) => {
+            setPage(1);
+            setFilters({ ...filters, status: event.target.value });
+          }}
+        >
+          <option value="">{t("correspondence.all", { defaultValue: "All" })}</option>
+          {STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {t(`correspondence.statusName.${status}`, { defaultValue: STATUS_LABELS[status] })}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("correspondence.createdFrom", { defaultValue: "Created from" })}
+        <input
+          type="date"
+          value={filters.created_from}
+          onChange={(event) => {
+            setPage(1);
+            setFilters({ ...filters, created_from: event.target.value });
+          }}
+        />
+      </label>
+      <label>
+        {t("correspondence.createdTo", { defaultValue: "Created to" })}
+        <input
+          type="date"
+          value={filters.created_to}
+          onChange={(event) => {
+            setPage(1);
+            setFilters({ ...filters, created_to: event.target.value });
+          }}
+        />
+      </label>
+    </div>
+  );
+
+  const registerTable = (rowsForTable, { actions = false } = {}) => (
+    <div className="corr-table-wrap">
+      <table className="corr-table">
+        <thead>
+          <tr>
+            <th onClick={() => toggleSort("reference")} className="corr-sortable">
+              {t("correspondence.reference", { defaultValue: "Reference" })}
+              {sortIndicator("reference")}
+            </th>
+            <th onClick={() => toggleSort("subject")} className="corr-sortable">
+              {t("correspondence.subject", { defaultValue: "Subject" })}
+              {sortIndicator("subject")}
+            </th>
+            <th onClick={() => toggleSort("recipient_name")} className="corr-sortable">
+              {section === "incoming"
+                ? t("correspondence.sender", { defaultValue: "Sender" })
+                : t("correspondence.recipient", { defaultValue: "Recipient" })}
+              {sortIndicator("recipient_name")}
+            </th>
+            <th onClick={() => toggleSort("department")} className="corr-sortable">
+              {t("correspondence.department", { defaultValue: "Department" })}
+              {sortIndicator("department")}
+            </th>
+            <th onClick={() => toggleSort("created_at")} className="corr-sortable">
+              {t("correspondence.date", { defaultValue: "Date" })}
+              {sortIndicator("created_at")}
+            </th>
+            <th>{t("correspondence.letterType", { defaultValue: "Type" })}</th>
+            <th onClick={() => toggleSort("status")} className="corr-sortable">
+              {t("correspondence.status", { defaultValue: "Status" })}
+              {sortIndicator("status")}
+            </th>
+            <th>{t("correspondence.responsible", { defaultValue: "Responsible" })}</th>
+            {actions ? <th>{t("correspondence.actions", { defaultValue: "Actions" })}</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {rowsForTable.map((row) => (
+            <tr key={row.id} className={selected?.id === row.id ? "is-selected" : ""}>
+              <td className="notranslate" translate="no">
+                <a href={`/admin/correspondence/${row.id}`}>{row.reference}</a>
+              </td>
+              <td>{row.subject}</td>
+              <td>{row.recipient_name || "—"}</td>
+              <td>{row.department || "—"}</td>
+              <td className="notranslate" translate="no">
+                {fmtDate(row.created_at)}
+              </td>
+              <td>{row.template_key ? row.template_key.replace(/_/g, " ") : row.category}</td>
+              <td>
+                <span className={`corr-status corr-status--${row.status}`}>
+                  {t(`correspondence.statusName.${row.status}`, {
+                    defaultValue: STATUS_LABELS[row.status] || row.status,
+                  })}
+                </span>
+              </td>
+              <td>{row.created_by_name || "—"}</td>
+              {actions ? (
+                <td>
+                  <button
+                    type="button"
+                    className="corr-btn corr-btn--small"
+                    onClick={() => openPendingDocument(row)}
+                  >
+                    {t("correspondence.review", { defaultValue: "Review" })}
+                  </button>
+                </td>
+              ) : null}
+            </tr>
+          ))}
+          {!rowsForTable.length ? (
+            <tr>
+              <td colSpan={actions ? 9 : 8} className="corr-empty">
+                {t("correspondence.emptyRegister", {
+                  defaultValue: "No correspondence matches the current filters.",
+                })}
+              </td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+      {totalPages > 1 ? (
+        <div className="corr-pagination">
+          <button
+            type="button"
+            className="corr-btn corr-btn--small"
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            {t("correspondence.previous", { defaultValue: "Previous" })}
+          </button>
+          <span>
+            {page} / {totalPages}
+          </span>
+          <button
+            type="button"
+            className="corr-btn corr-btn--small"
+            disabled={page >= totalPages}
+            onClick={() => setPage(page + 1)}
+          >
+            {t("correspondence.next", { defaultValue: "Next" })}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="corr-root notranslate" translate="no" dir={language === "ar" ? "rtl" : "ltr"}>
       <header className="corr-header">
@@ -363,21 +663,26 @@ export default function CorrespondenceCenter({ pathname }) {
             })}
           </p>
         </div>
-        <label>
-          {t("correspondence.language", { defaultValue: "Language" })}
-          <select
-            value={language}
-            onChange={(event) => {
-              const next = event.target.value;
-              setLanguage(next);
-              i18n.changeLanguage(next);
-            }}
-          >
-            <option value="en">English</option>
-            <option value="fr">Français</option>
-            <option value="ar">العربية</option>
-          </select>
-        </label>
+        <div className="corr-header__tools">
+          <a className="corr-btn corr-btn--primary" href="/admin/correspondence/create">
+            {t("correspondence.nav.create", { defaultValue: "Create a Letter" })}
+          </a>
+          <label>
+            {t("correspondence.language", { defaultValue: "Language" })}
+            <select
+              value={language}
+              onChange={(event) => {
+                const next = event.target.value;
+                setLanguage(next);
+                i18n.changeLanguage(next);
+              }}
+            >
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+              <option value="ar">العربية</option>
+            </select>
+          </label>
+        </div>
       </header>
 
       <nav className="corr-subnav" aria-label="Correspondence sections">
@@ -393,52 +698,86 @@ export default function CorrespondenceCenter({ pathname }) {
       {section === "identity" ? (
         <section className="corr-panel">
           <h3>{t("correspondence.nav.identity", { defaultValue: "Company Information" })}</h3>
-          <p className="corr-hint">
-            {t("correspondence.identityLead", {
-              defaultValue:
-                "The official letterhead is fixed. NIF and company registration stay configurable and hidden until the official documents are available. The Founder & CEO can store them here without a new deployment. Official issuance of documents that require these numbers is blocked until both values are stored. Numbers are never invented.",
-            })}
-          </p>
-          <p className="notranslate" translate="no">
-            <strong>{identity?.legal_name || "YALA TECHNOLOGIES – MAURITANIA SUARL"}</strong>
-          </p>
-          <p>{identity?.address_display}</p>
-          <p>
-            {identity?.email} · {identity?.website}
-          </p>
-          {identity?.letterhead_identifiers ? <p>{identity.letterhead_identifiers}</p> : null}
+          <div className="corr-profile">
+            <div className="corr-profile__card corr-profile__card--flag">
+              <span>{t("correspondence.profile.legalName", { defaultValue: "Legal name" })}</span>
+              <strong className="notranslate" translate="no">
+                {identity?.legal_name || "YALA TECHNOLOGIES – MAURITANIA SUARL"}
+              </strong>
+              <span className="notranslate" translate="no">
+                {identity?.arabic_name || "يالا تكنولوجيز – موريتانيا"}
+              </span>
+            </div>
+            <div className="corr-profile__card">
+              <span>{t("correspondence.profile.direction", { defaultValue: "Directorate" })}</span>
+              <strong className="notranslate" translate="no">
+                DIRECTION GÉNÉRALE
+              </strong>
+              <span className="notranslate" translate="no">
+                الإدارة العامة
+              </span>
+            </div>
+            <div className="corr-profile__card">
+              <span>{t("correspondence.profile.address", { defaultValue: "Address" })}</span>
+              <strong className="notranslate" translate="no">
+                Lots 301 — EXT P5 — Sebkha — Nouakchott
+              </strong>
+            </div>
+            <div className="corr-profile__card">
+              <span>{t("correspondence.profile.contact", { defaultValue: "Contact" })}</span>
+              <strong className="notranslate" translate="no">
+                +222 22 11 43 73
+              </strong>
+              <span className="notranslate" translate="no">
+                support@yalataxi.live
+              </span>
+              <span className="notranslate" translate="no">
+                www.yalataxi.live
+              </span>
+            </div>
+          </div>
+          {identity?.letterhead_identifiers ? <p className="corr-hint">{identity.letterhead_identifiers}</p> : null}
           {identity?.can_configure ? (
-            <form className="corr-form" onSubmit={saveIdentity}>
-              <label>
-                {t("correspondence.nif", { defaultValue: "NIF" })}
-                <input
-                  className="notranslate"
-                  translate="no"
-                  autoComplete="off"
-                  value={identityForm.nif}
-                  onChange={(event) => setIdentityForm({ ...identityForm, nif: event.target.value })}
-                />
-              </label>
-              <label>
-                {t("correspondence.registrationNumber", { defaultValue: "Company registration number" })}
-                <input
-                  className="notranslate"
-                  translate="no"
-                  autoComplete="off"
-                  value={identityForm.registration_number}
-                  onChange={(event) =>
-                    setIdentityForm({ ...identityForm, registration_number: event.target.value })
-                  }
-                />
-              </label>
-              <button type="submit" disabled={busy}>
-                {t("correspondence.saveIdentity", { defaultValue: "Save company identifiers" })}
-              </button>
-            </form>
+            <details className="corr-details">
+              <summary>{t("correspondence.ceoConfig", { defaultValue: "CEO — company registration identifiers" })}</summary>
+              <p className="corr-hint">
+                {t("correspondence.identityLead", {
+                  defaultValue:
+                    "NIF and company registration stay configurable and hidden until the official documents are available. The Founder & CEO can store them here without a new deployment. Official issuance of documents that require these numbers is blocked until both values are stored. Numbers are never invented.",
+                })}
+              </p>
+              <form className="corr-form" onSubmit={saveIdentity}>
+                <label>
+                  {t("correspondence.nif", { defaultValue: "NIF" })}
+                  <input
+                    className="notranslate"
+                    translate="no"
+                    autoComplete="off"
+                    value={identityForm.nif}
+                    onChange={(event) => setIdentityForm({ ...identityForm, nif: event.target.value })}
+                  />
+                </label>
+                <label>
+                  {t("correspondence.registrationNumber", { defaultValue: "Company registration number" })}
+                  <input
+                    className="notranslate"
+                    translate="no"
+                    autoComplete="off"
+                    value={identityForm.registration_number}
+                    onChange={(event) =>
+                      setIdentityForm({ ...identityForm, registration_number: event.target.value })
+                    }
+                  />
+                </label>
+                <button type="submit" className="corr-btn corr-btn--primary" disabled={busy}>
+                  {t("correspondence.saveIdentity", { defaultValue: "Save company identifiers" })}
+                </button>
+              </form>
+            </details>
           ) : (
-            <p>
+            <p className="corr-hint">
               {t("correspondence.identityReadOnly", {
-                defaultValue: "Only the Founder & CEO can update the NIF and company registration number.",
+                defaultValue: "Only the Founder & CEO can update company registration identifiers.",
               })}
             </p>
           )}
@@ -450,19 +789,67 @@ export default function CorrespondenceCenter({ pathname }) {
       {section === "dashboard" && dashboard ? (
         <section className="corr-panel">
           <div className="corr-grid">
+            <div className="corr-card corr-card--accent">
+              <span>{t("correspondence.totalDocuments", { defaultValue: "Total documents" })}</span>
+              <strong>{dashboard.incoming + dashboard.outgoing || 0}</strong>
+            </div>
+            <a className="corr-card" href="/admin/correspondence/incoming">
+              <span>{t("correspondence.nav.incoming", { defaultValue: "Incoming Correspondence" })}</span>
+              <strong>{dashboard.incoming ?? 0}</strong>
+            </a>
+            <a className="corr-card" href="/admin/correspondence/outgoing">
+              <span>{t("correspondence.nav.outgoing", { defaultValue: "Outgoing Correspondence" })}</span>
+              <strong>{dashboard.outgoing ?? 0}</strong>
+            </a>
             {STATUSES.map((status) => (
               <div key={status} className="corr-card">
-                <span>{status.replace("_", " ")}</span>
+                <span>
+                  {t(`correspondence.statusName.${status}`, { defaultValue: STATUS_LABELS[status] })}
+                </span>
                 <strong>{dashboard.counts?.[status] ?? 0}</strong>
               </div>
             ))}
-            <div className="corr-card">
-              <span>{t("correspondence.nav.incoming", { defaultValue: "Incoming Correspondence" })}</span>
-              <strong>{dashboard.incoming ?? 0}</strong>
+          </div>
+          <div className="corr-dashboard">
+            <div className="corr-dashboard__col">
+              <h4>{t("correspondence.pendingActions", { defaultValue: "Pending actions" })}</h4>
+              {(dashboard.pending_actions || []).length ? (
+                <ul className="corr-list">
+                  {dashboard.pending_actions.map((row) => (
+                    <li key={row.id}>
+                      <a href={`/admin/correspondence/${row.id}`} className="notranslate" translate="no">
+                        {row.reference}
+                      </a>
+                      <span>{row.subject}</span>
+                      <a className="corr-btn corr-btn--small" href="/admin/correspondence/pending">
+                        {t("correspondence.review", { defaultValue: "Review" })}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="corr-hint">
+                  {t("correspondence.noPending", { defaultValue: "No documents awaiting approval." })}
+                </p>
+              )}
             </div>
-            <div className="corr-card">
-              <span>{t("correspondence.nav.outgoing", { defaultValue: "Outgoing Correspondence" })}</span>
-              <strong>{dashboard.outgoing ?? 0}</strong>
+            <div className="corr-dashboard__col">
+              <h4>{t("correspondence.recent", { defaultValue: "Recent correspondence" })}</h4>
+              <ul className="corr-list">
+                {(dashboard.recent || []).map((row) => (
+                  <li key={row.id}>
+                    <a href={`/admin/correspondence/${row.id}`} className="notranslate" translate="no">
+                      {row.reference}
+                    </a>
+                    <span>{row.subject}</span>
+                    <span className={`corr-status corr-status--${row.status}`}>
+                      {t(`correspondence.statusName.${row.status}`, {
+                        defaultValue: STATUS_LABELS[row.status] || row.status,
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
@@ -470,42 +857,101 @@ export default function CorrespondenceCenter({ pathname }) {
 
       {section === "templates" ? (
         <section className="corr-panel">
-          <div className="corr-grid">
-            {templates.map((item) => (
-              <a key={item.key} className="corr-card" href={`/admin/correspondence/create?template=${item.key}`}>
-                <span>{item.category}</span>
-                <strong>{item.name}</strong>
-              </a>
-            ))}
+          <div className="corr-toolbar">
+            <input
+              className="corr-toolbar__search"
+              placeholder={t("correspondence.searchTemplates", {
+                defaultValue: "Search the 64 templates…",
+              })}
+              value={templateQuery}
+              onChange={(event) => setTemplateQuery(event.target.value)}
+            />
           </div>
-          <h3>{t("correspondence.customTemplate", { defaultValue: "Custom template" })}</h3>
+          {groupTemplates(
+            templates.filter((item) => {
+              const needle = templateQuery.trim().toLowerCase();
+              return (
+                !needle ||
+                (item.name || "").toLowerCase().includes(needle) ||
+                (item.subject || "").toLowerCase().includes(needle) ||
+                item.key.includes(needle)
+              );
+            })
+          ).map((group) => (
+            <div key={group.key} className="corr-tplgroup">
+              <h4>{t(`correspondence.templateGroups.${group.key}`, { defaultValue: group.label })}</h4>
+              <div className="corr-grid">
+                {group.items.map((item) => (
+                  <div key={item.key} className="corr-card corr-card--tpl">
+                    <span className="corr-card__cat">{item.category}</span>
+                    <strong>{item.name}</strong>
+                    <small>{item.subject}</small>
+                    <div className="corr-card__actions">
+                      <button
+                        type="button"
+                        className="corr-btn corr-btn--small"
+                        onClick={() =>
+                          setTemplatePreview(templatePreview?.key === item.key ? null : item)
+                        }
+                      >
+                        {t("correspondence.preview", { defaultValue: "Preview" })}
+                      </button>
+                      <a
+                        className="corr-btn corr-btn--small corr-btn--primary"
+                        href={`/admin/correspondence/create?template=${item.key}`}
+                      >
+                        {t("correspondence.createDocument", { defaultValue: "Create Document" })}
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {templatePreview && group.items.some((item) => item.key === templatePreview.key) ? (
+                <div className="corr-tplpreview">
+                  <h5>{templatePreview.name}</h5>
+                  <p>
+                    <strong>{templatePreview.subject}</strong>
+                  </p>
+                  <p>{templatePreview.body}</p>
+                  {templatePreview.ceo_required ? (
+                    <p className="corr-hint">
+                      {t("correspondence.ceoRequired", {
+                        defaultValue: "CEO signature authorization is required for this template.",
+                      })}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ))}
+          <h4>{t("correspondence.customTemplate", { defaultValue: "Custom template" })}</h4>
           <div className="corr-form">
             <label>
               Key
               <input value={custom.key} onChange={(event) => setCustom({ ...custom, key: event.target.value })} />
             </label>
             <label>
-              English name
+              {t("correspondence.nameEn", { defaultValue: "English name" })}
               <input value={custom.name_en} onChange={(event) => setCustom({ ...custom, name_en: event.target.value })} />
             </label>
             <label>
-              French name
+              {t("correspondence.nameFr", { defaultValue: "French name" })}
               <input value={custom.name_fr} onChange={(event) => setCustom({ ...custom, name_fr: event.target.value })} />
             </label>
             <label>
-              Arabic name
+              {t("correspondence.nameAr", { defaultValue: "Arabic name" })}
               <input value={custom.name_ar} onChange={(event) => setCustom({ ...custom, name_ar: event.target.value })} />
             </label>
             <label>
-              English body
+              {t("correspondence.bodyEn", { defaultValue: "English body" })}
               <textarea value={custom.body_en} onChange={(event) => setCustom({ ...custom, body_en: event.target.value })} />
             </label>
             <label>
-              French body
+              {t("correspondence.bodyFr", { defaultValue: "French body" })}
               <textarea value={custom.body_fr} onChange={(event) => setCustom({ ...custom, body_fr: event.target.value })} />
             </label>
             <label>
-              Arabic body
+              {t("correspondence.bodyAr", { defaultValue: "Arabic body" })}
               <textarea value={custom.body_ar} onChange={(event) => setCustom({ ...custom, body_ar: event.target.value })} />
             </label>
           </div>
@@ -532,18 +978,18 @@ export default function CorrespondenceCenter({ pathname }) {
           <h3>{t("correspondence.registerIncoming", { defaultValue: "Register incoming correspondence" })}</h3>
           <div className="corr-form">
             <label>
-              Subject
+              {t("correspondence.subject", { defaultValue: "Subject" })}
               <input value={draft.subject} onChange={(event) => setDraft({ ...draft, subject: event.target.value, direction: "incoming" })} />
             </label>
             <label>
-              Sender
+              {t("correspondence.sender", { defaultValue: "Sender" })}
               <input
                 value={draft.recipient_name}
                 onChange={(event) => setDraft({ ...draft, recipient_name: event.target.value, direction: "incoming" })}
               />
             </label>
             <label>
-              Received content
+              {t("correspondence.receivedContent", { defaultValue: "Received content" })}
               <textarea value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value, direction: "incoming" })} />
             </label>
           </div>
@@ -554,362 +1000,477 @@ export default function CorrespondenceCenter({ pathname }) {
       ) : null}
 
       {showEditor ? (
-        <section className="corr-panel">
-          <div className="corr-form">
-            <SearchableSelect
-              label={t("correspondence.category", { defaultValue: "Document category" })}
-              value={draft.category}
-              onChange={(value) => setDraft({ ...draft, category: value })}
-              options={(catalog?.categories || []).map((item) => ({ value: item.key, label: item.label }))}
-            />
-            <SearchableSelect
-              label={t("correspondence.letterType", { defaultValue: "Letter type" })}
-              value={draft.template_key}
-              onChange={applyTemplate}
-              options={templates
-                .filter((item) => !draft.category || item.category === draft.category || item.category === "custom")
-                .map((item) => ({ value: item.key, label: item.name }))}
-            />
-            <SearchableSelect
-              label={t("correspondence.department", { defaultValue: "Department" })}
-              value={draft.department}
-              onChange={(value) => setDraft({ ...draft, department: value })}
-              options={optionList(lookups?.departments)}
-            />
-            <label>
-              {t("correspondence.recipient", { defaultValue: "Recipient" })}
-              <input
-                value={draft.recipient_name}
-                onChange={(event) => setDraft({ ...draft, recipient_name: event.target.value })}
-                list="corr-recipients"
+        <section className="corr-panel corr-create">
+          <div className="corr-create__form">
+            <Fieldset legend={t("correspondence.section.category", { defaultValue: "Document category and template" })}>
+              <SearchableSelect
+                label={t("correspondence.category", { defaultValue: "Document category" })}
+                value={draft.category}
+                onChange={(value) => setDraft({ ...draft, category: value })}
+                options={(catalog?.categories || []).map((item) => ({ value: item.key, label: item.label }))}
               />
-              <datalist id="corr-recipients">
-                {recipientOptions.map((row) => (
-                  <option key={row.value} value={row.name} />
-                ))}
-              </datalist>
-            </label>
-            <SearchableSelect
-              label={t("correspondence.existingRecord", { defaultValue: "Existing authorized record" })}
-              value={draft.recipient_record_id ? `${draft.recipient_kind}:${draft.recipient_record_id}` : ""}
-              onChange={(value) => {
-                const match = recipientOptions.find((row) => row.value === value);
-                setDraft({
-                  ...draft,
-                  recipient_kind: match?.kind || "",
-                  recipient_record_id: match?.id ? String(match.id) : "",
-                  recipient_name: match?.name || draft.recipient_name,
-                });
-              }}
-              options={[{ value: "", label: "—" }, ...recipientOptions]}
-            />
-            <SearchableSelect
-              label={t("correspondence.city", { defaultValue: "City" })}
-              value={draft.city_name}
-              onChange={(value) => setDraft({ ...draft, city_name: value })}
-              options={optionList(lookups?.cities)}
-            />
-            <SearchableSelect
-              label={t("correspondence.language", { defaultValue: "Language" })}
-              value={draft.language}
-              onChange={(value) => setDraft({ ...draft, language: value })}
-              options={[
-                { value: "en", label: "English" },
-                { value: "fr", label: "French" },
-                { value: "ar", label: "Arabic" },
-              ]}
-            />
-            <SearchableSelect
-              label={t("correspondence.signatory", { defaultValue: "Authorized signatory" })}
-              value={draft.signatory_name || "Housseinou Sakho"}
-              onChange={() => {}}
-              options={[{ value: "Housseinou Sakho", label: "Housseinou Sakho — Founder and CEO" }]}
-            />
-            <label>
-              {t("correspondence.status", { defaultValue: "Document status" })}
-              <input value={selected?.status || "draft"} readOnly />
-            </label>
-            <label>
-              {t("correspondence.subject", { defaultValue: "Subject" })}
-              <input value={draft.subject} onChange={(event) => setDraft({ ...draft, subject: event.target.value })} />
-            </label>
-            <label>
-              {t("correspondence.reference", { defaultValue: "Reference number" })}
-              <input className="notranslate" translate="no" value={selected?.reference || "Assigned on save"} readOnly />
-            </label>
-            <label>
-              {t("correspondence.recipientAddress", { defaultValue: "Recipient address" })}
-              <input
-                value={draft.recipient_address}
-                onChange={(event) => setDraft({ ...draft, recipient_address: event.target.value })}
+              <SearchableSelect
+                label={t("correspondence.letterType", { defaultValue: "Letter type" })}
+                value={draft.template_key}
+                onChange={applyTemplate}
+                options={templates
+                  .filter((item) => !draft.category || item.category === draft.category || item.category === "custom")
+                  .map((item) => ({ value: item.key, label: item.name }))}
               />
-            </label>
-            <label>
-              {t("correspondence.date", { defaultValue: "Date" })}
-              <input
-                type="date"
-                value={draft.issued_on}
-                onChange={(event) => setDraft({ ...draft, issued_on: event.target.value })}
+              <SearchableSelect
+                label={t("correspondence.language", { defaultValue: "Language" })}
+                value={draft.language}
+                onChange={(value) => setDraft({ ...draft, language: value })}
+                options={[
+                  { value: "en", label: "English" },
+                  { value: "fr", label: "French" },
+                  { value: "ar", label: "Arabic" },
+                ]}
               />
-            </label>
-            <label>
-              {t("correspondence.greeting", { defaultValue: "Greeting" })}
-              <input value={draft.greeting} onChange={(event) => setDraft({ ...draft, greeting: event.target.value })} />
-            </label>
-            <label>
-              {t("correspondence.closing", { defaultValue: "Closing statement" })}
-              <input value={draft.closing} onChange={(event) => setDraft({ ...draft, closing: event.target.value })} />
-            </label>
-            <label>
-              {t("correspondence.body", { defaultValue: "Letter content" })}
-              <textarea value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} />
-            </label>
-            <label>
-              {t("correspondence.attachments", { defaultValue: "Attachments" })}
-              <input
-                value={draft.attachments_note}
-                onChange={(event) => setDraft({ ...draft, attachments_note: event.target.value })}
+            </Fieldset>
+            <Fieldset legend={t("correspondence.section.recipient", { defaultValue: "Recipient information" })}>
+              <label>
+                {t("correspondence.recipient", { defaultValue: "Recipient" })}
+                <input
+                  value={draft.recipient_name}
+                  onChange={(event) => setDraft({ ...draft, recipient_name: event.target.value })}
+                  list="corr-recipients"
+                />
+                <datalist id="corr-recipients">
+                  {recipientOptions.map((row) => (
+                    <option key={row.value} value={row.name} />
+                  ))}
+                </datalist>
+              </label>
+              <SearchableSelect
+                label={t("correspondence.existingRecord", { defaultValue: "Existing authorized record" })}
+                value={draft.recipient_record_id ? `${draft.recipient_kind}:${draft.recipient_record_id}` : ""}
+                onChange={(value) => {
+                  const match = recipientOptions.find((row) => row.value === value);
+                  setDraft({
+                    ...draft,
+                    recipient_kind: match?.kind || "",
+                    recipient_record_id: match?.id ? String(match.id) : "",
+                    recipient_name: match?.name || draft.recipient_name,
+                  });
+                }}
+                options={[{ value: "", label: "—" }, ...recipientOptions]}
               />
-            </label>
-            <label className="corr-check">
-              <input
-                type="checkbox"
-                checked={Boolean(draft.confidential)}
-                onChange={(event) => setDraft({ ...draft, confidential: event.target.checked })}
+              <label>
+                {t("correspondence.recipientAddress", { defaultValue: "Recipient address" })}
+                <input
+                  value={draft.recipient_address}
+                  onChange={(event) => setDraft({ ...draft, recipient_address: event.target.value })}
+                />
+              </label>
+            </Fieldset>
+            <Fieldset legend={t("correspondence.section.department", { defaultValue: "Department and signatory" })}>
+              <SearchableSelect
+                label={t("correspondence.department", { defaultValue: "Department" })}
+                value={draft.department}
+                onChange={(value) => setDraft({ ...draft, department: value })}
+                options={optionList(lookups?.departments)}
               />
-              {t("correspondence.confidential", { defaultValue: "Confidential document" })}
-            </label>
-          </div>
-          {selected?.issuance_blocked ? (
-            <p className="corr-hint">
-              {t("correspondence.issuanceBlocked", {
-                defaultValue:
-                  "Official issuance of this document is blocked until the NIF and company registration number are stored in Company Information.",
-              })}
-            </p>
-          ) : null}
-          <div className="corr-actions">
-            <button type="button" className="corr-btn corr-btn--primary" disabled={busy || selected?.locked} onClick={() => saveDraft()}>
-              {t("correspondence.saveDraft", { defaultValue: "Save draft" })}
-            </button>
-            {selected?.id ? (
-              <>
-                <button type="button" className="corr-btn" onClick={() => runTransition("pending_approval")}>
-                  {t("correspondence.submit", { defaultValue: "Submit for approval" })}
-                </button>
-                <button type="button" className="corr-btn" onClick={() => runTransition("approved")}>
-                  {t("correspondence.approve", { defaultValue: "Approve" })}
-                </button>
-                <button type="button" className="corr-btn" onClick={() => runTransition("signed")}>
-                  {t("correspondence.sign", { defaultValue: "Apply authorized signature and stamp" })}
-                </button>
-                <button
-                  type="button"
-                  className="corr-btn"
-                  disabled={busy || Boolean(selected?.issuance_blocked)}
-                  onClick={() => runTransition("issued")}
-                >
-                  {t("correspondence.issue", { defaultValue: "Issue" })}
-                </button>
-                <button type="button" className="corr-btn" onClick={() => runTransition("archived")}>
-                  {t("correspondence.archive", { defaultValue: "Archive" })}
-                </button>
-                <button type="button" className="corr-btn" onClick={() => runTransition("cancelled")}>
-                  {t("correspondence.cancel", { defaultValue: "Cancel" })}
-                </button>
-                <button
-                  type="button"
-                  className="corr-btn"
-                  onClick={async () => {
-                    const pdf = await downloadCorrespondencePdf(selected.id);
-                    downloadBlob(pdf.data, `${selected.reference}.pdf`);
-                  }}
-                >
-                  PDF
-                </button>
-                <button
-                  type="button"
-                  className="corr-btn"
-                  onClick={async () => {
-                    const word = await downloadCorrespondenceWord(selected.id);
-                    downloadBlob(word.data, `${selected.reference}.doc`);
-                  }}
-                >
-                  Word
-                </button>
-                <button type="button" className="corr-btn" onClick={() => window.print()}>
-                  {t("correspondence.print", { defaultValue: "Print preview / print" })}
-                </button>
-                <button
-                  type="button"
-                  className="corr-btn"
-                  onClick={async () => {
-                    const shared = await shareCorrespondenceDocument(selected.id);
-                    window.prompt("Secure share path", shared.data.share_path);
-                  }}
-                >
-                  {t("correspondence.share", { defaultValue: "Secure share" })}
-                </button>
-              </>
+              <SearchableSelect
+                label={t("correspondence.signatory", { defaultValue: "Authorized signatory" })}
+                value={draft.signatory_name || "Housseinou Sakho"}
+                onChange={() => {}}
+                options={[{ value: "Housseinou Sakho", label: "Housseinou Sakho — Founder and CEO" }]}
+              />
+              <SearchableSelect
+                label={t("correspondence.city", { defaultValue: "City" })}
+                value={draft.city_name}
+                onChange={(value) => setDraft({ ...draft, city_name: value })}
+                options={optionList(lookups?.cities)}
+              />
+            </Fieldset>
+            <Fieldset legend={t("correspondence.section.subject", { defaultValue: "Subject and reference" })}>
+              <label>
+                {t("correspondence.subject", { defaultValue: "Subject" })}
+                <input value={draft.subject} onChange={(event) => setDraft({ ...draft, subject: event.target.value })} />
+              </label>
+              <label>
+                {t("correspondence.reference", { defaultValue: "Reference number" })}
+                <input className="notranslate" translate="no" value={selected?.reference || "Assigned on save"} readOnly />
+              </label>
+              <label>
+                {t("correspondence.date", { defaultValue: "Date" })}
+                <input
+                  type="date"
+                  value={draft.issued_on}
+                  onChange={(event) => setDraft({ ...draft, issued_on: event.target.value })}
+                />
+              </label>
+            </Fieldset>
+            <Fieldset legend={t("correspondence.section.content", { defaultValue: "Letter content" })}>
+              <label>
+                {t("correspondence.greeting", { defaultValue: "Greeting" })}
+                <input value={draft.greeting} onChange={(event) => setDraft({ ...draft, greeting: event.target.value })} />
+              </label>
+              <label className="corr-form__full">
+                {t("correspondence.body", { defaultValue: "Letter content" })}
+                <textarea
+                  className="corr-editor"
+                  value={draft.body}
+                  onChange={(event) => setDraft({ ...draft, body: event.target.value })}
+                />
+              </label>
+              <label>
+                {t("correspondence.closing", { defaultValue: "Closing statement" })}
+                <input value={draft.closing} onChange={(event) => setDraft({ ...draft, closing: event.target.value })} />
+              </label>
+            </Fieldset>
+            <Fieldset legend={t("correspondence.section.attachments", { defaultValue: "Attachments" })}>
+              <label className="corr-form__full">
+                {t("correspondence.attachments", { defaultValue: "Attachments" })}
+                <input
+                  value={draft.attachments_note}
+                  onChange={(event) => setDraft({ ...draft, attachments_note: event.target.value })}
+                />
+              </label>
+            </Fieldset>
+            <Fieldset legend={t("correspondence.section.confidentiality", { defaultValue: "Document confidentiality" })}>
+              <label className="corr-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.confidential)}
+                  onChange={(event) => setDraft({ ...draft, confidential: event.target.checked })}
+                />
+                {t("correspondence.confidential", { defaultValue: "Confidential document" })}
+              </label>
+            </Fieldset>
+            <Fieldset legend={t("correspondence.section.authorization", { defaultValue: "Signature and stamp authorization" })}>
+              <label>
+                {t("correspondence.status", { defaultValue: "Document status" })}
+                <input
+                  value={t(`correspondence.statusName.${selected?.status || "draft"}`, {
+                    defaultValue: STATUS_LABELS[selected?.status || "draft"],
+                  })}
+                  readOnly
+                />
+              </label>
+              <p className="corr-hint corr-form__full">
+                {t("correspondence.authHint", {
+                  defaultValue:
+                    "Official signature and company stamp are applied only through the authorized approval workflow.",
+                })}
+              </p>
+            </Fieldset>
+            {selected?.decision_reason ? (
+              <p className="corr-decision">
+                <strong>{t("correspondence.decisionReason", { defaultValue: "Decision reason" })}:</strong>{" "}
+                {selected.decision_reason}
+              </p>
             ) : null}
-          </div>
-          {selected?.versions?.length ? (
-            <div className="corr-versions">
-              <h3>{t("correspondence.versions", { defaultValue: "Version history" })}</h3>
-              <ul>
-                {selected.versions.map((row) => (
-                  <li key={row.version_number}>
-                    v{row.version_number} · {row.snapshot?.status} · {String(row.created_at || "").slice(0, 19)}
-                  </li>
-                ))}
-              </ul>
+            {selected?.issuance_blocked ? (
+              <p className="corr-hint">
+                {t("correspondence.issuanceBlocked", {
+                  defaultValue:
+                    "Official issuance of this document is blocked until the NIF and company registration number are stored in Company Information.",
+                })}
+              </p>
+            ) : null}
+            <div className="corr-actions">
+              <button type="button" className="corr-btn corr-btn--primary" disabled={busy || selected?.locked} onClick={() => saveDraft()}>
+                {t("correspondence.saveDraft", { defaultValue: "Save draft" })}
+              </button>
+              {selected?.id ? (
+                <>
+                  <button type="button" className="corr-btn" disabled={busy || selected?.locked} onClick={() => runTransition("pending_approval")}>
+                    {t("correspondence.submit", { defaultValue: "Submit for approval" })}
+                  </button>
+                  <button
+                    type="button"
+                    className="corr-btn"
+                    disabled={busy}
+                    onClick={async () => {
+                      const pdf = await downloadCorrespondencePdf(selected.id);
+                      downloadBlob(pdf.data, `${selected.reference}.pdf`);
+                    }}
+                  >
+                    {t("correspondence.previewPdf", { defaultValue: "Preview PDF" })}
+                  </button>
+                  <button
+                    type="button"
+                    className="corr-btn"
+                    disabled={busy}
+                    onClick={async () => {
+                      const word = await downloadCorrespondenceWord(selected.id);
+                      downloadBlob(word.data, `${selected.reference}.doc`);
+                    }}
+                  >
+                    {t("correspondence.downloadWord", { defaultValue: "Download Word" })}
+                  </button>
+                  <button type="button" className="corr-btn" onClick={() => window.print()}>
+                    {t("correspondence.print", { defaultValue: "Print" })}
+                  </button>
+                  <button type="button" className="corr-btn" disabled={busy || selected?.locked} onClick={() => runTransition("approved")}>
+                    {t("correspondence.approve", { defaultValue: "Approve" })}
+                  </button>
+                  <button type="button" className="corr-btn" disabled={busy || selected?.locked} onClick={() => runTransition("signed")}>
+                    {t("correspondence.sign", { defaultValue: "Apply authorized signature and stamp" })}
+                  </button>
+                  <button
+                    type="button"
+                    className="corr-btn"
+                    disabled={busy || selected?.locked || Boolean(selected?.issuance_blocked)}
+                    onClick={() => runTransition("issued")}
+                  >
+                    {t("correspondence.issue", { defaultValue: "Issue" })}
+                  </button>
+                  <button type="button" className="corr-btn" disabled={busy} onClick={() => runTransition("archived")}>
+                    {t("correspondence.archive", { defaultValue: "Archive" })}
+                  </button>
+                  <button type="button" className="corr-btn corr-btn--danger" disabled={busy || selected?.locked} onClick={() => setDecision({ action: "cancelled", target: "cancelled" })}>
+                    {t("correspondence.cancel", { defaultValue: "Cancel" })}
+                  </button>
+                  <button
+                    type="button"
+                    className="corr-btn"
+                    disabled={busy}
+                    onClick={async () => {
+                      const shared = await shareCorrespondenceDocument(selected.id);
+                      window.prompt("Secure share path", shared.data.share_path);
+                    }}
+                  >
+                    {t("correspondence.share", { defaultValue: "Secure share" })}
+                  </button>
+                </>
+              ) : null}
             </div>
-          ) : null}
-          <LetterPreview identity={identity} document={{ ...draft, ...selected }} />
+          </div>
+          <div className="corr-create__preview">
+            {selected?.versions?.length ? (
+              <div className="corr-versions">
+                <h4>{t("correspondence.versions", { defaultValue: "Version history" })}</h4>
+                <ul>
+                  {selected.versions.map((row) => (
+                    <li key={row.version_number}>
+                      v{row.version_number} · {row.snapshot?.status} · {String(row.created_at || "").slice(0, 19)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <div className="corr-a4">
+              <LetterPreview identity={identity} document={{ ...draft, ...selected }} />
+            </div>
+          </div>
         </section>
       ) : null}
 
-      {showTable ? (
+      {section === "pending" ? (
         <section className="corr-panel">
-          <div className="corr-filters corr-form">
-            <label>
-              Search
-              <input value={filters.q} onChange={(event) => setFilters({ ...filters, q: event.target.value })} />
-            </label>
-            <label>
-              Category
-              <select
-                value={filters.category}
-                onChange={(event) => setFilters({ ...filters, category: event.target.value })}
-              >
-                <option value="">All</option>
-                {(catalog?.categories || []).map((item) => (
-                  <option key={item.key} value={item.key}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Department
-              <select
-                value={filters.department}
-                onChange={(event) => setFilters({ ...filters, department: event.target.value })}
-              >
-                <option value="">All</option>
-                {(lookups?.departments || []).map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Recipient
-              <input
-                value={filters.recipient}
-                onChange={(event) => setFilters({ ...filters, recipient: event.target.value })}
-              />
-            </label>
-            <label>
-              City
-              <select
-                className="notranslate"
-                translate="no"
-                value={filters.city_name}
-                onChange={(event) => setFilters({ ...filters, city_name: event.target.value })}
-              >
-                <option value="">All</option>
-                {(lookups?.cities || []).map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Status
-              <select
-                value={filters.status}
-                onChange={(event) => setFilters({ ...filters, status: event.target.value })}
-              >
-                <option value="">All</option>
-                {STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Created from
-              <input
-                type="date"
-                value={filters.created_from}
-                onChange={(event) => setFilters({ ...filters, created_from: event.target.value })}
-              />
-            </label>
-            <label>
-              Created to
-              <input
-                type="date"
-                value={filters.created_to}
-                onChange={(event) => setFilters({ ...filters, created_to: event.target.value })}
-              />
-            </label>
-            <label>
-              Approved from
-              <input
-                type="date"
-                value={filters.approved_from}
-                onChange={(event) => setFilters({ ...filters, approved_from: event.target.value })}
-              />
-            </label>
-            <label>
-              Approved to
-              <input
-                type="date"
-                value={filters.approved_to}
-                onChange={(event) => setFilters({ ...filters, approved_to: event.target.value })}
-              />
-            </label>
-            <label>
-              Signatory
-              <input
-                value={filters.signatory_name}
-                onChange={(event) => setFilters({ ...filters, signatory_name: event.target.value })}
-              />
-            </label>
+          <div className="corr-toolbar">
+            <h3>{t("correspondence.approvalQueue", { defaultValue: "Administrative approval queue" })}</h3>
+            <button type="button" className="corr-btn" onClick={exportRegister}>
+              {t("correspondence.exportCsv", { defaultValue: "Export CSV" })}
+            </button>
           </div>
-          <table className="corr-table">
-            <thead>
-              <tr>
-                <th>Reference</th>
-                <th>Subject</th>
-                <th>Recipient</th>
-                <th>Department</th>
-                <th>City</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="notranslate" translate="no">
-                    <a href={`/admin/correspondence/${row.id}`}>{row.reference}</a>
-                  </td>
-                  <td>{row.subject}</td>
-                  <td>{row.recipient_name}</td>
-                  <td>{row.department}</td>
-                  <td className="notranslate" translate="no">
-                    {row.city_name}
-                  </td>
-                  <td>{row.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {registerTable(pagedRows, { actions: true })}
+          {selected && selected.status === "pending_approval" ? (
+            <div className="corr-review">
+              <h4 className="notranslate" translate="no">
+                {selected.reference} — {selected.subject}
+              </h4>
+              <p className="corr-hint">
+                {t("correspondence.submittedBy", { defaultValue: "Submitted by" })}:{" "}
+                {selected.created_by_name || "—"} · {t("correspondence.department", { defaultValue: "Department" })}:{" "}
+                {selected.department || "—"} · {fmtDate(selected.created_at)}
+              </p>
+              <div className="corr-actions">
+                <button type="button" className="corr-btn corr-btn--primary" disabled={busy} onClick={() => runTransition("approved")}>
+                  {t("correspondence.approve", { defaultValue: "Approve" })}
+                </button>
+                <button
+                  type="button"
+                  className="corr-btn corr-btn--danger"
+                  disabled={busy}
+                  onClick={() => setDecision({ action: "reject", target: "cancelled" })}
+                >
+                  {t("correspondence.reject", { defaultValue: "Reject" })}
+                </button>
+                <button
+                  type="button"
+                  className="corr-btn"
+                  disabled={busy}
+                  onClick={() => setDecision({ action: "revision", target: "draft" })}
+                >
+                  {t("correspondence.requestRevision", { defaultValue: "Request revision" })}
+                </button>
+              </div>
+              <div className="corr-a4 corr-a4--review">
+                <LetterPreview identity={identity} document={selected} />
+              </div>
+            </div>
+          ) : null}
         </section>
+      ) : null}
+
+      {["incoming", "outgoing", "archives"].includes(section) ? (
+        <section className="corr-panel">
+          <div className="corr-toolbar">
+            <h3>{t(`correspondence.nav.${section}`, { defaultValue: "Register" })}</h3>
+            <button type="button" className="corr-btn" onClick={exportRegister}>
+              {t("correspondence.exportCsv", { defaultValue: "Export CSV" })}
+            </button>
+          </div>
+          {filterBar}
+          {registerTable(pagedRows)}
+        </section>
+      ) : null}
+
+      {section === "letterhead" ? (
+        <section className="corr-panel">
+          <div className="corr-brandgrid">
+            <div className="corr-brandcard">
+              <h3>{t("correspondence.letterheadTitle", { defaultValue: "Official letterhead" })}</h3>
+              <div className="corr-actions">
+                <button
+                  type="button"
+                  className="corr-btn"
+                  onClick={async () => {
+                    const pdf = await downloadLetterheadPdf(language);
+                    downloadBlob(pdf.data, `yala-letterhead-${language}.pdf`);
+                  }}
+                >
+                  {t("correspondence.blankPdf", { defaultValue: "Blank PDF download" })}
+                </button>
+                <button
+                  type="button"
+                  className="corr-btn"
+                  onClick={async () => {
+                    const word = await downloadLetterheadWord(language);
+                    downloadBlob(word.data, `yala-letterhead-${language}.doc`);
+                  }}
+                >
+                  {t("correspondence.blankWord", { defaultValue: "Blank Word download" })}
+                </button>
+                <button type="button" className="corr-btn" onClick={() => window.print()}>
+                  {t("correspondence.print", { defaultValue: "Print" })}
+                </button>
+              </div>
+              <div className="corr-a4">
+                <LetterPreview
+                  identity={identity}
+                  document={{
+                    language,
+                    reference: "",
+                    subject: "",
+                    recipient_name: "",
+                    body: "",
+                    place_of_issuance: identity?.place_of_issuance_display,
+                  }}
+                />
+              </div>
+            </div>
+            <div className="corr-brandcard">
+              <h3>{t("correspondence.stampTitle", { defaultValue: "Official company stamp" })}</h3>
+              <div className="corr-stamp">
+                <img
+                  src="/brand/stamp.png"
+                  alt={t("correspondence.stampTitle", { defaultValue: "Official company stamp" })}
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                    event.currentTarget.nextSibling.style.display = "flex";
+                  }}
+                />
+                <div className="corr-stamp__placeholder" style={{ display: "none" }}>
+                  {t("correspondence.stampSecure", {
+                    defaultValue: "Secure authorized preview — stamp artwork is restricted.",
+                  })}
+                </div>
+              </div>
+              <p className="corr-hint">
+                {stampUsage?.can_apply
+                  ? t("correspondence.stampAuthorized", {
+                      defaultValue:
+                        "You are authorized to apply the official stamp through the approval workflow.",
+                    })
+                  : t("correspondence.stampRestricted", {
+                      defaultValue:
+                        "Stamp application requires CEO authorization through the approval workflow.",
+                    })}
+              </p>
+              <h4>{t("correspondence.stampUsage", { defaultValue: "Usage history" })}</h4>
+              <div className="corr-table-wrap">
+                <table className="corr-table">
+                  <thead>
+                    <tr>
+                      <th>{t("correspondence.reference", { defaultValue: "Reference" })}</th>
+                      <th>{t("correspondence.subject", { defaultValue: "Subject" })}</th>
+                      <th>{t("correspondence.appliedBy", { defaultValue: "Applied by" })}</th>
+                      <th>{t("correspondence.date", { defaultValue: "Date" })}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(stampUsage?.rows || []).map((row) => (
+                      <tr key={row.id}>
+                        <td className="notranslate" translate="no">
+                          <a href={`/admin/correspondence/${row.id}`}>{row.reference}</a>
+                        </td>
+                        <td>{row.subject}</td>
+                        <td>{row.signed_by || "—"}</td>
+                        <td className="notranslate" translate="no">
+                          {fmtDate(row.signed_at)}
+                        </td>
+                      </tr>
+                    ))}
+                    {stampUsage && !stampUsage.rows?.length ? (
+                      <tr>
+                        <td colSpan={4} className="corr-empty">
+                          {t("correspondence.noStampUsage", {
+                            defaultValue: "The official stamp has not been applied to any document yet.",
+                          })}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {decision ? (
+        <div className="corr-modal" role="dialog" aria-modal="true">
+          <div className="corr-modal__card">
+            <h4>
+              {decision.action === "reject"
+                ? t("correspondence.reject", { defaultValue: "Reject" })
+                : decision.action === "revision"
+                ? t("correspondence.requestRevision", { defaultValue: "Request revision" })
+                : t("correspondence.cancel", { defaultValue: "Cancel" })}
+            </h4>
+            <p className="corr-hint">
+              {t("correspondence.reasonRequired", {
+                defaultValue: "A reason is required. It is recorded in the document audit history.",
+              })}
+            </p>
+            <textarea
+              autoFocus
+              value={decision.reason || ""}
+              onChange={(event) => setDecision({ ...decision, reason: event.target.value })}
+              placeholder={t("correspondence.reasonPlaceholder", {
+                defaultValue: "Reason for this decision…",
+              })}
+            />
+            <div className="corr-actions">
+              <button
+                type="button"
+                className="corr-btn corr-btn--danger"
+                disabled={busy || !(decision.reason || "").trim()}
+                onClick={() => runTransition(decision.target, decision.reason)}
+              >
+                {t("correspondence.confirmDecision", { defaultValue: "Confirm" })}
+              </button>
+              <button type="button" className="corr-btn" onClick={() => setDecision(null)}>
+                {t("correspondence.dismiss", { defaultValue: "Dismiss" })}
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

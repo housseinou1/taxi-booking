@@ -18,8 +18,15 @@ export const createCorrespondenceDocument = (payload) =>
   authenticatedApi.post(`${base}/documents/`, payload);
 export const updateCorrespondenceDocument = (id, payload) =>
   authenticatedApi.patch(`${base}/documents/${id}/`, payload);
-export const transitionCorrespondenceDocument = (id, status) =>
-  authenticatedApi.post(`${base}/documents/${id}/transition/`, { status });
+export const transitionCorrespondenceDocument = (id, status, reason = "") =>
+  authenticatedApi.post(`${base}/documents/${id}/transition/`, { status, reason });
+export const exportCorrespondenceDocuments = (params = {}) =>
+  authenticatedApi.get(`${base}/documents/export/`, { params, responseType: "blob" });
+export const downloadLetterheadPdf = (language = "en") =>
+  authenticatedApi.get(`${base}/letterhead/pdf/`, { params: { language }, responseType: "blob" });
+export const downloadLetterheadWord = (language = "en") =>
+  authenticatedApi.get(`${base}/letterhead/word/`, { params: { language }, responseType: "blob" });
+export const fetchStampUsage = () => authenticatedApi.get(`${base}/stamp/usage/`);
 export const downloadCorrespondencePdf = (id) =>
   authenticatedApi.get(`${base}/documents/${id}/pdf/`, { responseType: "blob" });
 export const downloadCorrespondenceWord = (id) =>

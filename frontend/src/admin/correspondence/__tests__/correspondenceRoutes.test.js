@@ -10,6 +10,7 @@ const PATHS = [
   "/admin/correspondence/outgoing",
   "/admin/correspondence/pending",
   "/admin/correspondence/archives",
+  "/admin/correspondence/letterhead",
   "/admin/correspondence/identity",
   "/admin/company-information",
 ];

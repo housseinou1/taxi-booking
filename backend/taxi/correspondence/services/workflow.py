@@ -47,6 +47,7 @@ def snapshot_document(document: CorrespondenceDocument) -> dict:
         "language": document.language,
         "signature_applied": document.signature_applied,
         "stamp_applied": document.stamp_applied,
+        "decision_reason": document.decision_reason,
     }
 
 
@@ -60,11 +61,27 @@ def record_version(document: CorrespondenceDocument, user) -> None:
     )
 
 
-def transition(document: CorrespondenceDocument, target: str, user, *, request=None) -> CorrespondenceDocument:
+def transition(
+    document: CorrespondenceDocument,
+    target: str,
+    user,
+    *,
+    reason: str = "",
+    request=None,
+) -> CorrespondenceDocument:
     if document.is_locked and target != DocumentStatus.ARCHIVED:
         raise WorkflowError("Issued, archived or cancelled documents cannot be modified.", 409)
     if target not in ALLOWED.get(document.status, set()):
         raise WorkflowError(f"Cannot move from {document.status} to {target}.")
+
+    if document.status == DocumentStatus.PENDING_APPROVAL and target in {
+        DocumentStatus.DRAFT,
+        DocumentStatus.CANCELLED,
+    }:
+        if not can_approve_correspondence(user) and not can_apply_ceo_signature(user):
+            raise WorkflowError("Only authorized approvers may reject or request revisions.", 403)
+        if not (reason or "").strip():
+            raise WorkflowError("A reason is required to reject or request a revision.")
 
     if target in {DocumentStatus.APPROVED, DocumentStatus.SIGNED, DocumentStatus.ISSUED}:
         if document.ceo_required and not can_apply_ceo_signature(user):
@@ -114,6 +131,7 @@ def transition(document: CorrespondenceDocument, target: str, user, *, request=N
 
     previous = document.status
     document.status = target
+    document.decision_reason = (reason or "").strip()
     document.save()
     record_version(document, user)
     log_audit(
@@ -128,6 +146,7 @@ def transition(document: CorrespondenceDocument, target: str, user, *, request=N
             "reference": document.reference,
             "from": previous,
             "to": target,
+            "reason": document.decision_reason,
         },
     )
     return document

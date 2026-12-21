@@ -117,6 +117,7 @@ export const PATH_MODULE_MAP = {
   "/admin/correspondence/outgoing": "system",
   "/admin/correspondence/pending": "system",
   "/admin/correspondence/archives": "system",
+  "/admin/correspondence/letterhead": "system",
   "/admin/correspondence/identity": "system",
   "/admin/company-information": "system",
   "/admin/api-gateway": "system",

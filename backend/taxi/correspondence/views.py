@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import uuid
 
 from django.db.models import Q
@@ -27,9 +28,18 @@ from correspondence.permissions import (
     can_edit_correspondence,
     can_view_confidential,
 )
-from correspondence.serializers import CorrespondenceDocumentSerializer, CorrespondenceTemplateSerializer
+from correspondence.serializers import (
+    CorrespondenceDocumentSerializer,
+    CorrespondenceTemplateSerializer,
+    _person_name,
+)
 from correspondence.services.reference import allocate_reference
-from correspondence.services.render import render_pdf, render_word
+from correspondence.services.render import (
+    render_blank_letterhead_pdf,
+    render_blank_letterhead_word,
+    render_pdf,
+    render_word,
+)
 from correspondence.services.workflow import WorkflowError, record_version, transition
 from security.services.audit_service import log_audit
 
@@ -188,17 +198,177 @@ def lookups_view(request):
     )
 
 
+def _filter_documents(qs, params):
+    for field in (
+        "status",
+        "direction",
+        "category",
+        "city_name",
+        "language",
+        "department",
+        "signatory_name",
+    ):
+        value = params.get(field)
+        if value:
+            qs = qs.filter(**{field: value})
+    recipient = (params.get("recipient") or "").strip()
+    if recipient:
+        qs = qs.filter(recipient_name__icontains=recipient)
+    created_from = params.get("created_from")
+    created_to = params.get("created_to")
+    approved_from = params.get("approved_from")
+    approved_to = params.get("approved_to")
+    if created_from:
+        qs = qs.filter(created_at__date__gte=created_from)
+    if created_to:
+        qs = qs.filter(created_at__date__lte=created_to)
+    if approved_from:
+        qs = qs.filter(approved_at__date__gte=approved_from)
+    if approved_to:
+        qs = qs.filter(approved_at__date__lte=approved_to)
+    query = (params.get("q") or "").strip()
+    if query:
+        qs = qs.filter(
+            Q(reference__icontains=query)
+            | Q(subject__icontains=query)
+            | Q(recipient_name__icontains=query)
+        )
+    sortable = {
+        "reference": "reference",
+        "subject": "subject",
+        "recipient_name": "recipient_name",
+        "department": "department",
+        "status": "status",
+        "created_at": "created_at",
+        "approved_at": "approved_at",
+        "issued_at": "issued_at",
+    }
+    order = (params.get("order") or "").strip()
+    field = order.lstrip("-")
+    if field in sortable:
+        qs = qs.order_by(("-" if order.startswith("-") else "") + sortable[field])
+    return qs
+
+
 @api_view(["GET"])
 @permission_classes([CanViewCorrespondence])
 def dashboard_view(request):
     qs = _visible_queryset(request.user)
     counts = {status: qs.filter(status=status).count() for status, _label in DocumentStatus.choices}
+    pending_qs = qs.filter(status=DocumentStatus.PENDING_APPROVAL).order_by("created_at")
     return Response(
         {
             "counts": counts,
             "incoming": qs.filter(direction="incoming").count(),
             "outgoing": qs.filter(direction="outgoing").count(),
             "recent": CorrespondenceDocumentSerializer(qs[:8], many=True).data,
+            "pending_actions": CorrespondenceDocumentSerializer(pending_qs[:8], many=True).data,
+        }
+    )
+
+
+@api_view(["GET"])
+@permission_classes([CanEditCorrespondence])
+def documents_export_view(request):
+    qs = _filter_documents(_visible_queryset(request.user), request.query_params)
+    log_audit(
+        action="admin_action",
+        entity_type="system",
+        entity_id=0,
+        summary="Correspondence register exported",
+        actor=request.user,
+        details={"module": "correspondence", "event": "correspondence.export"},
+    )
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="correspondence-register.csv"'
+    writer = csv.writer(response)
+    writer.writerow(
+        [
+            "Reference",
+            "Direction",
+            "Category",
+            "Template",
+            "Subject",
+            "Recipient",
+            "Department",
+            "City",
+            "Language",
+            "Status",
+            "Signatory",
+            "Created",
+            "Approved",
+            "Issued",
+            "Responsible",
+        ]
+    )
+    for document in qs[:2000]:
+        writer.writerow(
+            [
+                document.reference,
+                document.direction,
+                document.category,
+                document.template_key,
+                document.subject,
+                document.recipient_name,
+                document.department,
+                document.city_name,
+                document.language,
+                document.status,
+                document.signatory_name,
+                document.created_at and document.created_at.isoformat(),
+                document.approved_at and document.approved_at.isoformat(),
+                document.issued_at and document.issued_at.isoformat(),
+                _person_name(document.created_by),
+            ]
+        )
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([CanViewCorrespondence])
+def letterhead_pdf_view(request):
+    language = request.query_params.get("language") or "en"
+    payload = render_blank_letterhead_pdf(language)
+    response = HttpResponse(payload, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="yala-letterhead-{language}.pdf"'
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([CanViewCorrespondence])
+def letterhead_word_view(request):
+    language = request.query_params.get("language") or "en"
+    payload = render_blank_letterhead_word(language)
+    response = HttpResponse(payload, content_type="application/msword")
+    response["Content-Disposition"] = f'attachment; filename="yala-letterhead-{language}.doc"'
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([CanViewCorrespondence])
+def stamp_usage_view(request):
+    qs = (
+        _visible_queryset(request.user)
+        .filter(stamp_applied=True)
+        .select_related("signed_by")
+        .order_by("-signed_at")
+    )
+    rows = [
+        {
+            "id": document.pk,
+            "reference": document.reference,
+            "subject": document.subject,
+            "status": document.status,
+            "signed_at": document.signed_at,
+            "signed_by": _person_name(document.signed_by),
+            "created_by": _person_name(document.created_by),
+        }
+        for document in qs[:500]
+    ]
+    return Response(
+        {
+            "can_apply": can_apply_ceo_signature(request.user) or can_approve_correspondence(request.user),
+            "rows": rows,
         }
     )
 
@@ -207,42 +377,8 @@ def dashboard_view(request):
 @permission_classes([CanEditCorrespondence])
 def documents_view(request):
     if request.method == "GET":
-        qs = _visible_queryset(request.user)
-        for field in (
-            "status",
-            "direction",
-            "category",
-            "city_name",
-            "language",
-            "department",
-            "signatory_name",
-        ):
-            value = request.query_params.get(field)
-            if value:
-                qs = qs.filter(**{field: value})
-        recipient = (request.query_params.get("recipient") or "").strip()
-        if recipient:
-            qs = qs.filter(recipient_name__icontains=recipient)
-        created_from = request.query_params.get("created_from")
-        created_to = request.query_params.get("created_to")
-        approved_from = request.query_params.get("approved_from")
-        approved_to = request.query_params.get("approved_to")
-        if created_from:
-            qs = qs.filter(created_at__date__gte=created_from)
-        if created_to:
-            qs = qs.filter(created_at__date__lte=created_to)
-        if approved_from:
-            qs = qs.filter(approved_at__date__gte=approved_from)
-        if approved_to:
-            qs = qs.filter(approved_at__date__lte=approved_to)
-        query = (request.query_params.get("q") or "").strip()
-        if query:
-            qs = qs.filter(
-                Q(reference__icontains=query)
-                | Q(subject__icontains=query)
-                | Q(recipient_name__icontains=query)
-            )
-        return Response(CorrespondenceDocumentSerializer(qs[:200], many=True).data)
+        qs = _filter_documents(_visible_queryset(request.user), request.query_params)
+        return Response(CorrespondenceDocumentSerializer(qs[:500], many=True).data)
 
     data = request.data or {}
     category = data.get("category") or "administration"
@@ -314,8 +450,9 @@ def document_detail_view(request, pk: int):
 def document_transition_view(request, pk: int):
     document = get_object_or_404(_visible_queryset(request.user), pk=pk)
     target = (request.data or {}).get("status")
+    reason = (request.data or {}).get("reason") or ""
     try:
-        document = transition(document, target, request.user, request=request)
+        document = transition(document, target, request.user, reason=reason, request=request)
     except WorkflowError as exc:
         return _error(exc)
     return Response(CorrespondenceDocumentSerializer(document).data)

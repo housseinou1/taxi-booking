@@ -286,3 +286,94 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
 <div class="foot">{escape(document.reference)} · Page 1</div>
 </body></html>"""
     return html.encode("utf-8")
+
+
+def render_blank_letterhead_pdf(language: str = "en") -> bytes:
+    identity = identity_for_language(language)
+    rtl = language == "ar"
+    font = _font()
+    font_bold = _font(True)
+    buffer = io.BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    width, height = A4
+    left = 18 * mm
+    right = width - 18 * mm
+
+    pdf.setFillColorRGB(*RED)
+    pdf.rect(0, height - 8, width, 8, fill=1, stroke=0)
+    pdf.setFillColorRGB(*GREEN)
+    pdf.rect(0, height - 92, width, 84, fill=1, stroke=0)
+    pdf.setFillColorRGB(*GOLD)
+    pdf.rect(0, height - 96, width, 4, fill=1, stroke=0)
+    logo = _logo_path()
+    if logo:
+        from reportlab.lib.utils import ImageReader
+
+        pdf.drawImage(ImageReader(str(logo)), 16 * mm, height - 78, 22 * mm, 20 * mm, mask="auto", preserveAspectRatio=True)
+    pdf.setFillColorRGB(1, 1, 1)
+    text_x = 42 * mm
+    pdf.setFont(font_bold, 11)
+    pdf.drawString(text_x, height - 28, identity["legal_name"])
+    pdf.setFont(font, 9)
+    pdf.drawString(text_x, height - 42, _shape(identity["arabic_name"], True))
+    pdf.drawString(text_x, height - 54, _shape(identity["address_display"], rtl))
+    pdf.drawString(text_x, height - 66, f"{identity['email']}  ·  {identity['website']}")
+    identifiers = letterhead_identifier_line(identity)
+    if identifiers:
+        pdf.drawString(text_x, height - 78, identifiers)
+
+    pdf.setFillColorRGB(*RED)
+    pdf.rect(0, 0, width, 18, fill=1, stroke=0)
+    pdf.setFillColorRGB(*GOLD)
+    pdf.setFont(font, 8)
+    pdf.drawString(18 * mm, 7, identity["legal_name"])
+    pdf.drawRightString(width - 18 * mm, 7, "Page 1")
+
+    pdf.setFillColorRGB(*TEXT)
+    face = font_bold
+    pdf.setFont(face, 10)
+    name_rendered = _shape(identity["signatory"]["name"], rtl)
+    if rtl:
+        pdf.drawRightString(right, 104, name_rendered)
+        pdf.setFont(font, 9)
+        pdf.drawRightString(right, 94, _shape(identity["signatory_role"], rtl))
+        pdf.drawRightString(right, 84, _shape(identity["signatory_profession"], rtl))
+        for index, contact in enumerate(identity.get("signatory_contact") or []):
+            pdf.drawRightString(right, 74 - index * 10, _shape(contact, rtl))
+    else:
+        pdf.drawString(left, 104, name_rendered)
+        pdf.setFont(font, 9)
+        pdf.drawString(left, 94, identity["signatory_role"])
+        pdf.drawString(left, 84, identity["signatory_profession"])
+        for index, contact in enumerate(identity.get("signatory_contact") or []):
+            pdf.drawString(left, 74 - index * 10, contact)
+
+    pdf.setTitle(f"{identity['legal_name']} — Official Letterhead")
+    pdf.save()
+    return buffer.getvalue()
+
+
+def render_blank_letterhead_word(language: str = "en") -> bytes:
+    identity = identity_for_language(language)
+    rtl = 'dir="rtl"' if language == "ar" else ""
+    html = f"""<html {rtl}><head><meta charset="utf-8"><title>{escape(identity['legal_name'])} — Letterhead</title>
+<style>
+body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
+.head {{ background:#006233; color:#fff; padding:16px; border-bottom:4px solid #FFC400; }}
+.flag {{ height:8px; background:#D01C1F; }}
+.foot {{ background:#D01C1F; color:#FFC400; padding:8px 16px; }}
+</style></head>
+<body>
+<div class="flag"></div>
+<div class="head">
+  <div style="font-size:18px;font-weight:700">{escape(identity['legal_name'])}</div>
+  <div>{escape(identity['arabic_name'])}</div>
+  <div>{escape(identity['address_display'])}</div>
+  <div>{escape(identity['email'])} · {escape(identity['website'])}</div>
+  {f"<div>{escape(letterhead_identifier_line(identity))}</div>" if letterhead_identifier_line(identity) else ""}
+</div>
+<p style="min-height:480px"></p>
+<p><strong>{escape(identity['signatory']['name'])}</strong><br>{escape(identity['signatory_role'])}<br>{escape(identity['signatory_profession'])}<br>{'<br>'.join(escape(line) for line in (identity.get('signatory_contact') or []))}</p>
+<div class="foot">{escape(identity['legal_name'])} · Page 1</div>
+</body></html>"""
+    return html.encode("utf-8")

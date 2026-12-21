@@ -154,6 +154,7 @@ class CorrespondenceDocument(models.Model):
         related_name="correspondence_approved",
     )
     issued_at = models.DateTimeField(null=True, blank=True)
+    decision_reason = models.TextField(blank=True, default="")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,

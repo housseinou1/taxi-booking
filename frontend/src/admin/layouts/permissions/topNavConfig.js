@@ -122,6 +122,7 @@ export const TOP_NAV_GROUPS = [
       { id: "adm-corr-out", module: "system", label: "Outgoing Correspondence", path: "/admin/correspondence/outgoing", icon: "list" },
       { id: "adm-corr-pending", module: "system", label: "Pending Approvals", path: "/admin/correspondence/pending", icon: "file-plus" },
       { id: "adm-corr-archives", module: "system", label: "Document Archives", path: "/admin/correspondence/archives", icon: "folder" },
+      { id: "adm-corr-letterhead", module: "system", label: "Company Letterhead & Stamp", path: "/admin/correspondence/letterhead", icon: "scroll" },
       { id: "adm-corr-identity", module: "system", label: "Company Information", path: "/admin/company-information", icon: "key" },
       { id: "adm-platform", module: "system", label: "System Status", path: "/admin/status", icon: "sliders" },
       { id: "adm-security", module: "security", label: "System Security", path: "/admin/security", icon: "shield" },

@@ -100,7 +100,7 @@ describe("CorrespondenceCenter create view", () => {
   it("renders the create letter page without crashing", async () => {
     const { container } = render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
     await waitFor(() => expect(optionFor("second_template")).toBeInTheDocument());
-    expect(screen.getByText(/Document category/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Document category/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Letter type/i)).toBeInTheDocument();
     expect(container.querySelector(".corr-root.notranslate")).toBeInTheDocument();
     expect(container.querySelector(".corr-preview")).toBeInTheDocument();

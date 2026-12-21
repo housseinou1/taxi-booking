@@ -27,6 +27,13 @@ class IssuedOnField(serializers.DateField):
         return super().to_internal_value(value)
 
 
+def _person_name(user) -> str:
+    if not user:
+        return ""
+    name = f"{getattr(user, 'first_name', '')} {getattr(user, 'last_name', '')}".strip()
+    return name or getattr(user, "username", "") or getattr(user, "email", "") or str(user)
+
+
 class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
     locked = serializers.BooleanField(source="is_locked", read_only=True)
     versions = serializers.SerializerMethodField()
@@ -34,6 +41,9 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
     requires_company_identifiers = serializers.SerializerMethodField()
     issuance_blocked = serializers.SerializerMethodField()
     missing_issuance_fields = serializers.SerializerMethodField()
+    created_by_name = serializers.SerializerMethodField()
+    approved_by_name = serializers.SerializerMethodField()
+    signed_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = CorrespondenceDocument
@@ -69,8 +79,12 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
             "signed_at",
             "approved_at",
             "issued_at",
+            "decision_reason",
             "created_at",
             "updated_at",
+            "created_by_name",
+            "approved_by_name",
+            "signed_by_name",
             "locked",
             "versions",
             "requires_company_identifiers",
@@ -90,6 +104,15 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def get_created_by_name(self, obj):
+        return _person_name(obj.created_by)
+
+    def get_approved_by_name(self, obj):
+        return _person_name(obj.approved_by)
+
+    def get_signed_by_name(self, obj):
+        return _person_name(obj.signed_by)
 
     def get_requires_company_identifiers(self, obj):
         return document_requires_company_identifiers(obj)
