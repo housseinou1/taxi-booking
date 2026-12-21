@@ -151,8 +151,23 @@ def submit_one(auth, name, bundle_id, marketing, build_number):
         print("RESULT", name, "build-not-found")
         return False
     build = builds[0]
-    processing = build.get("attributes", {}).get("processingState")
+    attributes = build.get("attributes", {})
+    processing = attributes.get("processingState")
     print("BUILD", build["id"], processing)
+    if attributes.get("usesNonExemptEncryption") is None:
+        patch_status, _ = request(
+            auth=auth,
+            method="PATCH",
+            path=f"/v1/builds/{build['id']}",
+            body={
+                "data": {
+                    "type": "builds",
+                    "id": build["id"],
+                    "attributes": {"usesNonExemptEncryption": False},
+                }
+            },
+        )
+        print("EXPORT_COMPLIANCE", name, "declared", "http", patch_status)
     if processing != "VALID":
         print("RESULT", name, "build-processing", processing)
         return False
@@ -236,20 +251,24 @@ def submit_one(auth, name, bundle_id, marketing, build_number):
         print("RESULT", name, "review-submission-create-failed")
         return False
     submission_id = payload["data"]["id"]
-    status, _payload = request(
-        auth=auth,
-        method="POST",
-        path="/v1/reviewSubmissionItems",
-        body={
-            "data": {
-                "type": "reviewSubmissionItems",
-                "relationships": {
-                    "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": submission_id}},
-                    "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version_id}},
-                },
-            }
-        },
-    )
+    for attempt in range(3):
+        status, _payload = request(
+            auth=auth,
+            method="POST",
+            path="/v1/reviewSubmissionItems",
+            body={
+                "data": {
+                    "type": "reviewSubmissionItems",
+                    "relationships": {
+                        "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": submission_id}},
+                        "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version_id}},
+                    },
+                }
+            },
+        )
+        if status in (200, 201) or status != 409:
+            break
+        time.sleep(20)
     if status not in (200, 201):
         print("RESULT", name, "review-item-failed")
         return False
