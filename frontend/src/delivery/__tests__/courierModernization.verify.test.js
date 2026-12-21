@@ -4,7 +4,7 @@
  * Temporary — delete after verification.
  */
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 jest.mock("../DeliveryMapBackdrop", () => () => (
   <div data-testid="delivery-map-backdrop" />
@@ -75,13 +75,32 @@ test("online home hides the large GO OFFLINE button", () => {
       statusOnline
       onToggleOnline={() => {}}
       todayEarnings={{ count: 1, amount: "20.00" }}
+      sheetState="collapsed"
     >
       <div />
     </DeliveryCourierShell>
   );
   expect(container.querySelector(".cce-go")).toBeNull();
-  expect(screen.getByRole("button", { name: "ONLINE" })).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("ONLINE");
   expect(screen.queryByRole("button", { name: "GO OFFLINE" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Expand operating panel" })).toBeInTheDocument();
+});
+
+test("expanded online panel reveals GO OFFLINE", () => {
+  const onToggleOnline = jest.fn();
+  render(
+    <DeliveryCourierShell
+      statusOnline
+      onToggleOnline={onToggleOnline}
+      todayEarnings={{ count: 1, amount: "20.00" }}
+      sheetState="half"
+    >
+      <div>Today panel</div>
+    </DeliveryCourierShell>
+  );
+  expect(screen.getByText("Today panel")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "GO OFFLINE" }));
+  expect(onToggleOnline).toHaveBeenCalledTimes(1);
 });
 
 test("home sheet shows real courier stats, never hardcoded", () => {

@@ -203,6 +203,9 @@ export default function DeliveryCourierProfileDashboard() {
               <div>
                 <h2>{data.full_name || copy.notRecorded}</h2>
                 <span className={`yds-badge ${verified ? "" : "is-warn"}`}>{statusText}</span>
+                <p className="courier-profile__availability" role="status">
+                  {data.online || data.delivery_mode_enabled ? "ONLINE" : "OFFLINE"}
+                </p>
               </div>
             </div>
           </section>

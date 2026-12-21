@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from legal.constants import DRIVER_AGREEMENT_VERSION
 from taxi.drivers.models import DriverProfile
+from taxi.rides.models import Ride
 
 TOGGLE_URL = "/drivers/availability/toggle/"
 
@@ -100,6 +101,31 @@ class ToggleAvailabilityTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["is_available"])
 
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_available)
+
+    def test_driver_cannot_go_offline_during_active_ride(self):
+        self.profile.is_available = True
+        self.profile.save(update_fields=["is_available"])
+        rider = User.objects.create_user(
+            email="offline-rider@test.local",
+            password="test-only-Pass-2026",
+            user_type="rider",
+        )
+        Ride.objects.create(
+            rider=rider,
+            driver=self.user,
+            pickup="Tevragh Zeina",
+            destination="Ksar",
+            status="in_progress",
+            fare="200.00",
+        )
+
+        response = self.client.post(TOGGLE_URL, {"is_available": False}, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "active_ride")
+        self.assertTrue(response.json()["is_available"])
         self.profile.refresh_from_db()
         self.assertTrue(self.profile.is_available)
 

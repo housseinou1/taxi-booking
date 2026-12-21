@@ -160,7 +160,7 @@ describe("DriverWalletCashOut", () => {
     );
   });
 
-  xit("prevents duplicate OTP submissions", async () => {
+  it("prevents duplicate OTP submissions", async () => {
     requestWithdrawal.mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve({ withdrawal: { id: "wd1" } }), 500))
     );

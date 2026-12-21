@@ -78,7 +78,6 @@ export default function DeliveryCourierMenu({
   open,
   online = false,
   onClose,
-  onGoOffline,
   onOpenNotifications,
   notificationCount = 0,
 }) {
@@ -165,18 +164,6 @@ export default function DeliveryCourierMenu({
         </nav>
 
         <footer className="delivery-uber__menu-footer">
-          {(online || profile?.online) ? (
-            <button
-              type="button"
-              className="delivery-uber__menu-offline"
-              onClick={() => {
-                onClose?.();
-                onGoOffline?.();
-              }}
-            >
-              GO OFFLINE
-            </button>
-          ) : null}
           <button type="button" className="delivery-uber__menu-signout" onClick={courierLogout}>
             {t("deliveryMenu.logout", "Log out")}
           </button>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 import { API_URL } from "../apiConfig";
+import { operatingChoicesFromGroupedCities } from "../admin/city/majorOperatingCities";
 import { isDeliveryCourierApp } from "../native/platform";
 import { DriverLoadingState } from "./ui/DriverAppStates";
 import "./DriverProfileEditPage.css";
@@ -66,7 +67,8 @@ export default function DriverProfileEditPage() {
         const base = profileResponse.data || {};
         const user = base.user || {};
         const groupedCities = cityResponse.data?.results || cityResponse.data || [];
-        const availableCities = groupedCities.flatMap((region) => region.cities || []);
+        const currentCityId = getValue(base.city?.id, base.city_id, user.city?.id, user.city_id);
+        const availableCities = operatingChoicesFromGroupedCities(groupedCities, currentCityId);
         const currentCityName = getValue(base.city_name, base.city?.name, user.city_name, user.city?.name);
         const currentCity = availableCities.find(
           (city) => String(city.name).toLowerCase() === String(currentCityName).toLowerCase()
@@ -77,7 +79,7 @@ export default function DriverProfileEditPage() {
           last_name: getValue(base.last_name, user.last_name),
           email: getValue(base.email, user.email),
           phone_number: getValue(base.phone_number, user.phone_number),
-          city: String(getValue(base.city?.id, base.city_id, user.city?.id, user.city_id, currentCity?.id)),
+          city: String(getValue(currentCityId, currentCity?.id)),
           national_id_number: getValue(base.national_id_number, user.national_id_number),
           vehicle_make: getValue(base.vehicle_make),
           vehicle_model: getValue(base.vehicle_model),

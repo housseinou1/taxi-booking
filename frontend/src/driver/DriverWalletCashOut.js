@@ -52,6 +52,7 @@ export default function DriverWalletCashOut() {
   const [successPayload, setSuccessPayload] = useState(null);
   const [formError, setFormError] = useState("");
   const idempotencyKeyRef = useRef(null);
+  const submittingRef = useRef(false);
 
   const reloadWallet = async () => {
     setLoading(true);
@@ -174,13 +175,16 @@ export default function DriverWalletCashOut() {
       setFormError("Enter the verification code sent to your phone.");
       return;
     }
-    if (submitting) return;
+    // Synchronous guard — the `submitting` state does not re-render between
+    // two rapid clicks, so it alone cannot stop a duplicate withdrawal POST.
+    if (submittingRef.current) return;
     if (!validateAmount()) return;
 
     if (!idempotencyKeyRef.current) {
       idempotencyKeyRef.current = createWithdrawalIdempotencyKey();
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setFormError("");
     try {
@@ -200,6 +204,7 @@ export default function DriverWalletCashOut() {
         requestError.response?.data?.error || "Could not submit withdrawal."
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

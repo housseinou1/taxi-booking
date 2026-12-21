@@ -63,12 +63,16 @@ export default function DriverDashboardContent({
   loading,
   error,
   onRetry,
-  openOfflineRequest = 0,
+  tripActive = false,
+  menuOpen = false,
 }) {
   const { t } = useTranslation();
   const [notifyOpen, setNotifyOpen] = useState(false);
-  const [offlinePrompt, setOfflinePrompt] = useState(false);
   const [notifyCount, setNotifyCount] = useState(0);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
+  const dragStartY = useRef(null);
+  const dragStartExpanded = useRef(false);
+  const dragged = useRef(false);
 
   const rating = Number(
     driverPerformance?.average_rating ||
@@ -94,12 +98,8 @@ export default function DriverDashboardContent({
   );
 
   useEffect(() => {
-    if (!isOnline) setOfflinePrompt(false);
-  }, [isOnline]);
-
-  useEffect(() => {
-    if (openOfflineRequest) setOfflinePrompt(true);
-  }, [openOfflineRequest]);
+    if (!isOnline || tripActive) setSheetExpanded(false);
+  }, [isOnline, tripActive]);
 
   const todayEarningsFormatted = formatMoney(todayEarnings ?? 0);
   const weeklyEarnings = earningsByPeriod?.week ?? 0;
@@ -112,13 +112,16 @@ export default function DriverDashboardContent({
     return trips;
   }, [recentRides]);
 
-  const [sheetExpanded, setSheetExpanded] = useState(false);
-  const dragStartY = useRef(null);
-  const dragStartExpanded = useRef(false);
-
-  const toggleSheet = () => setSheetExpanded((v) => !v);
+  const toggleSheet = () => {
+    if (dragged.current) {
+      dragged.current = false;
+      return;
+    }
+    setSheetExpanded((v) => !v);
+  };
 
   const handlePointerDown = (e) => {
+    dragged.current = false;
     dragStartY.current = e.clientY ?? e.touches?.[0]?.clientY;
     dragStartExpanded.current = sheetExpanded;
   };
@@ -128,6 +131,7 @@ export default function DriverDashboardContent({
     const clientY = e.clientY ?? e.touches?.[0]?.clientY;
     const delta = dragStartY.current - clientY;
     if (Math.abs(delta) > 48) {
+      dragged.current = true;
       setSheetExpanded(dragStartExpanded.current ? delta < 0 : delta > 0);
     }
   };
@@ -175,22 +179,13 @@ export default function DriverDashboardContent({
             onClick={onOpenMenu}
           />
           <div className="driver-dashboard-content__topbar-center">
-            {isOnline ? (
-              <button
-                type="button"
-                className="driver-dashboard-content__online-pill"
-                onClick={() => setOfflinePrompt(true)}
-                aria-label="ONLINE"
-              >
-                <span className="driver-dashboard-content__online-dot" aria-hidden="true" />
-                ONLINE
-              </button>
-            ) : (
-              <span className="driver-dashboard-content__online-pill is-offline" role="status">
-                <span className="driver-dashboard-content__online-dot" aria-hidden="true" />
-                OFFLINE
-              </span>
-            )}
+            <span
+              className={`driver-dashboard-content__online-pill${isOnline ? "" : " is-offline"}`}
+              role="status"
+            >
+              <span className="driver-dashboard-content__online-dot" aria-hidden="true" />
+              {isOnline ? "ONLINE" : "OFFLINE"}
+            </span>
           </div>
           <div className="driver-dashboard-content__topbar-actions">
             <div className="driver-dashboard-content__notify-wrap">
@@ -240,6 +235,31 @@ export default function DriverDashboardContent({
           </div>
         ) : null}
 
+        {!tripActive && !isOnline && !menuOpen ? (
+          <div className="driver-dashboard-content__offline-dock">
+            {documentsBlockOnline ? (
+              <SecondaryButton
+                fullWidth
+                onClick={() => navigateInApp("/driver/documents")}
+              >
+                {t("driverHome.uploadDocuments")}
+              </SecondaryButton>
+            ) : (
+              <GoOnlineButton
+                isOnline={false}
+                loading={toggleLoading}
+                onToggle={onToggleAvailability}
+              />
+            )}
+            {toggleError ? (
+              <p className="driver-dashboard-content__error" role="alert">
+                {toggleError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!tripActive && isOnline && !menuOpen ? (
         <section
           className={[
             "driver-dashboard-content__bottom-sheet",
@@ -251,8 +271,8 @@ export default function DriverDashboardContent({
             className="driver-dashboard-content__sheet-grip"
             role="button"
             tabIndex={0}
-            aria-label={sheetExpanded ? t("driverHome.collapseDashboard") : t("driverHome.expandDashboard")}
-            aria-pressed={sheetExpanded}
+            aria-label={sheetExpanded ? "Close operating panel" : "Expand operating panel"}
+            aria-expanded={sheetExpanded}
             onClick={toggleSheet}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -266,69 +286,29 @@ export default function DriverDashboardContent({
             <span className="driver-dashboard-content__grip-bar" aria-hidden="true" />
           </div>
 
+          {sheetExpanded ? (
           <div className="driver-dashboard-content__sheet-summary" aria-live="polite">
-            {!isOnline ? (
-              <div className="driver-dashboard-content__summary-status">
-                <div>
-                  <h2 className="driver-dashboard-content__status-title">
-                    {t("driverHome.youAreOffline")}
-                  </h2>
-                  <p className="driver-dashboard-content__status-caption">
-                    {t("driverHome.goOnlineToAcceptTrips")}
-                  </p>
-                </div>
+            <div className="driver-dashboard-content__summary-status">
+              <div>
+                <h2 className="driver-dashboard-content__status-title">ONLINE</h2>
+                <p className="driver-dashboard-content__status-caption">
+                  {t("driverHome.receivingRequests")}
+                </p>
               </div>
-            ) : null}
-
+            </div>
             <div className="driver-dashboard-content__summary-kpis">
               <Kpi icon="🚗" value={todayTripsCount} label={t("driverHome.trips")} />
               <Kpi icon="💰" value={todayEarningsFormatted} label={t("driverHome.earnings")} />
             </div>
-
-            {isOnline && offlinePrompt ? (
-              <div className="driver-offline-confirm" role="dialog" aria-label="GO OFFLINE">
-                <button
-                  type="button"
-                  className="driver-offline-confirm__go"
-                  disabled={toggleLoading}
-                  onClick={onToggleAvailability}
-                >
-                  {toggleLoading ? t("driverHome.connecting", "Connecting...") : "GO OFFLINE"}
-                </button>
-                <button
-                  type="button"
-                  className="driver-offline-confirm__cancel"
-                  onClick={() => setOfflinePrompt(false)}
-                >
-                  {t("driverMenu.cancel", "Cancel")}
-                </button>
-              </div>
-            ) : null}
-
-            {documentsBlockOnline && !isOnline ? (
-              <SecondaryButton
-                fullWidth
-                onClick={() => navigateInApp("/driver/documents")}
-              >
-                {t("driverHome.uploadDocuments")}
-              </SecondaryButton>
-            ) : null}
-
-            {!isOnline && !documentsBlockOnline ? (
-              <GoOnlineButton
-                isOnline={false}
-                loading={toggleLoading}
-                onToggle={onToggleAvailability}
-              />
-            ) : null}
-
             {toggleError ? (
               <p className="driver-dashboard-content__error" role="alert">
                 {toggleError}
               </p>
             ) : null}
           </div>
+          ) : null}
 
+          {sheetExpanded ? (
           <div className="driver-dashboard-content__sheet-body">
             <Section className="driver-dashboard-content__section" aria-label={t("driverHome.todaysPerformance")}>
               <h3 className="yds-section-title">{t("driverHome.todaysPerformance")}</h3>
@@ -441,7 +421,19 @@ export default function DriverDashboardContent({
               </Section>
             ) : null}
           </div>
+          ) : null}
+          {sheetExpanded ? (
+            <button
+              type="button"
+              className="driver-dashboard-content__go-offline"
+              disabled={toggleLoading}
+              onClick={onToggleAvailability}
+            >
+              {toggleLoading ? t("driverHome.connecting", "Connecting...") : "GO OFFLINE"}
+            </button>
+          ) : null}
         </section>
+        ) : null}
       </div>
     </ScreenContainer>
   );

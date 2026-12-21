@@ -43,7 +43,7 @@ const SWIPE_THRESHOLD = 30; // minimum px distance to register a swipe
  * - children: React.ReactNode
  * - contentClassName?: optional class applied to content container
  */
-function BottomSheet({ state, onStateChange, children, contentClassName = '' }) {
+function BottomSheet({ state, onStateChange, children, contentClassName = '', onHandleActivate = null, footer = null }) {
   const sheetRef = useRef(null);
   const dragState = useRef({
     isDragging: false,
@@ -141,10 +141,20 @@ function BottomSheet({ state, onStateChange, children, contentClassName = '' }) 
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
     >
-      <div className="bottom-sheet__handle" aria-hidden="true">
+      <button
+        type="button"
+        className="bottom-sheet__handle"
+        aria-label={state === "collapsed" ? "Expand operating panel" : "Close operating panel"}
+        aria-expanded={state !== "collapsed"}
+        onClick={(event) => {
+          event.stopPropagation();
+          onHandleActivate?.();
+        }}
+      >
         <div className="bottom-sheet__handle-bar" />
-      </div>
+      </button>
       <div className={`bottom-sheet__content ${contentClassName}`.trim()}>{children}</div>
+      {footer ? <div className="bottom-sheet__footer">{footer}</div> : null}
     </div>
   );
 }

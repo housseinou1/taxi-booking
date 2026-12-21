@@ -59,7 +59,6 @@ export function DeliveryCourierShell({
 }) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [confirmOffline, setConfirmOffline] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [notifyCount, setNotifyCount] = useState(0);
   const [internalSheet, setInternalSheet] = useState(sheetState);
@@ -69,32 +68,35 @@ export function DeliveryCourierShell({
     setInternalSheet(sheetState);
   }, [sheetState]);
 
-  useEffect(() => {
-    if (!statusOnline) setConfirmOffline(false);
-  }, [statusOnline]);
-
   const handleSheetChange = (next) => {
     setInternalSheet(next);
     onSheetStateChange?.(next);
   };
 
+  useEffect(() => {
+    if (!statusOnline) handleSheetChange("collapsed");
+    // Close the operating panel after the courier returns offline.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusOnline]);
+
   const resolvedSheet = onSheetStateChange ? sheetState : internalSheet;
+  const panelExpanded = resolvedSheet !== "collapsed";
 
   return (
     <main
       className={`delivery-uber delivery-uber--courier delivery-uber--mauritania delivery-uber--eats${
         activeDelivery ? " delivery-uber--trip-active" : ""
-      }${incomingOfferActive ? " delivery-uber--offer-active" : ""}`}
+      }${incomingOfferActive ? " delivery-uber--offer-active" : ""}${
+        statusOnline ? " is-availability-online" : " is-availability-offline"
+      }${statusOnline && !panelExpanded ? " is-panel-collapsed" : ""}${
+        menuOpen ? " is-menu-open" : ""
+      }`}
     >
       <DeliveryMapBackdrop activeDelivery={activeDelivery} recenterToken={mapRecenterToken} />
       <DeliveryCourierMenu
         open={menuOpen}
         online={statusOnline}
         onClose={() => setMenuOpen(false)}
-        onGoOffline={() => {
-          setMenuOpen(false);
-          setConfirmOffline(true);
-        }}
         onOpenNotifications={() => {
           setMenuOpen(false);
           setNotifyOpen(true);
@@ -131,17 +133,9 @@ export function DeliveryCourierShell({
                 : earningsLabel || "0.00 MRU"}
             </strong>
           </button>
-          {statusOnline ? (
-            <button
-              type="button"
-              className="cce-availability is-online"
-              onClick={() => setConfirmOffline(true)}
-            >
-              ONLINE
-            </button>
-          ) : (
-            <span className="cce-availability is-offline" role="status">OFFLINE</span>
-          )}
+          <span className={`cce-availability ${statusOnline ? "is-online" : "is-offline"}`} role="status">
+            {statusOnline ? "ONLINE" : "OFFLINE"}
+          </span>
         </div>
 
         <div className="cce-topbar__notify cce-topbar__notify--menu-anchor">
@@ -191,15 +185,33 @@ export function DeliveryCourierShell({
             <div className="bottom-sheet__content cce-sheet__content cce-sheet__content--trip">{children}</div>
           </div>
         </div>
-      ) : (
+      ) : statusOnline ? (
         <CourierBottomSheet
           state={resolvedSheet}
           onStateChange={handleSheetChange}
+          onHandleActivate={() => handleSheetChange(panelExpanded ? "collapsed" : "half")}
           contentClassName={resolvedSheet === "collapsed" ? "cce-sheet__content--peek" : ""}
+          footer={
+            panelExpanded && onToggleOnline ? (
+              <button
+                type="button"
+                className="cce-go__btn is-offline cce-panel-offline"
+                disabled={onlineToggleLoading || onlineToggleDisabled}
+                onClick={onToggleOnline}
+              >
+                {onlineToggleLoading ? t("delivery.home.updating", "Updating...") : "GO OFFLINE"}
+              </button>
+            ) : null
+          }
         >
-          {children}
+          {panelExpanded ? (
+            <>
+              <p className="cce-panel-status" role="status">ONLINE</p>
+              {children}
+            </>
+          ) : null}
         </CourierBottomSheet>
-      )}
+      ) : null}
 
       {!activeDelivery && onToggleOnline && !statusOnline ? (
         <div className="cce-go">
@@ -212,25 +224,6 @@ export function DeliveryCourierShell({
             {onlineToggleLoading
               ? t("delivery.home.updating", "Updating...")
               : "GO ONLINE"}
-          </button>
-        </div>
-      ) : null}
-
-      {confirmOffline && statusOnline ? (
-        <div className="cce-offline-confirm" role="dialog" aria-label="GO OFFLINE">
-          <button
-            type="button"
-            className="cce-offline-confirm__go"
-            disabled={onlineToggleLoading || onlineToggleDisabled}
-            onClick={() => {
-              setConfirmOffline(false);
-              onToggleOnline?.();
-            }}
-          >
-            {onlineToggleLoading ? t("delivery.home.updating", "Updating...") : "GO OFFLINE"}
-          </button>
-          <button type="button" className="cce-offline-confirm__cancel" onClick={() => setConfirmOffline(false)}>
-            {t("common.cancel", "Cancel")}
           </button>
         </div>
       ) : null}

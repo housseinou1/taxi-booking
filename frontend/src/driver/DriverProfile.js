@@ -137,7 +137,7 @@ export default function DriverProfile() {
               ...onlineIndicatorStyle,
               backgroundColor: isOnline ? COLORS.primaryGreen : "#6B7280",
             }}
-            aria-label={isOnline ? "Online" : "Offline"}
+            aria-label={isOnline ? "ONLINE" : "OFFLINE"}
           />
         </div>
 
@@ -145,7 +145,7 @@ export default function DriverProfile() {
         <LevelBadge level={driverLevel} size="medium" showIcon />
 
         <span style={statusTextStyle}>
-          {isOnline ? "Online" : "Offline"}
+          {isOnline ? "ONLINE" : "OFFLINE"}
         </span>
       </div>
 

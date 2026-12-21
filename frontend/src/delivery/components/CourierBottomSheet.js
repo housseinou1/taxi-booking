@@ -12,13 +12,17 @@ export default function CourierBottomSheet({
   children,
   className = "",
   contentClassName = "",
+  onHandleActivate = null,
+  footer = null,
 }) {
   return (
     <div className={`cce-sheet-panel ${className}`.trim()}>
       <BottomSheet
         state={state}
         onStateChange={onStateChange}
+        onHandleActivate={onHandleActivate}
         contentClassName={`cce-sheet__content ${contentClassName}`.trim()}
+        footer={footer}
       >
         {children}
       </BottomSheet>

@@ -175,7 +175,7 @@ class AdminDeliveryTests(APITestCase):
         self._courier("c1@yala.test", "+22245000101")
         self._taxi_driver("taxi@yala.test", "+22245000102")
 
-        res = self.client.get(COURIERS_URL)
+        res = self.client.get(COURIERS_URL, {"include_test": "1"})
         self.assertEqual(res.status_code, 200)
         emails = [row["email"] for row in res.data["results"]]
         self.assertEqual(emails, ["c1@yala.test"])
@@ -186,7 +186,7 @@ class AdminDeliveryTests(APITestCase):
         self._courier("pending@yala.test", "+22245000104", status="pending")
         self._courier("suspended@yala.test", "+22245000105", suspended=True)
 
-        summary = self.client.get(COURIERS_URL).data["summary"]
+        summary = self.client.get(COURIERS_URL, {"include_test": "1"}).data["summary"]
         self.assertEqual(summary["total"], 3)
         self.assertEqual(summary["approved"], 2)
         self.assertEqual(summary["pending"], 1)
@@ -197,21 +197,21 @@ class AdminDeliveryTests(APITestCase):
         self._courier("amina@yala.test", "+22245000106")
         self._courier("moussa@yala.test", "+22245000107", suspended=True)
 
-        suspended = self.client.get(COURIERS_URL, {"queue": "suspended"})
+        suspended = self.client.get(COURIERS_URL, {"queue": "suspended", "include_test": "1"})
         self.assertEqual(suspended.data["count"], 1)
         self.assertEqual(suspended.data["results"][0]["email"], "moussa@yala.test")
         self.assertTrue(suspended.data["results"][0]["is_suspended"])
 
-        online = self.client.get(COURIERS_URL, {"queue": "online"})
+        online = self.client.get(COURIERS_URL, {"queue": "online", "include_test": "1"})
         self.assertEqual(online.data["count"], 1)
         self.assertEqual(online.data["results"][0]["email"], "amina@yala.test")
 
-        searched = self.client.get(COURIERS_URL, {"search": "amina"})
+        searched = self.client.get(COURIERS_URL, {"search": "amina", "include_test": "1"})
         self.assertEqual(searched.data["count"], 1)
 
     def test_directory_never_exposes_document_paths(self):
         self._courier("paths@yala.test", "+22245000108")
-        body = str(self.client.get(COURIERS_URL).data)
+        body = str(self.client.get(COURIERS_URL, {"include_test": "1"}).data)
         self.assertNotIn("driver/documents", body)
         self.assertNotIn("file_url", body)
 

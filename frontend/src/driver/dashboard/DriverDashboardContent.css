@@ -93,7 +93,40 @@
   letter-spacing: 0.08em;
   box-shadow: none;
   white-space: nowrap;
+  cursor: default;
+}
+
+.driver-dashboard-content__offline-dock {
+  pointer-events: auto;
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.driver-dashboard-content__go-offline {
+  width: calc(100% - 32px);
+  min-height: 56px;
+  margin: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #D01C1F;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   cursor: pointer;
+}
+
+.driver-dashboard-content__go-offline:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 
 .driver-offline-confirm {
@@ -240,13 +273,19 @@
   border-radius: 24px 24px 0 0;
   box-shadow: 0 -4px 24px rgba(0,0,0,0.12);
   transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  height: 270px;
+  height: 36px;
   max-height: calc(100% - 96px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+.driver-dashboard-content__bottom-sheet.is-collapsed .driver-dashboard-content__sheet-body,
+.driver-dashboard-content__bottom-sheet.is-collapsed .driver-dashboard-content__sheet-summary {
+  display: none;
+}
+
 .driver-dashboard-content__bottom-sheet.is-expanded {
   height: 72%;
+  overflow: hidden;
 }
 
 .driver-dashboard-content__sheet-grip {
@@ -308,9 +347,22 @@
 }
 
 .driver-dashboard-content__summary-kpis .yds-kpi,
-.driver-dashboard-content__summary-kpis .driver-dashboard-content__kpi {
+.driver-dashboard-content__summary-kpis .driver-dashboard-content__kpi,
+.driver-dashboard-content__kpi-grid .yds-kpi {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: center;
   min-height: 48px;
   padding: var(--yds-space-2);
+}
+
+.driver-dashboard-content__summary-kpis .yds-kpi__value,
+.driver-dashboard-content__kpi-grid .yds-kpi__value,
+.driver-dashboard-content__summary-kpis .yds-kpi__label,
+.driver-dashboard-content__kpi-grid .yds-kpi__label {
+  grid-column: 2;
 }
 
 .driver-dashboard-content__error {
@@ -322,9 +374,10 @@
 /* Expanded body */
 .driver-dashboard-content__sheet-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding: 0 var(--yds-space-4) var(--yds-space-6);
+  padding: 0 var(--yds-space-4) var(--yds-space-4);
   display: flex;
   flex-direction: column;
   gap: var(--yds-space-5);
@@ -344,7 +397,7 @@
 
 .driver-dashboard-content__kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--yds-space-3);
   align-items: stretch;
 }
@@ -504,8 +557,8 @@
 
 /* Responsive breakpoints */
 @media (min-width: 390px) {
-  .driver-dashboard-content__bottom-sheet {
-    height: 278px;
+  .driver-dashboard-content__bottom-sheet.is-collapsed {
+    height: 36px;
   }
 
   .driver-dashboard-content__summary-kpis {
@@ -514,8 +567,8 @@
 }
 
 @media (min-width: 480px) {
-  .driver-dashboard-content__bottom-sheet {
-    height: 290px;
+  .driver-dashboard-content__bottom-sheet.is-collapsed {
+    height: 36px;
   }
 
   .driver-dashboard-content__kpi-grid {

@@ -465,6 +465,10 @@ export default function DeliveryCourierDashboard() {
     if (toggleBusy || modeLoading) return;
 
     const newValue = !deliveryMode;
+    if (!newValue && activeDelivery) {
+      setError("Finish the active delivery before going offline.");
+      return;
+    }
 
     setToggleBusy(true);
     setError("");
@@ -491,6 +495,7 @@ export default function DeliveryCourierDashboard() {
         offersBaselineReadyRef.current = false;
         seenOfferIdsRef.current.clear();
         setAvailable([]);
+        setSheetState("collapsed");
       }
       load().catch(() => {});
     } catch (err) {

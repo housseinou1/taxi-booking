@@ -86,17 +86,19 @@ describe("DriverDashboardContent", () => {
 
   it("displays offline status and a single Go Online button", () => {
     render(<DriverDashboardContent {...baseProps} isOnline={false} />);
-    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
     const control = screen.getByRole("button", { name: /go online/i });
     expect(control).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("status")).toHaveTextContent("OFFLINE");
+    expect(screen.queryByRole("button", { name: "GO OFFLINE" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /expand operating panel/i })).not.toBeInTheDocument();
   });
 
   it("displays online status without a permanent GO OFFLINE button", () => {
     const { container } = render(<DriverDashboardContent {...baseProps} isOnline />);
-    expect(screen.queryByText(/You are online/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /go offline/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "ONLINE" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /go online/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "GO OFFLINE" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("ONLINE");
+    expect(screen.getByRole("button", { name: /expand operating panel/i })).toBeInTheDocument();
     expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
   });
 
@@ -106,14 +108,22 @@ describe("DriverDashboardContent", () => {
     expect(baseProps.onToggleAvailability).toHaveBeenCalled();
   });
 
-  it("goes offline only after the ONLINE indicator confirmation", () => {
+  it("shows GO OFFLINE only after the operating panel is expanded", () => {
     render(<DriverDashboardContent {...baseProps} isOnline />);
-    fireEvent.click(screen.getByRole("button", { name: "ONLINE" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(baseProps.onToggleAvailability).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "ONLINE" }));
+    expect(screen.queryByRole("button", { name: "GO OFFLINE" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /expand operating panel/i }));
     fireEvent.click(screen.getByRole("button", { name: "GO OFFLINE" }));
     expect(baseProps.onToggleAvailability).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the operating panel without changing availability", () => {
+    const { container } = render(<DriverDashboardContent {...baseProps} isOnline />);
+    fireEvent.click(screen.getByRole("button", { name: /expand operating panel/i }));
+    expect(container.querySelector(".driver-dashboard-content__bottom-sheet").classList.contains("is-expanded")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /close operating panel/i }));
+    expect(container.querySelector(".driver-dashboard-content__bottom-sheet").classList.contains("is-collapsed")).toBe(true);
+    expect(baseProps.onToggleAvailability).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("ONLINE");
   });
 
   it("transitions offline -> online when the server confirms availability", () => {
@@ -121,13 +131,13 @@ describe("DriverDashboardContent", () => {
       <DriverDashboardContent {...baseProps} isOnline={false} />
     );
     expect(container.querySelector(".driver-dashboard-content__online-pill.is-offline")).toBeInTheDocument();
-    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /go online/i })).toBeInTheDocument();
 
     rerender(<DriverDashboardContent {...baseProps} isOnline />);
     expect(container.querySelector(".driver-dashboard-content__online-pill")).toBeInTheDocument();
-    expect(screen.queryByText(/You are online/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /go offline/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "ONLINE" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /go online/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "GO OFFLINE" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("ONLINE");
   });
 
   it("transitions online -> offline when the server reports the driver unavailable", () => {
@@ -136,8 +146,8 @@ describe("DriverDashboardContent", () => {
 
     rerender(<DriverDashboardContent {...baseProps} isOnline={false} />);
     expect(container.querySelector(".driver-dashboard-content__online-pill.is-offline")).toBeInTheDocument();
-    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /go online/i })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: /expand operating panel/i })).not.toBeInTheDocument();
   });
 
   it("shows ONLINE pill after remount only when the server state says online (restart)", () => {
@@ -180,16 +190,15 @@ describe("DriverDashboardContent", () => {
     expect(screen.getByRole("button", { name: /review documents/i })).toBeInTheDocument();
   });
 
-  it("shows today's trips and earnings in the collapsed bottom sheet", () => {
-    render(<DriverDashboardContent {...baseProps} />);
-    expect(screen.getAllByText("Trips").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Earnings").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("4").length).toBeGreaterThanOrEqual(1);
+  it("keeps today's trips and earnings off the default online home", () => {
+    render(<DriverDashboardContent {...baseProps} isOnline />);
+    expect(screen.queryByText("Today's performance")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "GO OFFLINE" })).not.toBeInTheDocument();
   });
 
   it("expands the bottom sheet to reveal performance metrics", () => {
-    const { container } = render(<DriverDashboardContent {...baseProps} />);
-    const grip = screen.getByRole("button", { name: /expand dashboard/i });
+    const { container } = render(<DriverDashboardContent {...baseProps} isOnline />);
+    const grip = screen.getByRole("button", { name: /expand operating panel/i });
     const sheet = container.querySelector(".driver-dashboard-content__bottom-sheet");
     fireEvent.click(grip);
     expect(sheet.classList.contains("is-expanded")).toBe(true);
@@ -197,21 +206,22 @@ describe("DriverDashboardContent", () => {
     expect(screen.getByText("Acceptance")).toBeInTheDocument();
     expect(screen.getByText("Completion")).toBeInTheDocument();
     expect(screen.getByText("Quick actions")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "GO OFFLINE" })).toBeInTheDocument();
   });
 
   it("collapses the bottom sheet after expanding", () => {
-    const { container } = render(<DriverDashboardContent {...baseProps} />);
-    const grip = screen.getByRole("button", { name: /expand dashboard/i });
+    const { container } = render(<DriverDashboardContent {...baseProps} isOnline />);
+    const grip = screen.getByRole("button", { name: /expand operating panel/i });
     const sheet = container.querySelector(".driver-dashboard-content__bottom-sheet");
     fireEvent.click(grip);
     expect(sheet.classList.contains("is-expanded")).toBe(true);
-    fireEvent.click(grip);
+    fireEvent.click(screen.getByRole("button", { name: /close operating panel/i }));
     expect(sheet.classList.contains("is-collapsed")).toBe(true);
   });
 
   it("renders quick actions with valid driver routes when expanded", () => {
-    render(<DriverDashboardContent {...baseProps} />);
-    fireEvent.click(screen.getByRole("button", { name: /expand dashboard/i }));
+    render(<DriverDashboardContent {...baseProps} isOnline />);
+    fireEvent.click(screen.getByRole("button", { name: /expand operating panel/i }));
     const actionLabels = ["Open earnings", "Open ride history", "Open documents", "Open support"];
     actionLabels.forEach((label) => {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
@@ -219,16 +229,26 @@ describe("DriverDashboardContent", () => {
   });
 
   it("renders recent trips when data is available in expanded view", () => {
-    render(<DriverDashboardContent {...baseProps} />);
-    fireEvent.click(screen.getByRole("button", { name: /expand dashboard/i }));
+    render(<DriverDashboardContent {...baseProps} isOnline />);
+    fireEvent.click(screen.getByRole("button", { name: /expand operating panel/i }));
     expect(screen.getByText("Teyarett")).toBeInTheDocument();
     expect(screen.getByText("Sebkha")).toBeInTheDocument();
     expect(screen.getByText("View all trips")).toBeInTheDocument();
   });
 
   it("omits the recent trips section when no completed rides", () => {
-    render(<DriverDashboardContent {...baseProps} recentRides={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: /expand dashboard/i }));
+    render(<DriverDashboardContent {...baseProps} isOnline recentRides={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: /expand operating panel/i }));
     expect(screen.queryByText("Recent trips")).not.toBeInTheDocument();
+  });
+
+  it("hides availability controls while the menu is open", () => {
+    const { rerender } = render(
+      <DriverDashboardContent {...baseProps} isOnline={false} menuOpen />
+    );
+    expect(screen.queryByRole("button", { name: /go online/i })).not.toBeInTheDocument();
+    rerender(<DriverDashboardContent {...baseProps} isOnline menuOpen />);
+    expect(screen.queryByRole("button", { name: /expand operating panel/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "GO OFFLINE" })).not.toBeInTheDocument();
   });
 });
