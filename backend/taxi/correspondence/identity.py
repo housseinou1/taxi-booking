@@ -13,9 +13,9 @@ COMPANY_IDENTITY = {
     "legal_name": "YALA TECHNOLOGIES – MAURITANIA SUARL",
     "arabic_name": "يالا تكنولوجيز – موريتانيا",
     "address": {
-        "en": "Lot N° 0301 K EXT P5 A, Sebkha, Nouakchott, Mauritania",
-        "fr": "Lot N° 0301 K EXT P5 A, Sebkha, Nouakchott, Mauritanie",
-        "ar": "قطعة رقم 0301 ك إكست ب5 أ، السبخة، نواكشوط، موريتانيا",
+        "en": "Lots 301 — EXT P5 — Sebkha — Nouakchott",
+        "fr": "Lots 301 — EXT P5 — Sebkha — Nouakchott",
+        "ar": "لوت 301 — EXT P5 — السبخة — نواكشوط",
     },
     "email": "support@yalataxi.live",
     "website": "www.yalataxi.live",

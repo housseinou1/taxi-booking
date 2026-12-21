@@ -20,6 +20,7 @@ import {
   fetchCorrespondenceIdentity,
   fetchCorrespondenceLookups,
   fetchSharedCorrespondence,
+  fetchStampPreview,
   fetchStampUsage,
   shareCorrespondenceDocument,
   transitionCorrespondenceDocument,
@@ -61,6 +62,16 @@ const STATUS_LABELS = {
 };
 
 const PAGE_SIZE = 25;
+
+const NEXT_ACTIONS = {
+  draft: ["pending_approval", "cancelled"],
+  pending_approval: ["approved", "draft", "cancelled"],
+  approved: ["signed", "cancelled"],
+  signed: ["issued", "cancelled"],
+  issued: ["archived"],
+  archived: [],
+  cancelled: [],
+};
 
 function currentSection(pathname) {
   if (pathname?.startsWith("/admin/correspondence/shared/")) return "shared";
@@ -131,9 +142,9 @@ function groupTemplates(templates) {
   return groups.filter((group) => group.items.length);
 }
 
-function Fieldset({ legend, children }) {
+function Fieldset({ legend, disabled, children }) {
   return (
-    <fieldset className="corr-fieldset">
+    <fieldset className="corr-fieldset" disabled={disabled}>
       <legend>{legend}</legend>
       <div className="corr-form">{children}</div>
     </fieldset>
@@ -163,6 +174,9 @@ export default function CorrespondenceCenter({ pathname }) {
   const [order, setOrder] = useState("-created_at");
   const [page, setPage] = useState(1);
   const [stampUsage, setStampUsage] = useState(null);
+  const [stampUrl, setStampUrl] = useState("");
+  const [zoom, setZoom] = useState(1);
+  const [fullscreen, setFullscreen] = useState(false);
   const [decision, setDecision] = useState(null);
   const [filters, setFilters] = useState({
     q: "",
@@ -245,6 +259,9 @@ export default function CorrespondenceCenter({ pathname }) {
       fetchStampUsage()
         .then((response) => setStampUsage(response.data))
         .catch((err) => setError(apiErrorMessage(err, { resource: "Correspondence" })));
+      fetchStampPreview()
+        .then((response) => setStampUrl(URL.createObjectURL(response.data)))
+        .catch(() => setStampUrl(""));
     }
   }, [section]);
 
@@ -392,6 +409,19 @@ export default function CorrespondenceCenter({ pathname }) {
 
   const showEditor = section === "create" || section === "detail" || section === "shared";
   const showTable = ["incoming", "outgoing", "pending", "archives"].includes(section);
+  const locked = Boolean(selected?.locked);
+  const previewDoc = locked
+    ? selected
+    : {
+        ...emptyDraft(),
+        ...(selected || {}),
+        ...draft,
+        reference: selected?.reference || draft.reference || "",
+        status: selected?.status || "draft",
+        signature_applied: selected?.signature_applied,
+        stamp_applied: selected?.stamp_applied,
+      };
+  const nextActions = NEXT_ACTIONS[selected?.status || "draft"] || [];
 
   const saveIdentity = async (event) => {
     event.preventDefault();
@@ -1002,7 +1032,7 @@ export default function CorrespondenceCenter({ pathname }) {
       {showEditor ? (
         <section className="corr-panel corr-create">
           <div className="corr-create__form">
-            <Fieldset legend={t("correspondence.section.category", { defaultValue: "Document category and template" })}>
+            <Fieldset disabled={locked} legend={t("correspondence.section.category", { defaultValue: "Document category and template" })}>
               <SearchableSelect
                 label={t("correspondence.category", { defaultValue: "Document category" })}
                 value={draft.category}
@@ -1028,7 +1058,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 ]}
               />
             </Fieldset>
-            <Fieldset legend={t("correspondence.section.recipient", { defaultValue: "Recipient information" })}>
+            <Fieldset disabled={locked} legend={t("correspondence.section.recipient", { defaultValue: "Recipient information" })}>
               <label>
                 {t("correspondence.recipient", { defaultValue: "Recipient" })}
                 <input
@@ -1064,7 +1094,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 />
               </label>
             </Fieldset>
-            <Fieldset legend={t("correspondence.section.department", { defaultValue: "Department and signatory" })}>
+            <Fieldset disabled={locked} legend={t("correspondence.section.department", { defaultValue: "Department and signatory" })}>
               <SearchableSelect
                 label={t("correspondence.department", { defaultValue: "Department" })}
                 value={draft.department}
@@ -1084,7 +1114,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 options={optionList(lookups?.cities)}
               />
             </Fieldset>
-            <Fieldset legend={t("correspondence.section.subject", { defaultValue: "Subject and reference" })}>
+            <Fieldset disabled={locked} legend={t("correspondence.section.subject", { defaultValue: "Subject and reference" })}>
               <label>
                 {t("correspondence.subject", { defaultValue: "Subject" })}
                 <input value={draft.subject} onChange={(event) => setDraft({ ...draft, subject: event.target.value })} />
@@ -1102,7 +1132,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 />
               </label>
             </Fieldset>
-            <Fieldset legend={t("correspondence.section.content", { defaultValue: "Letter content" })}>
+            <Fieldset disabled={locked} legend={t("correspondence.section.content", { defaultValue: "Letter content" })}>
               <label>
                 {t("correspondence.greeting", { defaultValue: "Greeting" })}
                 <input value={draft.greeting} onChange={(event) => setDraft({ ...draft, greeting: event.target.value })} />
@@ -1120,7 +1150,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 <input value={draft.closing} onChange={(event) => setDraft({ ...draft, closing: event.target.value })} />
               </label>
             </Fieldset>
-            <Fieldset legend={t("correspondence.section.attachments", { defaultValue: "Attachments" })}>
+            <Fieldset disabled={locked} legend={t("correspondence.section.attachments", { defaultValue: "Attachments" })}>
               <label className="corr-form__full">
                 {t("correspondence.attachments", { defaultValue: "Attachments" })}
                 <input
@@ -1129,7 +1159,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 />
               </label>
             </Fieldset>
-            <Fieldset legend={t("correspondence.section.confidentiality", { defaultValue: "Document confidentiality" })}>
+            <Fieldset disabled={locked} legend={t("correspondence.section.confidentiality", { defaultValue: "Document confidentiality" })}>
               <label className="corr-check">
                 <input
                   type="checkbox"
@@ -1139,7 +1169,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 {t("correspondence.confidential", { defaultValue: "Confidential document" })}
               </label>
             </Fieldset>
-            <Fieldset legend={t("correspondence.section.authorization", { defaultValue: "Signature and stamp authorization" })}>
+            <Fieldset disabled={locked} legend={t("correspondence.section.authorization", { defaultValue: "Signature and stamp authorization" })}>
               <label>
                 {t("correspondence.status", { defaultValue: "Document status" })}
                 <input
@@ -1171,59 +1201,101 @@ export default function CorrespondenceCenter({ pathname }) {
               </p>
             ) : null}
             <div className="corr-actions">
-              <button type="button" className="corr-btn corr-btn--primary" disabled={busy || selected?.locked} onClick={() => saveDraft()}>
-                {t("correspondence.saveDraft", { defaultValue: "Save draft" })}
-              </button>
+              {!locked ? (
+                <button type="button" className="corr-btn corr-btn--primary" disabled={busy} onClick={() => saveDraft()}>
+                  {t("correspondence.saveDraft", { defaultValue: "Save draft" })}
+                </button>
+              ) : null}
               {selected?.id ? (
                 <>
-                  <button type="button" className="corr-btn" disabled={busy || selected?.locked} onClick={() => runTransition("pending_approval")}>
-                    {t("correspondence.submit", { defaultValue: "Submit for approval" })}
-                  </button>
-                  <button
-                    type="button"
-                    className="corr-btn"
-                    disabled={busy}
-                    onClick={async () => {
-                      const pdf = await downloadCorrespondencePdf(selected.id);
-                      downloadBlob(pdf.data, `${selected.reference}.pdf`);
-                    }}
-                  >
-                    {t("correspondence.previewPdf", { defaultValue: "Preview PDF" })}
-                  </button>
-                  <button
-                    type="button"
-                    className="corr-btn"
-                    disabled={busy}
-                    onClick={async () => {
-                      const word = await downloadCorrespondenceWord(selected.id);
-                      downloadBlob(word.data, `${selected.reference}.doc`);
-                    }}
-                  >
-                    {t("correspondence.downloadWord", { defaultValue: "Download Word" })}
-                  </button>
-                  <button type="button" className="corr-btn" onClick={() => window.print()}>
-                    {t("correspondence.print", { defaultValue: "Print" })}
-                  </button>
-                  <button type="button" className="corr-btn" disabled={busy || selected?.locked} onClick={() => runTransition("approved")}>
-                    {t("correspondence.approve", { defaultValue: "Approve" })}
-                  </button>
-                  <button type="button" className="corr-btn" disabled={busy || selected?.locked} onClick={() => runTransition("signed")}>
-                    {t("correspondence.sign", { defaultValue: "Apply authorized signature and stamp" })}
-                  </button>
-                  <button
-                    type="button"
-                    className="corr-btn"
-                    disabled={busy || selected?.locked || Boolean(selected?.issuance_blocked)}
-                    onClick={() => runTransition("issued")}
-                  >
-                    {t("correspondence.issue", { defaultValue: "Issue" })}
-                  </button>
-                  <button type="button" className="corr-btn" disabled={busy} onClick={() => runTransition("archived")}>
-                    {t("correspondence.archive", { defaultValue: "Archive" })}
-                  </button>
-                  <button type="button" className="corr-btn corr-btn--danger" disabled={busy || selected?.locked} onClick={() => setDecision({ action: "cancelled", target: "cancelled" })}>
-                    {t("correspondence.cancel", { defaultValue: "Cancel" })}
-                  </button>
+                  {nextActions.includes("pending_approval") ? (
+                    <button type="button" className="corr-btn" disabled={busy} onClick={() => runTransition("pending_approval")}>
+                      {t("correspondence.submit", { defaultValue: "Submit for approval" })}
+                    </button>
+                  ) : null}
+                  {nextActions.includes("approved") ? (
+                    <button type="button" className="corr-btn corr-btn--primary" disabled={busy} onClick={() => runTransition("approved")}>
+                      {t("correspondence.approve", { defaultValue: "Approve" })}
+                    </button>
+                  ) : null}
+                  {nextActions.includes("draft") && selected.status === "pending_approval" ? (
+                    <button
+                      type="button"
+                      className="corr-btn"
+                      disabled={busy}
+                      onClick={() => setDecision({ action: "revision", target: "draft" })}
+                    >
+                      {t("correspondence.requestRevision", { defaultValue: "Request revision" })}
+                    </button>
+                  ) : null}
+                  {nextActions.includes("signed") ? (
+                    <button type="button" className="corr-btn" disabled={busy} onClick={() => runTransition("signed")}>
+                      {t("correspondence.sign", { defaultValue: "Apply authorized signature and stamp" })}
+                    </button>
+                  ) : null}
+                  {nextActions.includes("issued") ? (
+                    <button
+                      type="button"
+                      className="corr-btn"
+                      disabled={busy || Boolean(selected?.issuance_blocked)}
+                      onClick={() => runTransition("issued")}
+                    >
+                      {t("correspondence.issue", { defaultValue: "Issue" })}
+                    </button>
+                  ) : null}
+                  {nextActions.includes("archived") ? (
+                    <button type="button" className="corr-btn" disabled={busy} onClick={() => runTransition("archived")}>
+                      {t("correspondence.archive", { defaultValue: "Archive" })}
+                    </button>
+                  ) : null}
+                  {nextActions.includes("cancelled") ? (
+                    <button
+                      type="button"
+                      className="corr-btn corr-btn--danger"
+                      disabled={busy}
+                      onClick={() =>
+                        setDecision({
+                          action: selected.status === "pending_approval" ? "reject" : "cancelled",
+                          target: "cancelled",
+                        })
+                      }
+                    >
+                      {selected.status === "pending_approval"
+                        ? t("correspondence.reject", { defaultValue: "Reject" })
+                        : t("correspondence.cancel", { defaultValue: "Cancel" })}
+                    </button>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+            {selected?.id ? (
+              <div className="corr-actions corr-actions--tools">
+                <button
+                  type="button"
+                  className="corr-btn"
+                  disabled={busy}
+                  onClick={async () => {
+                    const pdf = await downloadCorrespondencePdf(selected.id);
+                    downloadBlob(pdf.data, `${selected.reference}.pdf`);
+                  }}
+                >
+                  {t("correspondence.previewPdf", { defaultValue: "Preview PDF" })}
+                </button>
+                <button
+                  type="button"
+                  className="corr-btn"
+                  disabled={busy}
+                  onClick={async () => {
+                    const word = await downloadCorrespondenceWord(selected.id);
+                    downloadBlob(word.data, `${selected.reference}.doc`);
+                  }}
+                >
+                  {t("correspondence.downloadWord", { defaultValue: "Download Word" })}
+                </button>
+                <button type="button" className="corr-btn" onClick={() => window.print()}>
+                  {t("correspondence.print", { defaultValue: "Print" })}
+                </button>
+                {["issued", "archived"].includes(selected.status) ? (
                   <button
                     type="button"
                     className="corr-btn"
@@ -1235,25 +1307,46 @@ export default function CorrespondenceCenter({ pathname }) {
                   >
                     {t("correspondence.share", { defaultValue: "Secure share" })}
                   </button>
-                </>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           <div className="corr-create__preview">
             {selected?.versions?.length ? (
-              <div className="corr-versions">
-                <h4>{t("correspondence.versions", { defaultValue: "Version history" })}</h4>
+              <details className="corr-details corr-versions">
+                <summary>
+                  {t("correspondence.versions", { defaultValue: "Version history" })} ({selected.versions.length})
+                </summary>
                 <ul>
                   {selected.versions.map((row) => (
                     <li key={row.version_number}>
                       v{row.version_number} · {row.snapshot?.status} · {String(row.created_at || "").slice(0, 19)}
+                      {row.snapshot?.decision_reason ? ` — ${row.snapshot.decision_reason}` : ""}
                     </li>
                   ))}
                 </ul>
-              </div>
+              </details>
             ) : null}
-            <div className="corr-a4">
-              <LetterPreview identity={identity} document={{ ...draft, ...selected }} />
+            <div className="corr-previewbar">
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => setZoom(Math.max(0.5, zoom - 0.1))}>
+                −
+              </button>
+              <span className="corr-previewbar__zoom">{Math.round(zoom * 100)}%</span>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => setZoom(Math.min(2, zoom + 0.1))}>
+                +
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => setZoom(1)}>
+                {t("correspondence.zoomReset", { defaultValue: "Reset" })}
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => setFullscreen(true)}>
+                {t("correspondence.fullscreen", { defaultValue: "Full screen" })}
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => window.print()}>
+                {t("correspondence.print", { defaultValue: "Print" })}
+              </button>
+            </div>
+            <div className="corr-a4" style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}>
+              <LetterPreview identity={identity} document={previewDoc} />
             </div>
           </div>
         </section>
@@ -1367,19 +1460,18 @@ export default function CorrespondenceCenter({ pathname }) {
             <div className="corr-brandcard">
               <h3>{t("correspondence.stampTitle", { defaultValue: "Official company stamp" })}</h3>
               <div className="corr-stamp">
-                <img
-                  src="/brand/stamp.png"
-                  alt={t("correspondence.stampTitle", { defaultValue: "Official company stamp" })}
-                  onError={(event) => {
-                    event.currentTarget.style.display = "none";
-                    event.currentTarget.nextSibling.style.display = "flex";
-                  }}
-                />
-                <div className="corr-stamp__placeholder" style={{ display: "none" }}>
-                  {t("correspondence.stampSecure", {
-                    defaultValue: "Secure authorized preview — stamp artwork is restricted.",
-                  })}
-                </div>
+                {stampUrl ? (
+                  <img
+                    src={stampUrl}
+                    alt={t("correspondence.stampTitle", { defaultValue: "Official company stamp" })}
+                  />
+                ) : (
+                  <div className="corr-stamp__placeholder" style={{ display: "flex" }}>
+                    {t("correspondence.stampSecure", {
+                      defaultValue: "Secure authorized preview — stamp artwork is restricted.",
+                    })}
+                  </div>
+                )}
               </div>
               <p className="corr-hint">
                 {stampUsage?.can_apply
@@ -1431,6 +1523,33 @@ export default function CorrespondenceCenter({ pathname }) {
             </div>
           </div>
         </section>
+      ) : null}
+
+      {fullscreen ? (
+        <div className="corr-modal corr-modal--preview" role="dialog" aria-modal="true">
+          <div className="corr-modal__previewcard">
+            <div className="corr-previewbar">
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => setZoom(Math.max(0.5, zoom - 0.1))}>
+                −
+              </button>
+              <span className="corr-previewbar__zoom">{Math.round(zoom * 100)}%</span>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => setZoom(Math.min(2, zoom + 0.1))}>
+                +
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => window.print()}>
+                {t("correspondence.print", { defaultValue: "Print" })}
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => setFullscreen(false)}>
+                {t("correspondence.dismiss", { defaultValue: "Close" })}
+              </button>
+            </div>
+            <div className="corr-modal__previewscroll">
+              <div className="corr-a4" style={{ transform: `scale(${zoom})`, transformOrigin: "top center" }}>
+                <LetterPreview identity={identity} document={previewDoc} />
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {decision ? (

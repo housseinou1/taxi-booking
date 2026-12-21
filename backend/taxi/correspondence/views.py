@@ -346,6 +346,22 @@ def letterhead_word_view(request):
 
 @api_view(["GET"])
 @permission_classes([CanViewCorrespondence])
+def stamp_preview_view(request):
+    """Authorized preview of the official stamp. The raw file stays in
+    protected storage — it is never served as a public static asset."""
+    from pathlib import Path
+
+    from django.conf import settings
+    from django.http import FileResponse, Http404
+
+    artwork = Path(settings.PROTECTED_MEDIA_ROOT) / "brand" / "stamp.png"
+    if not artwork.is_file():
+        raise Http404("Official stamp artwork is not stored on this server.")
+    return FileResponse(open(artwork, "rb"), content_type="image/png")
+
+
+@api_view(["GET"])
+@permission_classes([CanViewCorrespondence])
 def stamp_usage_view(request):
     qs = (
         _visible_queryset(request.user)

@@ -27,6 +27,8 @@ export const downloadLetterheadPdf = (language = "en") =>
 export const downloadLetterheadWord = (language = "en") =>
   authenticatedApi.get(`${base}/letterhead/word/`, { params: { language }, responseType: "blob" });
 export const fetchStampUsage = () => authenticatedApi.get(`${base}/stamp/usage/`);
+export const fetchStampPreview = () =>
+  authenticatedApi.get(`${base}/stamp/preview/`, { responseType: "blob" });
 export const downloadCorrespondencePdf = (id) =>
   authenticatedApi.get(`${base}/documents/${id}/pdf/`, { responseType: "blob" });
 export const downloadCorrespondenceWord = (id) =>
