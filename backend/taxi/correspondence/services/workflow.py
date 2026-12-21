@@ -165,6 +165,11 @@ def transition(
 
     if target == DocumentStatus.ISSUED:
         incomplete = missing_document_fields(document)
+        # Unresolved template merge tokens must never reach an issued letter.
+        for field in ("subject", "greeting", "body", "closing"):
+            value = getattr(document, field, "") or ""
+            if "{" in value or "}" in value:
+                incomplete = incomplete + [f"{field} (unresolved placeholder)"]
         if incomplete:
             raise WorkflowError(
                 f"Cannot issue an incomplete document. Missing: {', '.join(incomplete)}.",

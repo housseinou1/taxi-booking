@@ -702,16 +702,16 @@
 .corr-preview__head {
   background: #fff;
   color: var(--corr-green);
-  padding: 18px 24px 14px;
-  border-bottom: 3px solid var(--corr-gold);
+  padding: 10px 24px 8px;
+  border-bottom: 2.5px solid var(--corr-gold);
   display: flex;
-  gap: 16px;
+  gap: 14px;
   align-items: flex-start;
 }
 
 .corr-preview__logo {
-  width: 84px;
-  height: 84px;
+  width: 62px;
+  height: 62px;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -719,25 +719,26 @@
 .corr-preview__headtext {
   flex: 1;
   text-align: center;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 12.5px;
+  line-height: 1.4;
   padding-top: 2px;
 }
 
 .corr-preview__headtext strong {
   display: block;
   color: var(--corr-green);
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 700;
+  font-style: italic;
   letter-spacing: 0.02em;
 }
 
 .corr-preview__arabic {
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .corr-preview__directorate {
-  font-weight: 700;
+  font-style: italic;
   letter-spacing: 0.06em;
   color: var(--corr-green);
 }
@@ -824,11 +825,7 @@
 }
 
 .corr-preview__sign {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 16px;
   margin-top: 26px;
-  align-items: start;
 }
 
 .corr-preview__signatory {
@@ -840,10 +837,18 @@
   font-size: 14px;
 }
 
+.corr-preview__titleline {
+  font-style: italic;
+}
+
 .corr-preview__stamps {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+[dir="rtl"] .corr-preview__stamps {
   align-items: flex-end;
-  gap: 14px;
 }
 
 .corr-preview__box {
@@ -856,35 +861,47 @@
 }
 
 .corr-preview__box--signature {
-  flex: 0 0 42%;
+  width: 46%;
+  min-height: 30px;
+  margin-top: 6px;
+  margin-left: 26px;
 }
 
 .corr-preview__box--stamp {
-  flex: 0 0 42%;
-  min-height: 48px;
+  width: 46%;
+  min-height: 40px;
 }
 
 .corr-preview__stamp {
-  flex: 0 0 auto;
   width: 160px;
   height: auto;
   object-fit: contain;
 }
 
 .corr-preview__signature {
-  flex: 0 0 auto;
   max-width: 170px;
-  max-height: 90px;
+  max-height: 60px;
   object-fit: contain;
+  margin-top: -14px;
+  margin-left: 26px;
+  position: relative;
+  z-index: 2;
+}
+
+[dir="rtl"] .corr-preview__signature,
+[dir="rtl"] .corr-preview__box--signature {
+  margin-left: 0;
+  margin-right: 26px;
 }
 
 .corr-preview__foot {
   background: #fff;
   border-top: 2px solid var(--corr-green);
   color: var(--corr-green);
-  padding: 10px 18px 12px;
-  font-size: 12px;
-  line-height: 1.65;
+  padding: 6px 18px 7px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-style: italic;
   text-align: center;
   margin-top: auto;
 }

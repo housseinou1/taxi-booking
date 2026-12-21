@@ -1,9 +1,9 @@
 import React from "react";
 
 const META_LABELS = {
-  en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Official signature will be applied automatically upon authorized issuance", signatureApplied: "Authorized signature applied", stampReserved: "Official company stamp will be applied automatically upon approval", stampApplied: "Official company stamp applied", invalidated: "CANCELLED — INVALID DOCUMENT" },
-  fr: { reference: "Référence :", date: "Date :", place: "Lieu :", to: "À l'attention de :", subject: "Objet :", attachments: "Pièces jointes :", signatureReserved: "La signature officielle sera apposée automatiquement à l'émission autorisée", signatureApplied: "Signature autorisée apposée", stampReserved: "Le cachet officiel sera apposé automatiquement à l'approbation", stampApplied: "Cachet officiel de l'entreprise apposé", invalidated: "ANNULÉ — DOCUMENT INVALIDE" },
-  ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "سيتم تطبيق التوقيع الرسمي تلقائيًا عند الإصدار المعتمد", signatureApplied: "تم التوقيع المعتمد", stampReserved: "سيتم تطبيق ختم الشركة الرسمي تلقائيًا عند الاعتماد", stampApplied: "تم ختم الشركة الرسمي", invalidated: "ملغى — وثيقة غير صالحة" },
+  en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Official signature will be applied automatically upon authorized issuance", signatureApplied: "Authorized signature applied", stampReserved: "Official company stamp will be applied automatically upon approval", stampApplied: "Official company stamp applied", invalidated: "CANCELLED — INVALID DOCUMENT", footerAddress: "Address:", footerPhone: "Telephone:", footerEmail: "Email:", footerWebsite: "Website:" },
+  fr: { reference: "Référence :", date: "Date :", place: "Lieu :", to: "À l'attention de :", subject: "Objet :", attachments: "Pièces jointes :", signatureReserved: "La signature officielle sera apposée automatiquement à l'émission autorisée", signatureApplied: "Signature autorisée apposée", stampReserved: "Le cachet officiel sera apposé automatiquement à l'approbation", stampApplied: "Cachet officiel de l'entreprise apposé", invalidated: "ANNULÉ — DOCUMENT INVALIDE", footerAddress: "Adresse :", footerPhone: "Téléphone :", footerEmail: "Courriel :", footerWebsite: "Site web :" },
+  ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "سيتم تطبيق التوقيع الرسمي تلقائيًا عند الإصدار المعتمد", signatureApplied: "تم التوقيع المعتمد", stampReserved: "سيتم تطبيق ختم الشركة الرسمي تلقائيًا عند الاعتماد", stampApplied: "تم ختم الشركة الرسمي", invalidated: "ملغى — وثيقة غير صالحة", footerAddress: "العنوان:", footerPhone: "الهاتف:", footerEmail: "البريد الإلكتروني:", footerWebsite: "الموقع الإلكتروني:" },
 };
 
 export default function LetterPreview({ identity, document, stampUrl, signatureUrl }) {
@@ -78,23 +78,23 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
             <strong className="notranslate" translate="no">
               {identity?.signatory?.name || "Housseinou Sakho"}
             </strong>
-            <div>{identity?.signatory_role || "Founder and Chief Executive Officer"}</div>
-            <div>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>
+            <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_role || "Founder and Chief Executive Officer"}</div>
+            <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>
           </div>
           <div className="corr-preview__stamps">
-            {document?.signature_applied && !invalidated && signatureUrl ? (
-              <img className="corr-preview__signature" src={signatureUrl} alt="" />
-            ) : document?.signature_applied && !invalidated ? (
-              <div className="corr-preview__box corr-preview__box--signature">{labels.signatureApplied}</div>
-            ) : (
-              <div className="corr-preview__box corr-preview__box--signature">{labels.signatureReserved}</div>
-            )}
             {document?.stamp_applied && !invalidated && stampUrl ? (
               <img className="corr-preview__stamp" src={stampUrl} alt="" />
             ) : (
               <div className="corr-preview__box corr-preview__box--stamp">
                 {document?.stamp_applied && !invalidated ? labels.stampApplied : labels.stampReserved}
               </div>
+            )}
+            {document?.signature_applied && !invalidated && signatureUrl ? (
+              <img className="corr-preview__signature" src={signatureUrl} alt="" />
+            ) : document?.signature_applied && !invalidated ? (
+              <div className="corr-preview__box corr-preview__box--signature">{labels.signatureApplied}</div>
+            ) : (
+              <div className="corr-preview__box corr-preview__box--signature">{labels.signatureReserved}</div>
             )}
           </div>
         </div>
@@ -104,17 +104,23 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
           {identity?.legal_name || "YALA TECHNOLOGIES – MAURITANIA SUARL"}
         </strong>
         <div>
-          Adresse :{" "}
+          {labels.footerAddress}{" "}
           <span className="notranslate" translate="no">
             {identity?.address?.fr || "Lots 301 — EXT P5 — Sebkha — Nouakchott"}
           </span>
         </div>
-        <div className="notranslate" translate="no">
-          Téléphone : {identity?.phone || "+222 22 11 43 73"} · Courriel :{" "}
-          {identity?.email || "support@yalataxi.live"}
+        <div>
+          {labels.footerPhone}{" "}
+          <span className="notranslate" translate="no">
+            {identity?.phone || "+222 22 11 43 73"}
+          </span>{" "}
+          · {labels.footerEmail}{" "}
+          <span className="notranslate" translate="no">
+            {identity?.email || "support@yalataxi.live"}
+          </span>
         </div>
         <div className="notranslate" translate="no">
-          Site web : {identity?.website || "www.yalataxi.live"}
+          {labels.footerWebsite} {identity?.website || "www.yalataxi.live"}
         </div>
       </footer>
     </article>

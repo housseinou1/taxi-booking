@@ -132,6 +132,10 @@ META_LABELS = {
         "signature_reserved": "Official signature will be applied automatically upon authorized issuance",
         "stamp_applied": "Stamp applied",
         "stamp_reserved": "Official company stamp will be applied automatically upon approval",
+        "footer_address": "Address:",
+        "footer_phone": "Telephone:",
+        "footer_email": "Email:",
+        "footer_website": "Website:",
     },
     "fr": {
         "reference": "Référence :",
@@ -144,6 +148,10 @@ META_LABELS = {
         "signature_reserved": "La signature officielle sera apposée automatiquement à l'émission autorisée",
         "stamp_applied": "Cachet apposé",
         "stamp_reserved": "Le cachet officiel sera apposé automatiquement à l'approbation",
+        "footer_address": "Adresse :",
+        "footer_phone": "Téléphone :",
+        "footer_email": "Courriel :",
+        "footer_website": "Site web :",
     },
     "ar": {
         "reference": "المرجع:",
@@ -156,6 +164,10 @@ META_LABELS = {
         "signature_reserved": "سيتم تطبيق التوقيع الرسمي تلقائيًا عند الإصدار المعتمد",
         "stamp_applied": "تم ختم الشركة",
         "stamp_reserved": "سيتم تطبيق ختم الشركة الرسمي تلقائيًا عند الاعتماد",
+        "footer_address": "العنوان:",
+        "footer_phone": "الهاتف:",
+        "footer_email": "البريد الإلكتروني:",
+        "footer_website": "الموقع الإلكتروني:",
     },
 }
 
