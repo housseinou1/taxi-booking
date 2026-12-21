@@ -13,6 +13,7 @@ urlpatterns = [
     path("correspondence/letterhead/word/", views.letterhead_word_view),
     path("correspondence/stamp/usage/", views.stamp_usage_view),
     path("correspondence/stamp/preview/", views.stamp_preview_view),
+    path("correspondence/signature/preview/", views.signature_preview_view),
     path("correspondence/documents/<int:pk>/", views.document_detail_view),
     path("correspondence/documents/<int:pk>/transition/", views.document_transition_view),
     path("correspondence/documents/<int:pk>/pdf/", views.document_pdf_view),

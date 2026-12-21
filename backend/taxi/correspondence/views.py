@@ -404,6 +404,23 @@ def stamp_preview_view(request):
 
 @api_view(["GET"])
 @permission_classes([CanViewCorrespondence])
+def signature_preview_view(request):
+    """Authorized preview of the official CEO signature artwork. The raw file
+    stays in protected storage — never served as a public static asset."""
+    from django.http import FileResponse, Http404
+
+    from correspondence.services.render import signature_artwork_bytes
+
+    artwork = signature_artwork_bytes()
+    if artwork is None:
+        raise Http404("Official signature artwork is not stored on this server.")
+    import io
+
+    return FileResponse(io.BytesIO(artwork), content_type="image/png")
+
+
+@api_view(["GET"])
+@permission_classes([CanViewCorrespondence])
 def stamp_usage_view(request):
     qs = (
         _visible_queryset(request.user)

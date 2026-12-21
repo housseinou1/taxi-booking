@@ -21,6 +21,7 @@ import {
   fetchCorrespondenceLookups,
   fetchSharedCorrespondence,
   fetchStampPreview,
+  fetchSignaturePreview,
   fetchStampUsage,
   sendCorrespondenceEmail,
   shareCorrespondenceDocument,
@@ -177,6 +178,7 @@ export default function CorrespondenceCenter({ pathname }) {
   const [page, setPage] = useState(1);
   const [stampUsage, setStampUsage] = useState(null);
   const [stampUrl, setStampUrl] = useState("");
+  const [signatureUrl, setSignatureUrl] = useState("");
   const [zoom, setZoom] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
   const [decision, setDecision] = useState(null);
@@ -264,11 +266,14 @@ export default function CorrespondenceCenter({ pathname }) {
     }
   }, [section]);
 
-  // Stamp artwork is fetched once — previews for stamped documents need it on every page.
+  // Stamp and signature artwork are fetched once — previews need them on every page.
   useEffect(() => {
     fetchStampPreview()
       .then((response) => setStampUrl(URL.createObjectURL(response.data)))
       .catch(() => setStampUrl(""));
+    fetchSignaturePreview()
+      .then((response) => setSignatureUrl(URL.createObjectURL(response.data)))
+      .catch(() => setSignatureUrl(""));
   }, []);
 
   useEffect(() => {
@@ -1181,7 +1186,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 label={t("correspondence.signatory", { defaultValue: "Authorized signatory" })}
                 value={draft.signatory_name || "Housseinou Sakho"}
                 onChange={() => {}}
-                options={[{ value: "Housseinou Sakho", label: "Housseinou Sakho — Founder and CEO" }]}
+                options={[{ value: "Housseinou Sakho", label: "Housseinou Sakho — Founder and Chief Executive Officer" }]}
               />
               <SearchableSelect
                 label={t("correspondence.city", { defaultValue: "City" })}
@@ -1465,7 +1470,7 @@ export default function CorrespondenceCenter({ pathname }) {
               </button>
             </div>
             <div className="corr-a4" style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}>
-              <LetterPreview identity={identity} document={previewDoc} stampUrl={stampUrl} />
+              <LetterPreview identity={identity} document={previewDoc} stampUrl={stampUrl} signatureUrl={signatureUrl} />
             </div>
           </div>
         </section>
@@ -1665,7 +1670,7 @@ export default function CorrespondenceCenter({ pathname }) {
             </div>
             <div className="corr-modal__previewscroll">
               <div className="corr-a4" style={{ transform: `scale(${zoom})`, transformOrigin: "top center" }}>
-                <LetterPreview identity={identity} document={previewDoc} stampUrl={stampUrl} />
+                <LetterPreview identity={identity} document={previewDoc} stampUrl={stampUrl} signatureUrl={signatureUrl} />
               </div>
             </div>
           </div>

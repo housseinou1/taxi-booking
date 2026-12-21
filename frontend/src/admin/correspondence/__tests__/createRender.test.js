@@ -26,6 +26,7 @@ jest.mock("../correspondenceApi", () => ({
   updateCorrespondenceIdentity: jest.fn(),
   fetchStampUsage: jest.fn(),
   fetchStampPreview: jest.fn(),
+  fetchSignaturePreview: jest.fn(),
   sendCorrespondenceEmail: jest.fn(),
   searchCorrespondenceRecipients: jest.fn(),
   downloadBlob: jest.fn(),
@@ -40,6 +41,7 @@ import {
   fetchCorrespondenceDocuments,
   createCorrespondenceDocument,
   fetchStampPreview,
+  fetchSignaturePreview,
 } from "../correspondenceApi";
 
 const CATALOG = {
@@ -98,6 +100,7 @@ beforeEach(() => {
   fetchCorrespondenceDocuments.mockResolvedValue({ data: [] });
   createCorrespondenceDocument.mockResolvedValue({ data: { id: 5 } });
   fetchStampPreview.mockRejectedValue(new Error("no stamp"));
+  fetchSignaturePreview.mockRejectedValue(new Error("no signature"));
 });
 
 const optionFor = (value) => document.querySelector(`option[value="${value}"]`);

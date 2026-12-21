@@ -860,8 +860,15 @@
 
 .corr-preview__stamp {
   flex: 0 0 auto;
-  width: 112px;
+  width: 160px;
   height: auto;
+  object-fit: contain;
+}
+
+.corr-preview__signature {
+  flex: 0 0 auto;
+  max-width: 170px;
+  max-height: 90px;
   object-fit: contain;
 }
 

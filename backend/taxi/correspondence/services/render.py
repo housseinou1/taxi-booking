@@ -116,6 +116,30 @@ def _stamp_visible(document: CorrespondenceDocument) -> bool:
     return bool(document.stamp_applied) and not _is_invalidated(document)
 
 
+def signature_artwork_bytes() -> bytes | None:
+    """Official CEO signature artwork from protected storage — never public.
+
+    The verified asset is the one authorized through the centralized CEO
+    signature administration (employee ID-card official settings).
+    """
+    try:
+        from employees.models import IdCardOfficialSettings
+        from employees.services import ceo_signature_storage
+
+        row = IdCardOfficialSettings.objects.filter(pk=IdCardOfficialSettings.SINGLETON_PK).first()
+        key = getattr(row, "ceo_signature_key", "") or ""
+        if not key:
+            return None
+        with ceo_signature_storage.open_ceo_signature(key) as handle:
+            return handle.read()
+    except Exception:
+        return None
+
+
+def _signature_visible(document: CorrespondenceDocument) -> bool:
+    return bool(document.signature_applied) and not _is_invalidated(document)
+
+
 def _qr_png(payload: str) -> bytes | None:
     try:
         import qrcode
@@ -187,39 +211,39 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             pdf.drawImage(
                 ImageReader(str(logo)),
                 18 * mm,
-                height - 42 * mm,
-                30 * mm,
-                30 * mm,
+                height - 33 * mm,
+                23 * mm,
+                23 * mm,
                 mask="auto",
                 preserveAspectRatio=True,
             )
         pdf.setFillColorRGB(*GREEN)
-        text_center = (48 * mm + right) / 2
-        pdf.setFont(font_bold, 12.5)
-        pdf.drawCentredString(text_center, height - 15 * mm, identity["legal_name"])
+        text_center = (41 * mm + right) / 2
+        pdf.setFont(font_bold, 11.5)
+        pdf.drawCentredString(text_center, height - 11 * mm, identity["legal_name"])
         pdf.setFont(font, 10.5)
-        pdf.drawCentredString(text_center, height - 21 * mm, _shape(identity["arabic_name"], True))
+        pdf.drawCentredString(text_center, height - 16.5 * mm, _shape(identity["arabic_name"], True))
         pdf.setFont(font_bold, 9.5)
-        pdf.drawCentredString(text_center, height - 27 * mm, "DIRECTION GÉNÉRALE")
+        pdf.drawCentredString(text_center, height - 22 * mm, "DIRECTION GÉNÉRALE")
         pdf.setFont(font, 9.5)
-        pdf.drawCentredString(text_center, height - 33 * mm, _shape("الإدارة العامة", True))
+        pdf.drawCentredString(text_center, height - 27.5 * mm, _shape("الإدارة العامة", True))
         pdf.setFillColorRGB(*GOLD)
-        pdf.rect(18 * mm, height - 44 * mm, width - 36 * mm, 1 * mm, fill=1, stroke=0)
+        pdf.rect(18 * mm, height - 32 * mm, width - 36 * mm, 1 * mm, fill=1, stroke=0)
 
     def footer(page_no: int):
         pdf.setFillColorRGB(*GREEN)
-        pdf.rect(18 * mm, 25 * mm, width - 36 * mm, 0.6 * mm, fill=1, stroke=0)
-        pdf.setFont(font_bold, 8.5)
-        pdf.drawCentredString(width / 2, 20.5 * mm, identity["legal_name"])
-        pdf.setFont(font, 8)
-        pdf.drawCentredString(width / 2, 16 * mm, f"Adresse : {identity['address']['fr']}")
+        pdf.rect(18 * mm, 21 * mm, width - 36 * mm, 0.6 * mm, fill=1, stroke=0)
+        pdf.setFont(font_bold, 9)
+        pdf.drawCentredString(width / 2, 17 * mm, identity["legal_name"])
+        pdf.setFont(font, 8.5)
+        pdf.drawCentredString(width / 2, 13 * mm, f"Adresse : {identity['address']['fr']}")
         pdf.drawCentredString(
             width / 2,
-            11.5 * mm,
+            9 * mm,
             f"Téléphone : {identity['phone']}    ·    Courriel : {identity['email']}",
         )
-        pdf.drawCentredString(width / 2, 7 * mm, f"Site web : {identity['website']}")
-        pdf.drawRightString(width - 18 * mm, 3 * mm, f"Page {page_no}")
+        pdf.drawCentredString(width / 2, 5 * mm, f"Site web : {identity['website']}")
+        pdf.drawRightString(width - 18 * mm, 2 * mm, f"Page {page_no}")
 
     def new_page():
         nonlocal page
@@ -230,7 +254,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
 
     header()
     footer(page)
-    y = height - 150
+    y = height - 118
     pdf.setFillColorRGB(*TEXT)
     labels = identity["labels"]
     meta = [
@@ -257,9 +281,9 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     for paragraph in (document.body or "").splitlines() or [""]:
         shaped_source = paragraph
         for line in _wrap(pdf, shaped_source, font, 11, max_width):
-            if y < 105:
+            if y < 195:
                 new_page()
-                y = height - 132
+                y = height - 108
                 pdf.setFillColorRGB(*TEXT)
             draw_aligned(line, y, 11)
             y -= 15
@@ -273,33 +297,47 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         draw_aligned(f"{labels['attachments']} {document.attachments_note}", y, 9)
         y -= 16
 
-    if y < 160:
+    if y < 200:
         new_page()
-        y = height - 132
+        y = height - 108
 
     pdf.setFillColorRGB(*TEXT)
-    draw_aligned(identity["signatory"]["name"], 142, 10, bold=True)
-    draw_aligned(identity["signatory_role"], 132, 9)
-    draw_aligned(identity["signatory_profession"], 122, 9)
+    draw_aligned(identity["signatory"]["name"], 152, 10, bold=True)
+    draw_aligned(identity["signatory_role"], 142, 9)
+    draw_aligned(identity["signatory_profession"], 132, 9)
 
-    # Signature space sits beside the signatory block; the official stamp is
-    # stamped as artwork beside it (or a reserved placeholder until applied).
-    sig_w = 40 * mm
-    stamp_d = 26 * mm
-    sig_box_x = left + stamp_d + 6 * mm if rtl else right - sig_w - stamp_d - 6 * mm
+    # Final authorized letters carry the real signature artwork and the
+    # official 42mm stamp — no placeholder boxes. Drafts keep reserved areas.
+    stamp_d = 42 * mm
+    sig_w = 46 * mm
+    sig_x = right - sig_w if rtl else left
     stamp_x = left if rtl else right - stamp_d
-    pdf.setStrokeColorRGB(*GREEN)
-    pdf.rect(sig_box_x, 104, sig_w, 24, stroke=1, fill=0)
-    pdf.setFillColorRGB(*TEXT)
-    pdf.setFont(font, 8)
-    pdf.drawString(
-        sig_box_x + 2 * mm,
-        114,
-        _shape(
-            labels["signature_applied"] if document.signature_applied else labels["signature_reserved"],
-            rtl,
-        ),
-    )
+    qr_x = left + stamp_d + 8 * mm if rtl else stamp_x - 26 * mm
+
+    signature_img = signature_artwork_bytes() if _signature_visible(document) else None
+    if signature_img:
+        from reportlab.lib.utils import ImageReader
+
+        pdf.drawImage(
+            ImageReader(io.BytesIO(signature_img)),
+            sig_x,
+            62,
+            sig_w,
+            16 * mm,
+            mask="auto",
+            preserveAspectRatio=True,
+            anchor="sw",
+        )
+    elif _signature_visible(document):
+        pdf.setFont(font, 8)
+        pdf.drawString(sig_x + 2 * mm, 84, _shape(labels["signature_applied"], rtl))
+    else:
+        pdf.setStrokeColorRGB(*GREEN)
+        pdf.rect(sig_x, 72, sig_w, 24, stroke=1, fill=0)
+        pdf.setFillColorRGB(*TEXT)
+        pdf.setFont(font, 8)
+        pdf.drawString(sig_x + 2 * mm, 82, _shape(labels["signature_reserved"], rtl))
+
     stamp_img = stamp_artwork_path() if _stamp_visible(document) else None
     if stamp_img:
         from reportlab.lib.utils import ImageReader
@@ -307,29 +345,28 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         pdf.drawImage(
             ImageReader(str(stamp_img)),
             stamp_x,
-            74,
+            64,
             stamp_d,
             stamp_d,
             mask="auto",
             preserveAspectRatio=True,
         )
     else:
-        pdf.rect(stamp_x + 3 * mm, 76, stamp_d - 6 * mm, 24, stroke=1, fill=0)
+        pdf.setStrokeColorRGB(*GREEN)
+        pdf.rect(stamp_x + 6 * mm, 72, stamp_d - 12 * mm, 26, stroke=1, fill=0)
+        pdf.setFillColorRGB(*TEXT)
+        pdf.setFont(font, 8)
         pdf.drawString(
-            stamp_x + 5 * mm,
-            86,
-            _shape(
-                labels["stamp_applied"] if _stamp_visible(document) else labels["stamp_reserved"],
-                rtl,
-            ),
+            stamp_x + 8 * mm,
+            82,
+            _shape(labels["stamp_reserved"], rtl),
         )
 
     qr = _qr_png(verification_url(document))
     if qr:
         from reportlab.lib.utils import ImageReader
 
-        qr_x = sig_box_x + sig_w + 4 * mm if rtl else sig_box_x - 24 * mm
-        pdf.drawImage(ImageReader(io.BytesIO(qr)), qr_x, 96, 20 * mm, 20 * mm, mask="auto")
+        pdf.drawImage(ImageReader(io.BytesIO(qr)), qr_x, 88, 20 * mm, 20 * mm, mask="auto")
 
     pdf.setTitle(f"{document.reference} — {document.subject}")
     pdf.save()
@@ -355,10 +392,21 @@ def render_word(document: CorrespondenceDocument) -> bytes:
 
         stamp_markup = (
             f'<img src="data:image/png;base64,{base64.b64encode(stamp_img.read_bytes()).decode()}" '
-            f'alt="" width="96" style="float:{"left" if document.language == "ar" else "right"};margin:4px 0 4px 16px">'
+            f'alt="" width="160" style="float:{"left" if document.language == "ar" else "right"};margin:4px 0 4px 16px">'
         )
-    else:
+    elif not _stamp_visible(document):
         stamp_markup = f"<br>{escape(labels['stamp_reserved'])}"
+    signature_markup = ""
+    signature_img = signature_artwork_bytes() if _signature_visible(document) else None
+    if signature_img:
+        import base64
+
+        signature_markup = (
+            f'<img src="data:image/png;base64,{base64.b64encode(signature_img).decode()}" '
+            'alt="" width="170" style="display:block;margin:4px 0">'
+        )
+    elif not _signature_visible(document):
+        signature_markup = escape(signature_line)
     logo = _logo_path()
     logo_img = ""
     if logo:
@@ -366,23 +414,23 @@ def render_word(document: CorrespondenceDocument) -> bytes:
 
         logo_img = (
             f'<img src="data:image/png;base64,{base64.b64encode(logo.read_bytes()).decode()}" '
-            'alt="" width="84" style="float:left;margin-right:18px">'
+            'alt="" width="66" style="float:left;margin-right:14px">'
         )
     html = f"""<html {rtl}><head><meta charset="utf-8"><title>{escape(document.reference)}</title>
 <style>
 body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
-.head {{ color:#006233; padding:8px 0 14px; border-bottom:3px solid #FFC400; text-align:center; }}
+.head {{ color:#006233; padding:6px 0 10px; border-bottom:3px solid #FFC400; text-align:center; }}
 .head img {{ display:block; }}
-.foot {{ border-top:2px solid #006233; color:#006233; padding:8px 0; text-align:center; font-size:12px; line-height:1.6; }}
+.foot {{ border-top:2px solid #006233; color:#006233; padding:6px 0; text-align:center; font-size:11px; line-height:1.4; }}
 </style></head>
 <body>
 {invalidated_banner}
 <div class="head">
   {logo_img}
-  <div style="font-size:18px;font-weight:700">{escape(identity['legal_name'])}</div>
-  <div>{escape(identity['arabic_name'])}</div>
-  <div style="font-weight:700">DIRECTION GÉNÉRALE</div>
-  <div>الإدارة العامة</div>
+  <div style="font-size:15px;font-weight:700">{escape(identity['legal_name'])}</div>
+  <div style="font-size:14px">{escape(identity['arabic_name'])}</div>
+  <div style="font-size:12.5px;font-weight:700">DIRECTION GÉNÉRALE</div>
+  <div style="font-size:12.5px">الإدارة العامة</div>
 </div>
 <p><strong>{escape(labels['reference'])}</strong> {escape(document.reference)}<br>
 <strong>{escape(labels['date'])}</strong> {escape(document.issued_on_date().isoformat())} · <strong>{escape(labels['place'])}</strong> {escape(document.place_of_issuance)}</p>
@@ -392,7 +440,7 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
 <p>{escape(document.body).replace(chr(10), '<br>')}</p>
 <p>{escape(document.closing)}</p>
 <p><strong>{escape(identity['signatory']['name'])}</strong><br>{escape(identity['signatory_role'])}<br>{escape(identity['signatory_profession'])}</p>
-<p>{stamp_markup}{escape(signature_line)}</p>
+<p>{stamp_markup}{signature_markup}</p>
 <div style="clear:both"></div>
 <p>Verify: {escape(verification_url(document))}</p>
 <div class="foot"><strong>{escape(identity['legal_name'])}</strong><br>Adresse : {escape(identity['address']['fr'])}<br>Téléphone : {escape(identity['phone'])} &nbsp;·&nbsp; Courriel : {escape(identity['email'])}<br>Site web : {escape(identity['website'])}</div>
@@ -418,38 +466,38 @@ def render_blank_letterhead_pdf(language: str = "en") -> bytes:
         pdf.drawImage(
             ImageReader(str(logo)),
             18 * mm,
-            height - 42 * mm,
-            30 * mm,
-            30 * mm,
+            height - 33 * mm,
+            23 * mm,
+            23 * mm,
             mask="auto",
             preserveAspectRatio=True,
         )
     pdf.setFillColorRGB(*GREEN)
-    text_center = (48 * mm + right) / 2
-    pdf.setFont(font_bold, 12.5)
-    pdf.drawCentredString(text_center, height - 15 * mm, identity["legal_name"])
+    text_center = (41 * mm + right) / 2
+    pdf.setFont(font_bold, 11.5)
+    pdf.drawCentredString(text_center, height - 11 * mm, identity["legal_name"])
     pdf.setFont(font, 10.5)
-    pdf.drawCentredString(text_center, height - 21 * mm, _shape(identity["arabic_name"], True))
+    pdf.drawCentredString(text_center, height - 16.5 * mm, _shape(identity["arabic_name"], True))
     pdf.setFont(font_bold, 9.5)
-    pdf.drawCentredString(text_center, height - 27 * mm, "DIRECTION GÉNÉRALE")
+    pdf.drawCentredString(text_center, height - 22 * mm, "DIRECTION GÉNÉRALE")
     pdf.setFont(font, 9.5)
-    pdf.drawCentredString(text_center, height - 33 * mm, _shape("الإدارة العامة", True))
+    pdf.drawCentredString(text_center, height - 27.5 * mm, _shape("الإدارة العامة", True))
     pdf.setFillColorRGB(*GOLD)
-    pdf.rect(18 * mm, height - 44 * mm, width - 36 * mm, 1 * mm, fill=1, stroke=0)
+    pdf.rect(18 * mm, height - 32 * mm, width - 36 * mm, 1 * mm, fill=1, stroke=0)
 
     pdf.setFillColorRGB(*GREEN)
-    pdf.rect(18 * mm, 25 * mm, width - 36 * mm, 0.6 * mm, fill=1, stroke=0)
-    pdf.setFont(font_bold, 8.5)
-    pdf.drawCentredString(width / 2, 20.5 * mm, identity["legal_name"])
-    pdf.setFont(font, 8)
-    pdf.drawCentredString(width / 2, 16 * mm, f"Adresse : {identity['address']['fr']}")
+    pdf.rect(18 * mm, 21 * mm, width - 36 * mm, 0.6 * mm, fill=1, stroke=0)
+    pdf.setFont(font_bold, 9)
+    pdf.drawCentredString(width / 2, 17 * mm, identity["legal_name"])
+    pdf.setFont(font, 8.5)
+    pdf.drawCentredString(width / 2, 13 * mm, f"Adresse : {identity['address']['fr']}")
     pdf.drawCentredString(
         width / 2,
-        11.5 * mm,
+        9 * mm,
         f"Téléphone : {identity['phone']}    ·    Courriel : {identity['email']}",
     )
-    pdf.drawCentredString(width / 2, 7 * mm, f"Site web : {identity['website']}")
-    pdf.drawRightString(width - 18 * mm, 3 * mm, "Page 1")
+    pdf.drawCentredString(width / 2, 5 * mm, f"Site web : {identity['website']}")
+    pdf.drawRightString(width - 18 * mm, 2 * mm, "Page 1")
 
     pdf.setTitle(f"{identity['legal_name']} — Official Letterhead")
     pdf.save()
@@ -466,22 +514,22 @@ def render_blank_letterhead_word(language: str = "en") -> bytes:
 
         logo_img = (
             f'<img src="data:image/png;base64,{base64.b64encode(logo.read_bytes()).decode()}" '
-            'alt="" width="84" style="float:left;margin-right:18px">'
+            'alt="" width="66" style="float:left;margin-right:14px">'
         )
     html = f"""<html {rtl}><head><meta charset="utf-8"><title>{escape(identity['legal_name'])} — Letterhead</title>
 <style>
 body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
-.head {{ color:#006233; padding:8px 0 14px; border-bottom:3px solid #FFC400; text-align:center; }}
+.head {{ color:#006233; padding:6px 0 10px; border-bottom:3px solid #FFC400; text-align:center; }}
 .head img {{ display:block; }}
-.foot {{ border-top:2px solid #006233; color:#006233; padding:8px 0; text-align:center; font-size:12px; line-height:1.6; }}
+.foot {{ border-top:2px solid #006233; color:#006233; padding:6px 0; text-align:center; font-size:11px; line-height:1.4; }}
 </style></head>
 <body>
 <div class="head">
   {logo_img}
-  <div style="font-size:18px;font-weight:700">{escape(identity['legal_name'])}</div>
-  <div>{escape(identity['arabic_name'])}</div>
-  <div style="font-weight:700">DIRECTION GÉNÉRALE</div>
-  <div>الإدارة العامة</div>
+  <div style="font-size:15px;font-weight:700">{escape(identity['legal_name'])}</div>
+  <div style="font-size:14px">{escape(identity['arabic_name'])}</div>
+  <div style="font-size:12.5px;font-weight:700">DIRECTION GÉNÉRALE</div>
+  <div style="font-size:12.5px">الإدارة العامة</div>
 </div>
 <p style="min-height:480px"></p>
 <div class="foot"><strong>{escape(identity['legal_name'])}</strong><br>Adresse : {escape(identity['address']['fr'])}<br>Téléphone : {escape(identity['phone'])} &nbsp;·&nbsp; Courriel : {escape(identity['email'])}<br>Site web : {escape(identity['website'])}</div>

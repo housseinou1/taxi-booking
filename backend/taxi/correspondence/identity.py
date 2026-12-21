@@ -28,14 +28,14 @@ COMPANY_IDENTITY = {
     "signatory": {
         "name": "Housseinou Sakho",
         "role": {
-            "en": "Founder and CEO",
+            "en": "Founder and Chief Executive Officer",
             "fr": "Fondateur et Directeur Général",
-            "ar": "المؤسس والرئيس التنفيذي",
+            "ar": "المؤسس والمدير العام",
         },
         "profession": {
             "en": "Computer Engineer and Full Stack Developer",
             "fr": "Ingénieur en Informatique et Développeur Full Stack",
-            "ar": "مهندس في المعلوماتية ومطوّر متكامل",
+            "ar": "مهندس معلوماتية ومطور برمجيات متكامل",
         },
         "email": "sakho@yalataxi.live",
         "phone": "+222 22 11 43 73",

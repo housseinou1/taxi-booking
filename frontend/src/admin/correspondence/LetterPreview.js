@@ -6,7 +6,7 @@ const META_LABELS = {
   ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "مكان مخصص للتوقيع الرسمي", signatureApplied: "تم التوقيع المعتمد", stampReserved: "مكان مخصص لختم الشركة", stampApplied: "تم ختم الشركة الرسمي", invalidated: "ملغى — وثيقة غير صالحة" },
 };
 
-export default function LetterPreview({ identity, document, stampUrl }) {
+export default function LetterPreview({ identity, document, stampUrl, signatureUrl }) {
   const rtl = document?.language === "ar";
   const lang = ["en", "fr", "ar"].includes(document?.language) ? document.language : "en";
   const labels = META_LABELS[lang];
@@ -78,13 +78,17 @@ export default function LetterPreview({ identity, document, stampUrl }) {
             <strong className="notranslate" translate="no">
               {identity?.signatory?.name || "Housseinou Sakho"}
             </strong>
-            <div>{identity?.signatory_role || "Founder and CEO"}</div>
+            <div>{identity?.signatory_role || "Founder and Chief Executive Officer"}</div>
             <div>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>
           </div>
           <div className="corr-preview__stamps">
-            <div className="corr-preview__box corr-preview__box--signature">
-              {document?.signature_applied ? labels.signatureApplied : labels.signatureReserved}
-            </div>
+            {document?.signature_applied && !invalidated && signatureUrl ? (
+              <img className="corr-preview__signature" src={signatureUrl} alt="" />
+            ) : document?.signature_applied && !invalidated ? (
+              <div className="corr-preview__box corr-preview__box--signature">{labels.signatureApplied}</div>
+            ) : (
+              <div className="corr-preview__box corr-preview__box--signature">{labels.signatureReserved}</div>
+            )}
             {document?.stamp_applied && !invalidated && stampUrl ? (
               <img className="corr-preview__stamp" src={stampUrl} alt="" />
             ) : (

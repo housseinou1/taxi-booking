@@ -176,8 +176,35 @@ def transition(
                 f"Official documents cannot be issued while mandatory company information is missing ({missing}).",
                 409,
             )
-        if not document.signature_applied or not document.stamp_applied:
-            raise WorkflowError("CEO signature and company stamp must be applied before issuance.", 409)
+        if not document.stamp_applied:
+            raise WorkflowError("The company stamp must be applied before issuance.", 409)
+        if not document.signature_applied:
+            # The CEO signature is applied automatically at issuance when the
+            # issuing user holds CEO signature authorization — no separate
+            # signing action is required. Anyone without that authorization
+            # cannot produce a signed official document.
+            if not can_apply_ceo_signature(user):
+                raise WorkflowError(
+                    "CEO signature authorization is required to issue this document.",
+                    403,
+                )
+            document.signature_applied = True
+            document.signed_at = timezone.now()
+            document.signed_by = user
+            log_audit(
+                action="admin_action",
+                entity_type="document",
+                entity_id=document.pk,
+                summary=f"Authorized signature applied to {document.reference} at issuance by {_actor_name(user)}",
+                actor=user,
+                details={
+                    "module": "correspondence",
+                    "event": "correspondence.signature.applied",
+                    "reference": document.reference,
+                    "applied_at": document.signed_at.isoformat(),
+                    "on": "issuance",
+                },
+            )
         missing_identifiers = issuance_blocked_for_document(document)
         if missing_identifiers:
             missing = ", ".join(missing_identifiers)
