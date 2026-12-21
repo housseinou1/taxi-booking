@@ -1,4 +1,4 @@
-"""City operations overview for the 13 approved Mauritanian cities.
+"""City operations overview for the 14 approved Mauritanian operating locations.
 
 Figures come from existing account, ride, delivery and ambassador rows.
 The official city list is the operating catalog. This module does not create

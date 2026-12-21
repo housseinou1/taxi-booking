@@ -1,129 +1,143 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+jest.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (_key, opts) => opts?.defaultValue || _key,
+    i18n: { language: "en" },
+  }),
+}));
 
 jest.mock("../cityManagementApi", () => ({
   fetchCityOperations: jest.fn(),
 }));
 
+jest.mock("../../permissions/PermissionContext", () => ({
+  useOptionalPermissions: () => ({
+    permissions: { elevated: true, role: "ceo", national_city_access: true },
+  }),
+}));
+
 import { fetchCityOperations } from "../cityManagementApi";
 import CityOperationsOverview from "../CityOperationsOverview";
 
-const cities = [
-  "Aioun", "Akjoujt", "Aleg", "Atar", "Kaédi", "Kiffa", "Néma",
-  "Nouadhibou", "Nouakchott", "Rosso", "Sélibaby", "Tidjikja", "Zouérat",
-].map((name, index) => ({
+const cityNames = [
+  "Nouakchott",
+  "Nouadhibou",
+  "Aïoun",
+  "Akjoujt",
+  "Aleg",
+  "Atar",
+  "Kaédi",
+  "Kiffa",
+  "Néma",
+  "Rosso",
+  "Sélibaby",
+  "Tidjikja",
+  "Toulel",
+  "Zouérat",
+];
+
+const cities = cityNames.map((name, index) => ({
   city_id: index + 1,
   name,
-  region: name,
-  drivers: { total: 1, approved: 1, pending: 0, online: 1, earnings_mru: "10.00" },
-  riders: { total: 2, verified: 2, payments_mru: "20.00" },
-  couriers: {
-    total: 1,
-    online: 0,
-    earnings_mru: "8.00",
-    commission_mru: "2.00",
-    methods: { walking: 0, bicycle: 0, motorcycle: 1, car: 0 },
-  },
-  ambassadors: {
-    ambassadors: 1,
-    validated: 1,
-    rewards_earned_mru: "0.00",
-    outstanding_liability_mru: "0.00",
-  },
-  revenue_mru: "20.00",
-  platform_commission_mru: "6.00",
 }));
 
-test("city performance lists every city, the national total and unassigned accounts", async () => {
-  fetchCityOperations.mockImplementation(async (params) => {
-    if (params?.report === "performance") {
-      return {
-        data: {
-          period_label: "All time",
-          attribution: "Each transaction is attributed to one city.",
-          commission_policy: { taxi: "70% driver / 30% YALA Technologies", delivery: "80% courier / 20% YALA Technologies" },
-          rows: cities.map((city) => ({
-            city_id: city.city_id,
-            name: city.name,
-            drivers: 1,
-            riders: 2,
-            couriers: 1,
-            online_drivers: 1,
-            online_couriers: 0,
-            new_registrations: 0,
-            completed_rides: 1,
-            completed_deliveries: 0,
-            service_revenue_mru: "20.00",
-            driver_earnings_mru: "14.00",
-            courier_earnings_mru: "0.00",
-            yala_commission_mru: "6.00",
-            ambassador_rewards_mru: "0.00",
-            finance: { taxi_revenue_mru: "20.00", net_earnings_mru: null, recorded_result_mru: "6.00", refunds_mru: "0.00", processing_expenses_mru: null, other_expenses_mru: null, taxi_commission_mru: "6.00", driver_earnings_mru: "14.00", delivery_revenue_mru: "0.00", courier_earnings_mru: "0.00", delivery_commission_mru: "0.00", ambassador_rewards_mru: "0.00", net_note: "Net profit is withheld." },
-          })),
-          unassigned: {
-            drivers: 3, riders: 1, couriers: 0, online_drivers: 0, online_couriers: 0,
-            completed_rides: 0, completed_deliveries: 0, service_revenue_mru: "0.00",
-            driver_earnings_mru: "0.00", courier_earnings_mru: "0.00", yala_commission_mru: "0.00",
-            ambassador_rewards_mru: "0.00",
-          },
-          national: {
-            drivers: 16, riders: 27, couriers: 13, online_drivers: 13, online_couriers: 0,
-            completed_rides: 13, completed_deliveries: 0, service_revenue_mru: "260.00",
-            driver_earnings_mru: "182.00", courier_earnings_mru: "0.00", yala_commission_mru: "78.00",
-            ambassador_rewards_mru: "0.00",
-          },
-        },
-      };
-    }
-    return {
-      data: {
-        national: {
-          drivers: 13, riders: 26, couriers: 13, online_drivers: 13, approved_drivers: 13,
-          pending_drivers: 0, completed_rides: 4, completed_deliveries: 2,
-          revenue_mru: "260.00", platform_commission_mru: "78.00",
-        },
-        cities,
-        unassigned: { drivers: 3, riders: 1 },
+function performancePayload(rows = cities) {
+  return {
+    data: {
+      period_label: "All time",
+      rows: rows.map((city) => ({
+        city_id: city.city_id,
+        name: city.name,
+        drivers: city.name === "Nouakchott" ? 10 : 1,
+        riders: 2,
+        couriers: 1,
+        online_drivers: 1,
+        online_couriers: 0,
+        completed_rides: 1,
+        completed_deliveries: 0,
+        service_revenue_mru: city.name === "Nouakchott" ? "100.00" : "20.00",
+        driver_earnings_mru: "14.00",
+        courier_earnings_mru: "0.00",
+        yala_commission_mru: "6.00",
+        ambassador_rewards_mru: "0.00",
+      })),
+      unassigned: {
+        drivers: 3,
+        riders: 1,
+        couriers: 0,
+        service_revenue_mru: "0.00",
+        yala_commission_mru: "0.00",
       },
-    };
+      national: {
+        drivers: 23,
+        riders: 28,
+        couriers: 14,
+        online_drivers: 14,
+        online_couriers: 0,
+        completed_rides: 14,
+        completed_deliveries: 0,
+        service_revenue_mru: "360.00",
+        driver_earnings_mru: "196.00",
+        courier_earnings_mru: "0.00",
+        yala_commission_mru: "84.00",
+        ambassador_rewards_mru: "0.00",
+      },
+    },
+  };
+}
+
+test("city performance dashboard uses dropdowns and summary cards without duplicate tables", async () => {
+  fetchCityOperations.mockImplementation(async (params) => {
+    if (params?.report === "performance") return performancePayload();
+    return { data: { national: {}, cities, unassigned: { drivers: 3, riders: 1 } } };
   });
 
   render(<CityOperationsOverview />);
-  expect(await screen.findByRole("columnheader", { name: "YALA earnings" })).toBeTruthy();
-  expect(screen.getByRole("columnheader", { name: "YALA commissions" })).toBeTruthy();
-  expect(screen.getAllByRole("cell", { name: "National total" }).length).toBeGreaterThan(0);
-  expect(screen.getAllByRole("cell", { name: "Unassigned" }).length).toBeGreaterThan(0);
+
+  expect(await screen.findByText("Operational performance")).toBeTruthy();
+  expect(screen.getByText("Financial performance")).toBeTruthy();
+
+  const citySelect = screen.getByLabelText("City selection");
+  expect(within(citySelect).getByRole("option", { name: "National Overview (All Cities)" })).toBeTruthy();
+  expect(within(citySelect).getByRole("option", { name: /Toulel/i })).toBeTruthy();
+  expect(within(citySelect).getAllByRole("option")).toHaveLength(15);
+  expect(within(citySelect).getAllByRole("option")[1]).toHaveTextContent("Nouakchott");
+
+  const periodSelect = screen.getByLabelText("Reporting period");
+  expect(within(periodSelect).getByRole("option", { name: "Today" })).toBeTruthy();
+  expect(within(periodSelect).getByRole("option", { name: "Custom period" })).toBeTruthy();
+  expect(within(periodSelect).getByRole("option", { name: "All time" })).toBeTruthy();
+
+  expect(screen.getAllByText("Total drivers").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Total riders").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Total couriers").length).toBeGreaterThan(0);
+  expect(screen.getByText("360.00 MRU")).toBeTruthy();
+
+  await userEvent.selectOptions(citySelect, "1");
+  expect(await screen.findAllByText("100.00 MRU")).toHaveLength(1);
+  expect(screen.getByText("10")).toBeTruthy();
+
+  expect(screen.getByText("City ranking")).toBeTruthy();
+  await userEvent.click(screen.getByText("City ranking"));
+  expect(screen.getByLabelText("Rank cities by")).toBeTruthy();
+
+  expect(screen.getByText("Unassigned accounts")).toBeTruthy();
+  expect(screen.queryByRole("columnheader", { name: "YALA earnings" })).toBeNull();
+  expect(screen.queryByRole("columnheader", { name: "YALA commissions" })).toBeNull();
 });
 
-test("national overview lists every approved city and keeps unassigned separate", async () => {
-  fetchCityOperations.mockResolvedValue({
-    data: {
-      national: {
-        drivers: 13,
-        riders: 26,
-        couriers: 13,
-        online_drivers: 13,
-        approved_drivers: 13,
-        pending_drivers: 0,
-        completed_rides: 4,
-        completed_deliveries: 2,
-        revenue_mru: "260.00",
-        platform_commission_mru: "78.00",
-      },
-      cities,
-      unassigned: { drivers: 3, riders: 1 },
-    },
+test("Toulel remains selectable when backend returns no Toulel row", async () => {
+  fetchCityOperations.mockImplementation(async (params) => {
+    if (params?.report === "performance") {
+      return performancePayload(cities.filter((city) => city.name !== "Toulel"));
+    }
+    return { data: { national: {}, cities } };
   });
 
   render(<CityOperationsOverview />);
-
-  expect(await screen.findByText("National overview")).toBeTruthy();
-  expect(screen.getByText("All cities")).toBeTruthy();
-  expect(screen.getAllByText("Nouakchott").length).toBeGreaterThan(0);
-  expect(screen.getAllByText("Zouérat").length).toBeGreaterThan(0);
-  expect(screen.getByText("Unassigned")).toBeTruthy();
-  expect(screen.getByRole("button", { name: /Nouakchott/i })).toBeTruthy();
-  expect(screen.getAllByText("Toulel").length).toBeGreaterThan(0);
-  expect(screen.getByText("Gorgol · Village")).toBeTruthy();
-  expect(screen.getAllByText("Pending 0")).toHaveLength(14);
+  const citySelect = await screen.findByLabelText("City selection");
+  expect(within(citySelect).getByRole("option", { name: /Toulel/i })).toBeTruthy();
 });

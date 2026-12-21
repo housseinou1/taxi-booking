@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
-import CouriersManagement from "../delivery/CouriersManagement";
-import DriversManagementPage from "../drivers/DriversManagementPage";
-import RidersManagementPage from "../riders/RidersManagementPage";
 import { operatingPlaceKind } from "./majorOperatingCities";
-import { officialCityNamesForAccess } from "./officialCityOptions";
+import {
+  NATIONAL_OVERVIEW_VALUE,
+  operatingCityNamesForAccess,
+} from "./officialCityOptions";
 import { fetchCityOperations } from "./cityManagementApi";
 import { useOptionalPermissions } from "../permissions/PermissionContext";
 import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
@@ -15,36 +16,28 @@ const PERIODS = [
   ["week", "This week"],
   ["month", "This month"],
   ["year", "This year"],
-  ["custom", "Custom"],
+  ["custom", "Custom period"],
   ["all", "All time"],
 ];
 
 const RANKS = [
-  ["drivers", "Registered drivers"],
-  ["riders", "Registered riders"],
-  ["couriers", "Registered couriers"],
-  ["new_registrations", "New registrations"],
+  ["service_revenue_mru", "Service revenue"],
+  ["yala_commission_mru", "YALA commissions"],
+  ["drivers", "Total drivers"],
+  ["riders", "Total riders"],
+  ["couriers", "Total couriers"],
   ["completed_rides", "Completed rides"],
   ["completed_deliveries", "Completed deliveries"],
-  ["service_revenue_mru", "Service revenue"],
-  ["yala_commission_mru", "YALA earnings"],
-];
-
-const TABS = [
-  ["overview", "Overview"],
-  ["drivers", "Drivers"],
-  ["riders", "Riders"],
-  ["delivery", "Delivery"],
-  ["finance", "Finance"],
+  ["ambassador_rewards_mru", "Ambassador performance"],
 ];
 
 function money(value) {
-  if (value === null || value === undefined || value === "") return "Not recorded";
+  if (value === null || value === undefined || value === "") return "—";
   return `${value} MRU`;
 }
 
 function numberValue(row, key) {
-  const raw = row[key];
+  const raw = row?.[key];
   if (typeof raw === "number") return raw;
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -59,7 +52,6 @@ function blankPerformanceRow(name) {
     couriers: 0,
     online_drivers: 0,
     online_couriers: 0,
-    new_registrations: 0,
     completed_rides: 0,
     completed_deliveries: 0,
     service_revenue_mru: "0.00",
@@ -70,14 +62,37 @@ function blankPerformanceRow(name) {
   };
 }
 
-export default function CityPerformanceBoard({ includeTest, selectedCity, onOpenCity }) {
+function MetricCard({ label, value }) {
+  return (
+    <div className="cmc-metric-card">
+      <span className="cmc-metric-card__label">{label}</span>
+      <strong className="cmc-metric-card__value notranslate" translate="no">
+        {value ?? "—"}
+      </strong>
+    </div>
+  );
+}
+
+export default function CityPerformanceBoard({
+  includeTest,
+  selectedCityId,
+  onSelectCity,
+  canViewUnassigned = false,
+}) {
+  const { t } = useTranslation();
+  const permissions = useOptionalPermissions()?.permissions;
+  const cityNames = operatingCityNamesForAccess(permissions);
+
   const [period, setPeriod] = useState("all");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [rank, setRank] = useState("service_revenue_mru");
-  const [tab, setTab] = useState("overview");
+  const [rankOpen, setRankOpen] = useState(false);
+  const [unassignedOpen, setUnassignedOpen] = useState(false);
   const [report, setReport] = useState(null);
   const [error, setError] = useState("");
+
+  const cityFilter = selectedCityId || NATIONAL_OVERVIEW_VALUE;
 
   useEffect(() => {
     if (period === "custom" && (!start || !end)) return undefined;
@@ -104,258 +119,305 @@ export default function CityPerformanceBoard({ includeTest, selectedCity, onOpen
     };
   }, [period, start, end, includeTest]);
 
-  const allowedCityNames = officialCityNamesForAccess(useOptionalPermissions()?.permissions);
   const rows = useMemo(() => {
     const source = Array.isArray(report?.rows) ? report.rows : [];
     const byName = new Map(source.map((row) => [row.name, row]));
-    return allowedCityNames.map((name) => byName.get(name) || blankPerformanceRow(name));
-  }, [report, allowedCityNames]);
+    return cityNames.map((name) => byName.get(name) || blankPerformanceRow(name));
+  }, [report, cityNames]);
+
+  const selectedRow = useMemo(() => {
+    if (!cityFilter || cityFilter === NATIONAL_OVERVIEW_VALUE) return null;
+    return (
+      rows.find((row) => String(row.city_id) === String(cityFilter)) ||
+      rows.find((row) => row.name === cityFilter) ||
+      null
+    );
+  }, [rows, cityFilter]);
+
+  const scopeLabel = selectedRow
+    ? selectedRow.name
+    : t("cityPerformance.nationalOverview", {
+        defaultValue: "National Overview (All Cities)",
+      });
+
+  const display = useMemo(() => {
+    if (selectedRow) return selectedRow;
+    return {
+      drivers: report?.national?.drivers ?? 0,
+      riders: report?.national?.riders ?? 0,
+      couriers: report?.national?.couriers ?? 0,
+      online_drivers: report?.national?.online_drivers ?? 0,
+      online_couriers: report?.national?.online_couriers ?? 0,
+      completed_rides: report?.national?.completed_rides ?? 0,
+      completed_deliveries: report?.national?.completed_deliveries ?? 0,
+      service_revenue_mru: report?.national?.service_revenue_mru ?? "0.00",
+      driver_earnings_mru: report?.national?.driver_earnings_mru ?? "0.00",
+      courier_earnings_mru: report?.national?.courier_earnings_mru ?? "0.00",
+      yala_commission_mru: report?.national?.yala_commission_mru ?? "0.00",
+      ambassador_rewards_mru: report?.national?.ambassador_rewards_mru ?? "0.00",
+    };
+  }, [selectedRow, report]);
+
   const ranked = useMemo(() => {
     return [...rows].sort((left, right) => numberValue(right, rank) - numberValue(left, rank));
   }, [rows, rank]);
   const peak = ranked.reduce((highest, row) => Math.max(highest, numberValue(row, rank)), 0);
-  const selected = rows.find((row) => row.city_id === selectedCity?.city_id) || null;
+
+  const cityOptions = useMemo(
+    () => [
+      {
+        value: NATIONAL_OVERVIEW_VALUE,
+        label: t("cityPerformance.nationalOverview", {
+          defaultValue: "National Overview (All Cities)",
+        }),
+      },
+      ...cityNames.map((name) => ({
+        value: String(rows.find((row) => row.name === name)?.city_id || name),
+        label:
+          operatingPlaceKind(name) === "village"
+            ? `${name} (${t("cityPerformance.village", { defaultValue: "village" })})`
+            : name,
+      })),
+    ],
+    [cityNames, rows, t]
+  );
+
+  const selectCity = (value) => {
+    onSelectCity?.(value === NATIONAL_OVERVIEW_VALUE ? null : value);
+  };
 
   return (
-    <section className="cmc-perf" aria-label="City performance">
-      <div className="cmc-op-head">
+    <section className="cmc-perf cmc-perf--dashboard" aria-label="City performance">
+      <div className="cmc-perf-toolbar">
         <div>
-          <h3>City performance</h3>
-          <p>{report?.period_label || "All time"} · amounts in MRU</p>
+          <h3>{t("cityPerformance.title", { defaultValue: "City performance" })}</h3>
+          <p className="cmc-hint">
+            <span className="notranslate" translate="no">
+              {scopeLabel}
+            </span>
+            {" · "}
+            {report?.period_label || t("cityPerformance.allTime", { defaultValue: "All time" })}
+            {" · "}
+            {t("cityPerformance.amountsInMru", { defaultValue: "amounts in MRU" })}
+          </p>
         </div>
-        <div className="cmc-perf-periods" role="group" aria-label="Reporting period">
-          {PERIODS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={period === id ? "is-selected" : ""}
-              onClick={() => setPeriod(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+
+        <label className="cmc-field cmc-perf-select">
+          <span>{t("cityPerformance.citySelection", { defaultValue: "City selection" })}</span>
+          <select
+            className="notranslate"
+            translate="no"
+            value={
+              cityFilter === NATIONAL_OVERVIEW_VALUE
+                ? NATIONAL_OVERVIEW_VALUE
+                : String(selectedRow?.city_id || cityFilter)
+            }
+            onChange={(event) => selectCity(event.target.value)}
+          >
+            {cityOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="cmc-field cmc-perf-select">
+          <span>{t("cityPerformance.reportingPeriod", { defaultValue: "Reporting period" })}</span>
+          <select value={period} onChange={(event) => setPeriod(event.target.value)}>
+            {PERIODS.map(([id, label]) => (
+              <option key={id} value={id}>
+                {t(`cityPerformance.period.${id}`, { defaultValue: label })}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
+
       {period === "custom" ? (
         <div className="cmc-perf-dates">
-          <label>
-            Start
+          <label className="cmc-field">
+            <span>{t("cityPerformance.startDate", { defaultValue: "Start date" })}</span>
             <input type="date" value={start} onChange={(event) => setStart(event.target.value)} />
           </label>
-          <label>
-            End
+          <label className="cmc-field">
+            <span>{t("cityPerformance.endDate", { defaultValue: "End date" })}</span>
             <input type="date" value={end} onChange={(event) => setEnd(event.target.value)} />
           </label>
         </div>
       ) : null}
+
       {error ? <p className="cmc-error">{error}</p> : null}
-      {!report && !error ? <p className="cmc-op-loading">Loading city performance…</p> : null}
-      {report && !Array.isArray(report.rows) ? <p className="cmc-op-loading">City performance figures are unavailable.</p> : null}
-      {Array.isArray(report?.rows) ? (
-        <>
-          <div className="cmc-perf-scroll">
-            <table className="cmc-table cmc-perf-summary">
-              <caption>Drivers, riders, couriers, revenue and YALA earnings by city</caption>
-              <thead>
-                <tr>
-                  <th>City</th>
-                  <th>Drivers</th>
-                  <th>Riders</th>
-                  <th>Couriers</th>
-                  <th>Revenue</th>
-                  <th>YALA earnings</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={`summary-${row.city_id}`}>
-                    <td>
-                      <button type="button" className="cmc-link" onClick={() => onOpenCity?.(row.city_id)}>
-                        {operatingPlaceKind(row.name) === "village" ? `${row.name} (village)` : row.name}
-                      </button>
-                    </td>
-                    <td>{row.drivers}</td>
-                    <td>{row.riders}</td>
-                    <td>{row.couriers}</td>
-                    <td>{money(row.service_revenue_mru)}</td>
-                    <td>{money(row.yala_commission_mru)}</td>
-                  </tr>
-                ))}
-                {report.unassigned ? (
-                  <tr>
-                    <td>Unassigned</td>
-                    <td>{report.unassigned.drivers}</td>
-                    <td>{report.unassigned.riders}</td>
-                    <td>{report.unassigned.couriers}</td>
-                    <td>{money(report.unassigned.service_revenue_mru)}</td>
-                    <td>{money(report.unassigned.yala_commission_mru)}</td>
-                  </tr>
-                ) : null}
-                <tr>
-                  <td>National total</td>
-                  <td>{report.national.drivers}</td>
-                  <td>{report.national.riders}</td>
-                  <td>{report.national.couriers}</td>
-                  <td>{money(report.national.service_revenue_mru)}</td>
-                  <td>{money(report.national.yala_commission_mru)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="cmc-perf-scroll">
-            <table className="cmc-table cmc-perf-table">
-              <thead>
-                <tr>
-                  <th>City</th>
-                  <th>Drivers</th>
-                  <th>Riders</th>
-                  <th>Couriers</th>
-                  <th>Online drivers</th>
-                  <th>Online couriers</th>
-                  <th>Completed rides</th>
-                  <th>Completed deliveries</th>
-                  <th>Service revenue</th>
-                  <th>Driver earnings</th>
-                  <th>Courier earnings</th>
-                  <th>YALA commissions</th>
-                  <th>Ambassador rewards</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.city_id}>
-                    <td>
-                      <button type="button" className="cmc-link" onClick={() => onOpenCity?.(row.city_id)}>
-                        {operatingPlaceKind(row.name) === "village" ? `${row.name} (village)` : row.name}
-                      </button>
-                    </td>
-                    <td>{row.drivers}</td>
-                    <td>{row.riders}</td>
-                    <td>{row.couriers}</td>
-                    <td>{row.online_drivers}</td>
-                    <td>{row.online_couriers}</td>
-                    <td>{row.completed_rides}</td>
-                    <td>{row.completed_deliveries}</td>
-                    <td>{money(row.service_revenue_mru)}</td>
-                    <td>{money(row.driver_earnings_mru)}</td>
-                    <td>{money(row.courier_earnings_mru)}</td>
-                    <td>{money(row.yala_commission_mru)}</td>
-                    <td>{money(row.ambassador_rewards_mru)}</td>
-                  </tr>
-                ))}
-                {report.unassigned ? (
-                  <tr>
-                    <td>Unassigned</td>
-                    <td>{report.unassigned.drivers}</td>
-                    <td>{report.unassigned.riders}</td>
-                    <td>{report.unassigned.couriers}</td>
-                    <td>{report.unassigned.online_drivers}</td>
-                    <td>{report.unassigned.online_couriers}</td>
-                    <td>{report.unassigned.completed_rides}</td>
-                    <td>{report.unassigned.completed_deliveries}</td>
-                    <td>{money(report.unassigned.service_revenue_mru)}</td>
-                    <td>{money(report.unassigned.driver_earnings_mru)}</td>
-                    <td>{money(report.unassigned.courier_earnings_mru)}</td>
-                    <td>{money(report.unassigned.yala_commission_mru)}</td>
-                    <td>{money(report.unassigned.ambassador_rewards_mru)}</td>
-                  </tr>
-                ) : null}
-                <tr>
-                  <td>National total</td>
-                  <td>{report.national.drivers}</td>
-                  <td>{report.national.riders}</td>
-                  <td>{report.national.couriers}</td>
-                  <td>{report.national.online_drivers}</td>
-                  <td>{report.national.online_couriers}</td>
-                  <td>{report.national.completed_rides}</td>
-                  <td>{report.national.completed_deliveries}</td>
-                  <td>{money(report.national.service_revenue_mru)}</td>
-                  <td>{money(report.national.driver_earnings_mru)}</td>
-                  <td>{money(report.national.courier_earnings_mru)}</td>
-                  <td>{money(report.national.yala_commission_mru)}</td>
-                  <td>{money(report.national.ambassador_rewards_mru)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="cmc-perf-rank">
-            <label>
-              Rank cities by
-              <select value={rank} onChange={(event) => setRank(event.target.value)}>
-                {RANKS.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="cmc-perf-bars">
-              {ranked.slice(0, 8).map((row) => {
-                const value = numberValue(row, rank);
-                const width = peak > 0 ? Math.max(4, Math.round((value / peak) * 100)) : 0;
-                return (
-                  <div key={row.city_id} className="cmc-perf-bar">
-                    <span>{row.name}</span>
-                    <div>
-                      <i style={{ width: `${width}%` }} />
-                    </div>
-                    <strong>{String(row[rank]).includes(".") ? money(row[rank]) : row[rank]}</strong>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </>
+      {!report && !error ? (
+        <p className="cmc-op-loading">
+          {t("cityPerformance.loading", { defaultValue: "Loading city performance…" })}
+        </p>
       ) : null}
-      {selectedCity ? (
-        <div className="cmc-perf-city">
-          <h4>{selectedCity.name}</h4>
-          <div className="cmc-perf-tabs" role="tablist">
-            {TABS.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                className={tab === id ? "is-selected" : ""}
-                onClick={() => setTab(id)}
-              >
-                {label}
-              </button>
-            ))}
+
+      {report ? (
+        <>
+          <div className="cmc-perf-section">
+            <h4>{t("cityPerformance.operational", { defaultValue: "Operational performance" })}</h4>
+            <div className="cmc-metric-grid">
+              <MetricCard
+                label={t("cityPerformance.totalDrivers", { defaultValue: "Total drivers" })}
+                value={display.drivers}
+              />
+              <MetricCard
+                label={t("cityPerformance.totalRiders", { defaultValue: "Total riders" })}
+                value={display.riders}
+              />
+              <MetricCard
+                label={t("cityPerformance.totalCouriers", { defaultValue: "Total couriers" })}
+                value={display.couriers}
+              />
+              <MetricCard
+                label={t("cityPerformance.onlineDrivers", { defaultValue: "Online drivers" })}
+                value={display.online_drivers}
+              />
+              <MetricCard
+                label={t("cityPerformance.onlineCouriers", { defaultValue: "Online couriers" })}
+                value={display.online_couriers}
+              />
+              <MetricCard
+                label={t("cityPerformance.completedRides", { defaultValue: "Completed rides" })}
+                value={display.completed_rides}
+              />
+              <MetricCard
+                label={t("cityPerformance.completedDeliveries", {
+                  defaultValue: "Completed deliveries",
+                })}
+                value={display.completed_deliveries}
+              />
+            </div>
           </div>
-          {tab === "overview" ? (
-            <div className="cmc-op-grid">
-              <p>
-                New registrations in this period: {selected?.new_registrations ?? "—"}
+
+          <div className="cmc-perf-section">
+            <h4>{t("cityPerformance.financial", { defaultValue: "Financial performance" })}</h4>
+            <div className="cmc-metric-grid">
+              <MetricCard
+                label={t("cityPerformance.serviceRevenue", { defaultValue: "Total service revenue" })}
+                value={money(display.service_revenue_mru)}
+              />
+              <MetricCard
+                label={t("cityPerformance.driverEarnings", { defaultValue: "Driver earnings" })}
+                value={money(display.driver_earnings_mru)}
+              />
+              <MetricCard
+                label={t("cityPerformance.courierEarnings", { defaultValue: "Courier earnings" })}
+                value={money(display.courier_earnings_mru)}
+              />
+              <MetricCard
+                label={t("cityPerformance.yalaCommissions", { defaultValue: "YALA commissions" })}
+                value={money(display.yala_commission_mru)}
+              />
+              <MetricCard
+                label={t("cityPerformance.ambassadorRewards", { defaultValue: "Ambassador rewards" })}
+                value={money(display.ambassador_rewards_mru)}
+              />
+            </div>
+          </div>
+
+          <details
+            className="cmc-perf-collapse"
+            open={rankOpen}
+            onToggle={(event) => setRankOpen(event.target.open)}
+          >
+            <summary>
+              {t("cityPerformance.cityRanking", { defaultValue: "City ranking" })}
+            </summary>
+            <div className="cmc-perf-rank">
+              <label className="cmc-field cmc-perf-select">
+                <span>{t("cityPerformance.rankBy", { defaultValue: "Rank cities by" })}</span>
+                <select value={rank} onChange={(event) => setRank(event.target.value)}>
+                  {RANKS.map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {t(`cityPerformance.rank.${id}`, { defaultValue: label })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {rankOpen ? (
+                <div className="cmc-perf-bars" role="list">
+                  {ranked.map((row, index) => {
+                    const value = numberValue(row, rank);
+                    const width = peak > 0 ? Math.max(4, Math.round((value / peak) * 100)) : 0;
+                    return (
+                      <button
+                        key={row.city_id}
+                        type="button"
+                        role="listitem"
+                        className={`cmc-perf-bar${
+                          selectedRow?.city_id === row.city_id ? " is-selected" : ""
+                        }`}
+                        onClick={() => selectCity(String(row.city_id))}
+                      >
+                        <span className="cmc-perf-bar__rank">{index + 1}</span>
+                        <span className="notranslate" translate="no">
+                          {row.name}
+                        </span>
+                        <div>
+                          <i style={{ width: `${width}%` }} />
+                        </div>
+                        <strong className="notranslate" translate="no">
+                          {String(row[rank]).includes(".") ? money(row[rank]) : row[rank]}
+                        </strong>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          </details>
+
+          {canViewUnassigned && report.unassigned ? (
+            <details
+              className="cmc-perf-collapse"
+              open={unassignedOpen}
+              onToggle={(event) => setUnassignedOpen(event.target.open)}
+            >
+              <summary>
+                {t("cityPerformance.unassignedAccounts", {
+                  defaultValue: "Unassigned accounts",
+                })}
+              </summary>
+              <p className="cmc-hint">
+                {t("cityPerformance.unassignedNote", {
+                  defaultValue:
+                    "Accounts without a verified operating city. Unassigned is not a city.",
+                })}
               </p>
-              <p>Completed rides: {selected?.completed_rides ?? selectedCity.drivers?.completed_rides ?? "—"}</p>
-              <p>Completed deliveries: {selected?.completed_deliveries ?? selectedCity.couriers?.completed_deliveries ?? "—"}</p>
-              <p>Rides also counted in another city: {selectedCity.overlap?.completed_rides ?? 0}</p>
-            </div>
+              {unassignedOpen ? (
+                <div className="cmc-metric-grid">
+                  <MetricCard
+                    label={t("cityPerformance.totalDrivers", { defaultValue: "Total drivers" })}
+                    value={report.unassigned.drivers}
+                  />
+                  <MetricCard
+                    label={t("cityPerformance.totalRiders", { defaultValue: "Total riders" })}
+                    value={report.unassigned.riders}
+                  />
+                  <MetricCard
+                    label={t("cityPerformance.totalCouriers", { defaultValue: "Total couriers" })}
+                    value={report.unassigned.couriers}
+                  />
+                  <MetricCard
+                    label={t("cityPerformance.serviceRevenue", {
+                      defaultValue: "Total service revenue",
+                    })}
+                    value={money(report.unassigned.service_revenue_mru)}
+                  />
+                  <MetricCard
+                    label={t("cityPerformance.yalaCommissions", {
+                      defaultValue: "YALA commissions",
+                    })}
+                    value={money(report.unassigned.yala_commission_mru)}
+                  />
+                </div>
+              ) : null}
+            </details>
           ) : null}
-          {tab === "drivers" ? <DriversManagementPage lockedCity={selectedCity.name} /> : null}
-          {tab === "riders" ? <RidersManagementPage lockedCity={selectedCity.name} /> : null}
-          {tab === "delivery" ? (
-            <CouriersManagement embedded lockedCity={selectedCity.name} pathname="/admin/cities" />
-          ) : null}
-          {tab === "finance" && selected?.finance ? (
-            <div className="cmc-op-grid">
-              <p>Taxi revenue {money(selected.finance.taxi_revenue_mru)}</p>
-              <p>Driver earnings {money(selected.finance.driver_earnings_mru)}</p>
-              <p>YALA taxi commission {money(selected.finance.taxi_commission_mru)}</p>
-              <p>Delivery revenue {money(selected.finance.delivery_revenue_mru)}</p>
-              <p>Courier earnings {money(selected.finance.courier_earnings_mru)}</p>
-              <p>YALA delivery commission {money(selected.finance.delivery_commission_mru)}</p>
-              <p>Ambassador rewards {money(selected.finance.ambassador_rewards_mru)}</p>
-              <p>Refunds {money(selected.finance.refunds_mru)}</p>
-              <p>Payment processing {money(selected.finance.processing_expenses_mru)}</p>
-              <p>Other expenses {money(selected.finance.other_expenses_mru)}</p>
-              <p>Net earnings {money(selected.finance.net_earnings_mru)}</p>
-              <p>Recorded result {money(selected.finance.recorded_result_mru)}</p>
-            </div>
-          ) : null}
-        </div>
+        </>
       ) : null}
     </section>
   );

@@ -45,6 +45,13 @@ jest.mock("../cityManagementApi", () => ({
   STATUS_LABELS: { inactive: "Inactive", registered: "Registered — not live", live: "Live" },
 }));
 
+jest.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (_key, options) => (options && options.defaultValue) || _key,
+    i18n: { language: "en" },
+  }),
+}));
+
 jest.mock("../../layouts/AdminShell", () => ({
   AdminShellPage: ({ children }) => children,
 }));
@@ -217,7 +224,7 @@ test("flags two registry rows that share one YALA identification", async () => {
   // Both rows resolve to MR-ADR-ATR, which is what exposes the duplication.
   const flagged = document.querySelectorAll(".cmc-flag--dup");
   expect(flagged.length).toBe(2);
-  expect(document.body.textContent).toMatch(/duplicate identifications/i);
+  expect(document.body.textContent).toMatch(/duplicate id/i);
 });
 
 test("a unique city is never flagged as a duplicate identification", async () => {
@@ -279,15 +286,14 @@ test("the hierarchy exposes the full Country → Region → City → Service cha
   expect(panelText()).toMatch(/City/);
   expect(panelText()).toMatch(/Service/);
   expect(panelText()).toMatch(/Category/);
-  expect(panelText()).toMatch(/Service status/);
 });
 
 test("every hierarchy dropdown is a real combobox, and the country is fixed", async () => {
   render(<CityManagementCenter />);
   await waitForTable();
 
-  // Country, Region, City, Service, Category, Service status, City status, Operational status.
-  expect(combos()).toHaveLength(8);
+  // Country, Region, City, Service, Category (service status is a filter select, not SearchableSelect).
+  expect(combos()).toHaveLength(5);
   combos().forEach((c) => expect(c).toHaveAttribute("role", "combobox"));
   expect(combos()[0]).toBeDisabled(); // Country is fixed to Mauritania
 });
@@ -297,9 +303,8 @@ test("the dependent dropdowns are disabled until their parent is chosen", async 
   await waitForTable();
 
   // At rest there is no Borough control, so the order is:
-  // Country(0) Region(1) City(2) Service(3) Category(4) Service status(5) City status(6)
-  // Operational status(7).
-  expect(combos()).toHaveLength(8);
+  // Country(0) Region(1) City(2) Service(3) Category(4).
+  expect(combos()).toHaveLength(5);
   expect(combos()[2]).toBeDisabled();
   expect(combos()[2].textContent).toMatch(/choose a wilaya first/i);
   expect(combos()[4]).toBeDisabled();

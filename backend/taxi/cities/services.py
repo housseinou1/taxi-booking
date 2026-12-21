@@ -435,6 +435,13 @@ def services_for_city(city):
 
 def set_city_active(city, is_active, *, actor=None, reason=""):
     """Activate or deactivate a city in the registry (audited)."""
+    if is_active:
+        from .operating_catalog import is_approved_operating_city_name, is_nouakchott_borough
+
+        if is_nouakchott_borough(city.name) or not is_approved_operating_city_name(city.name):
+            raise ServiceUnavailable(
+                f"{city.name} is not an approved YALA operating city and cannot be activated."
+            )
     previous = city.is_active
     if previous == bool(is_active):
         return city, False
@@ -464,6 +471,12 @@ def set_city_live(city, is_live, *, actor=None, reason=""):
             f"Live-operations gating requires migration {CITY_MANAGEMENT_MIGRATION}."
         )
     if is_live:
+        from .operating_catalog import is_approved_operating_city_name, is_nouakchott_borough
+
+        if is_nouakchott_borough(city.name) or not is_approved_operating_city_name(city.name):
+            raise ServiceUnavailable(
+                f"{city.name} is not an approved YALA operating city and cannot go live."
+            )
         matrix = services_for_city(city)
         if not matrix.get("ready") or not any(
             entry["any_active"] for entry in matrix["services"].values()
@@ -692,8 +705,14 @@ def serialize_city(city, *, include_services=False, include_performance=False):
     return payload
 
 
-def list_cities(*, search="", region="", status="", limit=None):
-    """Search/filter the registry for the City Management dashboard."""
+def list_cities(*, search="", region="", status="", limit=None, approved_only=True):
+    """Search/filter the registry for the City Management dashboard.
+
+    Unauthorized small towns are never returned. Only the 14 approved operating
+    cities appear in City Management tables, search and filters.
+    """
+    from .operating_catalog import is_approved_operating_city_name, is_nouakchott_borough
+
     queryset = City.objects.select_related("region")
     search = (search or "").strip()
     if search:
@@ -720,8 +739,18 @@ def list_cities(*, search="", region="", status="", limit=None):
             if status == "live"
             else queryset.exclude(pk__in=live_ids)
         )
+    elif not status:
+        # Default dashboard view: approved LIVE/active operating cities only.
+        queryset = queryset.filter(is_active=True)
 
     rows = list(queryset.order_by("region__name", "name"))
+    if approved_only:
+        rows = [
+            city
+            for city in rows
+            if is_approved_operating_city_name(city.name)
+            and not is_nouakchott_borough(city.name)
+        ]
     if limit:
         rows = rows[: int(limit)]
     return [serialize_city(city) for city in rows]

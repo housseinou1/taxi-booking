@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { isMajorOperatingCityName } from "./majorOperatingCities";
 import {
@@ -27,7 +28,6 @@ import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
 import {
   CLASSIFICATIONS,
   NOUAKCHOTT,
-  WILAYAS,
   isNouakchott,
   nouakchottBoroughs,
   resolveCityIdentity,
@@ -41,23 +41,6 @@ const HIERARCHY_SERVICES = [
   { value: "rider", label: "YALA Rider", icon: "🚕" },
   { value: "driver", label: "YALA Driver", icon: "🧑‍✈️" },
   { value: "delivery", label: "YALA Delivery", icon: "📦" },
-];
-
-const SERVICE_STATUS_OPTIONS = [
-  { value: "inactive", label: "Inactive", description: "Not offered in this city" },
-  { value: "active", label: "Active", description: "Configured, awaiting the live gate" },
-];
-
-const OPERATIONAL_STATUS_OPTIONS = [
-  { value: "inactive", label: "Inactive", description: "Hidden from riders and drivers" },
-  { value: "registered", label: "Registered — not live", description: "Recorded, no live operations" },
-  { value: "live", label: "Live", description: "Founder/CEO authorised live operations" },
-];
-
-/** Registry state of the city record itself (is_active), distinct from live operations. */
-const CITY_STATUS_OPTIONS = [
-  { value: "active", label: "Active", description: "Offered in the city registry" },
-  { value: "inactive", label: "Inactive", description: "Withdrawn from the registry" },
 ];
 
 /**
@@ -157,23 +140,40 @@ function coords(city) {
   return `${latNum.toFixed(4)}, ${lngNum.toFixed(4)}`;
 }
 
-/** A YALA identification code. Proposals are visibly distinct from assigned codes. */
+/**
+ * Official geographical labels and identification codes must never be machine-translated
+ * (e.g. Amourj → Love, AUJ → TODAY). Mark them as non-translatable and render the
+ * language-specific official spelling from the registry instead.
+ */
+function GeoText({ children, className = "", as: Tag = "span", dir }) {
+  return (
+    <Tag className={`notranslate ${className}`.trim()} translate="no" dir={dir}>
+      {children}
+    </Tag>
+  );
+}
+
+function officialCityName(city, language) {
+  if (!city) return "";
+  if (language === "ar" && city.name_ar) return city.name_ar;
+  if (language === "fr" && city.name_fr) return city.name_fr;
+  return city.name || "";
+}
+
+/** A YALA identification code. Codes are never auto-translated. */
 function CodeBadge({ code, assigned, label }) {
   if (!code) {
     return (
-      <span className="cmc-code cmc-code--none" title={`No ${label} code assigned yet.`}>
+      <span className="cmc-code cmc-code--none notranslate" translate="no" title={`No ${label} code assigned yet.`}>
         —
       </span>
     );
   }
   return (
     <span
-      className={`cmc-code ${assigned ? "cmc-code--set" : "cmc-code--proposed"}`}
-      title={
-        assigned
-          ? `Assigned ${label} code`
-          : `Proposed ${label} code — not yet assigned on the server.`
-      }
+      className={`cmc-code notranslate ${assigned ? "cmc-code--set" : "cmc-code--proposed"}`}
+      translate="no"
+      title={assigned ? `Assigned ${label} code` : `Proposed ${label} code — not yet stored on the server.`}
     >
       {code}
     </span>
@@ -188,6 +188,8 @@ const SORTABLE = {
 };
 
 export default function CityManagementCenter() {
+  const { t, i18n } = useTranslation();
+  const language = (i18n.language || "en").slice(0, 2);
   const [cities, setCities] = useState([]);
   const [regions, setRegions] = useState([]);
   const [capabilities, setCapabilities] = useState(null);
@@ -231,6 +233,9 @@ export default function CityManagementCenter() {
   const canCeo = Boolean(capabilities?.can_ceo_actions);
   const schemaReady = Boolean(capabilities?.city_management_ready);
   const requiresMigration = capabilities?.requires_migration || "";
+  /** City additions and activations require Founder/CEO authorization. */
+  const canRegisterCities = canCeo;
+  const canActivateCities = canCeo;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -239,10 +244,17 @@ export default function CityManagementCenter() {
       const response = await fetchCities({
         search,
         region: regionFilter,
-        status: statusFilter,
+        // Never request inactive/archived towns — only the 14 approved cities.
+        status: statusFilter === "inactive" ? "active" : statusFilter,
       });
-      setCities(response.data.cities || []);
-      setRegions(response.data.regions || []);
+      const approved = (response.data.cities || []).filter((city) =>
+        isMajorOperatingCityName(city.name)
+      );
+      setCities(approved);
+      const approvedRegions = new Set(approved.map((city) => city.region).filter(Boolean));
+      setRegions(
+        (response.data.regions || []).filter((region) => approvedRegions.has(region.name))
+      );
       setCapabilities(response.data.capabilities || null);
     } catch (err) {
       setError(apiErrorMessage(err, { resource: "City Management" }));
@@ -506,14 +518,12 @@ export default function CityManagementCenter() {
     }));
   }, [sortedCities]);
 
-  /** Counts that make the identification coverage visible at a glance. */
-  const codeCoverage = useMemo(() => {
-    const assigned = geoRows.filter((row) => row.geo.cityCode && row.geo.assigned).length;
-    const proposed = geoRows.filter((row) => row.geo.cityCode && !row.geo.assigned).length;
-    const missing = geoRows.filter((row) => !row.geo.cityCode).length;
-    const legacy = geoRows.filter((row) => row.geo.isLegacyRegion).length;
-    const duplicates = geoRows.filter((row) => row.duplicateId).length;
-    return { assigned, proposed, missing, legacy, duplicates, total: geoRows.length };
+  /** Registry health: approved set only — no proposed-code noise. */
+  const registryStats = useMemo(() => {
+    const approved = geoRows.length;
+    const live = geoRows.filter(({ city }) => city.is_live || city.operational_status === "live").length;
+    const duplicateIds = geoRows.filter((row) => row.duplicateId).length;
+    return { approved, live, duplicateIds };
   }, [geoRows]);
 
   const run = useCallback(async (action, successMessage) => {
@@ -631,23 +641,41 @@ export default function CityManagementCenter() {
         }}
       />
       <header className="cmc-header">
+        <div>
+          <h2>{t("cityManagement.title", { defaultValue: "City registry" })}</h2>
+          <p>
+            {t("cityManagement.subtitle", {
+              defaultValue:
+                "Approved operating cities only. Official names and identification codes are never auto-translated.",
+            })}
+          </p>
+        </div>
         <div className="cmc-header-actions">
           <button
             type="button"
             className="cmc-btn cmc-btn-ghost"
             onClick={handleLoadDuplicates}
-            disabled={busy}
+            disabled={busy || !canCeo}
+            title={canCeo ? "" : "Only the Founder/CEO can review and merge duplicates."}
           >
-            Review duplicates
+            {t("cityManagement.reviewDuplicates", { defaultValue: "Review duplicates" })}
           </button>
           <button
             type="button"
             className="cmc-btn cmc-btn-primary"
             onClick={() => setShowAdd((value) => !value)}
-            disabled={!canManage}
-            title={canManage ? "" : "Your role cannot add cities."}
+            disabled={!canRegisterCities}
+            title={
+              canRegisterCities
+                ? ""
+                : t("cityManagement.ceoOnlyAdd", {
+                    defaultValue: "Only the Founder/CEO can add cities.",
+                  })
+            }
           >
-            {showAdd ? "Close" : "Add City"}
+            {showAdd
+              ? t("cityManagement.close", { defaultValue: "Close" })
+              : t("cityManagement.addCity", { defaultValue: "Add City" })}
           </button>
         </div>
       </header>
@@ -752,7 +780,6 @@ export default function CityManagementCenter() {
             ))}
             <SearchableSelect
               label="Region / Wilaya"
-              icon="🌍"
               required
               clearable
               value={addForm.region}
@@ -819,116 +846,86 @@ export default function CityManagementCenter() {
             />
           </label>
           <SearchableSelect
-            label="Region / Wilaya"
-            icon="🌍"
+            label={t("cityManagement.region", { defaultValue: "Region / Wilaya" })}
             clearable
-            clearLabel="Show all regions"
+            clearLabel={t("cityManagement.allRegions", { defaultValue: "Show all regions" })}
             className="cmc-filter-select"
             value={regionFilter}
             onChange={(value) => setRegionFilter(value)}
             options={regionOptions}
-            placeholder="All regions"
-            searchPlaceholder="Search wilayas…"
-            emptyLabel="No wilaya available"
+            placeholder={t("cityManagement.allRegionsShort", { defaultValue: "All regions" })}
+            searchPlaceholder={t("cityManagement.searchRegions", { defaultValue: "Search wilayas…" })}
+            emptyLabel={t("cityManagement.noRegion", { defaultValue: "No wilaya available" })}
           />
           <SearchableSelect
-            label="Service status"
-            icon="📶"
+            label={t("cityManagement.serviceStatus", { defaultValue: "Service status" })}
             clearable
-            clearLabel="Show all statuses"
+            clearLabel={t("cityManagement.allStatuses", { defaultValue: "Show all statuses" })}
             className="cmc-filter-select"
             value={statusFilter}
             onChange={(value) => setStatusFilter(value)}
             options={[
-              { value: "active", label: "Active" },
-              { value: "inactive", label: "Inactive" },
-              { value: "live", label: "Live" },
-              { value: "registered", label: "Registered (not live)" },
+              { value: "active", label: t("cityManagement.statusActive", { defaultValue: "Active" }) },
+              { value: "live", label: t("cityManagement.statusLive", { defaultValue: "Live" }) },
+              {
+                value: "registered",
+                label: t("cityManagement.statusRegistered", { defaultValue: "Registered (not live)" }),
+              },
             ]}
-            placeholder="All"
+            placeholder={t("cityManagement.allApproved", { defaultValue: "All approved" })}
             searchable={false}
-            emptyLabel="No status available"
+            emptyLabel={t("cityManagement.noStatus", { defaultValue: "No status available" })}
           />
-          <div className="cmc-counter">
-            <strong>{cities.length}</strong>
-            <span>cities shown</span>
+        </div>
+
+        <div className="cmc-registry-strip" aria-label="City registry summary">
+          <div className="cmc-registry-strip__item">
+            <strong className="notranslate" translate="no">
+              {registryStats.approved}
+            </strong>
+            <span>{t("cityManagement.approvedCities", { defaultValue: "Approved cities" })}</span>
+          </div>
+          <div className="cmc-registry-strip__item cmc-registry-strip__item--live">
+            <strong className="notranslate" translate="no">
+              {registryStats.live}
+            </strong>
+            <span>{t("cityManagement.liveCities", { defaultValue: "Live cities" })}</span>
+          </div>
+          <div
+            className={`cmc-registry-strip__item ${
+              registryStats.duplicateIds > 0 ? "cmc-registry-strip__item--warn" : ""
+            }`}
+          >
+            <strong className="notranslate" translate="no">
+              {registryStats.duplicateIds}
+            </strong>
+            <span>{t("cityManagement.duplicateIds", { defaultValue: "Duplicate IDs" })}</span>
           </div>
         </div>
 
-        {/*
-          Identification coverage. Shows how much of the registry already carries a permanent
-          YALA code, so the gap is visible rather than implied. Proposals are counted
-          separately from codes the server actually holds.
-        */}
-        <div className="cmc-identity-bar">
-          <span className="cmc-identity-bar__item">
-            <strong>{WILAYAS.length}</strong>
-            wilayas in the scheme
-          </span>
-          <span className="cmc-identity-bar__item cmc-identity-bar__item--ok">
-            <strong>{codeCoverage.assigned}</strong>
-            assigned codes
-          </span>
-          <span className="cmc-identity-bar__item cmc-identity-bar__item--proposed">
-            <strong>{codeCoverage.proposed}</strong>
-            proposed codes
-          </span>
-          <span className="cmc-identity-bar__item">
-            <strong>{codeCoverage.missing}</strong>
-            awaiting a code
-          </span>
-          {codeCoverage.legacy > 0 ? (
-            <span
-              className="cmc-identity-bar__item cmc-identity-bar__item--warn"
-              title="Rows filed under a region named after the city itself. They resolve to the correct wilaya code but the backend still lists them as separate regions."
-            >
-              <strong>{codeCoverage.legacy}</strong>
-              legacy region rows
-            </span>
-          ) : null}
-          {codeCoverage.duplicates > 0 ? (
-            <span
-              className="cmc-identity-bar__item cmc-identity-bar__item--warn"
-              title="Rows that resolve to the same YALA identification — the same place registered more than once. Reported only; nothing is merged or deleted here."
-            >
-              <strong>{codeCoverage.duplicates}</strong>
-              duplicate identifications
-            </span>
-          ) : null}
-        </div>
-
-        {/*
-          Location & service hierarchy. Each dropdown is derived from API data, so a city
-          registered on the backend appears here without a frontend change. Selecting a
-          location generates the YALA identification automatically. Nothing on this panel
-          writes to the backend — it is a scoped selector, not a form.
-        */}
         <section className="cmc-card cmc-hierarchy-card">
           <h3 className="cmc-hierarchy-title">
-            <span aria-hidden="true">🗺️</span> Location &amp; service selection
+            {t("cityManagement.locationService", { defaultValue: "Location & service selection" })}
           </h3>
+          <p className="cmc-hint">
+            {t("cityManagement.locationServiceHint", {
+              defaultValue: "Dependent lists: choose a wilaya, then a city, then a service.",
+            })}
+          </p>
 
           <div className="cmc-hierarchy">
             <SearchableSelect
-              label="Country"
-              icon="🇲🇷"
+              label={t("cityManagement.country", { defaultValue: "Country" })}
               value="MR"
               onChange={() => {}}
               disabled
               searchable={false}
-              options={[
-                {
-                  value: "MR",
-                  label: "Mauritania",
-                  hint: "MR",
-                },
-              ]}
+              options={[{ value: "MR", label: "Mauritania", hint: "MR" }]}
               placeholder="Mauritania"
             />
 
             <SearchableSelect
-              label="Region / Wilaya"
-              icon="🌍"
+              label={t("cityManagement.region", { defaultValue: "Region / Wilaya" })}
               required
               clearable
               value={hierarchy.region}
@@ -940,18 +937,19 @@ export default function CityManagementCenter() {
                   service: hierarchy.service,
                   category: "",
                   status: hierarchy.status,
+                  cityStatus: hierarchy.cityStatus,
+                  operationalStatus: hierarchy.operationalStatus,
                 })
               }
               options={regionOptions}
               loading={loading && regionOptions.length === 0}
-              placeholder="Select a wilaya"
-              searchPlaceholder="Search wilayas or codes…"
-              emptyLabel="No wilaya available"
+              placeholder={t("cityManagement.selectWilaya", { defaultValue: "Select a wilaya" })}
+              searchPlaceholder={t("cityManagement.searchRegions", { defaultValue: "Search wilayas…" })}
+              emptyLabel={t("cityManagement.noRegion", { defaultValue: "No wilaya available" })}
             />
 
             <SearchableSelect
-              label="City"
-              icon="🏙️"
+              label={t("cityManagement.city", { defaultValue: "City" })}
               required
               clearable
               value={hierarchy.cityId}
@@ -960,99 +958,78 @@ export default function CityManagementCenter() {
                 setHierarchy((prev) => ({ ...prev, cityId: value, borough: "" }))
               }
               options={cityOptions}
-              placeholder={hierarchy.region ? "Select a city" : "Choose a wilaya first"}
-              searchPlaceholder="Search cities…"
-              emptyLabel="No city registered in this wilaya yet"
+              placeholder={
+                hierarchy.region
+                  ? t("cityManagement.selectCity", { defaultValue: "Select a city" })
+                  : t("cityManagement.chooseWilayaFirst", { defaultValue: "Choose a wilaya first" })
+              }
+              searchPlaceholder={t("cityManagement.searchCities", { defaultValue: "Search cities…" })}
+              emptyLabel={t("cityManagement.noCityInWilaya", {
+                defaultValue: "No approved city in this wilaya",
+              })}
             />
 
             {showBoroughs ? (
               <SearchableSelect
-                label="Borough"
-                icon="🏘️"
+                label={t("cityManagement.borough", { defaultValue: "Borough" })}
                 required
                 clearable
                 value={hierarchy.borough}
                 onChange={(value) => setHierarchy((prev) => ({ ...prev, borough: value }))}
                 options={boroughOptions}
-                placeholder="Select a borough"
-                searchPlaceholder="Search boroughs…"
-                emptyLabel="No borough available"
+                placeholder={t("cityManagement.selectBorough", { defaultValue: "Select a borough" })}
+                searchPlaceholder={t("cityManagement.searchBoroughs", {
+                  defaultValue: "Search boroughs…",
+                })}
+                emptyLabel={t("cityManagement.noBorough", { defaultValue: "No borough available" })}
               />
             ) : null}
 
             <SearchableSelect
-              label="Service"
-              icon="🧩"
+              label={t("cityManagement.service", { defaultValue: "Service" })}
               value={hierarchy.service}
               onChange={(value) =>
                 setHierarchy((prev) => ({ ...prev, service: value, category: "" }))
               }
               options={HIERARCHY_SERVICES.map((s) => ({ value: s.value, label: s.label }))}
-              placeholder="Select a service"
-              searchPlaceholder="Search services…"
-              emptyLabel="No service available"
+              placeholder={t("cityManagement.selectService", { defaultValue: "Select a service" })}
+              searchPlaceholder={t("cityManagement.searchServices", {
+                defaultValue: "Search services…",
+              })}
+              emptyLabel={t("cityManagement.noService", { defaultValue: "No service available" })}
             />
 
             <SearchableSelect
-              label="Category"
-              icon="🏷️"
+              label={t("cityManagement.category", { defaultValue: "Category" })}
               value={hierarchy.category}
               disabled={!hierarchy.service}
               onChange={(value) => setHierarchy((prev) => ({ ...prev, category: value }))}
               options={categoryOptions}
-              placeholder={hierarchy.service ? "Select a category" : "Choose a service first"}
-              searchPlaceholder="Search categories…"
-              emptyLabel="No category for this service"
-            />
-
-            <SearchableSelect
-              label="Service status"
-              icon="📶"
-              value={hierarchy.status}
-              onChange={(value) => setHierarchy((prev) => ({ ...prev, status: value }))}
-              options={SERVICE_STATUS_OPTIONS}
-              placeholder="Select a status"
-              searchable={false}
-              emptyLabel="No status available"
-            />
-
-            <SearchableSelect
-              label="City status"
-              icon="🏛️"
-              value={hierarchy.cityStatus}
-              onChange={(value) => setHierarchy((prev) => ({ ...prev, cityStatus: value }))}
-              options={CITY_STATUS_OPTIONS}
-              placeholder="Select a city status"
-              searchable={false}
-              emptyLabel="No status available"
-            />
-
-            <SearchableSelect
-              label="Operational status"
-              icon="🚦"
-              value={hierarchy.operationalStatus}
-              onChange={(value) =>
-                setHierarchy((prev) => ({ ...prev, operationalStatus: value }))
+              placeholder={
+                hierarchy.service
+                  ? t("cityManagement.selectCategory", { defaultValue: "Select a category" })
+                  : t("cityManagement.chooseServiceFirst", { defaultValue: "Choose a service first" })
               }
-              options={OPERATIONAL_STATUS_OPTIONS}
-              placeholder="Select an operational status"
-              searchable={false}
-              emptyLabel="No status available"
+              searchPlaceholder={t("cityManagement.searchCategories", {
+                defaultValue: "Search categories…",
+              })}
+              emptyLabel={t("cityManagement.noCategory", {
+                defaultValue: "No category for this service",
+              })}
             />
           </div>
 
           <div className="cmc-hierarchy__result" aria-live="polite">
-            <span className="cmc-hierarchy__result-label">YALA identification</span>
+            <span className="cmc-hierarchy__result-label">
+              {t("cityManagement.yalaId", { defaultValue: "YALA identification" })}
+            </span>
             {hierarchyIdentity?.code ? (
-              <span className="cmc-hierarchy__code">{hierarchyIdentity.code}</span>
+              <GeoText className="cmc-hierarchy__code">{hierarchyIdentity.code}</GeoText>
             ) : (
               <span className="cmc-hierarchy__code cmc-hierarchy__code--empty">—</span>
             )}
             {hierarchyIdentity?.path ? (
-              <span className="cmc-hierarchy__path">{hierarchyIdentity.path}</span>
-            ) : null}
-            {hierarchyIdentity?.classification ? (
-              <span className="cmc-hierarchy__path">· {hierarchyIdentity.classification}</span>
+              <GeoText className="cmc-hierarchy__path">{hierarchyIdentity.path}</GeoText>
             ) : null}
             {selectedServiceMeta ? (
               <span className="cmc-hierarchy__path">
@@ -1063,7 +1040,6 @@ export default function CityManagementCenter() {
                       hierarchy.category
                     }`
                   : ""}
-                {hierarchy.status ? ` · ${hierarchy.status}` : ""}
               </span>
             ) : null}
           </div>
@@ -1106,22 +1082,19 @@ export default function CityManagementCenter() {
                   <React.Fragment key={city.id}>
                     <tr className={city.id === selectedId ? "cmc-row-selected" : ""}>
                       <td>
-                        <strong>{city.name}</strong>
-                        <div className="cmc-sub">
-                          {city.name_fr && city.name_fr !== city.name ? `${city.name_fr} · ` : ""}
+                        <GeoText as="strong">{officialCityName(city, language)}</GeoText>
+                        <div className="cmc-sub notranslate" translate="no">
+                          {language !== "en" && city.name && city.name !== officialCityName(city, language)
+                            ? `${city.name} · `
+                            : null}
+                          {language === "en" && city.name_fr && city.name_fr !== city.name
+                            ? `${city.name_fr} · `
+                            : null}
                           <span dir="rtl">{city.name_ar || "—"}</span>
                         </div>
                       </td>
                       <td>
-                        {geo.regionName}
-                        {geo.isLegacyRegion ? (
-                          <span
-                            className="cmc-flag"
-                            title="This row is filed under a region named after the city itself. The backend lists it as a separate region; it belongs to the wilaya shown."
-                          >
-                            legacy region
-                          </span>
-                        ) : null}
+                        <GeoText>{geo.regionName}</GeoText>
                       </td>
                       <td>
                         <CodeBadge code={geo.regionCode} assigned label="region" />
@@ -1129,12 +1102,12 @@ export default function CityManagementCenter() {
                       <td>
                         <CodeBadge code={geo.cityCode} assigned={geo.assigned} label="city" />
                       </td>
-                      <td className="cmc-mono">
-                        {geo.yalaId || "—"}
+                      <td>
+                        <GeoText className="cmc-mono">{geo.yalaId || "—"}</GeoText>
                         {duplicateId ? (
                           <span
                             className="cmc-flag cmc-flag--dup"
-                            title={`${duplicateId} registry rows resolve to this same identification. They are the same place registered more than once. Consolidation is a backend decision; nothing here changes a record.`}
+                            title={`${duplicateId} registry rows resolve to this same identification.`}
                           >
                             duplicate id
                           </span>
@@ -1164,23 +1137,16 @@ export default function CityManagementCenter() {
                         <td colSpan={8}>
                           <div className="cmc-boroughs">
                             <span className="cmc-boroughs__title">
-                              Capital boroughs of {city.name} — one city, three boroughs
+                              Capital boroughs — one city, three areas
                             </span>
                             <ul className="cmc-boroughs__list">
                               {nouakchottBoroughs().map((borough) => (
                                 <li key={borough.code}>
-                                  <span className="cmc-boroughs__name">{borough.name}</span>
-                                  <span className="cmc-code cmc-code--set">{borough.code}</span>
-                                  <span className="cmc-boroughs__note">
-                                    Wilaya: {borough.regionCode} · separate operational reporting
-                                  </span>
+                                  <GeoText className="cmc-boroughs__name">{borough.name}</GeoText>
+                                  <CodeBadge code={borough.code} assigned label="borough" />
                                 </li>
                               ))}
                             </ul>
-                            <span className="cmc-hint">
-                              The boroughs are not separate cities in the registry yet. Registering
-                              them is a backend step; nothing here creates a record.
-                            </span>
                           </div>
                         </td>
                       </tr>
@@ -1197,30 +1163,37 @@ export default function CityManagementCenter() {
         <section className="cmc-card cmc-detail">
           <div className="cmc-detail-head">
             <div>
-              <h3>
-                {selectedCity.name}{" "}
+              <h3 className="cmc-detail-title">
+                <GeoText>{officialCityName(selectedCity, language)}</GeoText>{" "}
                 <span className={statusClass(selectedCity.operational_status)}>
                   {STATUS_LABELS[selectedCity.operational_status] ||
                     selectedCity.operational_status}
                 </span>
               </h3>
-              <p className="cmc-hint">
-                {selectedGeo?.regionName || selectedCity.region} · {selectedCity.country} ·{" "}
-                {selectedCity.iso_country_code} · {selectedCity.timezone}
+              <p className="cmc-hint notranslate" translate="no">
+                <GeoText>{selectedGeo?.regionName || selectedCity.region}</GeoText>
+                {" · "}
+                <GeoText>{selectedCity.iso_country_code || "MR"}</GeoText>
+                {selectedGeo?.yalaId ? (
+                  <>
+                    {" · "}
+                    <GeoText>{selectedGeo.yalaId}</GeoText>
+                  </>
+                ) : null}
               </p>
               {selectedGeo ? (
                 <dl className="cmc-identity">
                   <div>
                     <dt>Region / Wilaya</dt>
                     <dd>
-                      {selectedGeo.regionName}{" "}
+                      <GeoText>{selectedGeo.regionName}</GeoText>{" "}
                       <CodeBadge code={selectedGeo.regionCode} assigned label="region" />
                     </dd>
                   </div>
                   <div>
                     <dt>City</dt>
                     <dd>
-                      {selectedCity.name}{" "}
+                      <GeoText>{officialCityName(selectedCity, language)}</GeoText>{" "}
                       <CodeBadge
                         code={selectedGeo.cityCode}
                         assigned={selectedGeo.assigned}
@@ -1230,19 +1203,19 @@ export default function CityManagementCenter() {
                   </div>
                   <div>
                     <dt>YALA Identification</dt>
-                    <dd className="cmc-mono">{selectedGeo.yalaId || "—"}</dd>
+                    <dd>
+                      <GeoText className="cmc-mono">{selectedGeo.yalaId || "—"}</GeoText>
+                    </dd>
                   </div>
                   <div>
                     <dt>Classification</dt>
                     <dd>{selectedGeo.classification}</dd>
                   </div>
                   <div>
-                    <dt>Borough</dt>
-                    <dd>{selectedGeo.borough || "—"}</dd>
-                  </div>
-                  <div>
                     <dt>Coordinates</dt>
-                    <dd className="cmc-mono">{coords(selectedCity)}</dd>
+                    <dd className="cmc-mono notranslate" translate="no">
+                      {coords(selectedCity)}
+                    </dd>
                   </div>
                 </dl>
               ) : null}
@@ -1251,7 +1224,12 @@ export default function CityManagementCenter() {
               <button
                 type="button"
                 className="cmc-btn cmc-btn-ghost"
-                disabled={!canManage || busy}
+                disabled={!canActivateCities || busy}
+                title={
+                  canActivateCities
+                    ? ""
+                    : "Only the Founder/CEO can activate or deactivate cities."
+                }
                 onClick={() =>
                   setConfirm({
                     title: selectedCity.is_active ? "Deactivate city?" : "Activate city?",

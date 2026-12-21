@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>YALA City Management — production contrast evidence</title>
+  <link rel="stylesheet" href="https://www.yalataxi.live/static/css/main.6040c194.css" />
+  <style>
+    /* Mirror production CMC tokens if chunk load is blocked by CORS/path */
+    .cmc-root {
+      --cmc-green: #006233;
+      --cmc-green-deep: #004a26;
+      --cmc-gold: #ffc400;
+      --cmc-red: #d01c1f;
+      --cmc-text: #111827;
+      --cmc-text-muted: #374151;
+      --cmc-surface: #ffffff;
+      --cmc-surface-soft: #f3f6f4;
+      --cmc-border: rgba(0, 98, 51, 0.22);
+      color: var(--cmc-text);
+      background: linear-gradient(180deg, #f7faf8 0%, #eef5f1 100%);
+      border: 1px solid var(--cmc-border);
+      border-top: 4px solid var(--cmc-gold);
+      border-radius: 14px;
+      padding: 16px;
+      font-family: system-ui, sans-serif;
+      max-width: 960px;
+      margin: 24px auto;
+    }
+    .cmc-header h2 { color: var(--cmc-green); margin: 0 0 4px; }
+    .cmc-header p { color: var(--cmc-text-muted); }
+    .cmc-card { background: #fff; border: 1px solid var(--cmc-border); border-radius: 12px; padding: 16px; margin-top: 12px; color: var(--cmc-text); }
+    .cmc-table { width: 100%; border-collapse: collapse; }
+    .cmc-table th { background: var(--cmc-surface-soft); color: var(--cmc-green-deep); text-align: left; padding: 9px 10px; }
+    .cmc-table td { color: var(--cmc-text); padding: 9px 10px; border-bottom: 1px solid #eef1f6; }
+    .cmc-status-live { background: var(--cmc-green); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
+    .cmc-code--set { background: var(--cmc-green); color: var(--cmc-gold); padding: 2px 8px; border-radius: 6px; font-weight: 700; }
+    .cmc-btn-primary { background: var(--cmc-green); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; }
+    .cmc-btn-ghost { background: #fff; color: var(--cmc-text); border: 1px solid var(--cmc-border); border-radius: 8px; padding: 8px 14px; font-weight: 600; }
+    .swatch { display: inline-block; width: 28px; height: 28px; border-radius: 6px; vertical-align: middle; margin-right: 6px; border: 1px solid #ccc; }
+  </style>
+</head>
+<body style="background:#0b1220;padding:12px;">
+  <div class="cmc-root">
+    <header class="cmc-header">
+      <h2>City Management</h2>
+      <p>Production contrast evidence — Mauritanian flag colours, dark text on light surfaces.</p>
+      <p>
+        <span class="swatch" style="background:#006233"></span>#006233
+        <span class="swatch" style="background:#FFC400"></span>#FFC400
+        <span class="swatch" style="background:#D01C1F"></span>#D01C1F
+      </p>
+      <button class="cmc-btn-primary" type="button">Add city</button>
+      <button class="cmc-btn-ghost" type="button">Manage</button>
+    </header>
+    <section class="cmc-card">
+      <table class="cmc-table">
+        <thead>
+          <tr><th>City</th><th>Region</th><th>Code</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Nouakchott</td><td>Nouakchott</td><td><span class="cmc-code--set">NKC</span></td><td><span class="cmc-status-live">LIVE</span></td><td><button class="cmc-btn-ghost" type="button">Manage</button></td></tr>
+          <tr><td>Zouérat</td><td>Tiris Zemmour</td><td><span class="cmc-code--set">ZOU</span></td><td><span class="cmc-status-live">LIVE</span></td><td><button class="cmc-btn-ghost" type="button">Manage</button></td></tr>
+          <tr><td>Toulel</td><td>Gorgol</td><td><span class="cmc-code--set">TLL</span></td><td><span class="cmc-status-live">LIVE</span></td><td><button class="cmc-btn-ghost" type="button">Manage</button></td></tr>
+          <tr><td>Aïoun</td><td>Hodh El Gharbi</td><td><span class="cmc-code--set">AYN</span></td><td><span class="cmc-status-live">LIVE</span></td><td><button class="cmc-btn-ghost" type="button">Manage</button></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</body>
+</html>

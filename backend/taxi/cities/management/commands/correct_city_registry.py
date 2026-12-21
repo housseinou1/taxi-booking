@@ -1,9 +1,14 @@
 """Apply the permanent City Management correction (merge, LIVE, areas).
 
-Usage (after a verified production backup):
+Production sequence (CEO authorization required):
 
-    python manage.py correct_city_registry
-    python manage.py correct_city_registry --dry-run
+1. Take a full database snapshot from the host/provider.
+2. ``python manage.py backup_city_registry``
+3. ``python manage.py correct_city_registry --dry-run``
+4. ``python manage.py correct_city_registry``
+
+Or apply migration ``cities.0008_permanent_city_dedupe_and_live``, which runs the
+same correction inside the migration transaction.
 """
 
 from django.core.management.base import BaseCommand
@@ -32,6 +37,9 @@ class Command(BaseCommand):
                 self.stdout.write(f"  {key}: {ids}")
             return
 
+        self.stdout.write(
+            "Ensure a verified production backup and backup_city_registry completed first."
+        )
         with transaction.atomic():
             report = run_permanent_city_correction(actor=None)
         remaining = report.get("remaining_duplicates") or {}

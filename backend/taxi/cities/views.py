@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from .models import Region, City
+from .operating_catalog import is_approved_operating_city_name, is_nouakchott_borough
 
 
 def serialize_city(city):
@@ -22,23 +23,38 @@ def serialize_city(city):
     }
 
 
+def _public_active_cities(region):
+    """Only the approved operating set is selectable in Rider / Driver / Delivery."""
+    return [
+        serialize_city(city)
+        for city in region.cities.filter(is_active=True)
+        if is_approved_operating_city_name(city.name) and not is_nouakchott_borough(city.name)
+    ]
+
+
 def serialize_region(region):
+    cities = _public_active_cities(region)
     return {
         "id": region.id,
         "name": region.name,
         "name_ar": region.name_ar,
         "name_fr": region.name_fr,
         "is_active": region.is_active,
-        "cities": [serialize_city(c) for c in region.cities.filter(is_active=True)],
+        "cities": cities,
     }
 
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def list_cities(request):
-    """Public list of all active cities grouped by region."""
+    """Public list of approved active cities grouped by region."""
     regions = Region.objects.filter(is_active=True).prefetch_related("cities")
-    return Response([serialize_region(r) for r in regions])
+    payload = []
+    for region in regions:
+        row = serialize_region(region)
+        if row["cities"]:
+            payload.append(row)
+    return Response(payload)
 
 
 @api_view(["GET"])
@@ -64,6 +80,12 @@ def create_city(request):
     if not region_name or not city_name:
         return Response({"error": "region and name required"}, status=status.HTTP_400_BAD_REQUEST)
 
+    if not is_approved_operating_city_name(city_name) or is_nouakchott_borough(city_name):
+        return Response(
+            {"error": "Only the 14 approved YALA operating cities may be registered as active."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
     region, _ = Region.objects.get_or_create(name=region_name, defaults={"name_fr": region_name, "name_ar": ""})
     city, created = City.objects.get_or_create(
         region=region, name=city_name,
@@ -72,6 +94,7 @@ def create_city(request):
             "name_ar": request.data.get("name_ar", ""),
             "latitude": request.data.get("latitude", 0),
             "longitude": request.data.get("longitude", 0),
+            "is_active": True,
         }
     )
     return Response(serialize_city(city), status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)

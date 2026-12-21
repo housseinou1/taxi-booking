@@ -57,6 +57,7 @@ class OperationalCatalogTests(TestCase):
         self.assertEqual(names, APPROVED_NAMES)
         self.assertEqual(len(names), len(set(names)))
         self.assertIn("Toulel", names)
+        # Historical rows remain in the DB, but lists expose only the approved set.
         self.assertGreaterEqual(City.objects.count(), 50)
 
         ceo = _staff("ceo-list@test.local", "CEO")
@@ -64,14 +65,26 @@ class OperationalCatalogTests(TestCase):
         client.force_authenticate(user=ceo)
         registry = client.get("/cities/management/")
         self.assertEqual(registry.status_code, 200)
-        self.assertGreaterEqual(registry.data["count"], 50)
+        self.assertEqual(registry.data["count"], len(APPROVED_NAMES))
         registry_names = [row["name"] for row in registry.data["cities"]]
+        self.assertEqual(sorted(registry_names), sorted(APPROVED_NAMES))
         self.assertIn("Toulel", registry_names)
+        self.assertNotIn("Ouadane", registry_names)
+        self.assertNotIn("Boutilimit", registry_names)
+
+        # Inactive filter must not resurrect unauthorized towns.
+        inactive = client.get("/cities/management/", {"status": "inactive"})
+        self.assertEqual(inactive.status_code, 200)
+        inactive_names = [row["name"] for row in inactive.data["cities"]]
+        self.assertTrue(set(inactive_names).issubset(set(APPROVED_NAMES)))
+        self.assertNotIn("Ouadane", inactive_names)
 
         public = client.get("/cities/")
         public_names = [city["name"] for region in public.data for city in region["cities"]]
         self.assertIn("Toulel", public_names)
-        self.assertGreater(len(public_names), len(APPROVED_NAMES))
+        self.assertTrue(set(public_names).issubset(set(APPROVED_NAMES)))
+        self.assertNotIn("Ouadane", public_names)
+        self.assertNotIn("Boutilimit", public_names)
 
     def test_only_the_ceo_can_activate_a_city(self):
         city = City.objects.get(name="Kiffa", region__name="Assaba")

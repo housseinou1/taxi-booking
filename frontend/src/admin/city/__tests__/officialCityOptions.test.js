@@ -1,8 +1,19 @@
-import { officialCityFilterOptions, officialCityNamesForAccess } from "../officialCityOptions";
+import {
+  officialCityFilterOptions,
+  officialCityNamesForAccess,
+  operatingCityNamesForAccess,
+} from "../officialCityOptions";
 
 describe("officialCityNamesForAccess", () => {
-  it("gives the CEO every official city", () => {
+  it("gives the CEO every principal regional city", () => {
     const names = officialCityNamesForAccess({ role: "ceo", national_city_access: true });
+    expect(names).toHaveLength(13);
+    expect(names).toContain("Nouakchott");
+    expect(names).not.toContain("Toulel");
+  });
+
+  it("includes Toulel in the 14 operating locations for City Performance", () => {
+    const names = operatingCityNamesForAccess({ role: "ceo", national_city_access: true });
     expect(names).toHaveLength(14);
     expect(names).toContain("Toulel");
   });

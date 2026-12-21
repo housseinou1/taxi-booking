@@ -1,23 +1,43 @@
 import { useMemo } from "react";
 
 import { useOptionalPermissions } from "../permissions/PermissionContext";
-import { operatingCityKey, PRINCIPAL_WORKING_CITY_NAMES } from "./majorOperatingCities";
+import {
+  MAJOR_OPERATING_CITY_NAMES,
+  operatingCityKey,
+  PRINCIPAL_WORKING_CITY_NAMES,
+} from "./majorOperatingCities";
 
 export const ALL_CITIES_VALUE = "";
 export const UNASSIGNED_CITY_VALUE = "__unassigned__";
+export const NATIONAL_OVERVIEW_VALUE = "__national__";
 
-export function officialCityNamesForAccess(permissions) {
-  if (!permissions || permissions.elevated || permissions.role === "ceo" || permissions.national_city_access === true) {
-    return PRINCIPAL_WORKING_CITY_NAMES;
+function filterAuthorizedNames(names, permissions) {
+  if (
+    !permissions ||
+    permissions.elevated ||
+    permissions.role === "ceo" ||
+    permissions.national_city_access === true
+  ) {
+    return names;
   }
   const allowed = Array.isArray(permissions.authorized_city_names)
     ? permissions.authorized_city_names
     : permissions.assigned_city?.name
       ? [permissions.assigned_city.name]
       : null;
-  if (!allowed) return PRINCIPAL_WORKING_CITY_NAMES;
+  if (!allowed) return names;
   const allowedKeys = new Set(allowed.map((name) => operatingCityKey(name)).filter(Boolean));
-  return PRINCIPAL_WORKING_CITY_NAMES.filter((name) => allowedKeys.has(operatingCityKey(name)));
+  return names.filter((name) => allowedKeys.has(operatingCityKey(name)));
+}
+
+/** 13 principal cities for Driver/Courier working-city selectors. */
+export function officialCityNamesForAccess(permissions) {
+  return filterAuthorizedNames(PRINCIPAL_WORKING_CITY_NAMES, permissions);
+}
+
+/** All 14 approved operating locations (includes Toulel) for Admin City Performance. */
+export function operatingCityNamesForAccess(permissions) {
+  return filterAuthorizedNames(MAJOR_OPERATING_CITY_NAMES, permissions);
 }
 
 export function officialCityFilterOptions(permissions) {

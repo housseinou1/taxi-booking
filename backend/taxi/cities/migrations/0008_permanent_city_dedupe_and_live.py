@@ -136,6 +136,11 @@ def merge_locations_selibaby(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    # PostgreSQL rejects CREATE INDEX on a table that still has pending trigger
+    # events from DML in the same transaction. The merge RunPython must commit
+    # before UniqueConstraint indexes are created.
+    atomic = False
+
     dependencies = [
         ("cities", "0007_activate_operating_cities"),
         ("locations", "0006_place_suggestion"),

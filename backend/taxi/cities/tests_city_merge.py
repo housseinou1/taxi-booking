@@ -76,6 +76,22 @@ class PermanentCityMergeTests(TestCase):
         self.assertEqual(report["remaining_duplicates"], {})
         selected = select_operational_cities(City.objects.select_related("region"))
         self.assertEqual(len(selected), 14)
+        preferred = {
+            "Aïoun",
+            "Akjoujt",
+            "Aleg",
+            "Atar",
+            "Kaédi",
+            "Kiffa",
+            "Néma",
+            "Nouadhibou",
+            "Nouakchott",
+            "Rosso",
+            "Sélibaby",
+            "Tidjikja",
+            "Zouérat",
+            "Toulel",
+        }
         for row in selected:
             city = row["city"]
             profile = CityProfile.objects.get(city=city)
@@ -86,6 +102,7 @@ class PermanentCityMergeTests(TestCase):
             self.assertTrue(service_available(city, SERVICE_RIDER), city.name)
             self.assertTrue(service_available(city, SERVICE_DRIVER), city.name)
             self.assertTrue(service_available(city, SERVICE_DELIVERY), city.name)
+        self.assertTrue(preferred.issubset({row["city"].name for row in selected}))
         capital = City.objects.get(normalized_name="nouakchott")
         groups = set(
             CitySubdivision.objects.filter(city=capital).values_list("group_name", flat=True)
@@ -94,6 +111,29 @@ class PermanentCityMergeTests(TestCase):
             groups,
             {"Nouakchott Nord", "Nouakchott Ouest", "Nouakchott Sud"},
         )
+
+    def test_archive_non_approved_cities_keeps_records_and_hides_from_public(self):
+        from cities.city_merge import archive_non_approved_cities, run_permanent_city_correction
+        from cities.services import ensure_city
+
+        run_permanent_city_correction(actor=self.ceo)
+        small, _ = ensure_city(name="Ouadane", region_name="Adrar")
+        small.is_active = True
+        small.save(update_fields=["is_active"])
+        report = archive_non_approved_cities(actor=self.ceo)
+        small.refresh_from_db()
+        self.assertFalse(small.is_active)
+        self.assertTrue(City.objects.filter(pk=small.pk).exists())
+        self.assertGreaterEqual(report["archived_count"], 1)
+        self.assertEqual(len(report["kept"]), 14)
+        public = self.client.get("/cities/")
+        self.assertEqual(public.status_code, 200)
+        names = []
+        for region in public.data:
+            names.extend(city["name"] for city in region.get("cities") or [])
+        self.assertNotIn("Ouadane", names)
+        self.assertIn("Nouakchott", names)
+        self.assertIn("Toulel", names)
 
     def test_ceo_post_merge_is_idempotent_when_clean(self):
         run_permanent_city_correction(actor=self.ceo)

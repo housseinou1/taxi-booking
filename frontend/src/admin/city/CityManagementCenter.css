@@ -15,7 +15,18 @@
   --cmc-surface: #ffffff;
   --cmc-surface-soft: #f3f6f4;
   --cmc-border: rgba(0, 98, 51, 0.22);
-  color: var(--cmc-text);
+  /* Remap admin shell tokens so nested widgets cannot paint near-white text
+     onto the light City Management surfaces. */
+  --admin-text: var(--cmc-text);
+  --admin-text-muted: var(--cmc-text-muted);
+  --admin-surface: var(--cmc-surface);
+  --admin-surface-alt: var(--cmc-surface-soft);
+  --admin-surface-muted: var(--cmc-surface-soft);
+  --admin-border: var(--cmc-border);
+  --admin-accent: var(--cmc-gold);
+  --admin-accent-text: var(--cmc-green-deep);
+  --admin-accent-contrast: #111827;
+  color: var(--cmc-text) !important;
   background: linear-gradient(180deg, #f7faf8 0%, #eef5f1 100%);
   border: 1px solid var(--cmc-border);
   border-top: 4px solid var(--cmc-gold);
@@ -200,7 +211,53 @@
 .cmc-city-card.is-selected { outline: 2px solid #d4a017; }
 .cmc-city-card--unassigned { background: #f7f6f2; }
 .cmc-op-loading { color: #064e3b; }
-.cmc-perf { display: flex; flex-direction: column; gap: 12px; }
+.cmc-perf { display: flex; flex-direction: column; gap: 16px; }
+.cmc-perf--dashboard {
+  background: #ffffff;
+  border: 1px solid rgba(0, 98, 51, 0.14);
+  border-radius: 16px;
+  padding: 16px;
+  color: #111827;
+}
+.cmc-perf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.cmc-perf-toolbar h3 {
+  margin: 0 0 4px;
+  color: #006233;
+  font-size: 1.15rem;
+  border: none;
+  padding: 0;
+}
+.cmc-perf-select {
+  min-width: min(100%, 240px);
+  display: grid;
+  gap: 4px;
+}
+.cmc-perf-select span,
+.cmc-perf-dates .cmc-field > span {
+  color: #374151;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cmc-perf-select select,
+.cmc-perf-dates input {
+  border: 1px solid rgba(0, 98, 51, 0.28);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #111827;
+  padding: 8px 10px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.cmc-perf-select select option {
+  color: #111827;
+  background: #ffffff;
+}
 .cmc-perf-periods, .cmc-perf-tabs, .cmc-perf-dates { display: flex; flex-wrap: wrap; gap: 6px; }
 .cmc-perf-periods button, .cmc-perf-tabs button {
   border: 1px solid rgba(6, 78, 59, 0.2);
@@ -209,18 +266,109 @@
   border-radius: 999px;
   padding: 6px 10px;
 }
-.cmc-perf-periods button.is-selected, .cmc-perf-tabs button.is-selected { background: #064e3b; color: #fff; }
+.cmc-perf-periods button.is-selected, .cmc-perf-tabs button.is-selected { background: #006233; color: #fff; }
 .cmc-perf-rule { margin: 0; max-width: 920px; color: #3d4a45; font-size: 13px; line-height: 1.45; }
 .cmc-perf-scroll { overflow-x: auto; }
 .cmc-perf-summary { width: 100%; }
 .cmc-perf-summary caption { caption-side: top; text-align: left; font-weight: 700; color: #064e3b; padding-bottom: 8px; }
 .cmc-perf-table { min-width: 1100px; }
-.cmc-perf-rank { display: grid; gap: 8px; max-width: 720px; }
-.cmc-perf-bar { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; align-items: center; }
+.cmc-perf-section {
+  display: grid;
+  gap: 10px;
+}
+.cmc-perf-section h4 {
+  margin: 0;
+  color: #006233;
+  font-size: 1rem;
+  border: none;
+  padding: 0;
+}
+.cmc-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.cmc-metric-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 98, 51, 0.16);
+  border-top: 3px solid #ffc400;
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  min-height: 84px;
+}
+.cmc-metric-card__label {
+  color: #374151;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.cmc-metric-card__value {
+  color: #111827;
+  font-size: 1.15rem;
+  font-weight: 800;
+  word-break: break-word;
+}
+.cmc-perf-collapse {
+  background: #f8faf8;
+  border: 1px solid rgba(0, 98, 51, 0.14);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #111827;
+}
+.cmc-perf-collapse > summary {
+  cursor: pointer;
+  color: #006233;
+  font-weight: 700;
+  list-style: none;
+}
+.cmc-perf-collapse > summary::-webkit-details-marker { display: none; }
+.cmc-perf-collapse > summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: 8px;
+  color: #d01c1f;
+}
+.cmc-perf-collapse[open] > summary::before { content: "▾"; }
+.cmc-perf-rank { display: grid; gap: 10px; margin-top: 10px; max-width: 880px; }
+.cmc-perf-bar {
+  display: grid;
+  grid-template-columns: 28px minmax(88px, 140px) 1fr auto;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid transparent;
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: left;
+  color: #111827;
+  cursor: pointer;
+}
+.cmc-perf-bar:hover { border-color: rgba(0, 98, 51, 0.25); }
+.cmc-perf-bar.is-selected {
+  border-color: #ffc400;
+  box-shadow: inset 3px 0 0 #d01c1f;
+}
+.cmc-perf-bar__rank {
+  color: #006233;
+  font-weight: 800;
+  font-size: 12px;
+  text-align: center;
+}
 .cmc-perf-bar div { background: rgba(6, 78, 59, 0.08); border-radius: 999px; height: 8px; }
-.cmc-perf-bar i { display: block; height: 8px; border-radius: 999px; background: #d4a017; }
+.cmc-perf-bar i { display: block; height: 8px; border-radius: 999px; background: #ffc400; }
+.cmc-perf-bar strong { color: #006233; font-size: 13px; white-space: nowrap; }
 .cmc-perf-city { display: flex; flex-direction: column; gap: 10px; }
-.cmc-perf-dates input { margin-left: 6px; }
+.cmc-perf-dates { align-items: flex-end; margin-top: 4px; }
+.cmc-perf-dates input { margin-left: 0; }
+.cmc-hint { margin: 0; color: #374151; font-size: 13px; line-height: 1.4; }
+
+@media (max-width: 720px) {
+  .cmc-perf-toolbar { align-items: stretch; }
+  .cmc-perf-select { min-width: 100%; }
+  .cmc-perf-bar { grid-template-columns: 1fr; }
+}
 
 /* City Management — Yala Admin → CEO Command Center */
 
@@ -718,46 +866,86 @@
   color: #8a2020;
 }
 
-.cmc-identity-bar {
+.cmc-registry-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+
+.cmc-registry-strip__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--cmc-surface-soft, #f3f6f4);
+  border: 1px solid var(--cmc-border, rgba(0, 98, 51, 0.22));
+  color: var(--cmc-text-muted, #374151);
+  font-size: 0.78rem;
+}
+
+.cmc-registry-strip__item strong {
+  font-size: 1.45rem;
+  line-height: 1.1;
+  color: var(--cmc-green, #006233);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmc-registry-strip__item--live strong {
+  color: var(--cmc-green, #006233);
+}
+
+.cmc-registry-strip__item--live {
+  border-color: rgba(0, 98, 51, 0.35);
+  background: linear-gradient(180deg, #ffffff 0%, #eaf5ef 100%);
+}
+
+.cmc-registry-strip__item--warn {
+  border-color: rgba(208, 28, 31, 0.35);
+  background: #fff5f5;
+}
+
+.cmc-registry-strip__item--warn strong {
+  color: var(--cmc-red, #d01c1f);
+}
+
+@media (max-width: 640px) {
+  .cmc-registry-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cmc-detail {
+  border-top: 3px solid var(--cmc-gold, #ffc400);
+}
+
+.cmc-detail-title {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin: 0 0 14px;
+  margin: 0;
+  color: var(--cmc-green, #006233);
 }
 
-.cmc-identity-bar__item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: #f3f5f8;
-  border: 1px solid #e0e5ec;
-  color: #46505f;
-  font-size: 0.8rem;
+.cmc-root .notranslate,
+.cmc-root [translate="no"] {
+  /* Protect official names and codes from browser/page translators. */
+  unicode-bidi: isolate;
 }
 
-.cmc-identity-bar__item strong {
-  font-size: 0.95rem;
-  color: #1d2530;
+.cmc-root[dir="rtl"] .cmc-table th,
+.cmc-root[dir="rtl"] .cmc-table td,
+.cmc-root .sx-rtl .cmc-table th,
+body.sx-rtl .cmc-root .cmc-table th,
+body.sx-rtl .cmc-root .cmc-table td {
+  text-align: right;
 }
 
-.cmc-identity-bar__item--ok {
-  background: #e7f3ec;
-  border-color: #9dc9b0;
-  color: #1c6b3f;
-}
-
-.cmc-identity-bar__item--proposed {
-  background: #fdf9e8;
-  border-color: #e4cf8a;
-  color: #7a6415;
-}
-
-.cmc-identity-bar__item--warn {
-  background: #fdeeee;
-  border-color: #e8b4b4;
-  color: #8a2020;
+.cmc-sub [dir="rtl"] {
+  display: inline-block;
+  unicode-bidi: embed;
 }
 
 /* Identification block in the city detail panel. */
@@ -804,6 +992,45 @@
   margin: 0 0 4px;
   font-size: 1rem;
   color: #1d2530;
+}
+
+.cmc-hierarchy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.cmc-hierarchy .ss,
+.cmc-hierarchy .cmc-field,
+.cmc-filters .ss,
+.cmc-filters .cmc-field {
+  min-height: 64px;
+}
+
+.cmc-hierarchy__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f6f4 100%);
+  border: 1px solid var(--cmc-border, rgba(0, 98, 51, 0.22));
+}
+
+.cmc-hierarchy__result-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cmc-green, #006233);
+}
+
+.cmc-hierarchy__path {
+  color: var(--cmc-text-muted, #374151);
+  font-size: 0.84rem;
 }
 
 /* Keep the filter dropdowns a sensible width inside the existing filter row. */
@@ -899,4 +1126,186 @@
   }
 }
 
+/*
+ * Permanent contrast lock — must stay LAST in this file.
+ * Older blue / pale-green rules above are overridden so flag colours win
+ * and light cards never inherit near-white shell text.
+ */
+.cmc-root,
+.cmc-root .cmc-card,
+.cmc-root .cmc-city-card,
+.cmc-root .cmc-op-stat,
+.cmc-root .cmc-metric,
+.cmc-root .cmc-modal,
+.cmc-root .cmc-table td,
+.cmc-root .ss__value,
+.cmc-root .ss__option-label,
+.cmc-root .ss__option-main {
+  color: var(--cmc-text);
+}
 
+.cmc-root .cmc-field,
+.cmc-root .cmc-hint,
+.cmc-root .cmc-sub,
+.cmc-root .cmc-counter,
+.cmc-root .cmc-header p,
+.cmc-root .cmc-boroughs__note,
+.cmc-root .cmc-perf-rule,
+.cmc-root .cmc-table th,
+.cmc-root .cmc-tab,
+.cmc-root label,
+.cmc-root .ss__label,
+.cmc-root .ss__hint,
+.cmc-root .ss__option-hint {
+  color: var(--cmc-text-muted);
+}
+
+.cmc-root .cmc-header h2,
+.cmc-root .cmc-card h3,
+.cmc-root .cmc-card h4,
+.cmc-root .cmc-hierarchy-title,
+.cmc-root .cmc-boroughs__title,
+.cmc-root .cmc-boroughs__name,
+.cmc-root .cmc-city-card strong,
+.cmc-root .cmc-op-stat strong,
+.cmc-root .cmc-op-stat span,
+.cmc-root .cmc-counter strong,
+.cmc-root .cmc-perf-summary caption,
+.cmc-root .cmc-link,
+.cmc-root .cmc-sort,
+.cmc-root .cmc-tab-active {
+  color: var(--cmc-green);
+}
+
+.cmc-root .cmc-tab-active {
+  border-bottom-color: var(--cmc-green);
+}
+
+.cmc-root .cmc-table th {
+  background: var(--cmc-surface-soft);
+  color: var(--cmc-green-deep);
+}
+
+.cmc-root .cmc-btn-primary,
+.cmc-root button.cmc-btn-primary {
+  background: var(--cmc-green) !important;
+  border-color: var(--cmc-green) !important;
+  color: #ffffff !important;
+}
+
+.cmc-root .cmc-btn-primary:hover:not(:disabled),
+.cmc-root button.cmc-btn-primary:hover:not(:disabled) {
+  background: var(--cmc-green-deep) !important;
+  border-color: var(--cmc-green-deep) !important;
+  color: #ffffff !important;
+}
+
+.cmc-root .cmc-btn-ghost,
+.cmc-root button.cmc-btn-ghost {
+  background: #ffffff !important;
+  border-color: var(--cmc-border) !important;
+  color: var(--cmc-text) !important;
+}
+
+.cmc-root .cmc-btn-danger,
+.cmc-root button.cmc-btn-danger {
+  background: var(--cmc-red) !important;
+  border-color: var(--cmc-red) !important;
+  color: #ffffff !important;
+}
+
+.cmc-root .cmc-link {
+  color: var(--cmc-green) !important;
+}
+
+.cmc-root .cmc-status-live {
+  background: var(--cmc-green) !important;
+  color: #ffffff !important;
+}
+
+.cmc-root .cmc-status-registered {
+  background: var(--cmc-gold) !important;
+  color: #111827 !important;
+}
+
+.cmc-root .cmc-status-off {
+  background: #e5e7eb !important;
+  color: #111827 !important;
+}
+
+.cmc-root .cmc-code--set,
+.cmc-root .cmc-hierarchy__code:not(.cmc-hierarchy__code--empty) {
+  background: var(--cmc-green) !important;
+  color: var(--cmc-gold) !important;
+  border-color: var(--cmc-green) !important;
+}
+
+.cmc-root .cmc-code--proposed {
+  background: #fff8e1 !important;
+  color: #7a6415 !important;
+  border: 1px dashed #b9a24a !important;
+}
+
+.cmc-root .cmc-code--none,
+.cmc-root .cmc-hierarchy__code--empty {
+  background: #e5e7eb !important;
+  color: #111827 !important;
+  border: 1px solid #d1d5db !important;
+}
+
+.cmc-root .cmc-btn,
+.cmc-root button.cmc-btn {
+  color: inherit;
+}
+
+.cmc-root .cmc-identity,
+.cmc-root .cmc-identity dd,
+.cmc-root .cmc-identity-bar__item,
+.cmc-root .cmc-list li,
+.cmc-root .cmc-service-row,
+.cmc-root .cmc-metric,
+.cmc-root .cmc-modal p {
+  color: var(--cmc-text) !important;
+}
+
+.cmc-root .cmc-identity dt,
+.cmc-root .cmc-identity-bar__item span,
+.cmc-root .cmc-metric span {
+  color: var(--cmc-text-muted) !important;
+}
+
+.cmc-root .cmc-row-selected {
+  background: #e8f2ec;
+}
+
+.cmc-root .ss__trigger {
+  background: #ffffff !important;
+  color: var(--cmc-text) !important;
+  border-color: var(--cmc-border) !important;
+}
+
+.cmc-root .ss__popup,
+.cmc-root .ss__list {
+  background: #ffffff !important;
+  color: var(--cmc-text) !important;
+}
+
+.cmc-root .ss__option {
+  color: var(--cmc-text) !important;
+}
+
+.cmc-root .ss__option--active,
+.cmc-root .ss__option:hover {
+  background: #e8f2ec !important;
+  color: var(--cmc-text) !important;
+}
+
+.cmc-root .ss__option--disabled,
+.cmc-root .ss__option--disabled .ss__option-label {
+  color: #6b7280 !important;
+}
+
+.cmc-root .ss__search-input {
+  background: #ffffff !important;
+  color: var(--cmc-text) !important;
+}

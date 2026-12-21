@@ -167,25 +167,31 @@ class CityManagementListView(CityManagementBaseView):
     """GET — registry with search/region/status filters. POST — add a city."""
 
     def get(self, request):
+        cities = list_cities(
+            search=request.query_params.get("search", ""),
+            region=request.query_params.get("region", ""),
+            status=request.query_params.get("status", ""),
+            approved_only=True,
+        )
+        region_names = sorted({row["region"] for row in cities if row.get("region")})
+        regions = list(
+            Region.objects.filter(name__in=region_names)
+            .order_by("name")
+            .values("id", "name", "name_fr", "name_ar")
+        )
         return Response(
             {
-                "cities": list_cities(
-                    search=request.query_params.get("search", ""),
-                    region=request.query_params.get("region", ""),
-                    status=request.query_params.get("status", ""),
-                ),
-                "regions": list(
-                    Region.objects.order_by("name").values("id", "name", "name_fr", "name_ar")
-                ),
-                "count": City.objects.count(),
+                "cities": cities,
+                "regions": regions,
+                "count": len(cities),
                 "capabilities": self.capabilities(request),
             }
         )
 
     def post(self, request):
-        if not can_manage_cities(request.user):
+        if not can_ceo_city_actions(request.user):
             return Response(
-                {"detail": "You are not authorized to add cities."},
+                {"detail": "Only the Founder/CEO can add cities."},
                 status=status.HTTP_403_FORBIDDEN,
             )
         name = (request.data.get("name") or "").strip()
@@ -193,6 +199,18 @@ class CityManagementListView(CityManagementBaseView):
         if not name or not region_name:
             return Response(
                 {"detail": "A city name and a region/wilaya are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        from .operating_catalog import is_approved_operating_city_name, is_nouakchott_borough
+
+        if not is_approved_operating_city_name(name) or is_nouakchott_borough(name):
+            return Response(
+                {
+                    "detail": (
+                        "Only the 14 approved YALA operating cities may be added. "
+                        "Unauthorized towns stay archived."
+                    )
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -298,9 +316,9 @@ class CityDetailView(CityManagementBaseView):
 
 
 class CityActivationView(CityManagementBaseView):
-    """POST — activate or deactivate a city in the registry."""
+    """POST — activate or deactivate a city in the registry (Founder/CEO only)."""
 
-    permission_classes = [IsCityManager]
+    permission_classes = [IsCityCeo]
     action = "activate"
 
     def post(self, request, city_id):
@@ -694,7 +712,9 @@ class PublicCityAvailabilityView(APIView):
         service = (request.query_params.get("service") or "").strip()
         category = (request.query_params.get("category") or "").strip()
 
-        cities = City.objects.filter(is_active=True).select_related("region")
+        from .operating_catalog import operational_cities_queryset
+
+        cities = operational_cities_queryset().select_related("region")
         if city_id:
             cities = cities.filter(pk=city_id)
 

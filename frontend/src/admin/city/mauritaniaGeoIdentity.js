@@ -81,19 +81,12 @@ export const NOUAKCHOTT = {
  * complete and reviewable; `assigned` stays false and the UI labels them as proposals.
  * Adopting them is a one-line change per city once Kiro writes them to CityProfile.code.
  */
+/**
+ * Proposed codes for approved operating locations only.
+ * Unauthorized small towns must not appear in City Management identity UI.
+ */
 export const PROPOSED_CITY_CODES = {
-  adrar: { Aoujeft: "AUJ", Chinguetti: "CHG", Ouadane: "OUA" },
-  assaba: { Barkeol: "BKL", Boumdeid: "BMD", Guerou: "GUR", Kankossa: "KAN" },
-  brakna: { Bababe: "BAB", Boghe: "BOG", "M'Bagne": "MBG", "Magta Lahjar": "MTL", Male: "MAL" },
-  "dakhlet nouadhibou": { Chami: "CHM" },
-  gorgol: { "M'Bout": "MBT", Maghama: "MGH", Monguel: "MGL", Toulel: "TLL" },
-  guidimakha: { Ghabou: "GHB", "Ould Yenge": "OLY", Wompou: "WMP" },
-  "hodh ech chargui": { "Adel Bagrou": "ADB", Amourj: "AMR", Bassiknou: "BSK", Djiguenni: "DJG", Oualata: "OLT", Timbedra: "TMD" },
-  "hodh el gharbi": { Kobeni: "KBN", Tamchekett: "TMC", Tintane: "TNT", Touil: "TOL" },
-  inchiri: { Benichab: "BNC", Mhaijratt: "MHJ" },
-  tagant: { Moudjeria: "MDJ", Tichit: "TCT" },
-  "tiris zemmour": { "Bir Moghrein": "BMG", "F'Derik": "FDR" },
-  trarza: { Boutilimit: "BTL", "Keur Macene": "KRM", Mederdra: "MDR", "R'Kiz": "RKZ", Tekane: "TKN", Tiguent: "TGT", "Wad Naga": "WDN" },
+  gorgol: { Toulel: "TLL" },
 };
 
 /** Lowercase, strip accents and punctuation so "Kaédi" and "Kaedi" resolve alike. */

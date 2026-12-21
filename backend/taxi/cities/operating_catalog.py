@@ -13,7 +13,7 @@ import unicodedata
 # Display names match the CEO-approved selector list. Toulel is a village in
 # Gorgol, not a fourteenth wilaya capital. ``kind`` is "city" when omitted.
 APPROVED_OPERATING_CITIES: tuple[dict, ...] = (
-    {"name": "Aioun", "region": "Hodh El Gharbi"},
+    {"name": "Aïoun", "region": "Hodh El Gharbi"},
     {"name": "Akjoujt", "region": "Inchiri"},
     {"name": "Aleg", "region": "Brakna"},
     {"name": "Atar", "region": "Adrar"},

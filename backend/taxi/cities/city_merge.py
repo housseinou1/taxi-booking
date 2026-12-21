@@ -18,6 +18,7 @@ from django.db.models import ForeignKey, OneToOneField
 from .models import City, CityProfile, Region
 from .operating_catalog import (
     APPROVED_OPERATING_CITIES,
+    is_approved_operating_city_name,
     is_nouakchott_borough,
     operating_key,
     select_operational_cities,
@@ -301,25 +302,52 @@ def merge_city_into(canonical: City, duplicate: City, *, actor=None, reason="") 
     }
 
 
+#: CEO-facing spellings for the approved operating set (accented where required).
+PREFERRED_OPERATING_NAMES = {
+    "aioun": "Aïoun",
+    "aioun el atrouss": "Aïoun",
+    "akjoujt": "Akjoujt",
+    "aleg": "Aleg",
+    "atar": "Atar",
+    "kaedi": "Kaédi",
+    "kiffa": "Kiffa",
+    "nema": "Néma",
+    "nouadhibou": "Nouadhibou",
+    "nouakchott": "Nouakchott",
+    "rosso": "Rosso",
+    "selibaby": "Sélibaby",
+    "tidjikja": "Tidjikja",
+    "toulel": "Toulel",
+    "zouerat": "Zouérat",
+    "zouerate": "Zouérat",
+}
+
+
+def preferred_operating_name(name: str) -> str | None:
+    """Return the CEO spelling for an operating city, if one is defined."""
+    key = operating_key(name) or normalize_name(name)
+    if not key:
+        return None
+    return PREFERRED_OPERATING_NAMES.get(key) or PREFERRED_OPERATING_NAMES.get(
+        normalize_name(name)
+    )
+
+
+def apply_preferred_operating_name(city: City) -> bool:
+    """Rewrite ``city.name`` to the accented CEO spelling when it differs."""
+    target = preferred_operating_name(city.name)
+    if not target or city.name == target:
+        return False
+    city.name = target
+    if not city.name_fr or normalize_name(city.name_fr) == normalize_name(target):
+        city.name_fr = target
+    city.save(update_fields=["name", "name_fr", "normalized_name"])
+    return True
+
+
 def canonicalize_name_match(canonical: City, duplicate: City) -> bool:
     """Prefer accented CEO spellings (Kaédi, Sélibaby, Zouérat, Néma, Aïoun)."""
-    preferred = {
-        "kaedi": "Kaédi",
-        "selibaby": "Sélibaby",
-        "zouerat": "Zouérat",
-        "zouerate": "Zouérat",
-        "nema": "Néma",
-        "aioun": "Aioun",
-        "aioun el atrouss": "Aioun",
-    }
-    key = normalize_name(canonical.name)
-    target = preferred.get(key)
-    if target and canonical.name != target:
-        canonical.name = target
-        canonical.name_fr = canonical.name_fr or target
-        canonical.save(update_fields=["name", "name_fr"])
-        return True
-    return False
+    return apply_preferred_operating_name(canonical)
 
 
 def refresh_normalized_name(city: City) -> str:
@@ -453,6 +481,8 @@ def activate_all_operating_cities(*, actor=None) -> list[dict]:
                     new_value=True,
                     reason="Approved operating city set LIVE",
                 )
+        apply_preferred_operating_name(city)
+        city.refresh_from_db()
         results.append(
             {
                 "id": city.pk,
@@ -500,11 +530,97 @@ def populate_all_normalized_names() -> int:
 
 
 @transaction.atomic
+def archive_non_approved_cities(*, actor=None) -> dict:
+    """Deactivate every registry city that is not in the approved operating set.
+
+    Rows are archived (``is_active=False``, ``is_live=False``), never deleted.
+    Drivers, riders, couriers, trips and financial FKs stay intact. Neighborhood
+    / place catalogs are not touched.
+    """
+    from .models import CityServiceConfig
+
+    archived = []
+    kept = []
+    for city in City.objects.select_related("region"):
+        # Keep the 14 approved operating locations. Borough leftovers are archived.
+        if is_approved_operating_city_name(city.name) and not is_nouakchott_borough(city.name):
+            kept.append({"id": city.pk, "name": city.name, "region": city.region.name})
+            continue
+
+        changed = False
+        if city.is_active:
+            city.is_active = False
+            city.save(update_fields=["is_active"])
+            changed = True
+        profile = CityProfile.objects.filter(city=city).first()
+        if profile and profile.is_live:
+            profile.is_live = False
+            profile.save(update_fields=["is_live", "updated_at"])
+            changed = True
+        CityServiceConfig.objects.filter(city=city, is_active=True).update(is_active=False)
+        archived.append(
+            {
+                "id": city.pk,
+                "name": city.name,
+                "region": city.region.name,
+                "changed": changed,
+            }
+        )
+        if changed:
+            audit(
+                actor,
+                ACTION_UPDATE,
+                city,
+                field_name="archive_non_approved",
+                old_value="active/live",
+                new_value="archived (inactive, not live)",
+                reason="Unapproved small city archived; records preserved",
+            )
+
+    locations_archived = _archive_locations_non_approved()
+    try:
+        from locations.operating_cities import invalidate_operating_city_cache
+
+        invalidate_operating_city_cache()
+    except Exception:  # pragma: no cover
+        pass
+
+    return {
+        "archived": archived,
+        "archived_count": len(archived),
+        "kept": kept,
+        "kept_count": len(kept),
+        "locations_archived": locations_archived,
+    }
+
+
+def _archive_locations_non_approved() -> list[dict]:
+    """Mirror archive onto ``locations.City`` without deleting place catalogs."""
+    try:
+        from locations.models import City as LocationCity
+        from locations.operating_cities import is_operating_metro_name
+    except Exception:
+        return []
+
+    archived = []
+    for city in LocationCity.objects.select_related("region"):
+        if is_operating_metro_name(city.name):
+            continue
+        if not city.is_active:
+            continue
+        city.is_active = False
+        city.save(update_fields=["is_active"])
+        archived.append({"id": city.pk, "name": city.name, "region": city.region.name})
+    return archived
+
+
+@transaction.atomic
 def run_permanent_city_correction(*, actor=None) -> dict:
     """Full correction: merge duplicates, activate operating set, seed areas."""
     merge_report = merge_all_duplicate_cities(actor=actor)
     areas = ensure_nouakchott_administrative_areas(actor=actor)
     activated = activate_all_operating_cities(actor=actor)
+    archive_report = archive_non_approved_cities(actor=actor)
     names = populate_all_normalized_names()
     retired = retire_empty_legacy_regions(actor=actor)
     remaining = {
@@ -515,6 +631,7 @@ def run_permanent_city_correction(*, actor=None) -> dict:
         "merge": merge_report,
         "nouakchott_areas_created": areas,
         "activated": activated,
+        "archived_non_approved": archive_report,
         "normalized_names_updated": names,
         "retired_regions": retired,
         "remaining_duplicates": remaining,

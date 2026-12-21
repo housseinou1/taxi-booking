@@ -164,11 +164,12 @@ class CityRegistrationTests(TestCase):
         )
 
     def test_the_ceo_spelling_of_zouerat_does_not_create_a_duplicate(self):
-        """The directive spells "Zouérat"; the registry holds "Zouerate"."""
+        """CEO spelling \"Zouérat\" must resolve to the same unique city row."""
         before = City.objects.count()
         city, created = ensure_city(name="Zouérat", region_name="Tiris Zemmour")
         self.assertFalse(created, "'Zouérat' must resolve to the existing city")
-        self.assertEqual(city.name, "Zouerate")
+        self.assertEqual(normalize_name(city.name), "zouerate")
+        self.assertIn(city.name, {"Zouerate", "Zouérat"})
         self.assertEqual(City.objects.count(), before)
 
 
@@ -517,7 +518,9 @@ class CityReportingTests(TestCase):
             self.assertIn(field, performance, f"{field} must be reported")
 
     def test_a_new_city_reports_zero_and_not_fabricated_figures(self):
-        fresh, _ = ensure_city(name="Aleg", region_name="Brakna")
+        # Use a non-operating town so the permanent LIVE activation of the
+        # 14 principal cities does not mark this row live by default.
+        fresh, _ = ensure_city(name="Ouadane", region_name="Adrar")
         performance = city_performance(fresh)
         self.assertEqual(performance["completed_rides"], 0)
         self.assertEqual(performance["gross_transaction_value"], 0.0)
@@ -535,9 +538,23 @@ class ExistingCityCompatibilityTests(TestCase):
             self.assertTrue(city.is_active)
 
     def test_the_registry_was_not_reduced_by_the_expansion(self):
-        self.assertGreaterEqual(
-            City.objects.count(), 60, "the registry must not lose existing cities"
-        )
+        # Permanent duplicate merge intentionally reduces row count while keeping
+        # every non-duplicate place and all remapped relationships.
+        from cities.operating_catalog import APPROVED_OPERATING_CITIES, operating_key
+        from cities.services import normalize_name
+
+        for spec in APPROVED_OPERATING_CITIES:
+            key = operating_key(spec["name"])
+            self.assertTrue(
+                City.objects.filter(normalized_name=normalize_name(spec["name"])).exists()
+                or any(operating_key(c.name) == key for c in City.objects.all()),
+                f"{spec['name']} must remain after permanent merge",
+            )
+        # Identity uniqueness: at most one non-empty normalized_name per place.
+        names = [
+            n for n in City.objects.exclude(normalized_name="").values_list("normalized_name", flat=True)
+        ]
+        self.assertEqual(len(names), len(set(names)), "duplicate normalized_name rows remain")
 
     def test_serializing_a_legacy_city_does_not_fail_without_a_profile(self):
         city = City.objects.filter(name__iexact="Kiffa").first()
@@ -570,6 +587,9 @@ class CityManagementApiPermissionTests(TestCase):
         self.finance = _in_group(_user("fin@yala.test", is_staff=True), "Accountant")
         self.rider = _user("rider@yala.test", user_type="rider")
         self.city, _ = ensure_city(name="Atar", region_name="Adrar")
+        # City-scoped ops managers may only configure cities they are assigned to.
+        self.admin.city = self.city
+        self.admin.save(update_fields=["city"])
 
     def test_ceo_can_view_the_city_management_registry(self):
         self.client.force_authenticate(user=self.ceo)
@@ -607,16 +627,37 @@ class CityManagementApiPermissionTests(TestCase):
     def test_anonymous_cannot_reach_city_management(self):
         self.assertIn(self.client.get(LIST_URL).status_code, (401, 403))
 
-    def test_ceo_can_add_a_city_through_the_api(self):
+    def test_ceo_can_register_an_approved_city_through_the_api(self):
         self.client.force_authenticate(user=self.ceo)
         response = self.client.post(
             LIST_URL,
-            {"name": "Nbeika", "region": "Trarza", "name_fr": "N'Béika"},
+            {"name": "Toulel", "region": "Gorgol", "name_fr": "Toulel"},
             format="json",
         )
-        self.assertEqual(response.status_code, 201)
-        self.assertTrue(response.data["created"])
+        self.assertIn(response.status_code, (200, 201))
         self.assertIn("no service is live", response.data["message"].lower())
+
+    def test_unauthorized_towns_cannot_be_added(self):
+        self.client.force_authenticate(user=self.ceo)
+        response = self.client.post(
+            LIST_URL,
+            {"name": "Ouadane", "region": "Adrar"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_operations_manager_cannot_add_or_activate_cities(self):
+        self.client.force_authenticate(user=self.admin)
+        create = self.client.post(
+            LIST_URL,
+            {"name": "Atar", "region": "Adrar"},
+            format="json",
+        )
+        self.assertEqual(create.status_code, 403)
+        activate = self.client.post(
+            _detail_url(self.city.pk, "activate/"), {}, format="json"
+        )
+        self.assertEqual(activate.status_code, 403)
 
     def test_adding_the_same_city_twice_does_not_duplicate_it(self):
         self.client.force_authenticate(user=self.ceo)

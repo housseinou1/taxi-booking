@@ -108,14 +108,15 @@ test("legacy city-named regions resolve to their true wilaya and are flagged", (
 });
 
 test("the server's own code always wins over a proposal", () => {
-  // Adrar/Atar holds code ATR on the server; Adrar/Aoujeft holds nothing.
+  // Adrar/Atar holds code ATR on the server.
   const atar = resolveCityIdentity({ cityName: "Atar", regionName: "Adrar", serverCode: "ATR" });
   expect(atar.cityCode).toBe("ATR");
   expect(atar.assigned).toBe(true);
 
+  // Archived small towns are no longer proposed for activation codes.
   const aoujeft = resolveCityIdentity({ cityName: "Aoujeft", regionName: "Adrar" });
-  expect(aoujeft.cityCode).toBe("AUJ");
-  expect(aoujeft.assigned).toBe(false); // a proposal, not a server value
+  expect(aoujeft.cityCode).toBeNull();
+  expect(aoujeft.assigned).toBe(false);
 });
 
 test("never invents a code for an unknown city or region", () => {
