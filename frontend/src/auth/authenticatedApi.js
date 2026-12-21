@@ -74,6 +74,7 @@ const dispatchRequest = async (method, url, data, config) => {
   if (method === "get") return axios.get(url, authorizedConfig);
   if (method === "delete") return axios.delete(url, authorizedConfig);
   if (method === "patch") return axios.patch(url, data, authorizedConfig);
+  if (method === "put") return axios.put(url, data, authorizedConfig);
   return axios.post(url, data, authorizedConfig);
 };
 
@@ -85,6 +86,7 @@ const retryRequest = async (method, url, data, config, access) => {
   if (method === "get") return axios.get(url, authorizedConfig);
   if (method === "delete") return axios.delete(url, authorizedConfig);
   if (method === "patch") return axios.patch(url, data, authorizedConfig);
+  if (method === "put") return axios.put(url, data, authorizedConfig);
   return axios.post(url, data, authorizedConfig);
 };
 
@@ -108,6 +110,7 @@ const authenticatedRequest = async (method, url, data, config) => {
 const authenticatedApi = {
   get: (url, config) => authenticatedRequest("get", url, undefined, config),
   post: (url, data, config) => authenticatedRequest("post", url, data, config),
+  put: (url, data, config) => authenticatedRequest("put", url, data, config),
   patch: (url, data, config) => authenticatedRequest("patch", url, data, config),
   delete: (url, config) => authenticatedRequest("delete", url, undefined, config),
 };

@@ -192,23 +192,68 @@ export function isNativeMobilityApp() {
   return appType === "rider" || appType === "driver";
 }
 
+function isAdminSurfacePath(path) {
+  const normalized = normalizeRoutePath(path);
+  return (
+    normalized === "/admin" ||
+    normalized === "/admin-dashboard" ||
+    normalized.startsWith("/admin/")
+  );
+}
+
+function isPublicMarketingPath(path) {
+  const normalized = normalizeRoutePath(path);
+  if (
+    normalized === "/" ||
+    normalized === "/about" ||
+    normalized === "/safety" ||
+    normalized === "/contact" ||
+    normalized === "/support" ||
+    normalized === "/coverage" ||
+    normalized === "/cities"
+  ) {
+    return true;
+  }
+  if (normalized.startsWith("/website/")) return true;
+  if (normalized.startsWith("/taxi-")) return true;
+  if (normalized.startsWith("/coverage/")) return true;
+  return false;
+}
+
 /**
  * True when the user is in the Yala Delivery courier app (native build or web courier flow).
  * Keeps courier UI separate from Yala Driver (taxi).
+ *
+ * Sticky courier session flags must never hijack the public website or Admin Dashboard.
  */
 export function isDeliveryCourierApp() {
   const appType = getAppType();
-  if (appType === "rider" || appType === "driver") {
+  if (appType === "rider" || appType === "driver" || appType === "admin") {
     return false;
   }
   if (appType === "delivery") return true;
   if (typeof window === "undefined") return false;
-  if (hasDeliveryCourierSession()) return true;
 
   const path = window.location.pathname || "";
+  if (isAdminSurfacePath(path) || isPublicMarketingPath(path)) {
+    return false;
+  }
+
   if (isDeliveryCourierPath(path)) return true;
 
-  return isDeliveryCourierPath(getNextRouteFromWindow());
+  const nextRoute = getNextRouteFromWindow();
+  if (isDeliveryCourierPath(nextRoute)) return true;
+
+  // Sticky session only applies on courier-adjacent surfaces, never on
+  // website/admin (already excluded above) or unrelated product apps.
+  if (hasDeliveryCourierSession()) {
+    if (path === "/login" || path === "/register") {
+      return isDeliveryCourierPath(nextRoute);
+    }
+    return true;
+  }
+
+  return false;
 }
 
 /**

@@ -28,6 +28,13 @@ venv/
 env/
 .venv/
 .codex-test-venv/
+.release-test-venv/
+
+# Local git worktrees used for staged/verification work
+.worktrees/
+
+# One-off local probe scripts
+tmp_probe_*.py
 
 # Python
 __pycache__/

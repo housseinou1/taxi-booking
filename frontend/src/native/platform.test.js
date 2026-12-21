@@ -34,4 +34,21 @@ describe("native app registration context", () => {
     expect(isDeliveryCourierApp()).toBe(true);
     expect(isDeliveryUberUI()).toBe(true);
   });
+
+  test("sticky courier session does not hijack website or admin surfaces", () => {
+    window.__YALA_APP_TYPE__ = "web";
+    localStorage.setItem("yala_delivery_courier", "1");
+
+    window.history.pushState({}, "", "/");
+    expect(isDeliveryCourierApp()).toBe(false);
+
+    window.history.pushState({}, "", "/admin/cities");
+    expect(isDeliveryCourierApp()).toBe(false);
+
+    window.history.pushState({}, "", "/about");
+    expect(isDeliveryCourierApp()).toBe(false);
+
+    window.history.pushState({}, "", "/delivery/courier");
+    expect(isDeliveryCourierApp()).toBe(true);
+  });
 });

@@ -44,6 +44,10 @@ for (const m of src.matchAll(/currentPath\.startsWith\(\s*"(\/[^"]*)"\s*\)/g)) {
 for (const m of src.matchAll(/currentPath\s*===\s*"(\/[^"]*)"/g)) {
   exact.add(m[1]);
 }
+// currentPath.match(/^\/verify\/document\/[^/]+$/) and similar public token pages
+for (const m of src.matchAll(/currentPath\.match\(\s*\/\^\\\/([A-Za-z0-9_./-]+)/g)) {
+  prefix.add(`/${m[1].replace(/\\/g, "")}/`);
+}
 // WEBSITE_SIMPLE_PATHS / WEBSITE_PREFIX_PATHS keys
 for (const m of src.matchAll(/^\s*"(\/[^"]*)"\s*:\s*"[a-z-]+",?$/gm)) {
   exact.add(m[1]);

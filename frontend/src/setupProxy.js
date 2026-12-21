@@ -23,6 +23,7 @@ const proxyPaths = [
   "/incentives",
   "/referrals",
   "/operations",
+  "/correspondence",
   "/locations",
   "/support",
   "/media",

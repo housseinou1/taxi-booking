@@ -204,6 +204,16 @@ export function getWsCandidates(kind = "rides") {
   const bases =
     kind === "deliveries" ? PRODUCTION_DELIVERY_WS_BASES : PRODUCTION_WS_BASES;
   const configured = kind === "deliveries" ? configuredDeliveryWsUrl : configuredWsUrl;
+
+  // Same rule as getApiCandidates: a configured local-network WS URL (test
+  // builds) is authoritative — never fall through to production sockets.
+  if (
+    configured &&
+    isLocalNetworkApiUrl(configured.replace(/^wss?:\/\//, "https://"))
+  ) {
+    return [configured];
+  }
+
   const candidates = [];
 
   if (configured && !isLocalNetworkApiUrl(configured.replace(/^wss?:\/\//, "https://"))) {
@@ -245,6 +255,14 @@ export function getApiCandidates(path = "") {
     }
 
     return candidates;
+  }
+
+  // A configured local-network API (emulator/device test builds via
+  // REACT_APP_API_URL) must win over the production candidates — native
+  // builds would otherwise ignore it and could never reach a non-production
+  // backend.
+  if (configuredApiUrl && isLocalNetworkApiUrl(configuredApiUrl)) {
+    return [`${normalizeBaseUrl(configuredApiUrl)}${normalizedPath}`];
   }
 
   if (isRemoteApiConfigured || isCapacitorNative()) {

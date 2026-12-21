@@ -1,5 +1,6 @@
 module.exports = {
   testEnvironment: "jsdom",
+  resetMocks: true,
   setupFilesAfterEnv: ["<rootDir>/src/setupTests.js"],
   transform: {
     "^.+\\.(js|jsx)$": "babel-jest",

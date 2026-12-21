@@ -85,3 +85,41 @@ describe("getApiCandidates — non-production hosts unchanged", () => {
     expect(candidates[0]).not.toBe("https://staging.example.com/auth/login/");
   });
 });
+
+describe("native test builds — configured local-network API/WS wins", () => {
+  const savedEnv = { ...process.env };
+
+  afterEach(() => {
+    Object.keys(process.env).forEach((key) => delete process.env[key]);
+    Object.assign(process.env, savedEnv);
+    delete window.Capacitor;
+    jest.resetModules();
+  });
+
+  function loadNativeLocalConfig() {
+    process.env.REACT_APP_API_URL = "http://192.168.1.20:8000";
+    process.env.REACT_APP_WS_URL = "ws://192.168.1.20:8000/ws/rides/";
+    process.env.REACT_APP_DELIVERY_WS_URL = "ws://192.168.1.20:8000/ws/deliveries/";
+    window.Capacitor = { isNativePlatform: () => true };
+    setLocation("https://localhost");
+    jest.resetModules();
+    return require("./apiConfig");
+  }
+
+  test("getApiCandidates returns only the configured local API", () => {
+    const config = loadNativeLocalConfig();
+    expect(config.getApiCandidates("/drivers/me/")).toEqual([
+      "http://192.168.1.20:8000/drivers/me/",
+    ]);
+  });
+
+  test("getWsCandidates returns only the configured local socket", () => {
+    const config = loadNativeLocalConfig();
+    expect(config.getWsCandidates("rides")).toEqual([
+      "ws://192.168.1.20:8000/ws/rides/",
+    ]);
+    expect(config.getWsCandidates("deliveries")).toEqual([
+      "ws://192.168.1.20:8000/ws/deliveries/",
+    ]);
+  });
+});

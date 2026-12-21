@@ -95,11 +95,11 @@ async function bootstrap() {
           registrations
             .filter((registration) => {
               const scriptUrl = registration.active?.scriptURL || "";
-              return scriptUrl.includes("/sw.js") && !scriptUrl.includes("v7");
+              return scriptUrl.includes("/sw.js") && !scriptUrl.includes("v9");
             })
             .map((registration) => registration.unregister())
         );
-        await navigator.serviceWorker.register("/sw.js?v=7");
+        await navigator.serviceWorker.register("/sw.js?v=9");
       } catch (error) {
         console.log("Service worker registration failed:", error);
       }

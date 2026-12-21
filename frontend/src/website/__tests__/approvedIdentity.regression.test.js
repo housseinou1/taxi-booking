@@ -54,9 +54,29 @@ describe("permanent corporate identity", () => {
     const html = read("frontend/public/index.html");
     expect(html).toContain(`<title>${CORPORATE_IDENTITY.browserTitle.en}</title>`);
     expect(html).not.toMatch(/<title>[^<]*Yala Delivery[^<]*<\/title>/);
+    expect(html).toContain(
+      `name="apple-mobile-web-app-title" content="${CORPORATE_IDENTITY.browserTitle.en}"`
+    );
+    const manifest = JSON.parse(read("frontend/public/manifest.json"));
+    expect(manifest.name).toBe(CORPORATE_IDENTITY.browserTitle.en);
+    expect(manifest.short_name).toBe("YALA Technologies");
+    expect(manifest.name).not.toMatch(/Yala Delivery/i);
+
     const app = read("frontend/src/App.js");
     expect(app).toContain("const USE_NEW_WEBSITE_HOME = true;");
-    expect(app).toMatch(/if \(getWebsiteRoute\(currentPath\)\) return;[\s\S]{0,240}document\.title = "Yala Delivery"/);
+    expect(app).toContain('from \'./documentTitle\'');
+    expect(app).toContain("applyDocumentTitle");
+    // Delivery must never be hard-assigned as the default website/admin title.
+    expect(app).not.toMatch(
+      /if \(getWebsiteRoute\(currentPath\)\) return;[\s\S]{0,240}document\.title = "Yala Delivery"/
+    );
+
+    const titlePolicy = read("frontend/src/documentTitle.js");
+    expect(titlePolicy).toContain("approvedCorporateIdentity");
+    expect(titlePolicy).toContain("corporateBrowserTitle");
+    expect(titlePolicy).toContain('delivery: "Yala Delivery"');
+    expect(titlePolicy).toMatch(/isAdminPath/);
+    expect(titlePolicy).toMatch(/isPublicWebsitePath/);
   });
 
   test("public sources do not contain a retired credit line", () => {
