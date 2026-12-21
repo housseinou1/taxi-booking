@@ -6,7 +6,7 @@ const META_LABELS = {
   ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "مكان مخصص للتوقيع الرسمي", signatureApplied: "تم التوقيع المعتمد", stampReserved: "مكان مخصص لختم الشركة", stampApplied: "تم ختم الشركة الرسمي" },
 };
 
-export default function LetterPreview({ identity, document }) {
+export default function LetterPreview({ identity, document, stampUrl }) {
   const rtl = document?.language === "ar";
   const lang = ["en", "fr", "ar"].includes(document?.language) ? document.language : "en";
   const labels = META_LABELS[lang];
@@ -80,12 +80,16 @@ export default function LetterPreview({ identity, document }) {
             <div>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>
           </div>
           <div className="corr-preview__stamps">
-            <div className="corr-preview__box">
+            <div className="corr-preview__box corr-preview__box--signature">
               {document?.signature_applied ? labels.signatureApplied : labels.signatureReserved}
             </div>
-            <div className="corr-preview__box">
-              {document?.stamp_applied ? labels.stampApplied : labels.stampReserved}
-            </div>
+            {document?.stamp_applied && stampUrl ? (
+              <img className="corr-preview__stamp" src={stampUrl} alt="" />
+            ) : (
+              <div className="corr-preview__box corr-preview__box--stamp">
+                {document?.stamp_applied ? labels.stampApplied : labels.stampReserved}
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -22,6 +22,10 @@ class WorkflowError(Exception):
         self.status = status
 
 
+def _actor_name(user) -> str:
+    return getattr(user, "username", None) or getattr(user, "email", None) or str(user)
+
+
 ALLOWED = {
     DocumentStatus.DRAFT: {DocumentStatus.PENDING_APPROVAL, DocumentStatus.CANCELLED},
     DocumentStatus.PENDING_APPROVAL: {
@@ -117,6 +121,19 @@ def transition(
         document.stamp_applied = True
         document.signed_at = timezone.now()
         document.signed_by = user
+        log_audit(
+            action="admin_action",
+            entity_type="document",
+            entity_id=document.pk,
+            summary=f"Official company stamp applied to {document.reference} by {_actor_name(user)}",
+            actor=user,
+            details={
+                "module": "correspondence",
+                "event": "correspondence.stamp.applied",
+                "reference": document.reference,
+                "applied_at": document.signed_at.isoformat(),
+            },
+        )
 
     if target == DocumentStatus.APPROVED:
         document.approved_at = timezone.now()

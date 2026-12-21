@@ -394,8 +394,10 @@ def stamp_preview_view(request):
     from django.conf import settings
     from django.http import FileResponse, Http404
 
-    artwork = Path(settings.PROTECTED_MEDIA_ROOT) / "brand" / "stamp.png"
-    if not artwork.is_file():
+    from correspondence.services.render import stamp_artwork_path
+
+    artwork = stamp_artwork_path()
+    if artwork is None:
         raise Http404("Official stamp artwork is not stored on this server.")
     return FileResponse(open(artwork, "rb"), content_type="image/png")
 

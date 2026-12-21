@@ -261,11 +261,15 @@ export default function CorrespondenceCenter({ pathname }) {
       fetchStampUsage()
         .then((response) => setStampUsage(response.data))
         .catch((err) => setError(apiErrorMessage(err, { resource: "Correspondence" })));
-      fetchStampPreview()
-        .then((response) => setStampUrl(URL.createObjectURL(response.data)))
-        .catch(() => setStampUrl(""));
     }
   }, [section]);
+
+  // Stamp artwork is fetched once — previews for stamped documents need it on every page.
+  useEffect(() => {
+    fetchStampPreview()
+      .then((response) => setStampUrl(URL.createObjectURL(response.data)))
+      .catch(() => setStampUrl(""));
+  }, []);
 
   useEffect(() => {
     if (!detailId) return;
@@ -1456,7 +1460,7 @@ export default function CorrespondenceCenter({ pathname }) {
               </button>
             </div>
             <div className="corr-a4" style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}>
-              <LetterPreview identity={identity} document={previewDoc} />
+              <LetterPreview identity={identity} document={previewDoc} stampUrl={stampUrl} />
             </div>
           </div>
         </section>
@@ -1503,7 +1507,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 </button>
               </div>
               <div className="corr-a4 corr-a4--review">
-                <LetterPreview identity={identity} document={selected} />
+                <LetterPreview identity={identity} document={selected} stampUrl={stampUrl} />
               </div>
             </div>
           ) : null}
@@ -1556,6 +1560,7 @@ export default function CorrespondenceCenter({ pathname }) {
               <div className="corr-a4">
                 <LetterPreview
                   identity={identity}
+                  stampUrl={stampUrl}
                   document={{
                     language,
                     reference: "",
@@ -1655,7 +1660,7 @@ export default function CorrespondenceCenter({ pathname }) {
             </div>
             <div className="corr-modal__previewscroll">
               <div className="corr-a4" style={{ transform: `scale(${zoom})`, transformOrigin: "top center" }}>
-                <LetterPreview identity={identity} document={previewDoc} />
+                <LetterPreview identity={identity} document={previewDoc} stampUrl={stampUrl} />
               </div>
             </div>
           </div>

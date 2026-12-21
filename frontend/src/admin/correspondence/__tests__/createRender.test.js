@@ -24,6 +24,10 @@ jest.mock("../correspondenceApi", () => ({
   shareCorrespondenceDocument: jest.fn(),
   transitionCorrespondenceDocument: jest.fn(),
   updateCorrespondenceIdentity: jest.fn(),
+  fetchStampUsage: jest.fn(),
+  fetchStampPreview: jest.fn(),
+  sendCorrespondenceEmail: jest.fn(),
+  searchCorrespondenceRecipients: jest.fn(),
   downloadBlob: jest.fn(),
 }));
 
@@ -35,6 +39,7 @@ import {
   fetchCorrespondenceDashboard,
   fetchCorrespondenceDocuments,
   createCorrespondenceDocument,
+  fetchStampPreview,
 } from "../correspondenceApi";
 
 const CATALOG = {
@@ -92,6 +97,7 @@ beforeEach(() => {
   fetchCorrespondenceDashboard.mockResolvedValue({ data: { counts: {} } });
   fetchCorrespondenceDocuments.mockResolvedValue({ data: [] });
   createCorrespondenceDocument.mockResolvedValue({ data: { id: 5 } });
+  fetchStampPreview.mockRejectedValue(new Error("no stamp"));
 });
 
 const optionFor = (value) => document.querySelector(`option[value="${value}"]`);

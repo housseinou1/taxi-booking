@@ -83,6 +83,22 @@ def _logo_path() -> Path | None:
     return None
 
 
+def stamp_artwork_path() -> Path | None:
+    """Official stamp artwork — protected backend storage, never public static."""
+    try:
+        from django.conf import settings
+
+        protected = Path(settings.PROTECTED_MEDIA_ROOT) / "brand" / "stamp.png"
+        if protected.is_file():
+            return protected
+    except Exception:
+        pass
+    packaged = Path(__file__).resolve().parents[1] / "assets" / "company-stamp.png"
+    if packaged.is_file():
+        return packaged
+    return None
+
+
 def _qr_png(payload: str) -> bytes | None:
     try:
         import qrcode
@@ -236,35 +252,55 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     draw_aligned(identity["signatory"]["name"], 142, 10, bold=True)
     draw_aligned(identity["signatory_role"], 132, 9)
     draw_aligned(identity["signatory_profession"], 122, 9)
+
+    # Signature space sits beside the signatory block; the official stamp is
+    # stamped as artwork beside it (or a reserved placeholder until applied).
+    sig_w = 40 * mm
+    stamp_d = 26 * mm
+    sig_box_x = left + stamp_d + 6 * mm if rtl else right - sig_w - stamp_d - 6 * mm
+    stamp_x = left if rtl else right - stamp_d
     pdf.setStrokeColorRGB(*GREEN)
-    box_x = left if rtl else right - 72 * mm
-    pdf.rect(box_x, 104, 72 * mm, 24, stroke=1, fill=0)
+    pdf.rect(sig_box_x, 104, sig_w, 24, stroke=1, fill=0)
     pdf.setFillColorRGB(*TEXT)
     pdf.setFont(font, 8)
     pdf.drawString(
-        box_x + 2 * mm,
+        sig_box_x + 2 * mm,
         114,
         _shape(
             labels["signature_applied"] if document.signature_applied else labels["signature_reserved"],
             rtl,
         ),
     )
-    pdf.rect(box_x, 76, 72 * mm, 24, stroke=1, fill=0)
-    pdf.drawString(
-        box_x + 2 * mm,
-        86,
-        _shape(
-            labels["stamp_applied"] if document.stamp_applied else labels["stamp_reserved"],
-            rtl,
-        ),
-    )
+    stamp_img = stamp_artwork_path() if document.stamp_applied else None
+    if stamp_img:
+        from reportlab.lib.utils import ImageReader
+
+        pdf.drawImage(
+            ImageReader(str(stamp_img)),
+            stamp_x,
+            74,
+            stamp_d,
+            stamp_d,
+            mask="auto",
+            preserveAspectRatio=True,
+        )
+    else:
+        pdf.rect(stamp_x + 3 * mm, 76, stamp_d - 6 * mm, 24, stroke=1, fill=0)
+        pdf.drawString(
+            stamp_x + 5 * mm,
+            86,
+            _shape(
+                labels["stamp_applied"] if document.stamp_applied else labels["stamp_reserved"],
+                rtl,
+            ),
+        )
 
     qr = _qr_png(verification_url(document))
     if qr:
         from reportlab.lib.utils import ImageReader
 
-        qr_x = box_x + 76 * mm if rtl else box_x - 24 * mm
-        pdf.drawImage(ImageReader(io.BytesIO(qr)), qr_x, 76, 20 * mm, 20 * mm, mask="auto")
+        qr_x = sig_box_x + sig_w + 4 * mm if rtl else sig_box_x - 24 * mm
+        pdf.drawImage(ImageReader(io.BytesIO(qr)), qr_x, 96, 20 * mm, 20 * mm, mask="auto")
 
     pdf.setTitle(f"{document.reference} — {document.subject}")
     pdf.save()
@@ -276,7 +312,17 @@ def render_word(document: CorrespondenceDocument) -> bytes:
     labels = identity["labels"]
     rtl = 'dir="rtl"' if document.language == "ar" else ""
     signature_line = labels["signature_applied"] if document.signature_applied else labels["signature_reserved"]
-    stamp_line = labels["stamp_applied"] if document.stamp_applied else labels["stamp_reserved"]
+    stamp_img = stamp_artwork_path() if document.stamp_applied else None
+    stamp_markup = ""
+    if stamp_img:
+        import base64
+
+        stamp_markup = (
+            f'<img src="data:image/png;base64,{base64.b64encode(stamp_img.read_bytes()).decode()}" '
+            f'alt="" width="96" style="float:{"left" if document.language == "ar" else "right"};margin:4px 0 4px 16px">'
+        )
+    else:
+        stamp_markup = f"<br>{escape(labels['stamp_reserved'])}"
     logo = _logo_path()
     logo_img = ""
     if logo:
@@ -309,7 +355,8 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
 <p>{escape(document.body).replace(chr(10), '<br>')}</p>
 <p>{escape(document.closing)}</p>
 <p><strong>{escape(identity['signatory']['name'])}</strong><br>{escape(identity['signatory_role'])}<br>{escape(identity['signatory_profession'])}</p>
-<p>{escape(signature_line)}<br>{escape(stamp_line)}</p>
+<p>{stamp_markup}{escape(signature_line)}</p>
+<div style="clear:both"></div>
 <p>Verify: {escape(verification_url(document))}</p>
 <div class="foot"><strong>{escape(identity['legal_name'])}</strong><br>Adresse : {escape(identity['address']['fr'])}<br>Téléphone : {escape(identity['phone'])} &nbsp;·&nbsp; Courriel : {escape(identity['email'])}<br>Site web : {escape(identity['website'])}</div>
 </body></html>"""
