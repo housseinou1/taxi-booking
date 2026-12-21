@@ -17,9 +17,8 @@ import urllib.request
 import jwt
 
 APPS = [
-    ("YALA Rider", "com.yala.rider.mr", "1.4.6", "54"),
-    ("YALA Driver", "com.yala.driver.mr", "1.4.6", "35"),
-    ("YALA Delivery", "com.yala.delivery.mr", "1.0.8", "24"),
+    ("YALA Driver", "com.yala.driver.mr", "1.4.7", "36"),
+    ("YALA Delivery", "com.yala.delivery.mr", "1.0.9", "25"),
 ]
 WHATS_NEW = {
     "com.yala.rider.mr": "A clearer profile and account, delivery ordering and tracking, and safer payments.",
@@ -78,6 +77,64 @@ def request(method, path, body=None, auth=None):
         return error.code, {}
 
 
+def resolve_pending(auth, name, app_id, marketing):
+    """Clear stale pending releases so the new version is the only one in flight.
+
+    - Releases versions stuck in PENDING_DEVELOPER_RELEASE (approved but
+      never published).
+    - Deletes PREPARE_FOR_SUBMISSION versions that are not the target.
+    - Cancels open review submissions for other version strings.
+    """
+    status, payload = request(
+        auth=auth,
+        method="GET",
+        path=f"/v1/apps/{app_id}/appStoreVersions?" + urllib.parse.urlencode({"limit": 10, "filter[platform]": "IOS"}),
+    )
+    for version in payload.get("data", []):
+        attributes = version.get("attributes", {})
+        state = attributes.get("appStoreState")
+        string = attributes.get("versionString")
+        if state == "PENDING_DEVELOPER_RELEASE":
+            release_status, _ = request(
+                auth=auth,
+                method="POST",
+                path="/v1/appStoreVersionReleaseRequests",
+                body={
+                    "data": {
+                        "type": "appStoreVersionReleaseRequests",
+                        "relationships": {
+                            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version["id"]}},
+                        },
+                    }
+                },
+            )
+            print("RELEASED", name, string, "http", release_status)
+        elif state == "PREPARE_FOR_SUBMISSION" and string != marketing:
+            delete_status, _ = request(auth=auth, method="DELETE", path=f"/v1/appStoreVersions/{version['id']}")
+            print("DELETED_STALE", name, string, "http", delete_status)
+    status, payload = request(
+        auth=auth,
+        method="GET",
+        path="/v1/reviewSubmissions?" + urllib.parse.urlencode({"filter[app]": app_id, "limit": 5}),
+    )
+    for submission in payload.get("data", []):
+        state = submission.get("attributes", {}).get("state")
+        if state in ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW"):
+            cancel_status, _ = request(
+                auth=auth,
+                method="PATCH",
+                path=f"/v1/reviewSubmissions/{submission['id']}",
+                body={
+                    "data": {
+                        "type": "reviewSubmissions",
+                        "id": submission["id"],
+                        "attributes": {"canceled": True},
+                    }
+                },
+            )
+            print("CANCELLED_SUBMISSION", name, submission["id"], state, "http", cancel_status)
+
+
 def submit_one(auth, name, bundle_id, marketing, build_number):
     print("APP", name, marketing, build_number)
     status, payload = request(auth=auth, method="GET", path="/v1/apps?" + urllib.parse.urlencode({"filter[bundleId]": bundle_id, "limit": 1}))
@@ -86,6 +143,7 @@ def submit_one(auth, name, bundle_id, marketing, build_number):
         print("RESULT", name, "app-not-found")
         return False
     app_id = apps[0]["id"]
+    resolve_pending(auth, name, app_id, marketing)
     query = urllib.parse.urlencode({"filter[app]": app_id, "filter[version]": build_number, "limit": 5})
     status, payload = request(auth=auth, method="GET", path="/v1/builds?" + query)
     builds = payload.get("data", [])
