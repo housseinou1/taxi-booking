@@ -1,0 +1,31 @@
+{
+  "environment": "restored copy of production backup; live production was not written",
+  "backup": "/var/backups/yala/postgres/yala_pre_prod_readiness_20261220T041329Z.sql.gz",
+  "profile_count": 25,
+  "register_count": 25,
+  "ids_match": true,
+  "zero_upload_profiles": 11,
+  "zero_upload_in_register": 11,
+  "statistics": {
+    "registered_drivers": 25,
+    "documents_verified": 6,
+    "awaiting_verification": 5,
+    "rejected_documents": 0,
+    "expired_documents": 0,
+    "expiring_within_30_days": 0,
+    "missing_required_documents": 16
+  },
+  "stats_match_rows": true,
+  "city_count": 14,
+  "toulel_present": true,
+  "anonymous_register_status": 401,
+  "non_staff_register_status": 403,
+  "ceo_register_status": 200,
+  "unsigned_media_status": 401,
+  "signed_access_ttl_seconds": 3600,
+  "city_manager_visible_cities": ["Nouakchott"],
+  "city_manager_row_count": 17,
+  "live_driver_profiles_after": 25,
+  "live_payments_after": 122,
+  "deployed": false
+}
