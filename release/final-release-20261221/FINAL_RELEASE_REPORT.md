@@ -37,13 +37,16 @@ Server checkout: `release-2026-12-21` @ `/opt/yala` (same HEAD)
 | YALA Rider — Android | **1.4.6 / vc 48** (bumped past possibly-used 47) | AAB signed (release keystore, cert SHA-256 matches CI pin), `jarsigner -verify` PASS | Backend suite green; bundle stamped `rider`; all Dec 20–21 improvements at HEAD `f1376441` | **BLOCKED — manual Play Console upload required** (no Play API service account locally) | Pending submission | Not published |
 | YALA Driver — Android | **1.4.5 / vc 63** (bumped past possibly-used 62) | AAB signed, `jarsigner -verify` PASS | Backend suite green; ONLINE/OFFLINE workflow included | BLOCKED — same as above | Pending submission | Not published |
 | YALA Delivery — Android | **1.2.1 / vc 22** (bumped past possibly-used 21) | AAB signed, `jarsigner -verify` PASS | Backend suite green; ONLINE/OFFLINE workflow included | BLOCKED — same as above | Pending submission | Not published |
-| YALA Rider — iOS | **1.4.6 / build 54** | CI: tag `rider-v1.4.6-b54` pushed → `ios-rider.yml` builds + uploads to TestFlight via configured ASC secrets | — | **TRIGGERED** — watch Actions run | Guideline 2.1 rejection — mitigations in this build (menu-level Delete Account, EN/FR/AR) | Pending TestFlight |
-| YALA Driver — iOS | **1.4.6 / build 35** | CI: tag `driver-v1.4.6-b35` pushed → `ios-driver.yml` (Dec-17 upload path reused) | — | **TRIGGERED** — watch Actions run | Pending | Pending TestFlight |
-| YALA Delivery — iOS | **1.0.8 / build 24** | CI: tag `delivery-v1.0.8-b24` pushed → `ios-delivery.yml` | — | **TRIGGERED** — watch Actions run | Pending | Pending TestFlight |
+| YALA Rider — iOS | **1.4.6 / build 54** | CI `ios-rider.yml` via tag `rider-v1.4.6-r2-b54` → **run SUCCESS** | — | **ON TESTFLIGHT** (uploaded via `altool` + ASC secrets) | Guideline 2.1 rejection — mitigations in this build (menu-level Delete Account, EN/FR/AR); resubmit for App Review from App Store Connect | TestFlight ✓ — App Store pending review submission |
+| YALA Driver — iOS | **1.4.6 / build 35** | CI `ios-driver.yml` via tag `driver-v1.4.6-b35` → **run SUCCESS** | — | **ON TESTFLIGHT** | Pending | TestFlight ✓ |
+| YALA Delivery — iOS | **1.0.8 / build 24** | CI `ios-delivery.yml` via tag `delivery-v1.0.8-r3-b24` → **run SUCCESS** | — | **ON TESTFLIGHT** | Pending | TestFlight ✓ |
 
 Version-code rationale: Play Console may already hold rider 47, driver 62, delivery 21
 (per CEO direction); TestFlight tags show iOS builds used through rider b53, driver b34,
 delivery b23 — all new builds use strictly higher codes.
+CI note: GitHub's `macos-26` pool runs one job at a time; queued sibling jobs were
+cancelled twice — resolved by serializing tag pushes (`-r2`, `-r3` suffixes; same
+version/build numbers, nothing had reached ASC so no duplicates).
 
 AAB artifacts:
 - `rider-app/android/app/build/outputs/bundle/release/app-release.aab` (14.4 MB)
@@ -54,7 +57,9 @@ AAB artifacts:
 
 - Backend: **1306 passed, 0 failed** (Python 3.12.10 + Django 4.2.30, `.release-test-venv`).
 - Frontend: all touched suites green.
-- Physical-device QA: not executed (no device available from this workstation) — reported, not bypassed.
+- Physical-device QA: **NOT PERFORMED** — explicitly waived by CEO authorization 2026-12-21
+  ("I authorize proceeding without additional physical-device QA. Document that it was
+  not performed."). Recorded here per that instruction.
 - Rider Guideline 2.1: mitigations in this release (menu-level Delete Account link → public
   deletion page, addressing likely 5.1.1(v) hold); resubmission requires App Store Connect access.
 
