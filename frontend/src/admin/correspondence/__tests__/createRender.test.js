@@ -73,8 +73,16 @@ const LOOKUPS = {
 const IDENTITY = {
   legal_name: "YALA TECHNOLOGIES – MAURITANIA SUARL",
   address_display: "Nouakchott",
-  email: "info@yalataxi.live",
+  email: "support@yalataxi.live",
   website: "yalataxi.live",
+  signatory: { name: "Housseinou Sakho" },
+  signatory_role: "Fondateur et Directeur Général",
+  signatory_profession: "Ingénieur en Informatique et Développeur Full Stack",
+  signatory_contact: [
+    "Email : sakho@yalataxi.live",
+    "Téléphone : +222 22 11 43 73",
+    "Site web : www.yalataxi.live",
+  ],
 };
 
 beforeEach(() => {
@@ -96,6 +104,10 @@ describe("CorrespondenceCenter create view", () => {
     expect(screen.getByText(/Letter type/i)).toBeInTheDocument();
     expect(container.querySelector(".corr-root.notranslate")).toBeInTheDocument();
     expect(container.querySelector(".corr-preview")).toBeInTheDocument();
+    const signatory = container.querySelector(".corr-preview__sign");
+    expect(signatory.querySelector("strong").textContent).toBe("Housseinou Sakho");
+    expect(signatory.textContent).toContain("Email : sakho@yalataxi.live");
+    expect(signatory.textContent).toContain("Téléphone : +222 22 11 43 73");
   });
 
   it("switches templates and applies subject/body to the draft", async () => {

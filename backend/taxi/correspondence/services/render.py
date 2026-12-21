@@ -217,16 +217,16 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         draw_aligned(f"Attachments: {document.attachments_note}", y, 9)
         y -= 16
 
-    if y < 100:
+    if y < 118:
         new_page()
         y = height - 112
 
     pdf.setFillColorRGB(*TEXT)
-    pdf.setFont(font_bold, 10)
-    pdf.drawString(18 * mm, 78, identity["signatory"]["name"])
-    pdf.setFont(font, 9)
-    pdf.drawString(18 * mm, 66, identity["signatory_role"])
-    pdf.drawString(18 * mm, 54, identity["signatory_profession"])
+    draw_aligned(identity["signatory"]["name"], 104, 10, bold=True)
+    draw_aligned(identity["signatory_role"], 94, 9)
+    draw_aligned(identity["signatory_profession"], 84, 9)
+    for index, contact in enumerate(identity.get("signatory_contact") or []):
+        draw_aligned(contact, 74 - index * 10, 9)
     pdf.rect(18 * mm, 28, 55 * mm, 22, stroke=1, fill=0)
     pdf.setFont(font, 8)
     pdf.drawString(20 * mm, 36, "Signature applied" if document.signature_applied else "Signature reserved")
@@ -280,7 +280,7 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
 <p>{escape(document.greeting)}</p>
 <p>{escape(document.body).replace(chr(10), '<br>')}</p>
 <p>{escape(document.closing)}</p>
-<p>{escape(identity['signatory']['name'])}<br>{escape(identity['signatory_role'])}<br>{escape(identity['signatory_profession'])}</p>
+<p><strong>{escape(identity['signatory']['name'])}</strong><br>{escape(identity['signatory_role'])}<br>{escape(identity['signatory_profession'])}<br>{'<br>'.join(escape(line) for line in (identity.get('signatory_contact') or []))}</p>
 <p>{escape(signature_line)}<br>{escape(stamp_line)}</p>
 <p>Verify: {escape(verification_url(document))}</p>
 <div class="foot">{escape(document.reference)} · Page 1</div>

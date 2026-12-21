@@ -34,8 +34,16 @@ COMPANY_IDENTITY = {
         },
         "profession": {
             "en": "Computer Engineer and Full Stack Developer",
-            "fr": "Ingénieur informaticien et développeur full stack",
-            "ar": "مهندس حاسوب ومطوّر متكامل",
+            "fr": "Ingénieur en Informatique et Développeur Full Stack",
+            "ar": "مهندس في المعلوماتية ومطوّر متكامل",
+        },
+        "email": "sakho@yalataxi.live",
+        "phone": "+222 22 11 43 73",
+        "website": "www.yalataxi.live",
+        "contact_labels": {
+            "en": ("Email:", "Phone:", "Website:"),
+            "fr": ("Email :", "Téléphone :", "Site web :"),
+            "ar": ("البريد الإلكتروني:", "الهاتف:", "الموقع الإلكتروني:"),
         },
     },
     "colors": {
@@ -125,6 +133,20 @@ def identity_for_language(language: str = "en") -> dict:
         "place_of_issuance_display": COMPANY_IDENTITY["place_of_issuance"][code],
         "signatory_role": COMPANY_IDENTITY["signatory"]["role"][code],
         "signatory_profession": COMPANY_IDENTITY["signatory"]["profession"][code],
+        "signatory_email": COMPANY_IDENTITY["signatory"]["email"],
+        "signatory_phone": COMPANY_IDENTITY["signatory"]["phone"],
+        "signatory_website": COMPANY_IDENTITY["signatory"]["website"],
+        "signatory_contact": [
+            f"{label} {value}"
+            for label, value in zip(
+                COMPANY_IDENTITY["signatory"]["contact_labels"][code],
+                (
+                    COMPANY_IDENTITY["signatory"]["email"],
+                    COMPANY_IDENTITY["signatory"]["phone"],
+                    COMPANY_IDENTITY["signatory"]["website"],
+                ),
+            )
+        ],
         "nif": nif,
         "registration_number": registration,
         "nif_status": "configured" if nif else "optional_pending",

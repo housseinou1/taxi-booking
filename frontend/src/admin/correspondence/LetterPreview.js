@@ -51,6 +51,11 @@ export default function LetterPreview({ identity, document }) {
             </strong>
             <div>{identity?.signatory_role || "Founder and CEO"}</div>
             <div>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>
+            {(identity?.signatory_contact || []).map((line) => (
+              <div key={line} className="notranslate" translate="no">
+                {line}
+              </div>
+            ))}
           </div>
           <div className="corr-preview__box">
             {document?.signature_applied
