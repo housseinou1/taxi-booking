@@ -1,8 +1,20 @@
 # FINAL PRODUCTION RELEASE REPORT — 2026-12-21
 
 Authorized by: Housseinou Sakho, Founder & CEO, YALA TECHNOLOGIES – MAURITANIA SUARL
-Release branch: `city/permanent-dedupe-live-contrast-20261217` (HEAD `4981289a`)
-Server checkout: `release-2026-12-21` @ `/opt/yala` (same HEAD)
+Release branch: `city/permanent-dedupe-live-contrast-20261217` (HEAD `5e20feff`)
+Server checkout: `release-2026-12-21` @ `/opt/yala`
+
+## CORRESPONDENCE HOTFIX — DEPLOYED (2026-12-21, commit `5e20feff`)
+
+- Root cause: Chrome page-translation wrapped text nodes in `<font>`; React's async
+  re-render after catalog/lookup loads then failed `insertBefore` → error boundary.
+- Fix: `<html translate="no">` + `meta google notranslate` in `index.html` and all 23
+  regenerated SEO shells; `notranslate` on `.corr-root`. Native EN/FR/AR unaffected.
+- Deployed: `main.ff0b2cc5.js` live on `www.yalataxi.live`; all 7 correspondence routes → 200;
+  catalog/identity/pdf/word APIs → 401 JSON (auth-gated, correct).
+- Workflow tests 7/7: render, template switch → subject/body/preview, draft save, EN↔AR RTL.
+- Coordination: Kiro owns letterhead/stamp integration — Devin touched only the root-div
+  attributes in `CorrespondenceCenter.js` to avoid collisions.
 
 ## PRODUCTION DEPLOYMENT — EXECUTED AND VERIFIED
 
