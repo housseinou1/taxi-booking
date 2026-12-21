@@ -69,20 +69,20 @@ New `backend/taxi/account_lifecycle/` app (in `INSTALLED_APPS`, mounted at `admi
 
 ## 8. Verification suite results
 
-**Backend** (`.codex-test-venv`, `DJANGO_DEBUG=True`):
+**Backend — supported environment (`.release-test-venv`: Python 3.12.10 + Django 4.2.30, exact codex-freeze package set, `DJANGO_DEBUG=True`):**
 
-- `account_lifecycle` (6), `test_availability` (7), courier e2e, document register, media security, driver test suite — **159 passed**.
-- 6 failures, all environmental, none in changed code:
-  - 5 × Django-admin view tests crash inside Django's own test client (`copy.copy(Context())` → `AttributeError: 'super' object has no attribute 'dicts'`) — a **Django 4.2.30 on Python 3.15.0b1** incompatibility, reproduced standalone. Re-run on a ≤3.13/3.14 interpreter (e.g. CI) and they should pass.
-  - 1 × Hypothesis `too_slow` health-check flake in `test_qr_properties` — **passes in isolation**.
+- **Full suite: 1306 passed, 0 failed** (+174 subtests) in ~21 min — `tests/` + `account_lifecycle/tests.py` + `taxi/drivers/tests/`.
+- The earlier 6 "environmental" failures are conclusively resolved: the 5 Django-admin template-copy crashes were the Django-4.2/Python-3.15b1 incompatibility (gone on 3.12) and the Hypothesis `too_slow` was a flake.
+- One real product bug was found and fixed during the port: `CertificatePrintOrder.receipt_number` was `unique + default ""`, so every second unpaid order collided on `""` — now nullable (migration `academy/0014`), issued receipts stay unique.
+- Stale test expectations updated to the CEO-approved behavior (Dec-5 fare table 100+10/km, CV price 300 MRU, certificate purchase/verify endpoint moves, service-gated issuance and entitlement grants, `admin_action` audit naming, idempotent document re-review, national-ID image rule). Timezone/env flakes hardened (`timezone.localdate()` fixtures; `override_settings` for `CASHLESS_POLICY_ENFORCED` and Moosyl sandbox creds so local `.env` can't flip assertions).
 
-**Frontend** (`npx jest`): apiConfig, SecureDocumentViewer, DriversManagement (25), RidersManagement, CouriersManagement, BottomSheet + property (31), courierModernization, DriverWalletCashOut — **all pass** (one prior failure resolved by the `resetMocks` fix).
+**Frontend** (`npx jest`): apiConfig, SecureDocumentViewer, DriversManagement (25), RidersManagement, CouriersManagement, BottomSheet + property (31), courierModernization, DriverWalletCashOut, appUpdate (21), RiderHamburgerMenu — **all pass**.
 
 ## 9. Outstanding items before release approval
 
 1. **Physical Android device QA** — emulator fixes verified; physical run still required for sign-off.
-2. **iOS TestFlight** — add repo secrets + trigger `workflow_dispatch` (section 2).
-3. **Rider App Store rejection (Guideline 2.1)** — unresolved, independent of build pipeline.
-4. **Working tree hygiene** — ~190 modified/untracked paths across several workstreams (cities, correspondence, documents, account_lifecycle) need staged commits/review before deploy; `.worktrees/` scratch dirs should be cleaned.
-5. **Legal self-service deletion path** — `perform_account_deletion` (legal app) anonymizes directly and does not flow through `account_lifecycle` dependency/audit machinery. Pre-existing behavior was intentionally left unchanged per the "no business-rule changes" constraint — flag for CEO decision whether user-initiated deletion should be unified into the lifecycle system in a follow-up.
-6. **Test interpreter** — recommend pinning the backend test runner to Python ≤3.14 (3.15.0b1 breaks Django 4.2 template-context copying in admin-view tests only).
+2. **iOS TestFlight** — add repo secrets + trigger `workflow_dispatch` (section 2); `gh` CLI on this workstation is unauthenticated so secret presence could not be verified.
+3. **Rider App Store rejection (Guideline 2.1)** — mitigation shipped: discoverable in-app "Delete account" entry in the rider hamburger menu (EN/FR/AR) linked to the public deletion page, matching the driver/courier apps; reviewer needs a working test account + fresh screenshots at resubmission.
+4. **Deploy-time migrations** — apply `account_lifecycle/0001`, `academy/0014` (receipt_number) and `correspondence` tables; confirm `token_blacklist` migrations ran.
+5. ~~Legal self-service deletion path~~ — **DONE**: `perform_account_deletion` now delegates to `account_lifecycle.self_service_anonymize` (dependency gate, archive snapshot, identity hold, session revocation, audit); call sites restore request status on `LifecycleError`.
+6. ~~Test interpreter~~ — **DONE**: suite runs green on Python 3.12.10 (`.release-test-venv`); recommend CI pin to ≤3.14.
