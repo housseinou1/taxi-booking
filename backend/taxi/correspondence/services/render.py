@@ -36,10 +36,11 @@ def _register_fonts() -> None:
     assets = Path(__file__).resolve().parents[1] / "assets"
     candidates = [
         (Path(r"C:\Windows\Fonts\arial.ttf"), Path(r"C:\Windows\Fonts\arialbd.ttf")),
-        (assets / "NotoNaskhArabic-Regular.ttf", assets / "NotoNaskhArabic-Regular.ttf"),
         (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")),
         (Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"), Path("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf")),
+        # Arabic-only fonts: last resort — they lack Latin glyphs entirely.
         (Path("/app/academy/fonts/NotoNaskhArabic-Regular.ttf"), Path("/app/academy/fonts/NotoNaskhArabic-Regular.ttf")),
+        (assets / "NotoNaskhArabic-Regular.ttf", assets / "NotoNaskhArabic-Regular.ttf"),
     ]
     for regular, bold in candidates:
         if regular.exists():
