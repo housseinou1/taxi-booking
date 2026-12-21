@@ -178,6 +178,15 @@ def transition(
             )
         if not document.stamp_applied:
             raise WorkflowError("The company stamp must be applied before issuance.", 409)
+        # Refuse issuance when the official artwork itself is unavailable —
+        # an issued letter must always carry the real signature and stamp.
+        from correspondence.services.render import signature_artwork_bytes, stamp_artwork_path
+
+        if stamp_artwork_path() is None or signature_artwork_bytes() is None:
+            raise WorkflowError(
+                "The official signature or company stamp artwork is not available on this server.",
+                409,
+            )
         if not document.signature_applied:
             # The CEO signature is applied automatically at issuance when the
             # issuing user holds CEO signature authorization — no separate

@@ -217,6 +217,12 @@
   min-height: 40px;
 }
 
+.corr-root :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .corr-root input:focus,
 .corr-root select:focus,
 .corr-root textarea:focus {

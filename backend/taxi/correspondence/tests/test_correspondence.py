@@ -33,6 +33,19 @@ class CorrespondenceWorkflowTests(TestCase):
             pk=1,
             defaults={"nif": "TEST-NIF-0001", "registration_number": "TEST-RC-0001"},
         )
+        # Issuance requires the official signature artwork to exist — stage one.
+        import io
+
+        from employees.models import IdCardOfficialSettings
+        from employees.services import ceo_signature_storage
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGBA", (16, 8), (0, 0, 0, 255)).save(buf, "PNG")
+        key = ceo_signature_storage.save_ceo_signature(buf.getvalue())
+        IdCardOfficialSettings.objects.update_or_create(
+            pk=1, defaults={"ceo_signature_key": key}
+        )
 
     def test_reference_format_and_uniqueness(self):
         first = allocate_reference("hr")
@@ -383,6 +396,7 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertFalse(internal.data["requires_company_identifiers"])
         self.assertFalse(internal.data["issuance_blocked"])
         internal_pk = internal.data["id"]
+        self._configure_identity()
         for status in ("pending_approval", "approved", "signed", "issued"):
             response = self.client.post(
                 f"/correspondence/documents/{internal_pk}/transition/",

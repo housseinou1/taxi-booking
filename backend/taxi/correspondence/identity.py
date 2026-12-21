@@ -129,9 +129,9 @@ META_LABELS = {
         "subject": "Subject:",
         "attachments": "Attachments:",
         "signature_applied": "Signature applied",
-        "signature_reserved": "Signature reserved",
+        "signature_reserved": "Official signature will be applied automatically upon authorized issuance",
         "stamp_applied": "Stamp applied",
-        "stamp_reserved": "Stamp reserved",
+        "stamp_reserved": "Official company stamp will be applied automatically upon approval",
     },
     "fr": {
         "reference": "Référence :",
@@ -141,9 +141,9 @@ META_LABELS = {
         "subject": "Objet :",
         "attachments": "Pièces jointes :",
         "signature_applied": "Signature apposée",
-        "signature_reserved": "Espace réservé à la signature",
+        "signature_reserved": "La signature officielle sera apposée automatiquement à l'émission autorisée",
         "stamp_applied": "Cachet apposé",
-        "stamp_reserved": "Espace réservé au cachet",
+        "stamp_reserved": "Le cachet officiel sera apposé automatiquement à l'approbation",
     },
     "ar": {
         "reference": "المرجع:",
@@ -153,9 +153,9 @@ META_LABELS = {
         "subject": "الموضوع:",
         "attachments": "المرفقات:",
         "signature_applied": "تم التوقيع",
-        "signature_reserved": "مكان مخصص للتوقيع",
+        "signature_reserved": "سيتم تطبيق التوقيع الرسمي تلقائيًا عند الإصدار المعتمد",
         "stamp_applied": "تم ختم الشركة",
-        "stamp_reserved": "مكان مخصص لختم الشركة",
+        "stamp_reserved": "سيتم تطبيق ختم الشركة الرسمي تلقائيًا عند الاعتماد",
     },
 }
 
