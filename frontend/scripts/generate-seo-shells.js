@@ -510,6 +510,7 @@ function renderHead(route) {
   return [
     '    <meta charset="utf-8" />',
     '    <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    '    <meta name="google" content="notranslate" />',
     `    <title>${esc(route.title)}</title>`,
     `    <meta name="description" content="${esc(route.description)}" />`,
     '    <meta name="robots" content="index, follow, max-image-preview:large" />',
@@ -555,7 +556,7 @@ function renderShell(baseHtml, route) {
   const scripts = (baseHtml.match(/<script[^>]+src="[^"]*"[^>]*><\/script>/g) || []).join("\n    ");
 
   return baseHtml
-    .replace(/<html[^>]*>/, '<html lang="en">')
+    .replace(/<html[^>]*>/, '<html lang="en" translate="no">')
     .replace(
       /<head>[\s\S]*?<\/head>/,
       `<head>\n${renderHead(route)}\n    ${preloads}\n    ${stylesheets}\n    ${scripts}\n  </head>`

@@ -1,0 +1,134 @@
+import React from "react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+
+jest.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (_key, options) => (options && options.defaultValue) || _key,
+    i18n: { language: "en", changeLanguage: jest.fn() },
+  }),
+}));
+
+jest.mock("../correspondenceApi", () => ({
+  fetchCorrespondenceCatalog: jest.fn(),
+  fetchCorrespondenceLookups: jest.fn(),
+  fetchCorrespondenceIdentity: jest.fn(),
+  fetchCorrespondenceDashboard: jest.fn(),
+  fetchCorrespondenceDocuments: jest.fn(),
+  createCorrespondenceDocument: jest.fn(),
+  updateCorrespondenceDocument: jest.fn(),
+  createCustomTemplate: jest.fn(),
+  downloadCorrespondencePdf: jest.fn(),
+  downloadCorrespondenceWord: jest.fn(),
+  fetchCorrespondenceDocument: jest.fn(),
+  fetchSharedCorrespondence: jest.fn(),
+  shareCorrespondenceDocument: jest.fn(),
+  transitionCorrespondenceDocument: jest.fn(),
+  updateCorrespondenceIdentity: jest.fn(),
+  downloadBlob: jest.fn(),
+}));
+
+import CorrespondenceCenter from "../CorrespondenceCenter";
+import {
+  fetchCorrespondenceCatalog,
+  fetchCorrespondenceLookups,
+  fetchCorrespondenceIdentity,
+  fetchCorrespondenceDashboard,
+  fetchCorrespondenceDocuments,
+  createCorrespondenceDocument,
+} from "../correspondenceApi";
+
+const CATALOG = {
+  categories: [
+    { key: "administration", label: "Administration", prefix: "ADM" },
+    { key: "custom", label: "Custom", prefix: "CUS" },
+  ],
+  templates: [
+    {
+      key: "official_administrative_letter",
+      category: "administration",
+      name: "Official Letter",
+      subject: "Official subject",
+      body: "Dear Sir or Madam,",
+    },
+    {
+      key: "second_template",
+      category: "administration",
+      name: "Second Template",
+      subject: "Second subject",
+      body: "Second body",
+    },
+  ],
+  custom_templates: [],
+};
+
+const LOOKUPS = {
+  departments: ["Administration", "Operations"],
+  cities: ["Nouakchott", "Nouadhibou"],
+  employees: [{ kind: "employee", id: 1, name: "A Staff" }],
+  drivers: [{ kind: "driver", id: 7, name: "B Driver" }],
+  couriers: [],
+  ambassadors: [],
+};
+
+const IDENTITY = {
+  legal_name: "YALA TECHNOLOGIES – MAURITANIA SUARL",
+  address_display: "Nouakchott",
+  email: "info@yalataxi.live",
+  website: "yalataxi.live",
+};
+
+beforeEach(() => {
+  fetchCorrespondenceCatalog.mockResolvedValue({ data: CATALOG });
+  fetchCorrespondenceLookups.mockResolvedValue({ data: LOOKUPS });
+  fetchCorrespondenceIdentity.mockResolvedValue({ data: IDENTITY });
+  fetchCorrespondenceDashboard.mockResolvedValue({ data: { counts: {} } });
+  fetchCorrespondenceDocuments.mockResolvedValue({ data: [] });
+  createCorrespondenceDocument.mockResolvedValue({ data: { id: 5 } });
+});
+
+const optionFor = (value) => document.querySelector(`option[value="${value}"]`);
+
+describe("CorrespondenceCenter create view", () => {
+  it("renders the create letter page without crashing", async () => {
+    const { container } = render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
+    await waitFor(() => expect(optionFor("second_template")).toBeInTheDocument());
+    expect(screen.getByText(/Document category/i)).toBeInTheDocument();
+    expect(screen.getByText(/Letter type/i)).toBeInTheDocument();
+    expect(container.querySelector(".corr-root.notranslate")).toBeInTheDocument();
+    expect(container.querySelector(".corr-preview")).toBeInTheDocument();
+  });
+
+  it("switches templates and applies subject/body to the draft", async () => {
+    render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
+    await waitFor(() => expect(optionFor("second_template")).toBeInTheDocument());
+    fireEvent.change(optionFor("second_template").closest("select"), {
+      target: { value: "second_template" },
+    });
+    await waitFor(() => {
+      const inputs = Array.from(document.querySelectorAll(".corr-form input"));
+      expect(inputs.some((el) => el.value === "Second subject")).toBe(true);
+    });
+    expect(document.querySelector(".corr-preview").textContent).toContain("Second subject");
+  });
+
+  it("supports Arabic RTL mode", async () => {
+    const { container } = render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
+    await waitFor(() => expect(screen.getByText(/Letter type/i)).toBeInTheDocument());
+    const langSelect = container.querySelector(".corr-header select");
+    fireEvent.change(langSelect, { target: { value: "ar" } });
+    await waitFor(() => expect(container.querySelector(".corr-root")).toHaveAttribute("dir", "rtl"));
+    fireEvent.change(langSelect, { target: { value: "en" } });
+    await waitFor(() => expect(container.querySelector(".corr-root")).toHaveAttribute("dir", "ltr"));
+  });
+
+  it("saves a draft through the create endpoint", async () => {
+    render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
+    await waitFor(() => expect(screen.getByText(/Save draft/i)).toBeInTheDocument());
+    fireEvent.click(screen.getByText(/Save draft/i));
+    await waitFor(() =>
+      expect(createCorrespondenceDocument).toHaveBeenCalledWith(
+        expect.objectContaining({ direction: "outgoing", template_key: "official_administrative_letter" })
+      )
+    );
+  });
+});

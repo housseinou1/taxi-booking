@@ -353,7 +353,7 @@ export default function CorrespondenceCenter({ pathname }) {
   };
 
   return (
-    <div className="corr-root" dir={language === "ar" ? "rtl" : "ltr"}>
+    <div className="corr-root notranslate" translate="no" dir={language === "ar" ? "rtl" : "ltr"}>
       <header className="corr-header">
         <div>
           <h2>{t("correspondence.title", { defaultValue: "Administrative Correspondence & Documents" })}</h2>
