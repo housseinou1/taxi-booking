@@ -139,6 +139,8 @@
   margin-top: 6px;
   font-size: 0.86rem;
   line-height: 1.35;
+  color: var(--hr-white);
+  opacity: 0.95;
 }
 
 .yala-hr__card--alert {

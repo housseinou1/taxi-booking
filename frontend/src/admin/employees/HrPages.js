@@ -21,6 +21,7 @@ import {
 } from "./employeesApi";
 import { createLeave, decideLeave, fetchDashboard, fetchLeave, LEAVE_TYPES } from "./attendanceApi";
 import HrChrome, { useHrLang } from "./HrChrome";
+import SecureDocumentViewer from "../documents/SecureDocumentViewer";
 import {
   Collapsible,
   CountTable,
@@ -557,6 +558,7 @@ function DocumentsBody() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [verification, setVerification] = useState("");
+  const [viewer, setViewer] = useState(null);
 
   const searched = useFilteredRows(
     rows,
@@ -599,10 +601,17 @@ function DocumentsBody() {
   async function open(row) {
     setMessage("");
     try {
-      const res = await fetchDocumentFile(row.id);
-      const url = URL.createObjectURL(res.data);
-      window.open(url, "_blank", "noopener");
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const fileRows = visible.filter((item) => item.has_file);
+      const index = Math.max(0, fileRows.findIndex((item) => item.id === row.id));
+      setViewer({
+        index,
+        items: fileRows.map((item) => ({
+          id: item.id,
+          label: item.title || `Document ${item.id}`,
+          downloadName: item.title || `hr-document-${item.id}`,
+          loadBlob: async () => (await fetchDocumentFile(item.id)).data,
+        })),
+      });
     } catch (err) {
       setMessage(errorText(err, t));
     }
@@ -698,6 +707,12 @@ function DocumentsBody() {
           </table>
         </div>
       </Collapsible>
+      <SecureDocumentViewer
+        open={Boolean(viewer)}
+        items={viewer?.items || []}
+        index={viewer?.index || 0}
+        onClose={() => setViewer(null)}
+      />
     </>
   );
 }

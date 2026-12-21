@@ -44,8 +44,12 @@ export default function AdminHeader({ onOpenMobileNav }) {
           <img src="/yala-admin-logo.png" alt="" className="admin-shell__logo" />
           <MauritaniaFlag className="admin-shell__brand-flag" />
           <div>
-            <div className="admin-shell__brand-title">YALA TECHNOLOGIES</div>
-            <div className="admin-shell__brand-sub">Ride • Delivery • Operations</div>
+            <div className="admin-shell__brand-title notranslate" translate="no">
+              YALA TECHNOLOGIES – MAURITANIA SUARL
+            </div>
+            <div className="admin-shell__brand-sub">
+              Professionalism • Innovation • Organization • Security • Reliability • Excellence
+            </div>
           </div>
         </div>
       </div>

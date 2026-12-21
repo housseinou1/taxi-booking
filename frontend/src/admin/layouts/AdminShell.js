@@ -22,6 +22,7 @@ import "./AdminShell.css";
 import "./theme/mauritaniaAdminTheme.css";
 import "./theme/adminThemeEnforcement.css";
 import "./theme/yalaAdminTricolor.css";
+import "./theme/adminContentContrast.css";
 
 function AdminShellInner({ pathname, title, children }) {
   const {

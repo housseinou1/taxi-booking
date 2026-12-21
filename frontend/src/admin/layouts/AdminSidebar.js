@@ -140,7 +140,7 @@ export default function AdminSidebar({ pathname, mobileOpen, onMobileClose }) {
           <div className="admin-shell__sidebar-brand">
             <MauritaniaFlag className="admin-shell__sidebar-brand-flag" />
             <span className="admin-shell__sidebar-brand-text">
-              <span className="admin-shell__sidebar-brand-name">YALA TECHNOLOGIES</span>
+              <span className="admin-shell__sidebar-brand-name">YALA TECHNOLOGIES – MAURITANIA SUARL</span>
               <span className="admin-shell__sidebar-brand-sub">Fast • Safe • Reliable</span>
             </span>
           </div>

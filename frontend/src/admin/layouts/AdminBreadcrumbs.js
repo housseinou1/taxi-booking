@@ -32,6 +32,13 @@ const LABELS = {
   merchants: "Merchants",
   directory: "Directory",
   cities: "Cities",
+  correspondence: "Correspondence",
+  create: "Create a Letter",
+  templates: "Document Templates",
+  incoming: "Incoming Correspondence",
+  outgoing: "Outgoing Correspondence",
+  pending: "Pending Approvals",
+  archives: "Document Archives",
 };
 
 export function buildBreadcrumbs(pathname) {
@@ -46,7 +53,9 @@ export function buildBreadcrumbs(pathname) {
     acc += `/${segment}`;
     const path = `/admin${acc}`;
     const label =
-      LABELS[segment] || segment.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      segment === "archives" && !parts.includes("correspondence")
+        ? "Account Archives"
+        : LABELS[segment] || segment.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     crumbs.push({ label, path });
   }
   return crumbs;

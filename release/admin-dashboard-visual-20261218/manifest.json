@@ -1,0 +1,112 @@
+[
+  {
+    "department": "National Overview",
+    "path": "/admin",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "01-national-overview-desktop.png",
+      "tablet": "01-national-overview-tablet.png",
+      "mobile": "01-national-overview-mobile.png"
+    }
+  },
+  {
+    "department": "City Management",
+    "path": "/admin/cities",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "02-city-management-desktop.png",
+      "tablet": "02-city-management-tablet.png",
+      "mobile": "02-city-management-mobile.png"
+    }
+  },
+  {
+    "department": "Driver Management",
+    "path": "/admin/drivers",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "03-driver-management-desktop.png",
+      "tablet": "03-driver-management-tablet.png",
+      "mobile": "03-driver-management-mobile.png"
+    }
+  },
+  {
+    "department": "Rider Management",
+    "path": "/admin/riders",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "04-rider-management-desktop.png",
+      "tablet": "04-rider-management-tablet.png",
+      "mobile": "04-rider-management-mobile.png"
+    }
+  },
+  {
+    "department": "Delivery Management",
+    "path": "/admin/delivery/couriers",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "05-delivery-management-desktop.png",
+      "tablet": "05-delivery-management-tablet.png",
+      "mobile": "05-delivery-management-mobile.png"
+    }
+  },
+  {
+    "department": "Ambassador Management",
+    "path": "/admin/ambassadors",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "06-ambassador-management-desktop.png",
+      "tablet": "06-ambassador-management-tablet.png",
+      "mobile": "06-ambassador-management-mobile.png"
+    }
+  },
+  {
+    "department": "Financial Management",
+    "path": "/admin/ops-center/finance",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "07-financial-management-desktop.png",
+      "tablet": "07-financial-management-tablet.png",
+      "mobile": "07-financial-management-mobile.png"
+    }
+  },
+  {
+    "department": "Trust & Safety",
+    "path": "/admin/trust-safety",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "08-trust-safety-desktop.png",
+      "tablet": "08-trust-safety-tablet.png",
+      "mobile": "08-trust-safety-mobile.png"
+    }
+  },
+  {
+    "department": "Human Resources Management",
+    "path": "/admin/hr",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "09-human-resources-desktop.png",
+      "tablet": "09-human-resources-tablet.png",
+      "mobile": "09-human-resources-mobile.png"
+    }
+  },
+  {
+    "department": "System Administration",
+    "path": "/admin/status",
+    "title": "YALA Technologies – Mauritania",
+    "brand": "YALA TECHNOLOGIES – MAURITANIA SUARL",
+    "files": {
+      "desktop": "10-system-administration-desktop.png",
+      "tablet": "10-system-administration-tablet.png",
+      "mobile": "10-system-administration-mobile.png"
+    }
+  }
+]

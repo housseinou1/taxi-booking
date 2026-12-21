@@ -323,8 +323,11 @@ export function verifyDocument(id, status) {
   return authenticatedApi.post(`${BASE}/documents/${id}/verify/`, { status });
 }
 
-export function fetchDocumentFile(id) {
-  return authenticatedApi.get(`${BASE}/documents/${id}/file/`, { responseType: "blob" });
+export async function fetchDocumentFile(id) {
+  const response = await authenticatedApi.get(`${BASE}/documents/${id}/file/`, { responseType: "blob" });
+  const { ensureDocumentBlob } = await import("../documents/documentBlob");
+  response.data = await ensureDocumentBlob(response.data);
+  return response;
 }
 
 export function approvePayrollPeriod(id) {

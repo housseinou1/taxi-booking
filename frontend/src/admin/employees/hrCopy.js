@@ -3,7 +3,7 @@ import { FINAL_COPY } from "./hrCopyFinal";
 
 export const HR_COPY = {
   en: {
-    group: "Human Resources Management",
+    group: "HR Management",
     "hr-dashboard": "HR Dashboard",
     "hr-employees": "Employee Management",
     "hr-directory": "Employee Directory",
@@ -206,7 +206,7 @@ export const HR_COPY = {
     cardsReplaced: "Replacement ID cards",
   },
   fr: {
-    group: "Gestion des ressources humaines",
+    group: "Gestion RH",
     "hr-dashboard": "Tableau de bord RH",
     "hr-employees": "Gestion des employés",
     "hr-directory": "Annuaire des employés",

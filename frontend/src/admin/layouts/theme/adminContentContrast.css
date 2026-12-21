@@ -1,0 +1,622 @@
+/**
+ * YALA Admin — global readability & corporate content surfaces.
+ * Loaded last (after yalaAdminTricolor.css).
+ *
+ * Chrome (header / nav / footer / green KPI tiles): gold & white on #006233.
+ * Page content (all departments): dark text on white / light surfaces.
+ */
+
+.admin-shell {
+  --yala-mr-flag-green: #006233;
+  --yala-mr-flag-gold: #ffc400;
+  --yala-mr-flag-red: #d01c1f;
+
+  --admin-content-bg: #f4f7f5;
+  --admin-content-surface: #ffffff;
+  --admin-content-text: #111827;
+  --admin-content-muted: #374151;
+  --admin-content-heading: #006233;
+  --admin-content-border: rgba(0, 98, 51, 0.16);
+  --admin-content-border-strong: rgba(0, 98, 51, 0.28);
+
+  /* Remap shared library tokens so department modules inherit readable light theme */
+  --admin-bg: #f4f7f5;
+  --admin-panel: #ffffff;
+  --admin-surface: #ffffff;
+  --admin-surface-alt: #ffffff;
+  --admin-text: #111827;
+  --admin-text-muted: #374151;
+  --admin-border: rgba(0, 98, 51, 0.16);
+  --admin-accent: #ffc400;
+  --admin-accent-text: #006233;
+  --admin-accent-contrast: #004225;
+}
+
+/* Drivers / riders / similar modules that redefine dark tokens locally */
+.admin-shell .drivers-management,
+.admin-shell .riders-management,
+.admin-shell .delivery-admin,
+.admin-shell .ambassador-admin,
+.admin-shell .finance-ops,
+.admin-shell .trust-safety-page,
+.admin-shell .hr-section,
+.admin-shell .hr-page {
+  --admin-bg: #f4f7f5;
+  --admin-panel: #ffffff;
+  --admin-border: rgba(0, 98, 51, 0.16);
+  --admin-text: #111827;
+  --admin-text-muted: #374151;
+  --admin-accent: #ffc400;
+  --admin-accent-text: #006233;
+  --admin-accent-contrast: #004225;
+  --admin-accent-soft: rgba(255, 196, 0, 0.18);
+  color: #111827 !important;
+  background: transparent !important;
+}
+
+/* ── Content canvas (every department) ───────────────────────────────────── */
+.admin-shell__main,
+.admin-shell__content,
+.admin-shell__enterprise-module,
+.admin-shell__legacy-module,
+.admin-shell__enterprise-module .admin-ds-page,
+.admin-shell__enterprise-module .admin-module-page,
+.admin-shell__enterprise-module .admin-module-layout,
+.admin-shell__enterprise-module .admin-module-layout__body,
+.admin-shell__enterprise-module [class*="-page"]:not(.admin-kpi):not(.courier-dash) {
+  background: var(--admin-content-bg) !important;
+  color: var(--admin-content-text) !important;
+}
+
+.admin-shell__enterprise-module .admin-ds-page,
+.admin-shell__enterprise-module .admin-module-page,
+.admin-shell__enterprise-module [class*="-page"]:not(.admin-kpi):not(.courier-dash) {
+  border: 1px solid var(--admin-content-border) !important;
+  border-top: 3px solid var(--yala-mr-flag-gold) !important;
+  border-right: 2px solid rgba(208, 28, 31, 0.45) !important;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.admin-shell__main h1,
+.admin-shell__main h2,
+.admin-shell__main h3,
+.admin-shell__main h4,
+.admin-shell__main h5,
+.admin-shell__enterprise-module h1,
+.admin-shell__enterprise-module h2,
+.admin-shell__enterprise-module h3,
+.admin-shell__enterprise-module h4,
+.admin-shell__enterprise-module h5,
+.admin-shell__page-title {
+  color: var(--admin-content-heading) !important;
+  border-bottom-color: rgba(208, 28, 31, 0.35);
+}
+
+/* Page chrome titles sit on dark green — gold/white, never dark-on-dark */
+.admin-shell__enterprise-module .admin-module-layout__header {
+  background: #006233 !important;
+  border: 1px solid rgba(255, 196, 0, 0.45) !important;
+  border-left: 4px solid #d01c1f !important;
+  color: #f8faf5 !important;
+}
+
+.admin-shell__enterprise-module .admin-module-layout__title,
+.admin-shell__enterprise-module .admin-module-layout__header h1,
+.admin-shell__enterprise-module .admin-module-layout__header h2,
+.admin-shell__enterprise-module .admin-module-layout__header h3 {
+  color: #ffc400 !important;
+  border-bottom: none !important;
+}
+
+.admin-shell__enterprise-module .admin-module-layout__subtitle,
+.admin-shell__enterprise-module .admin-module-layout__header p,
+.admin-shell__enterprise-module .admin-module-layout__header span {
+  color: #f8faf5 !important;
+  opacity: 0.95;
+}
+
+.admin-shell__enterprise-module .admin-module-layout__subtitle,
+.admin-shell__main p,
+.admin-shell__main label,
+.admin-shell__main span,
+.admin-shell__main td,
+.admin-shell__main th,
+.admin-shell__main li,
+.admin-shell__main small,
+.admin-shell__main .muted,
+.admin-shell__main .hint,
+.admin-shell__main .admin-muted,
+.admin-shell__enterprise-module p,
+.admin-shell__enterprise-module label,
+.admin-shell__enterprise-module span,
+.admin-shell__enterprise-module td,
+.admin-shell__enterprise-module th,
+.admin-shell__enterprise-module li,
+.admin-shell__enterprise-module small,
+.admin-shell__enterprise-module .muted,
+.admin-shell__enterprise-module .hint,
+.admin-shell__enterprise-module .admin-muted {
+  color: var(--admin-content-text);
+}
+
+.admin-shell__main .cmc-hint,
+.admin-shell__main .admin-muted,
+.admin-shell__enterprise-module .admin-muted,
+.admin-shell__enterprise-module .hint {
+  color: var(--admin-content-muted) !important;
+}
+
+/* ── Forms, selects, searchable dropdowns ────────────────────────────────── */
+.admin-shell__main input,
+.admin-shell__main select,
+.admin-shell__main textarea,
+.admin-shell__enterprise-module input,
+.admin-shell__enterprise-module select,
+.admin-shell__enterprise-module textarea,
+.admin-shell__main .ss__trigger,
+.admin-shell__enterprise-module .ss__trigger,
+.admin-shell__main .ss__search-input,
+.admin-shell__enterprise-module .ss__search-input {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border-color: var(--admin-content-border-strong) !important;
+}
+
+.admin-shell__main input::placeholder,
+.admin-shell__main textarea::placeholder,
+.admin-shell__enterprise-module input::placeholder,
+.admin-shell__enterprise-module textarea::placeholder,
+.admin-shell__main .ss__value--placeholder,
+.admin-shell__enterprise-module .ss__value--placeholder {
+  color: #6b7280 !important;
+  opacity: 1 !important;
+}
+
+.admin-shell__main option,
+.admin-shell__enterprise-module option {
+  background: #ffffff;
+  color: #111827;
+}
+
+.admin-shell__main .ss__label,
+.admin-shell__enterprise-module .ss__label,
+.admin-shell__main .ss__value,
+.admin-shell__enterprise-module .ss__value,
+.admin-shell__main .ss__option-label,
+.admin-shell__enterprise-module .ss__option-label,
+.admin-shell__main .ss__option-main,
+.admin-shell__enterprise-module .ss__option-main {
+  color: #111827 !important;
+}
+
+.admin-shell__main .ss__hint,
+.admin-shell__enterprise-module .ss__hint,
+.admin-shell__main .ss__option-hint,
+.admin-shell__enterprise-module .ss__option-hint {
+  color: #374151 !important;
+}
+
+.admin-shell__main .ss__popup,
+.admin-shell__enterprise-module .ss__popup,
+.admin-shell__main .ss__list,
+.admin-shell__enterprise-module .ss__list {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid var(--admin-content-border-strong) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+}
+
+.admin-shell__main .ss__option,
+.admin-shell__enterprise-module .ss__option {
+  color: #111827 !important;
+}
+
+.admin-shell__main .ss__option--active,
+.admin-shell__main .ss__option:hover,
+.admin-shell__enterprise-module .ss__option--active,
+.admin-shell__enterprise-module .ss__option:hover {
+  background: #eef5f0 !important;
+  color: #006233 !important;
+}
+
+/* ── Tables ──────────────────────────────────────────────────────────────── */
+.admin-shell__main table,
+.admin-shell__enterprise-module table {
+  background: var(--admin-content-surface) !important;
+  color: var(--admin-content-text) !important;
+}
+
+.admin-shell__main thead th,
+.admin-shell__enterprise-module thead th,
+.admin-shell thead th {
+  background: #eef5f0 !important;
+  color: #006233 !important;
+  border-bottom: 2px solid rgba(208, 28, 31, 0.35) !important;
+  font-weight: 700;
+}
+
+.admin-shell__main tbody td,
+.admin-shell__enterprise-module tbody td {
+  color: #111827 !important;
+  border-color: rgba(0, 98, 51, 0.1) !important;
+}
+
+.admin-shell__main tbody tr:nth-child(even) td,
+.admin-shell__enterprise-module tbody tr:nth-child(even) td {
+  background: #fafcfb;
+}
+
+/* ── Cards / panels / modals ─────────────────────────────────────────────── */
+.admin-shell__main .admin-card,
+.admin-shell__main .admin-panel,
+.admin-shell__main .cmc-metric-card,
+.admin-shell__main .cmc-op-stat,
+.admin-shell__main .cmc-card,
+.admin-shell__main .cmc-modal,
+.admin-shell__main [class*="modal"]:not(.admin-shell__session-warning),
+.admin-shell__enterprise-module .admin-card,
+.admin-shell__enterprise-module .admin-panel,
+.admin-shell__enterprise-module .cmc-card,
+.admin-shell__enterprise-module [class*="-card"]:not(.admin-kpi):not(.fleet-kpi):not(.yah-kpi),
+.admin-shell__enterprise-module [class*="modal"] {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border-color: var(--admin-content-border);
+}
+
+.admin-shell__main .cmc-modal h3,
+.admin-shell__enterprise-module [class*="modal"] h3,
+.admin-shell__enterprise-module [class*="modal"] h2 {
+  color: #006233 !important;
+}
+
+/* Status badges remain readable */
+.admin-shell__main .badge,
+.admin-shell__enterprise-module .badge,
+.admin-shell__main [class*="status"],
+.admin-shell__enterprise-module [class*="status"] {
+  font-weight: 700;
+}
+
+/* Validation */
+.admin-shell__main .cmc-error,
+.admin-shell__main .error,
+.admin-shell__main .field-error,
+.admin-shell__enterprise-module .error,
+.admin-shell__enterprise-module .field-error {
+  color: #d01c1f !important;
+}
+
+/* ── Buttons on light content ────────────────────────────────────────────── */
+.admin-shell__main .admin-lib-btn--primary,
+.admin-shell__main .admin-lib-btn[data-variant="primary"],
+.admin-shell__main button[class*="btn-primary"],
+.admin-shell__main .cmc-btn-primary,
+.admin-shell__enterprise-module .admin-lib-btn--primary,
+.admin-shell__enterprise-module button[class*="btn-primary"],
+.admin-shell__enterprise-module .cmc-btn-primary {
+  background: linear-gradient(180deg, #ffc400, #e0ad00) !important;
+  color: #004225 !important;
+  border: 1px solid rgba(208, 28, 31, 0.35) !important;
+  font-weight: 700;
+}
+
+.admin-shell__main .cmc-btn-ghost,
+.admin-shell__main button[class*="btn-ghost"],
+.admin-shell__main button[class*="btn-secondary"],
+.admin-shell__enterprise-module .cmc-btn-ghost,
+.admin-shell__enterprise-module button[class*="btn-ghost"],
+.admin-shell__enterprise-module button[class*="btn-secondary"] {
+  background: #ffffff !important;
+  color: #006233 !important;
+  border: 1px solid var(--admin-content-border-strong) !important;
+}
+
+/* ── Green KPI tiles keep gold/white (intentional corporate chrome) ──────── */
+.admin-shell .admin-kpi,
+.admin-shell .admin-kpi--clickable,
+.admin-shell .fleet-kpi,
+.admin-shell .yah-kpi,
+.admin-shell .yah-embedded--exec .yah-kpi {
+  color: #f8faf5 !important;
+}
+
+.admin-shell .admin-kpi span,
+.admin-shell .admin-kpi strong,
+.admin-shell .fleet-kpi span,
+.admin-shell .fleet-kpi strong,
+.admin-shell .yah-kpi span,
+.admin-shell .yah-kpi strong {
+  color: inherit;
+}
+
+.admin-shell .admin-kpi__label,
+.admin-shell .fleet-kpi__label,
+.admin-shell .yah-kpi__label {
+  color: #ffc400 !important;
+}
+
+.admin-shell .admin-kpi__value,
+.admin-shell .fleet-kpi__value,
+.admin-shell .yah-kpi__value {
+  color: #ffc400 !important;
+}
+
+.admin-shell .admin-kpi__subtitle,
+.admin-shell .fleet-kpi__sub,
+.admin-shell .fleet-kpi__unit {
+  color: #f8faf5 !important;
+  opacity: 0.92;
+}
+
+/* ── Header / nav / footer chrome ────────────────────────────────────────── */
+.admin-shell__header,
+.admin-shell__primary-nav,
+.admin-shell__flag-footer {
+  color: #f8faf5;
+}
+
+.admin-shell__brand-title {
+  color: #ffc400 !important;
+  font-weight: 800;
+}
+
+.admin-shell__brand-sub {
+  color: #f8faf5 !important;
+  opacity: 0.92;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.admin-shell__primary-nav a,
+.admin-shell__primary-nav button,
+.admin-shell__header a,
+.admin-shell__header button:not(.ss__trigger) {
+  color: #ffc400;
+}
+
+.admin-shell__primary-nav a.is-active,
+.admin-shell__primary-nav button.is-active,
+.admin-shell__primary-nav [aria-current="page"] {
+  color: #ffffff !important;
+}
+
+/* Header city selector remains readable on green chrome */
+.admin-shell__header .ss__trigger {
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: #111827 !important;
+  border-color: rgba(255, 196, 0, 0.55) !important;
+}
+
+.admin-shell__header .ss__value,
+.admin-shell__header .ss__value-label {
+  color: #111827 !important;
+}
+
+.admin-shell__role-badge {
+  color: #004225 !important;
+  background: #ffc400 !important;
+  border: 1px solid rgba(208, 28, 31, 0.35);
+  font-weight: 700;
+}
+
+/* ── Spacing / clutter reduction ─────────────────────────────────────────── */
+.admin-shell__main,
+.admin-shell__enterprise-module {
+  line-height: 1.45;
+}
+
+.admin-shell__enterprise-module section + section,
+.admin-shell__main section + section {
+  margin-top: 16px;
+}
+
+.admin-shell__main .admin-card,
+.admin-shell__enterprise-module .admin-card,
+.admin-shell__main .cmc-card,
+.admin-shell__enterprise-module .cmc-card {
+  padding: 14px 16px;
+}
+
+/* ── RTL (Arabic) ────────────────────────────────────────────────────────── */
+[dir="rtl"] .admin-shell__main,
+[dir="rtl"] .admin-shell__enterprise-module {
+  color: var(--admin-content-text);
+  text-align: right;
+}
+
+[dir="rtl"] .admin-shell__page-title {
+  border-left: none;
+  border-right: 4px solid var(--yala-mr-flag-red);
+}
+
+[dir="rtl"] .admin-shell__brand {
+  text-align: right;
+}
+
+[dir="rtl"] .admin-shell__main .cmc-perf-bar.is-selected,
+[dir="rtl"] .admin-shell__enterprise-module .cmc-perf-bar.is-selected {
+  box-shadow: inset -3px 0 0 #d01c1f;
+}
+
+/* Protect official names / IDs from looking like muted UI chrome */
+.admin-shell__main .notranslate,
+.admin-shell__enterprise-module .notranslate {
+  color: inherit;
+}
+
+/* Module filter bars — light surface, dark text */
+.admin-shell__enterprise-module .admin-module-layout__filters {
+  background: #ffffff !important;
+  border: 1px solid var(--admin-content-border) !important;
+  color: #111827 !important;
+}
+
+.admin-shell__enterprise-module .admin-module-layout__filters label,
+.admin-shell__enterprise-module .admin-module-layout__filters span,
+.admin-shell__enterprise-module .admin-module-layout__filters p {
+  color: #111827 !important;
+}
+
+/* Empty / muted states must stay readable */
+.admin-shell__main .empty,
+.admin-shell__main .empty-state,
+.admin-shell__main [class*="empty"],
+.admin-shell__enterprise-module .empty,
+.admin-shell__enterprise-module .empty-state,
+.admin-shell__enterprise-module [class*="empty"] {
+  color: #374151 !important;
+}
+
+/* Pagination on dark toolbars */
+.admin-shell__main [class*="pagination"],
+.admin-shell__enterprise-module [class*="pagination"] {
+  color: #f8faf5;
+}
+
+.admin-shell__main [class*="pagination"] span,
+.admin-shell__enterprise-module [class*="pagination"] span {
+  color: inherit !important;
+}
+
+/* National Overview / YAH embedded panels — light content, dark text */
+.admin-shell__main .yah-embedded--exec .yah-panel,
+.admin-shell__enterprise-module .yah-embedded--exec .yah-panel,
+.admin-shell__main .yah-embedded--exec .yah-panel--chart,
+.admin-shell__enterprise-module .yah-embedded--exec .yah-panel--chart {
+  background: #ffffff !important;
+  border: 1px solid var(--admin-content-border) !important;
+  color: #111827 !important;
+}
+
+.admin-shell__main .yah-embedded--exec .yah-panel__title,
+.admin-shell__enterprise-module .yah-embedded--exec .yah-panel__title,
+.admin-shell__main .yah-embedded--exec .yah-panel__head,
+.admin-shell__enterprise-module .yah-embedded--exec .yah-panel__head {
+  color: #006233 !important;
+}
+
+.admin-shell__main .yah-embedded--exec .yah-panel p,
+.admin-shell__main .yah-embedded--exec .yah-panel span,
+.admin-shell__main .yah-embedded--exec .yah-panel li,
+.admin-shell__enterprise-module .yah-embedded--exec .yah-panel p,
+.admin-shell__enterprise-module .yah-embedded--exec .yah-panel span,
+.admin-shell__enterprise-module .yah-embedded--exec .yah-panel li {
+  color: #111827 !important;
+}
+
+/* HR panel is intentionally green chrome with gold/white text — do not force dark text onto it */
+.admin-shell .yala-hr {
+  color: #ffffff !important;
+  background: #006233 !important;
+}
+
+.admin-shell .yala-hr__card {
+  background: #004a26 !important;
+  border: 1px solid rgba(255, 196, 0, 0.5) !important;
+}
+
+.admin-shell .yala-hr__card strong {
+  color: #ffc400 !important;
+}
+
+.admin-shell .yala-hr__card span,
+.admin-shell .yala-hr__lead,
+.admin-shell .yala-hr__section p,
+.admin-shell .yala-hr p,
+.admin-shell .yala-hr label {
+  color: #f8faf5 !important;
+}
+
+.admin-shell .yala-hr__section > h2,
+.admin-shell .yala-hr__details > summary {
+  color: #ffc400 !important;
+}
+
+.admin-shell .yala-hr input,
+.admin-shell .yala-hr select,
+.admin-shell .yala-hr textarea {
+  background: #ffffff !important;
+  color: #111827 !important;
+}
+
+/* Correspondence forms must stay readable: white fields, dark text. */
+.admin-shell .corr-root input,
+.admin-shell .corr-root select,
+.admin-shell .corr-root textarea,
+.admin-shell .corr-form input,
+.admin-shell .corr-form select,
+.admin-shell .corr-form textarea,
+.admin-shell .corr-filters input,
+.admin-shell .corr-filters select {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border-color: rgba(0, 98, 51, 0.28) !important;
+}
+
+/* Employee management (non-yala-hr) stays light */
+.admin-shell__main .emc-root,
+.admin-shell__enterprise-module .emc-root {
+  color: #111827 !important;
+  background: transparent !important;
+}
+
+.admin-shell__main .emc-root [class*="card"],
+.admin-shell__enterprise-module .emc-root [class*="card"] {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid var(--admin-content-border) !important;
+}
+
+/* Finance / delivery / trust panels */
+.admin-shell__main .foc-root,
+.admin-shell__main .delivery-admin,
+.admin-shell__main .trust-safety,
+.admin-shell__enterprise-module .foc-root,
+.admin-shell__enterprise-module .delivery-admin {
+  color: #111827 !important;
+}
+
+/* Warning / danger soft cards — keep dark readable values */
+.admin-shell__main .admin-kpi--warning,
+.admin-shell__main .admin-kpi--danger,
+.admin-shell__enterprise-module .admin-kpi--warning,
+.admin-shell__enterprise-module .admin-kpi--danger {
+  color: #111827 !important;
+}
+
+.admin-shell__main .admin-kpi--warning .admin-kpi__label,
+.admin-shell__main .admin-kpi--warning .admin-kpi__value,
+.admin-shell__enterprise-module .admin-kpi--warning .admin-kpi__label,
+.admin-shell__enterprise-module .admin-kpi--warning .admin-kpi__value {
+  color: #92400e !important;
+}
+
+.admin-shell__main .admin-kpi--danger .admin-kpi__label,
+.admin-shell__main .admin-kpi--danger .admin-kpi__value,
+.admin-shell__enterprise-module .admin-kpi--danger .admin-kpi__label,
+.admin-shell__enterprise-module .admin-kpi--danger .admin-kpi__value {
+  color: #991b1b !important;
+}
+
+/* Responsive comfort */
+@media (max-width: 960px) {
+  .admin-shell__enterprise-module .admin-ds-page,
+  .admin-shell__enterprise-module .admin-module-page,
+  .admin-shell__enterprise-module [class*="-page"]:not(.admin-kpi):not(.courier-dash) {
+    padding: 12px;
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-shell__brand-title {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .admin-shell__brand-sub {
+    display: none;
+  }
+}

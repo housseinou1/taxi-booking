@@ -38,6 +38,21 @@ describe("HR navigation restructure", () => {
     expect(new Set(labels).size).toBe(labels.length);
   });
 
+  test("HR group navigation title is short in English, French and Arabic", () => {
+    expect(localizeHrNav([hrGroup], "en")[0].label).toBe("HR Management");
+    expect(localizeHrNav([hrGroup], "fr")[0].label).toBe("Gestion RH");
+    expect(localizeHrNav([hrGroup], "ar")[0].label).toBe("إدارة الموارد البشرية");
+    expect(hrGroup.children.map((c) => c.id)).toEqual(EXPECTED_IDS);
+    expect(hrGroup.children.map((c) => c.path)).toEqual([
+      "/admin/hr",
+      "/admin/employees",
+      "/admin/hr/recruitment",
+      "/admin/hr/records",
+      "/admin/attendance",
+      "/admin/hr/payroll",
+    ]);
+  });
+
   test("French and Arabic labels are actually translated", () => {
     EXPECTED_IDS.forEach((id) => {
       expect(hrText("ar", id)).toMatch(/[\u0600-\u06FF]/);

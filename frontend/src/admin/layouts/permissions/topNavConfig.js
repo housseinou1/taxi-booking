@@ -41,6 +41,7 @@ export const TOP_NAV_GROUPS = [
     icon: "users",
     children: [
       { id: "drv-mgmt", module: "drivers", label: "Driver Management", path: "/admin/drivers", icon: "user-check" },
+      { id: "drv-archives", module: "drivers", label: "Driver Archives", path: "/admin/drivers/archives", icon: "folder" },
       { id: "drv-apps", module: "drivers", label: "Applications & Approvals", path: "/admin/approvals", icon: "file-plus" },
       { id: "drv-docs", module: "drivers", label: "Documents", path: "/admin/driver-documents", icon: "folder" },
     ],
@@ -51,6 +52,7 @@ export const TOP_NAV_GROUPS = [
     icon: "user-circle",
     children: [
       { id: "cust-riders", module: "riders", label: "Rider Management", path: "/admin/riders", icon: "users" },
+      { id: "cust-archives", module: "riders", label: "Rider Archives", path: "/admin/riders/archives", icon: "folder" },
       { id: "cust-profiles", module: "riders", label: "Customer Profiles", path: "/admin/customer-profiles", icon: "id" },
       { id: "cust-complaints", module: "support", label: "Support", path: "/admin/support", icon: "message" },
     ],
@@ -61,6 +63,7 @@ export const TOP_NAV_GROUPS = [
     icon: "package",
     children: [
       { id: "del-couriers", module: "delivery", label: "Couriers", path: "/admin/delivery/couriers", icon: "truck" },
+      { id: "del-archives", module: "delivery", label: "Courier Archives", path: "/admin/delivery/archives", icon: "folder" },
       { id: "del-orders", module: "delivery", label: "Delivery Orders", path: "/admin/delivery/directory", icon: "list" },
       { id: "del-track", module: "delivery", label: "Tracking", path: "/admin/delivery", icon: "map" },
     ],
@@ -95,7 +98,7 @@ export const TOP_NAV_GROUPS = [
   },
   {
     id: "human-resources",
-    label: "Human Resources Management",
+    label: "HR Management",
     icon: "briefcase",
     children: [
       { id: "hr-dashboard", module: "employees", label: "HR Dashboard", path: "/admin/hr", icon: "layout" },
@@ -112,6 +115,14 @@ export const TOP_NAV_GROUPS = [
     icon: "settings",
     children: [
       { id: "adm-roles", module: "employees", label: "Roles & Permissions", path: "/admin/roles", icon: "key" },
+      { id: "adm-corr", module: "system", label: "Correspondence Dashboard", path: "/admin/correspondence", icon: "scroll" },
+      { id: "adm-corr-create", module: "system", label: "Create a Letter", path: "/admin/correspondence/create", icon: "file-plus" },
+      { id: "adm-corr-templates", module: "system", label: "Document Templates", path: "/admin/correspondence/templates", icon: "folder" },
+      { id: "adm-corr-in", module: "system", label: "Incoming Correspondence", path: "/admin/correspondence/incoming", icon: "list" },
+      { id: "adm-corr-out", module: "system", label: "Outgoing Correspondence", path: "/admin/correspondence/outgoing", icon: "list" },
+      { id: "adm-corr-pending", module: "system", label: "Pending Approvals", path: "/admin/correspondence/pending", icon: "file-plus" },
+      { id: "adm-corr-archives", module: "system", label: "Document Archives", path: "/admin/correspondence/archives", icon: "folder" },
+      { id: "adm-corr-identity", module: "system", label: "Company Information", path: "/admin/company-information", icon: "key" },
       { id: "adm-platform", module: "system", label: "System Status", path: "/admin/status", icon: "sliders" },
       { id: "adm-security", module: "security", label: "System Security", path: "/admin/security", icon: "shield" },
       { id: "adm-audit", module: "security", label: "System Audit Logs", path: "/admin/security/audit", icon: "scroll" },
