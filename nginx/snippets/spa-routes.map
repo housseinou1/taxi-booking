@@ -4,44 +4,45 @@
 # 1 = the URI may be served by the SPA (real application or marketing route)
 # 0 = the URI is not a known route and must return HTTP 404
 #
-# exact routes: 196 · prefix routes: 8
+# exact routes: 200 · prefix routes: 8
 
 map $uri $yala_spa_allowed {
     default 0;
     "/" 1;
     ~^/(about|admin|admin-dashboard|admin/academy|admin/administration/city-transfers|admin/ai-operations)$ 1;
-    ~^/(admin/ambassadors|admin/api-gateway|admin/approvals|admin/attendance|admin/beta|admin/beta-feedback)$ 1;
-    ~^/(admin/bi|admin/bi-growth|admin/board-reports|admin/break-notifications|admin/business|admin/business-accounts)$ 1;
-    ~^/(admin/business-intelligence|admin/ceo|admin/ceo-control|admin/ceo-master|admin/ceo-reports|admin/ceo-signature)$ 1;
-    ~^/(admin/cities|admin/classic|admin/command|admin/company-information|admin/compliance-governance|admin/contact-messages)$ 1;
-    ~^/(admin/correspondence|admin/customer-growth|admin/customer-profiles|admin/deliveries|admin/delivery|admin/delivery/cities)$ 1;
-    ~^/(admin/delivery/couriers|admin/delivery/directory|admin/delivery/merchants|admin/delivery/support|admin/driver-activity|admin/driver-documents)$ 1;
-    ~^/(admin/driver-performance|admin/driver-ratings|admin/driver-safety|admin/driver-verification|admin/drivers|admin/drivers/dashboard)$ 1;
-    ~^/(admin/employee-recognition|admin/employees|admin/employees/id-cards|admin/executive|admin/finance-approvals|admin/finance-ops)$ 1;
-    ~^/(admin/fleet|admin/growth|admin/growth-intelligence|admin/growth-sprint|admin/hall-of-fame|admin/hr)$ 1;
-    ~^/(admin/hr/contracts|admin/hr/departments|admin/hr/documents|admin/hr/leave|admin/hr/operations|admin/hr/organization)$ 1;
-    ~^/(admin/hr/payroll|admin/hr/performance|admin/hr/records|admin/hr/recruitment|admin/hr/reports|admin/incentive-engine)$ 1;
-    ~^/(admin/incentives|admin/integration|admin/launch|admin/launch-growth|admin/legacy|admin/loyalty)$ 1;
-    ~^/(admin/merchant-platform|admin/merchants|admin/multi-city|admin/operations|admin/operations-command|admin/operations-control)$ 1;
-    ~^/(admin/ops-center|admin/ops-center/command|admin/ops-center/finance|admin/ops-center/live|admin/ops-control|admin/partner-platform)$ 1;
-    ~^/(admin/partners|admin/payments|admin/pricing-dispatch|admin/riders|admin/riders/dashboard|admin/rides)$ 1;
-    ~^/(admin/rides/live|admin/rides/reports|admin/roles|admin/safety|admin/security|admin/security/audit)$ 1;
-    ~^/(admin/security/fraud|admin/share-analytics|admin/smart-pricing|admin/status|admin/support|admin/trust-safety)$ 1;
-    ~^/(admin/vehicles|admin/verification|admin/withdrawal-accounts|admin/withdrawals|admin/zawaj-finance|contact)$ 1;
-    ~^/(coverage|delivery|delivery/account|delivery/bank|delivery/courier|delivery/courier/sign)$ 1;
-    ~^/(delivery/courier/terms|delivery/customer/settings|delivery/customer/terms|delivery/documents|delivery/earnings|delivery/history)$ 1;
-    ~^/(delivery/profile-setup|delivery/profile/edit|delivery/settings|delivery/support|delivery/terms|delivery/vehicle-setup)$ 1;
-    ~^/(delivery/wallet|driver|driver-profile|driver-vehicle-setup|driver/account|driver/achievements)$ 1;
-    ~^/(driver/code|driver/deliveries|driver/documents|driver/earnings|driver/feedback|driver/hall-of-fame)$ 1;
-    ~^/(driver/history|driver/notifications|driver/profile|driver/profile/edit|driver/sign|driver/support)$ 1;
-    ~^/(driver/vehicle|driver/wallet|driver/wallet/withdraw|history|invite|login)$ 1;
-    ~^/(merchant|merchant/register|merchant/sign|payment-setup|privacy|privacy-policy)$ 1;
-    ~^/(register|ride/share|rider|rider-dashboard|rider-history|rider-payments)$ 1;
-    ~^/(rider-profile|rider-profile/edit|rider-reviews|rider/legal|safety|saved-places)$ 1;
-    ~^/(services|settings|support|taxi-aioun-el-atrouss|taxi-akjoujt|taxi-aleg)$ 1;
-    ~^/(taxi-atar|taxi-kaedi|taxi-kiffa|taxi-nema|taxi-nouadhibou|taxi-nouakchott)$ 1;
-    ~^/(taxi-rosso|taxi-selibaby|taxi-tidjikja|taxi-zouerat|terms|wallet)$ 1;
-    ~^/(website/delivery|website/driver|website/rider|website/support)$ 1;
+    ~^/(admin/ambassadors|admin/api-gateway|admin/app-updates|admin/approvals|admin/attendance|admin/beta)$ 1;
+    ~^/(admin/beta-feedback|admin/bi|admin/bi-growth|admin/board-reports|admin/break-notifications|admin/business)$ 1;
+    ~^/(admin/business-accounts|admin/business-intelligence|admin/ceo|admin/ceo-control|admin/ceo-master|admin/ceo-reports)$ 1;
+    ~^/(admin/ceo-signature|admin/cities|admin/classic|admin/command|admin/company-information|admin/compliance-governance)$ 1;
+    ~^/(admin/contact-messages|admin/correspondence|admin/customer-growth|admin/customer-profiles|admin/deliveries|admin/delivery)$ 1;
+    ~^/(admin/delivery/archives|admin/delivery/cities|admin/delivery/couriers|admin/delivery/directory|admin/delivery/merchants|admin/delivery/support)$ 1;
+    ~^/(admin/driver-activity|admin/driver-documents|admin/driver-performance|admin/driver-ratings|admin/driver-safety|admin/driver-verification)$ 1;
+    ~^/(admin/drivers|admin/drivers/archives|admin/drivers/dashboard|admin/employee-recognition|admin/employees|admin/employees/id-cards)$ 1;
+    ~^/(admin/executive|admin/finance-approvals|admin/finance-ops|admin/fleet|admin/growth|admin/growth-intelligence)$ 1;
+    ~^/(admin/growth-sprint|admin/hall-of-fame|admin/hr|admin/hr/contracts|admin/hr/departments|admin/hr/documents)$ 1;
+    ~^/(admin/hr/leave|admin/hr/operations|admin/hr/organization|admin/hr/payroll|admin/hr/performance|admin/hr/records)$ 1;
+    ~^/(admin/hr/recruitment|admin/hr/reports|admin/incentive-engine|admin/incentives|admin/integration|admin/launch)$ 1;
+    ~^/(admin/launch-growth|admin/legacy|admin/loyalty|admin/merchant-platform|admin/merchants|admin/multi-city)$ 1;
+    ~^/(admin/operations|admin/operations-command|admin/operations-control|admin/ops-center|admin/ops-center/command|admin/ops-center/finance)$ 1;
+    ~^/(admin/ops-center/live|admin/ops-control|admin/partner-platform|admin/partners|admin/payments|admin/pricing-dispatch)$ 1;
+    ~^/(admin/riders|admin/riders/archives|admin/riders/dashboard|admin/rides|admin/rides/live|admin/rides/reports)$ 1;
+    ~^/(admin/roles|admin/safety|admin/security|admin/security/audit|admin/security/fraud|admin/share-analytics)$ 1;
+    ~^/(admin/smart-pricing|admin/status|admin/support|admin/trust-safety|admin/vehicles|admin/verification)$ 1;
+    ~^/(admin/withdrawal-accounts|admin/withdrawals|admin/zawaj-finance|contact|coverage|delivery)$ 1;
+    ~^/(delivery/account|delivery/bank|delivery/courier|delivery/courier/sign|delivery/courier/terms|delivery/customer/settings)$ 1;
+    ~^/(delivery/customer/terms|delivery/documents|delivery/earnings|delivery/history|delivery/profile-setup|delivery/profile/edit)$ 1;
+    ~^/(delivery/settings|delivery/support|delivery/terms|delivery/vehicle-setup|delivery/wallet|driver)$ 1;
+    ~^/(driver-profile|driver-vehicle-setup|driver/account|driver/achievements|driver/code|driver/deliveries)$ 1;
+    ~^/(driver/documents|driver/earnings|driver/feedback|driver/hall-of-fame|driver/history|driver/notifications)$ 1;
+    ~^/(driver/profile|driver/profile/edit|driver/sign|driver/support|driver/vehicle|driver/wallet)$ 1;
+    ~^/(driver/wallet/withdraw|history|invite|login|merchant|merchant/register)$ 1;
+    ~^/(merchant/sign|payment-setup|privacy|privacy-policy|register|ride/share)$ 1;
+    ~^/(rider|rider-dashboard|rider-history|rider-payments|rider-profile|rider-profile/edit)$ 1;
+    ~^/(rider-reviews|rider/legal|safety|saved-places|services|settings)$ 1;
+    ~^/(support|taxi-aioun-el-atrouss|taxi-akjoujt|taxi-aleg|taxi-atar|taxi-kaedi)$ 1;
+    ~^/(taxi-kiffa|taxi-nema|taxi-nouadhibou|taxi-nouakchott|taxi-rosso|taxi-selibaby)$ 1;
+    ~^/(taxi-tidjikja|taxi-zouerat|terms|wallet|website/delivery|website/driver)$ 1;
+    ~^/(website/rider|website/support)$ 1;
     ~^/academy(/|$) 1;
     ~^/admin(/|$) 1;
     ~^/admin/correspondence(/|$) 1;
