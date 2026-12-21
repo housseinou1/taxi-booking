@@ -1,0 +1,281 @@
+.corr-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #111827;
+}
+
+.corr-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.corr-header h2 {
+  margin: 0;
+  color: #006233;
+}
+
+.corr-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.corr-subnav a {
+  border: 1px solid rgba(0, 98, 51, 0.2);
+  background: #fff;
+  color: #006233;
+  border-radius: 999px;
+  padding: 6px 12px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.corr-subnav a.is-active {
+  background: #006233;
+  color: #fff;
+  border-color: #006233;
+}
+
+.corr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.corr-card {
+  background: #fff;
+  border: 1px solid rgba(0, 98, 51, 0.16);
+  border-top: 3px solid #ffc400;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.corr-card span {
+  display: block;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.corr-card strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.2rem;
+  color: #111827;
+}
+
+.corr-panel {
+  background: #fff;
+  border: 1px solid rgba(0, 98, 51, 0.16);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.corr-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.corr-form label,
+.corr-filters label {
+  display: grid;
+  gap: 4px;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.corr-root input,
+.corr-root select,
+.corr-root textarea,
+.corr-form input,
+.corr-form select,
+.corr-form textarea,
+.corr-filters input,
+.corr-filters select,
+.admin-shell .corr-root input,
+.admin-shell .corr-root select,
+.admin-shell .corr-root textarea {
+  border: 1px solid rgba(0, 98, 51, 0.28) !important;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #ffffff !important;
+  color: #111827 !important;
+  font: inherit;
+  min-height: 40px;
+}
+
+.corr-root input::placeholder,
+.corr-root textarea::placeholder {
+  color: #6b7280 !important;
+}
+
+.corr-form textarea {
+  min-height: 140px;
+  grid-column: 1 / -1;
+}
+
+.corr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.corr-btn {
+  border: 1px solid rgba(0, 98, 51, 0.28);
+  background: #fff;
+  color: #006233;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.corr-btn--primary {
+  background: linear-gradient(180deg, #ffc400, #e0ad00);
+  color: #004225;
+  border-color: rgba(208, 28, 31, 0.35);
+}
+
+.corr-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.corr-table th {
+  text-align: left;
+  background: #eef5f0;
+  color: #006233;
+  padding: 8px;
+}
+
+.corr-table td {
+  padding: 8px;
+  border-top: 1px solid rgba(0, 98, 51, 0.1);
+  color: #111827;
+}
+
+.corr-preview {
+  background: #fff;
+  border: 1px solid rgba(0, 98, 51, 0.2);
+  min-height: 640px;
+}
+
+.corr-preview__flag {
+  height: 8px;
+  background: #d01c1f;
+}
+
+.corr-preview__head {
+  background: #006233;
+  color: #fff;
+  padding: 16px 18px;
+  border-bottom: 4px solid #ffc400;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.corr-check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+
+.corr-versions {
+  margin: 12px 0;
+  color: #111827;
+}
+
+.corr-verify {
+  max-width: 640px;
+  margin: 40px auto;
+  padding: 24px;
+  color: #111827;
+}
+
+.corr-verify h1 {
+  color: #006233;
+}
+
+.corr-preview__head strong {
+  display: block;
+  color: #ffc400;
+  font-size: 16px;
+}
+
+.corr-preview__body {
+  padding: 18px;
+  color: #111827;
+}
+
+.corr-preview__sign {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.corr-preview__box {
+  border: 1px dashed #006233;
+  min-height: 72px;
+  padding: 8px;
+  color: #374151;
+  font-size: 12px;
+}
+
+.corr-preview__foot {
+  background: #d01c1f;
+  color: #ffc400;
+  padding: 8px 18px;
+  font-size: 12px;
+}
+
+.corr-error {
+  color: #d01c1f;
+  font-weight: 600;
+}
+
+.corr-hint {
+  color: #374151;
+  font-size: 13px;
+}
+
+[dir="rtl"] .corr-preview__body,
+[dir="rtl"] .corr-form {
+  text-align: right;
+}
+
+@media (max-width: 720px) {
+  .corr-preview__sign {
+    grid-template-columns: 1fr;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .corr-preview,
+  .corr-preview * {
+    visibility: visible;
+  }
+  .corr-preview {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 210mm;
+    min-height: 297mm;
+  }
+}

@@ -1,0 +1,357 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from correspondence.catalog import TEMPLATES
+from correspondence.identity import identity_for_language, letterhead_identifier_line
+from correspondence.models import CompanyIdentitySettings, CorrespondenceDocument, DocumentStatus
+from correspondence.services.reference import allocate_reference, format_reference
+from correspondence.services.render import render_pdf, render_word
+from security.models import AuditLog
+
+User = get_user_model()
+
+
+def _user(email, group):
+    user = User.objects.create_user(email, password="x", is_staff=True)
+    grp, _ = Group.objects.get_or_create(name=group)
+    user.groups.add(grp)
+    return user
+
+
+class CorrespondenceWorkflowTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.ceo = _user("ceo-corr@test.local", "CEO")
+        self.hr = _user("hr-corr@test.local", "HR Manager")
+        self.outsider = User.objects.create_user("out-corr@test.local", password="x", is_staff=True)
+        self.admin = _user("admin-corr@test.local", "Administrator")
+
+    def _configure_identity(self):
+        CompanyIdentitySettings.objects.update_or_create(
+            pk=1,
+            defaults={"nif": "TEST-NIF-0001", "registration_number": "TEST-RC-0001"},
+        )
+
+    def test_reference_format_and_uniqueness(self):
+        first = allocate_reference("hr")
+        second = allocate_reference("hr")
+        self.assertEqual(first[:12], format_reference("HR", int(first.split("-")[2]), 1)[:12])
+        self.assertNotEqual(first, second)
+        self.assertTrue(first.startswith("YALA-HR-"))
+        self.assertEqual(len({first, second}), 2)
+
+    def test_catalog_includes_required_templates(self):
+        keys = {item["key"] for item in TEMPLATES}
+        self.assertIn("official_administrative_letter", keys)
+        self.assertIn("employment_certificate", keys)
+        self.assertIn("bank_account_opening", keys)
+        self.assertIn("letter_to_ministries", keys)
+        self.assertIn("city_manager_appointment", keys)
+        self.assertEqual(len(TEMPLATES), 64)
+        required = {item["key"] for item in TEMPLATES if item["requires_company_identifiers"]}
+        self.assertIn("bank_account_opening", required)
+        self.assertIn("tax_correspondence", required)
+        self.assertNotIn("internal_memorandum", required)
+        missing = [
+            item["key"]
+            for item in TEMPLATES
+            if any(not item[field].get(lang) for field in ("names", "subjects", "bodies") for lang in ("en", "fr", "ar"))
+        ]
+        self.assertEqual(missing, [])
+
+    def test_outsider_cannot_list_documents(self):
+        self.client.force_authenticate(self.outsider)
+        response = self.client.get("/correspondence/documents/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_create_writes_audit_within_existing_audit_columns(self):
+        self.client.force_authenticate(self.hr)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "official_administrative_letter",
+                "subject": "Audit letter",
+                "recipient_name": "Ministry",
+                "body": "Body",
+                "language": "en",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        log = AuditLog.objects.filter(details__event="correspondence.create").latest("created_at")
+        self.assertEqual(log.action, "admin_action")
+        self.assertEqual(log.entity_type, "document")
+        self.assertLessEqual(len(log.action), 30)
+        self.assertLessEqual(len(log.entity_type), 20)
+
+    def test_create_submit_approve_sign_issue_and_lock(self):
+        self.client.force_authenticate(self.hr)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "official_administrative_letter",
+                "subject": "Test letter",
+                "recipient_name": "Ministry",
+                "body": "Body",
+                "language": "en",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        pk = created.data["id"]
+        self.assertTrue(created.data["reference"].startswith("YALA-ADM-"))
+        self.assertFalse(created.data["signature_applied"])
+        self.assertFalse(created.data["stamp_applied"])
+
+        submitted = self.client.post(
+            f"/correspondence/documents/{pk}/transition/",
+            {"status": "pending_approval"},
+            format="json",
+        )
+        self.assertEqual(submitted.status_code, 200)
+
+        denied = self.client.post(
+            f"/correspondence/documents/{pk}/transition/",
+            {"status": "approved"},
+            format="json",
+        )
+        self.assertEqual(denied.status_code, 403)
+
+        self.client.force_authenticate(self.ceo)
+        approved = self.client.post(
+            f"/correspondence/documents/{pk}/transition/",
+            {"status": "approved"},
+            format="json",
+        )
+        self.assertEqual(approved.status_code, 200)
+        signed = self.client.post(
+            f"/correspondence/documents/{pk}/transition/",
+            {"status": "signed"},
+            format="json",
+        )
+        self.assertEqual(signed.status_code, 200)
+        self.assertTrue(signed.data["signature_applied"])
+        self.assertTrue(signed.data["stamp_applied"])
+        blocked = self.client.post(
+            f"/correspondence/documents/{pk}/transition/",
+            {"status": "issued"},
+            format="json",
+        )
+        self.assertEqual(blocked.status_code, 409)
+        self._configure_identity()
+        issued = self.client.post(
+            f"/correspondence/documents/{pk}/transition/",
+            {"status": "issued"},
+            format="json",
+        )
+        self.assertEqual(issued.status_code, 200)
+
+        locked = self.client.patch(
+            f"/correspondence/documents/{pk}/",
+            {"subject": "Changed"},
+            format="json",
+        )
+        self.assertEqual(locked.status_code, 409)
+
+        pdf = self.client.get(f"/correspondence/documents/{pk}/pdf/")
+        self.assertEqual(pdf.status_code, 200)
+        self.assertEqual(pdf["Content-Type"], "application/pdf")
+
+        word = self.client.get(f"/correspondence/documents/{pk}/word/")
+        self.assertEqual(word.status_code, 200)
+
+        token = CorrespondenceDocument.objects.get(pk=pk).verification_token
+        verify = self.client.get(f"/correspondence/verify/{token}/")
+        self.assertEqual(verify.status_code, 200)
+        self.assertTrue(verify.data["authentic"])
+        self.assertNotIn("body", verify.data)
+
+    def test_signature_is_not_applied_on_create(self):
+        self.client.force_authenticate(self.ceo)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {"category": "finance", "template_key": "bank_account_opening", "subject": "Bank"},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertFalse(created.data["signature_applied"])
+        self.assertEqual(created.data["status"], DocumentStatus.DRAFT)
+        self.assertTrue(created.data["reference"].startswith("YALA-FIN-"))
+
+    def test_public_verify_hides_body_and_confidential_subject(self):
+        self.client.force_authenticate(self.ceo)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "official_administrative_letter",
+                "subject": "Secret subject",
+                "body": "Secret body",
+                "confidential": True,
+            },
+            format="json",
+        )
+        pk = created.data["id"]
+        self._configure_identity()
+        for status in ("pending_approval", "approved", "signed", "issued"):
+            self.client.post(
+                f"/correspondence/documents/{pk}/transition/",
+                {"status": status},
+                format="json",
+            )
+        token = CorrespondenceDocument.objects.get(pk=pk).verification_token
+        self.client.force_authenticate(user=None)
+        verify = self.client.get(f"/correspondence/verify/{token}/")
+        self.assertEqual(verify.status_code, 200)
+        self.assertNotIn("body", verify.data)
+        self.assertNotIn("subject", verify.data)
+
+    def test_confidential_documents_are_hidden_from_hr(self):
+        self.client.force_authenticate(self.ceo)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "hr",
+                "template_key": "salary_certificate",
+                "subject": "Salary",
+                "confidential": True,
+            },
+            format="json",
+        )
+        pk = created.data["id"]
+        self.client.force_authenticate(self.hr)
+        listed = self.client.get("/correspondence/documents/")
+        ids = [row["id"] for row in listed.data]
+        self.assertNotIn(pk, ids)
+        hidden = self.client.get(f"/correspondence/documents/{pk}/")
+        self.assertEqual(hidden.status_code, 404)
+
+    def test_letterhead_is_preserved_and_numbers_are_not_invented(self):
+        identity = identity_for_language("en")
+        self.assertEqual(identity["legal_name"], "YALA TECHNOLOGIES – MAURITANIA SUARL")
+        self.assertEqual(identity["arabic_name"], "يالا تكنولوجيز – موريتانيا")
+        self.assertIn("Sebkha", identity["address"]["en"])
+        self.assertEqual(identity["nif"], "")
+        self.assertEqual(identity["registration_number"], "")
+        self.assertTrue(identity["identity_complete"])
+        self.assertEqual(letterhead_identifier_line(identity), "")
+        self.assertFalse(identity["show_nif"])
+        self.assertFalse(identity["show_registration"])
+
+    def test_only_ceo_can_configure_company_identity(self):
+        self.client.force_authenticate(self.hr)
+        denied = self.client.put(
+            "/correspondence/identity/",
+            {"nif": "SHOULD-NOT-SAVE", "registration_number": "NOPE"},
+            format="json",
+        )
+        self.assertEqual(denied.status_code, 403)
+        self.client.force_authenticate(self.admin)
+        admin_denied = self.client.put(
+            "/correspondence/identity/",
+            {"nif": "SHOULD-NOT-SAVE", "registration_number": "NOPE"},
+            format="json",
+        )
+        self.assertEqual(admin_denied.status_code, 403)
+        self.client.force_authenticate(self.ceo)
+        saved = self.client.put(
+            "/correspondence/identity/",
+            {"nif": "CEO-NIF-100", "registration_number": "CEO-RC-100"},
+            format="json",
+        )
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(saved.data["nif"], "CEO-NIF-100")
+        self.assertTrue(saved.data["identity_complete"])
+        self.assertEqual(saved.data["letterhead_identifiers"], "NIF: CEO-NIF-100 · Registration: CEO-RC-100")
+        loaded = self.client.get("/correspondence/identity/")
+        self.assertEqual(loaded.data["registration_number"], "CEO-RC-100")
+
+    def test_internal_documents_can_issue_without_identifiers_and_letterhead_hides_them(self):
+        identity = identity_for_language("en")
+        document = CorrespondenceDocument(
+            reference="YALA-ADM-2026-000099",
+            category="administration",
+            language="en",
+            subject="Letterhead check",
+            recipient_name="Ministry",
+            body="Body",
+        )
+        pdf = render_pdf(document)
+        word = render_word(document)
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        self.assertNotIn(b"NIF:", word)
+        self.assertNotIn(b"Registration:", word)
+        self.assertEqual(identity["letterhead_identifiers"], "")
+        arabic = CorrespondenceDocument(
+            reference="YALA-ADM-2026-000098",
+            category="administration",
+            language="ar",
+            subject="فحص",
+            recipient_name="الوزارة",
+            body="نص",
+        )
+        arabic_pdf = render_pdf(arabic)
+        arabic_word = render_word(arabic)
+        self.assertTrue(arabic_pdf.startswith(b"%PDF"))
+        self.assertIn(b'dir="rtl"', arabic_word)
+
+        self.client.force_authenticate(self.ceo)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "official_administrative_letter",
+                "subject": "Optional identifiers",
+                "recipient_name": "Ministry",
+                "body": "Body",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertTrue(created.data["requires_company_identifiers"])
+        self.assertTrue(created.data["issuance_blocked"])
+        pk = created.data["id"]
+        for status in ("pending_approval", "approved", "signed"):
+            response = self.client.post(
+                f"/correspondence/documents/{pk}/transition/",
+                {"status": status},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 200)
+        blocked = self.client.post(
+            f"/correspondence/documents/{pk}/transition/",
+            {"status": "issued"},
+            format="json",
+        )
+        self.assertEqual(blocked.status_code, 409)
+        signed = CorrespondenceDocument.objects.get(pk=pk)
+        self.assertEqual(signed.status, DocumentStatus.SIGNED)
+
+        internal = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "internal_memorandum",
+                "subject": "Internal note",
+                "recipient_name": "Staff",
+                "body": "Body",
+            },
+            format="json",
+        )
+        self.assertEqual(internal.status_code, 201)
+        self.assertFalse(internal.data["requires_company_identifiers"])
+        self.assertFalse(internal.data["issuance_blocked"])
+        internal_pk = internal.data["id"]
+        for status in ("pending_approval", "approved", "signed", "issued"):
+            response = self.client.post(
+                f"/correspondence/documents/{internal_pk}/transition/",
+                {"status": status},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 200)
+        issued = CorrespondenceDocument.objects.get(pk=internal_pk)
+        self.assertEqual(issued.status, DocumentStatus.ISSUED)

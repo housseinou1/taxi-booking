@@ -1,0 +1,133 @@
+from datetime import date, datetime
+
+from rest_framework import serializers
+
+from correspondence.identity import (
+    document_requires_company_identifiers,
+    issuance_blocked_for_document,
+)
+from correspondence.models import CorrespondenceDocument, CorrespondenceTemplate, CorrespondenceVersion
+
+
+class IssuedOnField(serializers.DateField):
+    def to_representation(self, value):
+        if isinstance(value, datetime):
+            value = value.date()
+        elif isinstance(value, str) and "T" in value:
+            value = value.split("T", 1)[0]
+        return super().to_representation(value)
+
+    def to_internal_value(self, value):
+        if isinstance(value, datetime):
+            value = value.date()
+        elif isinstance(value, date):
+            value = value.isoformat()
+        elif isinstance(value, str) and "T" in value:
+            value = value.split("T", 1)[0]
+        return super().to_internal_value(value)
+
+
+class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
+    locked = serializers.BooleanField(source="is_locked", read_only=True)
+    versions = serializers.SerializerMethodField()
+    issued_on = IssuedOnField()
+    requires_company_identifiers = serializers.SerializerMethodField()
+    issuance_blocked = serializers.SerializerMethodField()
+    missing_issuance_fields = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CorrespondenceDocument
+        fields = [
+            "id",
+            "reference",
+            "direction",
+            "category",
+            "template_key",
+            "department",
+            "language",
+            "status",
+            "subject",
+            "recipient_name",
+            "recipient_address",
+            "recipient_kind",
+            "recipient_record_id",
+            "city_name",
+            "place_of_issuance",
+            "issued_on",
+            "greeting",
+            "body",
+            "closing",
+            "attachments_note",
+            "signatory_name",
+            "signatory_title",
+            "share_token",
+            "ceo_required",
+            "confidential",
+            "verification_token",
+            "signature_applied",
+            "stamp_applied",
+            "signed_at",
+            "approved_at",
+            "issued_at",
+            "created_at",
+            "updated_at",
+            "locked",
+            "versions",
+            "requires_company_identifiers",
+            "issuance_blocked",
+            "missing_issuance_fields",
+        ]
+        read_only_fields = [
+            "reference",
+            "status",
+            "verification_token",
+            "share_token",
+            "signature_applied",
+            "stamp_applied",
+            "signed_at",
+            "approved_at",
+            "issued_at",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_requires_company_identifiers(self, obj):
+        return document_requires_company_identifiers(obj)
+
+    def get_missing_issuance_fields(self, obj):
+        return issuance_blocked_for_document(obj)
+
+    def get_issuance_blocked(self, obj):
+        return bool(self.get_missing_issuance_fields(obj))
+
+    def get_versions(self, obj):
+        return [
+            {
+                "version_number": row.version_number,
+                "created_at": row.created_at,
+                "snapshot": row.snapshot,
+            }
+            for row in obj.versions.all()[:20]
+        ]
+
+
+class CorrespondenceTemplateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CorrespondenceTemplate
+        fields = [
+            "id",
+            "key",
+            "category",
+            "name_en",
+            "name_fr",
+            "name_ar",
+            "subject_en",
+            "subject_fr",
+            "subject_ar",
+            "body_en",
+            "body_fr",
+            "body_ar",
+            "ceo_required",
+            "is_custom",
+            "is_active",
+        ]

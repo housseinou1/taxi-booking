@@ -1,0 +1,49 @@
+[
+  {
+    "page": "/admin/correspondence",
+    "desktop": "01-dashboard-desktop.png",
+    "mobile": "01-dashboard-mobile.png"
+  },
+  {
+    "page": "/admin/correspondence/create",
+    "desktop": "02-create-letter-desktop.png",
+    "mobile": "02-create-letter-mobile.png"
+  },
+  {
+    "page": "/admin/correspondence/templates",
+    "desktop": "03-templates-desktop.png",
+    "mobile": "03-templates-mobile.png"
+  },
+  {
+    "page": "/admin/correspondence/incoming",
+    "desktop": "04-incoming-desktop.png",
+    "mobile": "04-incoming-mobile.png"
+  },
+  {
+    "page": "/admin/correspondence/outgoing",
+    "desktop": "05-outgoing-desktop.png",
+    "mobile": "05-outgoing-mobile.png"
+  },
+  {
+    "page": "/admin/correspondence/pending",
+    "desktop": "06-pending-desktop.png",
+    "mobile": "06-pending-mobile.png"
+  },
+  {
+    "page": "/admin/correspondence/archives",
+    "desktop": "07-archives-desktop.png",
+    "mobile": "07-archives-mobile.png"
+  },
+  {
+    "sample": "YALA-ADM-2026-000001.doc",
+    "screenshot": "YALA-ADM-2026-000001-letter.png"
+  },
+  {
+    "sample": "YALA-HR-2026-000001.doc",
+    "screenshot": "YALA-HR-2026-000001-letter.png"
+  },
+  {
+    "sample": "YALA-ADM-2026-000002.doc",
+    "screenshot": "YALA-ADM-2026-000002-letter.png"
+  }
+]

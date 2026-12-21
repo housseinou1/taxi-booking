@@ -1,0 +1,40 @@
+import authenticatedApi from "../../auth/authenticatedApi";
+import { API_URL } from "../../apiConfig";
+
+const base = `${API_URL}/correspondence`;
+
+export const fetchCorrespondenceDashboard = () => authenticatedApi.get(`${base}/dashboard/`);
+export const fetchCorrespondenceCatalog = (language = "en") =>
+  authenticatedApi.get(`${base}/catalog/`, { params: { language } });
+export const fetchCorrespondenceLookups = () => authenticatedApi.get(`${base}/lookups/`);
+export const fetchCorrespondenceIdentity = (language = "en") =>
+  authenticatedApi.get(`${base}/identity/`, { params: { language } });
+export const updateCorrespondenceIdentity = (payload) =>
+  authenticatedApi.put(`${base}/identity/`, payload);
+export const fetchCorrespondenceDocuments = (params = {}) =>
+  authenticatedApi.get(`${base}/documents/`, { params });
+export const fetchCorrespondenceDocument = (id) => authenticatedApi.get(`${base}/documents/${id}/`);
+export const createCorrespondenceDocument = (payload) =>
+  authenticatedApi.post(`${base}/documents/`, payload);
+export const updateCorrespondenceDocument = (id, payload) =>
+  authenticatedApi.patch(`${base}/documents/${id}/`, payload);
+export const transitionCorrespondenceDocument = (id, status) =>
+  authenticatedApi.post(`${base}/documents/${id}/transition/`, { status });
+export const downloadCorrespondencePdf = (id) =>
+  authenticatedApi.get(`${base}/documents/${id}/pdf/`, { responseType: "blob" });
+export const downloadCorrespondenceWord = (id) =>
+  authenticatedApi.get(`${base}/documents/${id}/word/`, { responseType: "blob" });
+export const shareCorrespondenceDocument = (id) =>
+  authenticatedApi.post(`${base}/documents/${id}/share/`);
+export const fetchSharedCorrespondence = (token) =>
+  authenticatedApi.get(`${base}/shared/${token}/`);
+export const createCustomTemplate = (payload) => authenticatedApi.post(`${base}/templates/`, payload);
+
+export function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}

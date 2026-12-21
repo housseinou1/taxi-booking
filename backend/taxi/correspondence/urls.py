@@ -1,0 +1,19 @@
+from django.urls import path
+
+from correspondence import views
+
+urlpatterns = [
+    path("correspondence/identity/", views.identity_view),
+    path("correspondence/catalog/", views.catalog_view),
+    path("correspondence/lookups/", views.lookups_view),
+    path("correspondence/dashboard/", views.dashboard_view),
+    path("correspondence/documents/", views.documents_view),
+    path("correspondence/documents/<int:pk>/", views.document_detail_view),
+    path("correspondence/documents/<int:pk>/transition/", views.document_transition_view),
+    path("correspondence/documents/<int:pk>/pdf/", views.document_pdf_view),
+    path("correspondence/documents/<int:pk>/word/", views.document_word_view),
+    path("correspondence/documents/<int:pk>/share/", views.document_share_view),
+    path("correspondence/templates/", views.custom_template_view),
+    path("correspondence/verify/<uuid:token>/", views.verify_document_view),
+    path("correspondence/shared/<uuid:token>/", views.shared_document_view),
+]

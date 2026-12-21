@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+from django.utils import timezone
+
+from correspondence.identity import (
+    identity_is_complete,
+    issuance_blocked_for_document,
+    missing_mandatory_company_fields,
+)
+from correspondence.models import CorrespondenceDocument, CorrespondenceVersion, DocumentStatus
+from correspondence.permissions import (
+    can_apply_ceo_signature,
+    can_approve_correspondence,
+    can_edit_correspondence,
+)
+from security.services.audit_service import log_audit
+
+
+class WorkflowError(Exception):
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.status = status
+
+
+ALLOWED = {
+    DocumentStatus.DRAFT: {DocumentStatus.PENDING_APPROVAL, DocumentStatus.CANCELLED},
+    DocumentStatus.PENDING_APPROVAL: {
+        DocumentStatus.APPROVED,
+        DocumentStatus.DRAFT,
+        DocumentStatus.CANCELLED,
+    },
+    DocumentStatus.APPROVED: {DocumentStatus.SIGNED, DocumentStatus.CANCELLED},
+    DocumentStatus.SIGNED: {DocumentStatus.ISSUED, DocumentStatus.CANCELLED},
+    DocumentStatus.ISSUED: {DocumentStatus.ARCHIVED},
+    DocumentStatus.ARCHIVED: set(),
+    DocumentStatus.CANCELLED: set(),
+}
+
+
+def snapshot_document(document: CorrespondenceDocument) -> dict:
+    return {
+        "reference": document.reference,
+        "status": document.status,
+        "subject": document.subject,
+        "body": document.body,
+        "recipient_name": document.recipient_name,
+        "language": document.language,
+        "signature_applied": document.signature_applied,
+        "stamp_applied": document.stamp_applied,
+    }
+
+
+def record_version(document: CorrespondenceDocument, user) -> None:
+    last = document.versions.order_by("-version_number").first()
+    CorrespondenceVersion.objects.create(
+        document=document,
+        version_number=(last.version_number + 1) if last else 1,
+        snapshot=snapshot_document(document),
+        created_by=user if getattr(user, "is_authenticated", False) else None,
+    )
+
+
+def transition(document: CorrespondenceDocument, target: str, user, *, request=None) -> CorrespondenceDocument:
+    if document.is_locked and target != DocumentStatus.ARCHIVED:
+        raise WorkflowError("Issued, archived or cancelled documents cannot be modified.", 409)
+    if target not in ALLOWED.get(document.status, set()):
+        raise WorkflowError(f"Cannot move from {document.status} to {target}.")
+
+    if target in {DocumentStatus.APPROVED, DocumentStatus.SIGNED, DocumentStatus.ISSUED}:
+        if document.ceo_required and not can_apply_ceo_signature(user):
+            raise WorkflowError("CEO authorization is required for this official document.", 403)
+        if not can_approve_correspondence(user) and not can_apply_ceo_signature(user):
+            raise WorkflowError("Only authorized personnel may approve or issue documents.", 403)
+
+    if target == DocumentStatus.PENDING_APPROVAL and not can_edit_correspondence(user):
+        raise WorkflowError("You cannot submit this document.", 403)
+
+    if target == DocumentStatus.SIGNED:
+        # Signature and stamp are applied only by an explicit authorized action.
+        if not (can_apply_ceo_signature(user) or can_approve_correspondence(user)):
+            raise WorkflowError("Signature authorization is required.", 403)
+        if not identity_is_complete():
+            missing = ", ".join(missing_mandatory_company_fields())
+            raise WorkflowError(
+                f"Official signature and company stamp cannot be applied until mandatory company information is complete ({missing}).",
+                409,
+            )
+        document.signature_applied = True
+        document.stamp_applied = True
+        document.signed_at = timezone.now()
+        document.signed_by = user
+
+    if target == DocumentStatus.APPROVED:
+        document.approved_at = timezone.now()
+        document.approved_by = user
+
+    if target == DocumentStatus.ISSUED:
+        if not identity_is_complete():
+            missing = ", ".join(missing_mandatory_company_fields())
+            raise WorkflowError(
+                f"Official documents cannot be issued while mandatory company information is missing ({missing}).",
+                409,
+            )
+        if not document.signature_applied or not document.stamp_applied:
+            raise WorkflowError("CEO signature and company stamp must be applied before issuance.", 409)
+        missing_identifiers = issuance_blocked_for_document(document)
+        if missing_identifiers:
+            missing = ", ".join(missing_identifiers)
+            raise WorkflowError(
+                f"Official issuance is blocked until mandatory company identifiers are stored ({missing}).",
+                409,
+            )
+        document.issued_at = timezone.now()
+
+    previous = document.status
+    document.status = target
+    document.save()
+    record_version(document, user)
+    log_audit(
+        action="status_change",
+        entity_type="document",
+        entity_id=document.pk,
+        summary=f"{document.reference} {previous} → {target}",
+        actor=user,
+        details={
+            "module": "correspondence",
+            "event": f"correspondence.{target}",
+            "reference": document.reference,
+            "from": previous,
+            "to": target,
+        },
+    )
+    return document
