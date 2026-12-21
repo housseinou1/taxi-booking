@@ -103,3 +103,12 @@ AAB artifacts:
 2. `gh auth` (or App Store Connect access) to verify iOS secrets and trigger TestFlight/submission.
 3. Apple resubmission metadata for the Rider 2.1 rejection (test account / reviewer notes).
 4. Physical Android device QA sign-off.
+
+---
+
+## Administrative Correspondence Redesign — Deployed (commit c04a861d)
+
+- Backend: `decision_reason` field (migration 0003 applied), reject/revision require reasons, letterhead blank PDF/Word endpoints, stamp usage history, register CSV export, server-side sorting, pending_actions in dashboard
+- Frontend: 9 redesigned pages live — dashboard stats, sectioned create + A4 preview, grouped templates, sortable/paginated registers, approval queue with reason modal, letterhead & stamp page, company profile cards; EN/FR/AR complete; Mauritanian-flag design system
+- Verified: all 9 routes 200, new endpoints reach Django on all upstreams (401 auth), zero errors post-deploy; 11 backend + 7 frontend tests pass
+- Note: django replicas use separate images — all must be rebuilt together (`docker compose build` for every python service)
