@@ -88,3 +88,4 @@ release/device-qa*
 # notes, not application code, and were previously polluting the reviewable diff.
 .agents/**
 !.agents/.gitkeep
+tmp_scripts/

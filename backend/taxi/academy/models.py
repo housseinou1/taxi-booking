@@ -462,7 +462,9 @@ class CertificatePrintOrder(models.Model):
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_reason = models.TextField(blank=True, default="")
     # Receipt — issued automatically when the verified webhook confirms payment.
-    receipt_number = models.CharField(max_length=40, unique=True, blank=True)
+    # null until issuance: unique() must not reject every second unpaid order
+    # for sharing the same "" placeholder.
+    receipt_number = models.CharField(max_length=40, unique=True, null=True, blank=True)
     receipt_issued_at = models.DateTimeField(null=True, blank=True)
     # Delivery fee — kept strictly separate from the certificate price. It may
     # only be charged after the customer explicitly confirms the quoted amount.
