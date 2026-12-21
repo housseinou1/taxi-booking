@@ -250,6 +250,8 @@
   "riderDashboard": {
     "brand": "Yala Rider",
     "tagline": "Fast. Safe. Local.",
+    "greeting": "Hi, {{name}}",
+    "guest": "there",
     "whereTo": "Where are you going?",
     "greeting": "Hi, {{name}} 👋",
     "guest": "there",
@@ -270,6 +272,7 @@
     "enterPickup": "Enter pickup",
     "addStop": "Add stop",
     "whereToPlaceholder": "Where to?",
+    "youAreHere": "You are here",
     "addAnotherStop": "+ Add another stop",
     "removeStop": "Remove stop",
     "savedPlaces": "Saved places",
@@ -1857,5 +1860,35 @@
       "disputes": "Disputes",
       "outstanding_commissions": "Outstanding commissions"
     }
+  },
+  "geo": {
+    "verifiedCoordinates": "Verified location",
+    "verifiedName": "Verified name. Confirm the exact point on the map.",
+    "needsResearch": "Not verified yet. Confirm the exact point on the map.",
+    "nameOnlyNote": "This name does not set a map pin. Choose the exact point on the map or use GPS. Distance stays blank until then.",
+    "manualNote": "Typed text does not move the map pin. Choose a verified place, the map, or GPS before a distance is calculated.",
+    "kind": {
+      "moughataa": "District",
+      "municipality": "Municipality",
+      "neighborhood": "Neighborhood",
+      "landmark": "Landmark",
+      "sector": "Sector",
+      "extension": "Extension",
+      "market": "Market",
+      "intersection": "Intersection",
+      "research": "Needs research"
+    },
+    "suggestToggle": "Suggest this name for review",
+    "suggestHelp": "Suggest a public place. You cannot publish it yourself, and a suggestion is never used as a distance.",
+    "suggestName": "Public place name",
+    "suggestKind": "Type",
+    "suggestAction": "Send for review",
+    "suggestSending": "Sending...",
+    "suggestSent": "Sent for review. It is not on the official map until YALA verifies it.",
+    "suggestDuplicate": "This name is already in the catalog or already waiting for review.",
+    "suggestLimit": "You have reached the daily suggestion limit.",
+    "suggestFailed": "The suggestion was not sent.",
+    "suggestSignIn": "Sign in before sending a place for review.",
+    "suggestSharePoint": "Share my confirmed map point with the reviewer only"
   }
 }

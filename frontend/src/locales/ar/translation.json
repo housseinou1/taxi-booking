@@ -250,6 +250,8 @@
   "riderDashboard": {
     "brand": "يالا راكب",
     "tagline": "سريع. آمن. محلي.",
+    "greeting": "مرحباً {{name}}",
+    "guest": "بك",
     "whereTo": "إلى أين تريد الذهاب؟",
     "greeting": "مرحباً، {{name}} 👋",
     "guest": "بك",
@@ -270,6 +272,7 @@
     "enterPickup": "أدخل نقطة الانطلاق",
     "addStop": "أضف توقفاً",
     "whereToPlaceholder": "إلى أين؟",
+    "youAreHere": "أنت هنا",
     "addAnotherStop": "+ أضف توقفاً آخر",
     "removeStop": "إزالة التوقف",
     "savedPlaces": "الأماكن المحفوظة",
@@ -1857,5 +1860,35 @@
       "disputes": "نزاعات",
       "outstanding_commissions": "عمولات قائمة"
     }
+  },
+  "geo": {
+    "verifiedCoordinates": "موقع موثّق",
+    "verifiedName": "اسم موثّق. حدّد النقطة على الخريطة.",
+    "needsResearch": "اسم غير موثّق. حدّد النقطة على الخريطة.",
+    "nameOnlyNote": "هذا الاسم لا يضع دبوساً على الخريطة. حدّد الموقع على الخريطة أو استخدم GPS. لا تُحسب المسافة قبل ذلك.",
+    "manualNote": "النص المكتوب لا يحرّك الدبوس. اختر مكاناً موثّقاً أو الخريطة أو GPS قبل حساب المسافة.",
+    "kind": {
+      "moughataa": "مقاطعة",
+      "municipality": "بلدية",
+      "neighborhood": "حي",
+      "landmark": "معلم",
+      "sector": "قطاع",
+      "extension": "توسعة",
+      "market": "سوق",
+      "intersection": "تقاطع",
+      "research": "يحتاج إلى تحقق"
+    },
+    "suggestToggle": "اقتراح هذا الاسم للمراجعة",
+    "suggestHelp": "اقترح مكاناً عاماً. لا يمكنك نشره بنفسك، والاقتراح لا يُستخدم أبداً لحساب المسافة.",
+    "suggestName": "اسم المكان العام",
+    "suggestKind": "النوع",
+    "suggestAction": "إرسال للمراجعة",
+    "suggestSending": "جارٍ الإرسال...",
+    "suggestSent": "أُرسل للمراجعة. لن يظهر في الخريطة الرسمية قبل أن تتحقق يالا منه.",
+    "suggestDuplicate": "هذا الاسم موجود في الدليل أو بانتظار المراجعة.",
+    "suggestLimit": "بلغت الحد اليومي للاقتراحات.",
+    "suggestFailed": "لم يُرسل الاقتراح.",
+    "suggestSignIn": "سجّل الدخول قبل إرسال مكان للمراجعة.",
+    "suggestSharePoint": "مشاركة نقطتي المؤكدة مع المراجع فقط"
   }
 }
