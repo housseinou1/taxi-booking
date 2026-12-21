@@ -224,6 +224,21 @@ from .ceo_reporting_views import (
     ceo_city_report,
     ceo_security_posture,
 )
+from .system_admin_views import (
+    system_admin_app_updates,
+    system_admin_audit,
+    system_admin_backup,
+    system_admin_dashboard,
+    system_admin_disaster_recovery,
+    system_admin_feature_flags,
+    system_admin_health,
+    system_admin_integrations,
+    system_admin_releases,
+    system_admin_security,
+    system_admin_settings,
+    system_admin_user_detail,
+    system_admin_users,
+)
 from .ceo_master_command_views import (
     ceo_master_action_approve_incentive,
     ceo_master_action_approve_onboarding,
@@ -549,4 +564,21 @@ urlpatterns = [
         name="operations-executive-metrics",
     ),
     path("vehicles/", vehicle_directory, name="operations-vehicles"),
+
+    # System Administration API — backs /operations/admin/system/* consumed by
+    # src/admin/system/systemAdminApi.js (System Admin dashboard + App Update
+    # Management). All views enforce IsSystemAdminStaff and audit mutations.
+    path("admin/system/", system_admin_dashboard),
+    path("admin/system/health/", system_admin_health),
+    path("admin/system/users/", system_admin_users),
+    path("admin/system/users/<int:user_id>/", system_admin_user_detail),
+    path("admin/system/security/", system_admin_security),
+    path("admin/system/audit/", system_admin_audit),
+    path("admin/system/settings/", system_admin_settings),
+    path("admin/system/backup/", system_admin_backup),
+    path("admin/system/integrations/", system_admin_integrations),
+    path("admin/system/feature-flags/", system_admin_feature_flags),
+    path("admin/system/releases/", system_admin_releases),
+    path("admin/system/disaster-recovery/", system_admin_disaster_recovery),
+    path("admin/system/app-updates/", system_admin_app_updates),
 ]

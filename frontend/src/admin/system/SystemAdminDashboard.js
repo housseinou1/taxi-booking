@@ -15,6 +15,7 @@ import {
 } from "../components/library";
 import ProtectedActionButton from "../components/guards/ProtectedActionButton";
 import { usePermissions } from "../permissions/PermissionContext";
+import AppUpdateManagement from "./AppUpdateManagement";
 import {
   auditToCsv,
   fetchDisasterRecovery,
@@ -43,6 +44,7 @@ const TABS = [
   { id: "integrations", label: "Integrations" },
   { id: "flags", label: "Feature Flags" },
   { id: "releases", label: "Releases" },
+  { id: "app-updates", label: "App Updates" },
   { id: "dr", label: "Disaster Recovery" },
 ];
 
@@ -670,6 +672,8 @@ export default function SystemAdminDashboard() {
           />
         </section>
       )}
+
+      {tab === "app-updates" && <AppUpdateManagement />}
 
       {tab === "dr" && (
         <section className="fin-dash__panel">

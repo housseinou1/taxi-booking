@@ -83,6 +83,16 @@ export async function fetchDisasterRecovery() {
   return response.data;
 }
 
+export async function fetchAppUpdates() {
+  const response = await authenticatedApi.get(`${BASE}/app-updates/`);
+  return response.data;
+}
+
+export async function updateAppRelease(payload) {
+  const response = await authenticatedApi.patch(`${BASE}/app-updates/`, payload);
+  return response.data;
+}
+
 export function auditToCsv(logs) {
   const headers = ["id", "created_at", "actor_email", "action", "entity_type", "entity_id", "summary", "ip_address"];
   const lines = [headers.join(",")];

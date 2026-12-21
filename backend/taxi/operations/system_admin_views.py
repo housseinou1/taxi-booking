@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from security.services.audit_service import log_from_request
 
 from .system_admin_service import (
+    build_app_update_matrix,
     build_disaster_recovery,
     build_integrations_status,
     build_platform_health,
@@ -22,6 +23,7 @@ from .system_admin_service import (
     list_staff_users,
     search_audit_logs,
     trigger_backup_action,
+    update_app_release,
     update_feature_flag,
     update_platform_setting,
     update_staff_user,
@@ -213,3 +215,38 @@ def system_admin_releases(request):
 @permission_classes([IsSystemAdminStaff])
 def system_admin_disaster_recovery(request):
     return Response(build_disaster_recovery())
+
+
+@api_view(["GET", "PATCH"])
+@permission_classes([IsSystemAdminStaff])
+def system_admin_app_updates(request):
+    """Application update management — the six app×platform release slots."""
+    if request.method == "GET":
+        return Response(build_app_update_matrix())
+
+    data = request.data or {}
+    try:
+        result = update_app_release(
+            request.user,
+            data.get("app"),
+            data.get("platform"),
+            data,
+        )
+    except ValueError as exc:
+        message = str(exc)
+        status_code = 403 if "CEO authorization" in message else 400
+        return Response({"detail": message}, status=status_code)
+
+    log_from_request(
+        request,
+        action="admin_action",
+        entity_type="system",
+        entity_id=f"{result['app']}:{result['platform']}",
+        summary=f"App release updated: {result['app']}/{result['platform']}",
+        details={
+            "before": result.get("previous"),
+            "after": result.get("value"),
+            "mandatory": (result.get("value") or {}).get("severity") == "critical",
+        },
+    )
+    return Response(result)

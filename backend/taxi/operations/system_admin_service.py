@@ -855,6 +855,222 @@ def build_release_info() -> dict:
     }
 
 
+# ── Application update management ────────────────────────────────────────────
+# The public /health/app-version/ contract resolves env defaults + the
+# ``app_release_meta`` PlatformSetting. This surface lets system admins manage
+# that override per app/platform without a redeploy. Mandatory (critical)
+# updates are CEO-gated here and again enforced in the client.
+
+APP_UPDATE_APPS = ("rider", "driver", "delivery")
+APP_UPDATE_PLATFORMS = ("android", "ios")
+APP_UPDATE_SEVERITIES = ("normal", "important", "critical")
+APP_RELEASE_META_KEY = "app_release_meta"
+
+_APP_UPDATE_STORE_URLS = {
+    "rider": {
+        "android": "https://play.google.com/store/apps/details?id=com.yala.rider.mr",
+        "ios": "https://apps.apple.com/us/app/yala-rider/id6840065640",
+    },
+    "driver": {
+        "android": "https://play.google.com/store/apps/details?id=com.yala.driver.mr",
+        "ios": "https://apps.apple.com/us/app/yala-driver/id6840620880",
+    },
+    "delivery": {
+        "android": "https://play.google.com/store/apps/details?id=com.yala.delivery.mr",
+        "ios": "https://apps.apple.com/us/app/yala-delivery-mauritania/id6841044720",
+    },
+}
+
+
+def _env_app_defaults(app: str, platform: str) -> dict:
+    """The deploy-time configured values for one app/platform (settings/env)."""
+    from health.views import _parse_version
+
+    min_versions = getattr(settings, "YALA_APP_MIN_VERSIONS", {}) or {}
+    latest_versions = getattr(settings, "YALA_APP_LATEST_VERSIONS", {}) or {}
+    latest_builds = getattr(settings, "YALA_APP_LATEST_BUILDS", {}) or {}
+    severities = getattr(settings, "YALA_APP_UPDATE_SEVERITY", {}) or {}
+    notes = getattr(settings, "YALA_APP_UPDATE_NOTES", {}) or {}
+    platform_latest = getattr(settings, "YALA_APP_PLATFORM_LATEST", {}) or {}
+
+    min_version = str(min_versions.get(app) or "0.0.0")
+    latest_version = str(latest_versions.get(app) or min_version)
+    latest_build = int(latest_builds.get(app) or 0)
+    platform_default = ((platform_latest.get(app) or {}).get(platform)) or {}
+    if platform_default.get("latest_version"):
+        candidate = str(platform_default["latest_version"])
+        if not _parse_version(candidate) < _parse_version(min_version):
+            latest_version = candidate
+    if platform_default.get("latest_build") not in (None, ""):
+        try:
+            latest_build = int(platform_default["latest_build"])
+        except (TypeError, ValueError):
+            pass
+    if _parse_version(latest_version) < _parse_version(min_version):
+        latest_version = min_version
+    return {
+        "min_version": min_version,
+        "latest_version": latest_version,
+        "latest_build": latest_build,
+        "severity": str(severities.get(app) or "normal"),
+        "notes": dict(notes.get(app) or {}),
+    }
+
+
+def build_app_update_matrix() -> dict:
+    """All six app×platform release slots with env defaults, overrides and the
+    resolved values the public endpoint actually serves."""
+    from health.views import _app_release_meta, _platform_release_override
+
+    rows = []
+    for app in APP_UPDATE_APPS:
+        for platform in APP_UPDATE_PLATFORMS:
+            resolved = _app_release_meta(app, platform)
+            override = _platform_release_override(app, platform)
+            env = _env_app_defaults(app, platform)
+            store_url = (
+                str(override.get("store_url"))
+                if override.get("store_url")
+                else _APP_UPDATE_STORE_URLS.get(app, {}).get(platform, "")
+            )
+            from health.views import _version_below
+
+            update_live = _version_below(resolved["min_version"], resolved["latest_version"])
+            rows.append(
+                {
+                    "app": app,
+                    "platform": platform,
+                    "resolved": resolved,
+                    "env": env,
+                    "override": {
+                        "latest_version": override.get("latest_version"),
+                        "latest_build": override.get("latest_build"),
+                        "min_version": override.get("min_version"),
+                        "severity": override.get("severity"),
+                        "notes": override.get("notes") or {},
+                        "release_date": override.get("release_date"),
+                        "store_url": override.get("store_url"),
+                        "updated_at": override.get("updated_at"),
+                        "updated_by": override.get("updated_by"),
+                    },
+                    "store_url": store_url,
+                    "update_live": bool(update_live),
+                    "mandatory": resolved["severity"] == "critical",
+                    "release_date": override.get("release_date") or "",
+                }
+            )
+    return {
+        "generated_at": timezone.now().isoformat(),
+        "apps": list(APP_UPDATE_APPS),
+        "platforms": list(APP_UPDATE_PLATFORMS),
+        "severities": list(APP_UPDATE_SEVERITIES),
+        "rows": rows,
+    }
+
+
+def _clean_version(value, field):
+    value = str(value or "").strip()
+    if not value:
+        return None
+    from health.views import _parse_version
+
+    if _parse_version(value) == (0, 0, 0) and value not in ("0", "0.0", "0.0.0"):
+        raise ValueError(f"{field} is not a valid version")
+    return value
+
+
+def update_app_release(actor, app: str, platform: str, payload: dict) -> dict:
+    """Write the release metadata for one app/platform into ``app_release_meta``.
+
+    Rules:
+      * only allowlisted fields are stored;
+      * ``latest_version`` may never sit below ``min_version``;
+      * ``severity == "critical"`` (mandatory update) requires CEO authorization;
+      * a mandatory update additionally requires the admin to supply a
+        ``release_date`` so there is an explicit "publicly available" record.
+    """
+    from operations.executive_permissions import can_ceo_actions
+    from health.views import _version_below
+
+    app = str(app or "").strip().lower()
+    platform = str(platform or "").strip().lower()
+    if app not in APP_UPDATE_APPS:
+        raise ValueError("app must be one of: rider, driver, delivery")
+    if platform not in APP_UPDATE_PLATFORMS:
+        raise ValueError("platform must be one of: android, ios")
+
+    payload = dict(payload or {})
+    severity = str(payload.get("severity") or "").strip().lower()
+    if severity and severity not in APP_UPDATE_SEVERITIES:
+        raise ValueError("severity must be one of: normal, important, critical")
+    if severity == "critical" and not can_ceo_actions(actor):
+        raise ValueError("CEO authorization is required to activate a mandatory update")
+
+    latest_version = _clean_version(payload.get("latest_version"), "latest_version")
+    min_version = _clean_version(payload.get("min_version"), "min_version")
+    if latest_version and min_version and _version_below(latest_version, min_version):
+        raise ValueError("latest_version cannot be below min_version")
+    if severity == "critical" and not (latest_version or payload.get("release_date")):
+        raise ValueError("A mandatory update needs a published version and release date")
+
+    latest_build = None
+    if payload.get("latest_build") not in (None, ""):
+        try:
+            latest_build = int(payload.get("latest_build"))
+        except (TypeError, ValueError):
+            raise ValueError("latest_build must be an integer")
+        if latest_build < 0:
+            raise ValueError("latest_build cannot be negative")
+
+    notes_in = payload.get("notes") or {}
+    notes = {}
+    if isinstance(notes_in, dict):
+        for lang in ("en", "fr", "ar"):
+            text = str(notes_in.get(lang) or "").strip()
+            if text:
+                notes[lang] = text
+
+    entry = {}
+    if latest_version:
+        entry["latest_version"] = latest_version
+    if latest_build is not None:
+        entry["latest_build"] = latest_build
+    if min_version:
+        entry["min_version"] = min_version
+    if severity:
+        entry["severity"] = severity
+    if notes:
+        entry["notes"] = notes
+    release_date = str(payload.get("release_date") or "").strip()
+    if release_date:
+        entry["release_date"] = release_date
+    store_url = str(payload.get("store_url") or "").strip()
+    if store_url:
+        entry["store_url"] = store_url
+    entry["updated_at"] = timezone.now().isoformat()
+    entry["updated_by"] = actor.email
+
+    raw = PlatformSetting.get_value(APP_RELEASE_META_KEY, {}) or {}
+    if not isinstance(raw, dict):
+        raw = {}
+    new_raw = {k: (dict(v) if isinstance(v, dict) else v) for k, v in raw.items()}
+    app_entry = dict(new_raw.get(app) or {})
+    platforms = dict(app_entry.get("platforms") or {})
+    previous = dict(platforms.get(platform) or {})
+    platforms[platform] = {**previous, **entry}
+    app_entry["platforms"] = platforms
+    new_raw[app] = app_entry
+    PlatformSetting.set_value(APP_RELEASE_META_KEY, new_raw, user=actor)
+
+    return {
+        "status": "applied",
+        "app": app,
+        "platform": platform,
+        "previous": previous or None,
+        "value": platforms[platform],
+    }
+
+
 def build_disaster_recovery() -> dict:
     health = build_platform_health()
     services = health.get("services") or {}
