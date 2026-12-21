@@ -1,0 +1,75 @@
+# FINAL PRODUCTION RELEASE REPORT — 2026-12-21
+
+Authorized by: Housseinou Sakho, Founder & CEO, YALA TECHNOLOGIES – MAURITANIA SUARL
+Release branch: `city/permanent-dedupe-live-contrast-20261217` (HEAD `4981289a`)
+Server checkout: `release-2026-12-21` @ `/opt/yala` (same HEAD)
+
+## PRODUCTION DEPLOYMENT — EXECUTED AND VERIFIED
+
+- Pre-deploy backup: `/opt/yala/scripts/backup.sh` → DB dump integrity PASSED + 183 MB media tarball.
+- Prod-side drift preserved: 93 uncommitted files → branch `prod/local-drift-backup-20261221`.
+- `docker compose build` + `up -d` — all containers healthy.
+- Migrations applied and clean (`migrate --check`): `academy/0014` (receipt_number NULL),
+  `account_lifecycle/0001`, `correspondence`, `token_blacklist`.
+- nginx: added `^~` proxies for `/admin/accounts/` + `/admin/withdrawal-accounts/`;
+  regenerated `spa-routes.map` (201 routes) — container recreated (bind-mount inode).
+- Frontend: production web build (`REACT_APP_TYPE=web`, `main.d5b80503.js`) deployed to
+  `/opt/yala/frontend/build`; previous build retained at `build.old` for rollback.
+
+### Live smoke checks (www.yalataxi.live)
+| Check | Result |
+|---|---|
+| `/health/` | 200 |
+| `/health/app-version/?app=rider&platform=android` | 200, latest 1.4.2 contract JSON |
+| `/admin/accounts/archives/drivers/`, `/admin/accounts/1/`, `/admin/accounts/1/suspend/` | 401 JSON (reaches Django, auth required) |
+| `/admin/withdrawal-accounts/` | 401 JSON (was SPA-served before fix) |
+| `/admin/app-updates`, `/admin/drivers/archives`, `/admin/riders/archives`, `/admin/delivery/archives` | 200 (SPA routes resolve) |
+
+### Rollback
+- Code: `git checkout <prev-release>` on server + `docker compose up -d --build`.
+- Frontend: `mv build.old build` + recreate nginx container.
+- DB: verified dump from `backup.sh`; migrations additive (nullable column, new tables) — safe to roll back code without DB restore.
+
+## PER-APP STATUS (§7)
+
+| App | Version / Build | Build & Signing | Tests | Store Submission | Store Approval | Production Publication |
+|---|---|---|---|---|---|---|
+| YALA Rider — Android | 1.4.5 / vc 47 | AAB signed (release keystore, cert SHA-256 matches CI pin), `jarsigner -verify` PASS | Backend suite green; bundle stamped `rider` | **BLOCKED — manual Play Console upload required** (no Play API service account locally) | Pending submission | Not published |
+| YALA Driver — Android | 1.4.4 / vc 61 | AAB signed, `jarsigner -verify` PASS | Backend suite green; ONLINE/OFFLINE workflow included | BLOCKED — same as above | Pending submission | Not published |
+| YALA Delivery — Android | 1.2.0 / vc 20 | AAB signed, `jarsigner -verify` PASS | Backend suite green; ONLINE/OFFLINE workflow included | BLOCKED — same as above | Pending submission | Not published |
+| YALA Rider — iOS | per `ios-rider.yml` | Not built locally — requires `ios-app-store-submit.yml` CI with Apple secrets | — | BLOCKED — `gh` auth unavailable; secrets unverifiable without credential exposure | Guideline 2.1 rejection outstanding — mitigations shipped (discoverable in-app Delete Account entry, EN/FR/AR) | Not published |
+| YALA Driver — iOS | per `ios-driver.yml` | Same as above | — | BLOCKED — same as above | Pending | Not published |
+| YALA Delivery — iOS | per `ios-delivery.yml` | Same as above | — | BLOCKED — same as above | Pending | Not published |
+
+AAB artifacts:
+- `rider-app/android/app/build/outputs/bundle/release/app-release.aab` (14.4 MB)
+- `driver-app/android/app/build/outputs/bundle/release/app-release.aab` (14.7 MB)
+- `delivery-app/android/app/build/outputs/bundle/release/app-release.aab` (14.5 MB)
+
+## VERIFICATION SUMMARY
+
+- Backend: **1306 passed, 0 failed** (Python 3.12.10 + Django 4.2.30, `.release-test-venv`).
+- Frontend: all touched suites green.
+- Physical-device QA: not executed (no device available from this workstation) — reported, not bypassed.
+- Rider Guideline 2.1: mitigations in this release (menu-level Delete Account link → public
+  deletion page, addressing likely 5.1.1(v) hold); resubmission requires App Store Connect access.
+
+## OPERATIONS PROTECTED
+
+- 14 approved cities verified seeded; `normalized_name` dedupe live.
+- Commissions/pricing untouched (taxi 30/70, delivery 20/80); no unapproved payment integrations activated.
+- EN/FR/AR maintained; YALA Zawaj untouched.
+
+## APP UPDATE MANAGEMENT (§6)
+
+- NOT yet updated: advertised versions remain rider 1.4.2 / driver 1.4.1 / delivery 1.1.7–1.0.3
+  until new builds are **publicly live** on the stores (spec: never require an update not yet published).
+- After publication: CEO/staff sets published version + build + release date in
+  System Administration → App Updates; optional severity only until rollout is confirmed.
+
+## CRITICAL BLOCKERS (require CEO action / external access)
+
+1. Play Console uploads of the three signed AABs (no API key provisioned locally).
+2. `gh auth` (or App Store Connect access) to verify iOS secrets and trigger TestFlight/submission.
+3. Apple resubmission metadata for the Rider 2.1 rejection (test account / reviewer notes).
+4. Physical Android device QA sign-off.
