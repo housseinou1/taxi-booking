@@ -8,10 +8,22 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
+import "../../../i18n";
 import CouriersManagement from "../CouriersManagement";
 import { fetchAdminCouriers } from "../deliveryApi";
 
 jest.mock("../deliveryApi");
+jest.mock("../../accountLifecycle/accountLifecycleApi", () => ({
+  suspendAccount: jest.fn(),
+  reactivateAccount: jest.fn(),
+  deactivateAccount: jest.fn(),
+  removeAccount: jest.fn(),
+  permanentlyDeleteAccount: jest.fn(),
+  anonymizeAccount: jest.fn(),
+  editAccount: jest.fn(),
+  getAccountHistory: jest.fn(() => Promise.resolve({ results: [] })),
+  getAccountDependencies: jest.fn(() => Promise.resolve({ items: {} })),
+}));
 
 // Render the page body without the full admin shell (the shell itself needs the
 // real permission context); the page under test is what these suites cover.

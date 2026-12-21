@@ -33,7 +33,7 @@ const REQUIRED_GROUPS = [
   "Ambassador Management",
   "Financial Management",
   "Trust & Safety",
-  "Human Resources Management",
+  "HR Management",
   "System Administration",
 ];
 
@@ -65,8 +65,8 @@ describe("Yala Admin sidebar navigation", () => {
     REQUIRED_GROUPS.forEach((group) => {
       expect(groups).toContain(group);
     });
-    expect(groups.indexOf("Trust & Safety")).toBeLessThan(groups.indexOf("Human Resources Management"));
-    expect(groups.indexOf("Human Resources Management")).toBeLessThan(groups.indexOf("System Administration"));
+    expect(groups.indexOf("Trust & Safety")).toBeLessThan(groups.indexOf("HR Management"));
+    expect(groups.indexOf("HR Management")).toBeLessThan(groups.indexOf("System Administration"));
     const system = SIDEBAR_NAV_ITEMS.find((item) => item.id === "system");
     const systemLabels = (system.children || []).map((child) => child.label);
     expect(systemLabels).not.toContain("Employees");

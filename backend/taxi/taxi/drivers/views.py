@@ -345,7 +345,9 @@ def driver_me(request):
 @api_view(["GET"])
 @permission_classes([require_admin_module("drivers")])
 def driver_list(request):
-    drivers = DriverProfile.objects.select_related("user").order_by("-id")
+    from account_lifecycle.services import exclude_removed_user_ids
+
+    drivers = DriverProfile.objects.select_related("user").exclude(user_id__in=exclude_removed_user_ids()).order_by("-id")
     driver_type = request.query_params.get("type", "all")  # taxi | courier | all
     if driver_type == "courier":
         from deliveries.models import DriverDeliverySettings
@@ -365,6 +367,12 @@ def driver_list(request):
         data["average_rating"] = (
             str(driver.average_rating) if driver.average_rating is not None else None
         )
+        from account_lifecycle.services import STATUS_LABELS, resolve_status
+
+        data["account_status"] = resolve_status(driver.user)
+        data["account_status_label"] = STATUS_LABELS.get(data["account_status"], data["account_status"])
+        data["approval_status"] = driver.status
+        data["availability_status"] = "online" if driver.is_available else "offline"
         rows.append(data)
     return Response(rows)
 
@@ -375,10 +383,12 @@ def available_drivers(request):
     for profile in DriverProfile.objects.filter(status="approved"):
         enforce_document_expiration(profile)
 
+    from account_lifecycle.services import exclude_removed_user_ids
+
     drivers = DriverProfile.objects.filter(
         is_available=True,
         status="approved",
-    )
+    ).exclude(user_id__in=exclude_removed_user_ids())
 
     data = []
 
@@ -469,7 +479,10 @@ def toggle_availability(request):
     # A suspended driver keeps account access (earnings, documents, support) but must
     # not go online to take new work. Suspension is a persisted state, so this is
     # distinct from simply being offline.
-    if going_online and (profile.suspension_active or profile.account_under_review):
+    from account_lifecycle.services import restriction_message
+
+    restricted = restriction_message(request.user, "go_online") if going_online else ""
+    if going_online and (profile.suspension_active or profile.account_under_review or restricted):
         return Response(
             {
                 "error": "Your account is suspended. You cannot go online for new work.",
@@ -497,6 +510,21 @@ def toggle_availability(request):
         )
 
     if not going_online:
+        from taxi.rides.models import Ride
+
+        active_ride = Ride.objects.filter(
+            driver=request.user,
+            status__in=["accepted", "driver_arriving", "driver_arrived", "in_progress"],
+        ).exists()
+        if active_ride:
+            return Response(
+                {
+                    "error": "Finish the active ride before going offline.",
+                    "code": "active_ride",
+                    "is_available": True,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         if profile.is_available:
             profile.is_available = False
             profile.available_since = None
@@ -1059,15 +1087,20 @@ def delete_driver(request, driver_id):
     if profile is None:
         return Response({"error": "Driver profile not found."}, status=404)
     user = profile.user
-    driver_name = f"{user.first_name} {user.last_name}".strip() or user.email
+    from account_lifecycle.services import LifecycleError, permanently_delete_account
 
-    # Delete the driver profile (cascades documents, settings, etc.)
-    profile.delete()
-
-    # Delete the user account
-    user.delete()
-
+    try:
+        payload = permanently_delete_account(
+            request,
+            user,
+            reason=request.data.get("reason") or request.query_params.get("reason") or "",
+            password=request.data.get("password") or "",
+            confirmation=request.data.get("confirmation") or "",
+        )
+    except LifecycleError as exc:
+        return Response({"error": exc.message, **exc.extra}, status=exc.status)
     return Response({
-        "message": f"Driver '{driver_name}' has been permanently removed from the system.",
+        "message": "Driver permanently deleted.",
         "deleted_driver_id": driver_id,
+        **payload,
     })

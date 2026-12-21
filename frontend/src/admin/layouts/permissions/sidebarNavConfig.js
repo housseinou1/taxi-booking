@@ -74,6 +74,7 @@ export const SIDEBAR_NAV_ITEMS = [
       // paths below are new, and each renders a real module.
       { id: "drivers-overview", module: "drivers", label: "Driver Overview", path: "/admin/drivers/dashboard", icon: "📊" },
       { id: "drivers", module: "drivers", label: "Driver Management", path: "/admin/drivers", icon: "🧑‍✈️" },
+      { id: "driver-archives", module: "drivers", label: "Driver Archives", path: "/admin/drivers/archives", icon: "🗄️" },
       { id: "approvals", module: "drivers", label: "Driver Applications", path: "/admin/approvals", icon: "✅" },
       { id: "driver-documents", module: "drivers", label: "Driver Documents", path: "/admin/driver-documents", icon: "📄" },
       { id: "driver-verification", module: "drivers", label: "Document Verification", path: "/admin/driver-verification", icon: "🔍" },
@@ -99,6 +100,7 @@ export const SIDEBAR_NAV_ITEMS = [
     children: [
       { id: "riders-dashboard", module: "riders", label: "Riders Dashboard", path: "/admin/riders/dashboard", icon: "📊" },
       { id: "riders", module: "riders", label: "Rider Management", path: "/admin/riders", icon: "🗂" },
+      { id: "rider-archives", module: "riders", label: "Rider Archives", path: "/admin/riders/archives", icon: "🗄️" },
       { id: "customer-profiles", module: "riders", label: "Customer Profiles", path: "/admin/customer-profiles", icon: "🪪" },
       { id: "customer-growth", module: "marketing", label: "Customer Growth", path: "/admin/customer-growth", icon: "🌱" },
       { id: "marketing", module: "marketing", label: "Marketing & Promotions", path: "/admin/growth", icon: "📣" },
@@ -118,6 +120,7 @@ export const SIDEBAR_NAV_ITEMS = [
       { id: "delivery-dashboard", module: "delivery", label: "Delivery Dashboard", path: "/admin/delivery", icon: "🚚" },
       { id: "delivery-directory", module: "delivery", label: "Delivery Directory", path: "/admin/delivery/directory", icon: "📋" },
       { id: "delivery-couriers", module: "delivery", label: "Courier Management", path: "/admin/delivery/couriers", icon: "🧑‍🔧" },
+      { id: "delivery-archives", module: "delivery", label: "Courier Archives", path: "/admin/delivery/archives", icon: "🗄️" },
       { id: "delivery-merchants", module: "delivery", label: "Merchant Management", path: "/admin/delivery/merchants", icon: "🏪" },
       { id: "delivery-support", module: "delivery", label: "Delivery Support", path: "/admin/delivery/support", icon: "🎧" },
       { id: "merchant-platform", module: "business", label: "Merchant Platform", path: "/admin/merchant-platform", icon: "🤝" },
@@ -178,7 +181,7 @@ export const SIDEBAR_NAV_ITEMS = [
   {
     id: "human-resources",
     module: "employees",
-    label: "Human Resources Management",
+    label: "HR Management",
     icon: "🧑‍💼",
     children: [
       { id: "hr-dashboard", module: "employees", label: "HR Dashboard", path: "/admin/hr", icon: "📊" },
@@ -203,8 +206,10 @@ export const SIDEBAR_NAV_ITEMS = [
       { id: "business-accounts", module: "business", label: "Business Accounts", path: "/admin/business-accounts", icon: "🧾" },
       { id: "partner-platform", module: "business", label: "Partner Platform", path: "/admin/partner-platform", icon: "🔗" },
       { id: "status", module: "system", label: "System Status", path: "/admin/status", icon: "🩺" },
+      { id: "app-updates", module: "system", label: "App Updates", path: "/admin/app-updates", icon: "📲" },
       { id: "api-gateway", module: "system", label: "API Gateway", path: "/admin/api-gateway", icon: "🔌" },
       { id: "roles", module: "employees", label: "Roles & Permissions", path: "/admin/roles", icon: "🔑" },
+      { id: "corr", module: "system", label: "Administrative Correspondence & Documents", path: "/admin/correspondence", icon: "📄" },
     ],
   },
 ];

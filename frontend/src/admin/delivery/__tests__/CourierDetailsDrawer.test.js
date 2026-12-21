@@ -233,7 +233,7 @@ test("opens documents through the authenticated endpoint, never a public URL", a
   fireEvent.click(screen.getByRole("button", { name: "View" }));
 
   await waitFor(() => expect(fetchCourierDocumentBlob).toHaveBeenCalledWith(11, 5));
-  expect(window.URL.createObjectURL).toHaveBeenCalled();
+  expect(await screen.findByRole("dialog", { name: /document|national|licence|license|view/i })).toBeInTheDocument();
 });
 
 test("blocks approval until the electronic signature is complete", () => {
@@ -378,8 +378,8 @@ test("opens the courier signature through the authenticated endpoint", async () 
   fireEvent.click(screen.getByRole("button", { name: /view signature image/i }));
 
   await waitFor(() => expect(fetchCourierSignatureBlob).toHaveBeenCalledWith(11));
-  expect(window.URL.createObjectURL).toHaveBeenCalled();
-  expect(window.open).toHaveBeenCalled();
+  expect(await screen.findByRole("dialog", { name: /signature/i })).toBeInTheDocument();
+  expect(window.open).not.toHaveBeenCalled();
 });
 
 test("signature button is disabled when no signature image is on file", () => {

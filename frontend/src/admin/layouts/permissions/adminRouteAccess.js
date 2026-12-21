@@ -28,6 +28,7 @@ export const PATH_MODULE_MAP = {
   "/admin/rides/reports": "rides",
   // Drivers Management
   "/admin/drivers": "drivers",
+  "/admin/drivers/archives": "drivers",
   "/admin/approvals": "drivers",
   "/admin/hall-of-fame": "drivers",
   "/admin/cities": "ceo",
@@ -36,6 +37,7 @@ export const PATH_MODULE_MAP = {
   "/admin/vehicles": "drivers",
   // Riders Management
   "/admin/riders": "riders",
+  "/admin/riders/archives": "riders",
   "/admin/customer-profiles": "riders",
   // Dedicated overview dashboards (new routes, same modules)
   "/admin/drivers/dashboard": "drivers",
@@ -53,6 +55,7 @@ export const PATH_MODULE_MAP = {
   "/admin/delivery/directory": "delivery",
   "/admin/delivery/cities": "delivery",
   "/admin/delivery/couriers": "delivery",
+  "/admin/delivery/archives": "delivery",
   "/admin/delivery/merchants": "delivery",
   "/admin/delivery/support": "delivery",
   "/admin/merchants": "merchants",
@@ -106,6 +109,16 @@ export const PATH_MODULE_MAP = {
   "/admin/business-intelligence": "analytics",
   "/admin/growth-intelligence": "analytics",
   "/admin/status": "system",
+  "/admin/app-updates": "system",
+  "/admin/correspondence": "system",
+  "/admin/correspondence/create": "system",
+  "/admin/correspondence/templates": "system",
+  "/admin/correspondence/incoming": "system",
+  "/admin/correspondence/outgoing": "system",
+  "/admin/correspondence/pending": "system",
+  "/admin/correspondence/archives": "system",
+  "/admin/correspondence/identity": "system",
+  "/admin/company-information": "system",
   "/admin/api-gateway": "system",
   "/admin/trust-safety": "trust_safety",
   "/admin/safety": "trust_safety",
@@ -169,6 +182,8 @@ export function getModuleForPath(pathname) {
   const normalized = (pathname || "").replace(/\/+$/, "") || "/admin";
   if (PATH_MODULE_MAP[normalized]) return PATH_MODULE_MAP[normalized];
   if (normalized.startsWith("/admin/home/")) return "home";
+  if (normalized.startsWith("/admin/correspondence")) return "system";
+  if (normalized === "/admin/company-information") return "system";
   if (/^\/admin\/delivery\/couriers\/\d+$/.test(normalized)) return "delivery";
   return null;
 }

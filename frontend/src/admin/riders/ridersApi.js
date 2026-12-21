@@ -146,7 +146,8 @@ export async function fetchRiderDocumentBlob(riderId) {
   const response = await authenticatedApi.get(getRiderDocumentUrl(riderId), {
     responseType: "blob",
   });
-  return response.data;
+  const { ensureDocumentBlob } = await import("../documents/documentBlob");
+  return ensureDocumentBlob(response.data);
 }
 
 /** POST /auth/users/<id>/suspend/ — requires a reason (min 5 chars). */

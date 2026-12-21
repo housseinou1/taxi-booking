@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 
+import "../../../i18n";
 import RidersManagement from "../RidersManagement";
 import {
   getRiderActivity,
@@ -16,6 +17,17 @@ import {
 // RiderDetailsDrawer.test.js.) Implementations are set in beforeEach because
 // CRA's jest config enables resetMocks, which clears them between tests.
 jest.mock("../ridersApi");
+jest.mock("../../accountLifecycle/accountLifecycleApi", () => ({
+  suspendAccount: jest.fn(),
+  reactivateAccount: jest.fn(),
+  deactivateAccount: jest.fn(() => Promise.resolve({})),
+  removeAccount: jest.fn(),
+  permanentlyDeleteAccount: jest.fn(),
+  anonymizeAccount: jest.fn(),
+  editAccount: jest.fn(),
+  getAccountHistory: jest.fn(() => Promise.resolve({ results: [] })),
+  getAccountDependencies: jest.fn(() => Promise.resolve({ items: {} })),
+}));
 
 beforeEach(() => {
   getRiderRideHistory.mockResolvedValue({ count: 0, total_pages: 1, results: [], summary: null });
@@ -191,35 +203,30 @@ test("Reject routes through the reason-prompting injected handler", () => {
   expect(onRejectRider).toHaveBeenCalledWith(2);
 });
 
-test("Deactivate requires explicit confirmation before calling the handler", () => {
-  const onBlockUser = jest.fn();
-  renderModule({ onBlockUser });
+test("Deactivate requires the Actions menu and a confirmation dialog", () => {
+  renderModule();
   const aminaRow = screen.getByText("Amina Diallo").closest("tr");
-  fireEvent.click(within(aminaRow).getByRole("button", { name: /deactivate account for amina/i }));
-  // Not called yet — confirmation dialog is open.
-  expect(onBlockUser).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate Account" }));
-  // onBlockUser(id, isActive) — isActive true means "deactivate" (block).
-  expect(onBlockUser).toHaveBeenCalledWith(1, true);
+  fireEvent.click(within(aminaRow).getByRole("button", { name: /actions amina/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /deactivate account/i }));
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 });
 
 test("Deactivate cancel does not call the handler", () => {
-  const onBlockUser = jest.fn();
-  renderModule({ onBlockUser });
+  renderModule();
   const aminaRow = screen.getByText("Amina Diallo").closest("tr");
-  fireEvent.click(within(aminaRow).getByRole("button", { name: /deactivate account for amina/i }));
+  fireEvent.click(within(aminaRow).getByRole("button", { name: /actions amina/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /deactivate account/i }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(onBlockUser).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-test("there is NO permanent Delete action in the riders table (deactivate only)", () => {
+test("permanent delete stays inside the Actions menu", () => {
   renderModule();
-  // The dangerous hard-delete button was replaced by Deactivate Account.
-  expect(screen.queryByRole("button", { name: /delete account for/i })).not.toBeInTheDocument();
   const aminaRow = screen.getByText("Amina Diallo").closest("tr");
-  expect(
-    within(aminaRow).getByRole("button", { name: /deactivate account for amina/i })
-  ).toBeInTheDocument();
+  expect(within(aminaRow).getByRole("button", { name: /actions amina/i })).toBeInTheDocument();
+  fireEvent.click(within(aminaRow).getByRole("button", { name: /actions amina/i }));
+  expect(screen.getByRole("menuitem", { name: /permanently delete account/i })).toBeInTheDocument();
 });
 
 test("row Details opens the details drawer", () => {

@@ -54,6 +54,16 @@ class Command(BaseCommand):
         phone = options["phone"]
 
         if options["cleanup"]:
+            if not email.endswith("@yala.test"):
+                self.stderr.write(
+                    self.style.ERROR(
+                        "Refusing cleanup: --cleanup only applies to QA accounts "
+                        "in the @yala.test domain. Real accounts must be managed "
+                        "through the account lifecycle system."
+                    )
+                )
+                qr_patch.stop()
+                return
             User.objects.filter(email=email).delete()
             self.stdout.write(self.style.SUCCESS("Cleaned up QA driver."))
             qr_patch.stop()

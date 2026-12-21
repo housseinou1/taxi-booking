@@ -632,12 +632,15 @@ def _rider_queryset():
     the app (a "rider" is a User with role == "rider").
     """
     driver_user_ids = DriverProfile.objects.values_list("user_id", flat=True)
-    return (
+    queryset = (
         User.objects.filter(is_staff=False, is_superuser=False)
         .exclude(user_type="driver")
         .exclude(id__in=driver_user_ids)
         .select_related("city", "city__region")
     )
+    from account_lifecycle.services import exclude_removed_user_ids
+
+    return queryset.exclude(id__in=exclude_removed_user_ids())
 
 
 def _serialize_admin_rider(user):
@@ -668,7 +671,22 @@ def _serialize_admin_rider(user):
         "national_id_number": getattr(user, "national_id_number", "") or "",
         "date_joined": user.date_joined,
         "last_login": user.last_login,
+        "account_status": _rider_account_status(user),
+        "account_status_label": _rider_account_status_label(user),
     }
+
+
+def _rider_account_status(user):
+    from account_lifecycle.services import resolve_status
+
+    return resolve_status(user)
+
+
+def _rider_account_status_label(user):
+    from account_lifecycle.services import STATUS_LABELS
+
+    status = _rider_account_status(user)
+    return STATUS_LABELS.get(status, status)
 
 
 @api_view(["GET"])
@@ -804,18 +822,18 @@ def admin_rider_document(request, rider_id):
     the file to authenticated administrators only and never exposes the storage
     path. Returns 404 when the rider has no document.
     """
-    from django.http import FileResponse
-
     user = get_object_or_404(User, pk=rider_id)
     if not user.national_id_document:
         return Response({"detail": "No identity document on file."}, status=404)
 
-    try:
-        handle = user.national_id_document.open("rb")
-    except FileNotFoundError:
-        return Response({"detail": "Identity document file is missing."}, status=404)
+    from taxi.media_security import serve_stored_document
 
-    return FileResponse(handle, as_attachment=False, filename=f"rider-{user.id}-identity")
+    download = str(request.GET.get("download") or "").lower() in {"1", "true", "yes"}
+    return serve_stored_document(
+        user.national_id_document,
+        download=download,
+        download_name=f"rider-{user.id}-identity",
+    )
 
 
 def _log_rider_access_change(request, user, operation, reason):
@@ -1283,17 +1301,19 @@ def delete_rider(request, user_id):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    user_email = user.email
-    log_from_request(
-        request,
-        action="admin_action",
-        entity_type="customer",
-        entity_id=user.id,
-        summary=f"Rider deleted: {user.email}",
-        details={"email": user.email},
-    )
-    user.delete()
-    return Response({"message": f"Rider {user_email} deleted."})
+    from account_lifecycle.services import LifecycleError, permanently_delete_account
+
+    try:
+        payload = permanently_delete_account(
+            request,
+            user,
+            reason=request.data.get("reason") or request.query_params.get("reason") or "",
+            password=request.data.get("password") or "",
+            confirmation=request.data.get("confirmation") or "",
+        )
+    except LifecycleError as exc:
+        return Response({"error": exc.message, **exc.extra}, status=exc.status)
+    return Response({"message": "Rider permanently deleted.", **payload})
 
 
 @api_view(["GET"])

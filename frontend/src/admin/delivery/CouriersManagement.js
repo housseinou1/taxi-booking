@@ -5,6 +5,8 @@ import { DataTable, KPICard, StatusChip } from "../components/library";
 import { useOfficialCityFilterOptions } from "../city/officialCityOptions";
 import { fetchAdminCouriers } from "./deliveryApi";
 import WalkingCourierPanel from "./WalkingCourierPanel";
+import AccountActionsMenu from "../accountLifecycle/AccountActionsMenu";
+import { accountStatusLabel, accountStatusTone, resolveAccountStatus } from "../accountLifecycle/accountStatus";
 
 const PAGE_SIZE = 25;
 
@@ -81,13 +83,34 @@ export const COURIER_COLUMNS = [
     render: (row) => (row.signature_complete ? "Signed" : "Missing"),
   },
   {
-    id: "courier_status",
-    label: "Status",
+    id: "approval_status",
+    label: "Registration approval",
     sortable: true,
     render: (row) => (
       <StatusChip
-        label={row.courier_status_label || row.courier_status}
-        tone={statusTone(row.courier_status)}
+        label={row.status_label || row.approval_status || row.status || "—"}
+        tone={row.approval_status === "approved" || row.status === "approved" ? "success" : row.approval_status === "rejected" || row.status === "rejected" ? "danger" : "warning"}
+      />
+    ),
+  },
+  {
+    id: "account_status",
+    label: "Account status",
+    sortable: true,
+    render: (row) => (
+      <StatusChip
+        label={accountStatusLabel(row)}
+        tone={accountStatusTone(resolveAccountStatus(row))}
+      />
+    ),
+  },
+  {
+    id: "availability_status",
+    label: "Availability",
+    render: (row) => (
+      <StatusChip
+        label={row.availability_status === "online" || row.courier_online ? "Online" : "Offline"}
+        tone={row.availability_status === "online" || row.courier_online ? "success" : "neutral"}
       />
     ),
   },
@@ -288,13 +311,22 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
           onRefresh={load}
           filters={filtersNode}
           rowActions={(row) => (
-            <button
-              type="button"
-              className="admin-lib-btn admin-lib-btn--ghost"
-              onClick={() => openCourier(row.id)}
-            >
-              View
-            </button>
+            <div className="drivers-actions">
+              <button
+                type="button"
+                className="admin-lib-btn admin-lib-btn--ghost"
+                onClick={() => openCourier(row.id)}
+              >
+                View
+              </button>
+              <AccountActionsMenu
+                userId={row.user_id}
+                name={row.name || row.email}
+                row={row}
+                onViewProfile={() => openCourier(row.id)}
+                onChanged={load}
+              />
+            </div>
           )}
         />
       </div>

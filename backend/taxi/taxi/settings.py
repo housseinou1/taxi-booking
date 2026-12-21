@@ -78,8 +78,10 @@ INSTALLED_APPS = [
     "loyalty",
     "operations",
     "employees",
+    "correspondence",
     "health",
     "taxi.admin_approvals",
+    "account_lifecycle",
     "django_celery_beat",
     "admin_2fa",
     "api_gateway",
@@ -171,6 +173,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Production nginx serves authorized files through X-Accel-Redirect. Local
+# runserver has no internal redirect, so Django streams the bytes itself.
+MEDIA_USE_X_ACCEL_REDIRECT = env_bool("MEDIA_USE_X_ACCEL_REDIRECT", default=not DEBUG)
 
 # Protected (non-public) storage for sensitive assets such as employee ID
 # photographs. This path MUST NOT be exposed by nginx or Django's static/media
@@ -288,6 +293,15 @@ if DEBUG and not _IN_TEST:
     _LOCAL_DEV_ORIGINS = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://localhost:3010",
+        "http://127.0.0.1:3010",
+        "http://localhost:3011",
+        "http://127.0.0.1:3011",
+        # Capacitor WebView origins — Android serves the app from
+        # https://localhost and iOS from capacitor://localhost; without these,
+        # native test/emulator builds fail CORS preflights against a local API.
+        "https://localhost",
+        "capacitor://localhost",
     ]
     for _origin in _LOCAL_DEV_ORIGINS:
         if _origin not in CORS_ALLOWED_ORIGINS:

@@ -9,7 +9,11 @@ import {
   getDriverPayouts,
   getDriverRideHistory,
 } from "../driversApi";
-import { getDriverDocuments } from "../driverAdminApi";
+import {
+  fetchDriverDocumentBlob,
+  getDriverDocuments,
+  requestDriverDocumentAccess,
+} from "../driverAdminApi";
 
 // Stage 2 per-driver admin endpoints are mocked; nothing hits the network.
 jest.mock("../driversApi", () => ({
@@ -28,6 +32,10 @@ jest.mock("../driverAdminApi", () => {
     approveDriverDocument: jest.fn(),
     rejectDriverDocument: jest.fn(),
     requestDriverDocumentReplacement: jest.fn(),
+    requestDriverDocumentAccess: jest.fn(() => Promise.resolve({ document_id: 52 })),
+    fetchDriverDocumentBlob: jest.fn(() =>
+      Promise.resolve(new Blob([Uint8Array.from([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }))
+    ),
   };
 });
 
@@ -70,6 +78,10 @@ function mockEmptyStage2() {
 beforeEach(() => {
   jest.clearAllMocks();
   mockEmptyStage2();
+  requestDriverDocumentAccess.mockResolvedValue({ document_id: 52 });
+  fetchDriverDocumentBlob.mockResolvedValue(
+    new Blob([Uint8Array.from([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" })
+  );
 });
 
 // The drawer wraps its mutating buttons in AdminActionGuard -> usePermissions;
@@ -560,16 +572,16 @@ test("every uploaded document stays visible with status, reviewer and review dat
   // Reviewer + rejection reason are shown for audit.
   expect(within(section).getAllByText(/Housseinou Sakho/).length).toBe(2);
   expect(within(section).getByText(/Plate is unreadable/)).toBeInTheDocument();
-  // Secure file access: the View control opens the signed URL in a new tab.
   window.open = jest.fn();
+  global.URL.createObjectURL = jest.fn(() => "blob:driver-doc");
+  global.URL.revokeObjectURL = jest.fn();
   const viewButtons = within(section).getAllByRole("button", { name: "View" });
   expect(viewButtons.length).toBe(2);
   fireEvent.click(viewButtons[0]);
-  expect(window.open).toHaveBeenCalledWith(
-    expect.stringContaining("?e=1&s=sig"),
-    "_blank",
-    "noopener,noreferrer"
-  );
+  await waitFor(() => expect(requestDriverDocumentAccess).toHaveBeenCalled());
+  await waitFor(() => expect(fetchDriverDocumentBlob).toHaveBeenCalled());
+  expect(await screen.findByRole("dialog", { name: /national id|document preview/i })).toBeInTheDocument();
+  expect(window.open).not.toHaveBeenCalled();
 });
 
 test("documents section shows an honest error state when the fetch fails", async () => {

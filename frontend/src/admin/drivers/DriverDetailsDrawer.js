@@ -20,12 +20,15 @@ import {
   documentStatusTone,
   documentTypeLabel,
   getDriverDocumentHistory,
+  fetchDriverDocumentBlob,
   getDriverDocuments,
   rejectDriverDocument,
+  requestDriverDocumentAccess,
   requestDriverDocumentInfo,
   requestDriverDocumentReplacement,
 } from "./driverAdminApi";
 import DocumentReviewCard from "../documents/DocumentReviewCard";
+import SecureDocumentViewer from "../documents/SecureDocumentViewer";
 import "../documents/documents.css";
 import ChangeWorkingCityModal from "../city/ChangeWorkingCityModal";
 import "../city/ChangeWorkingCityModal.css";
@@ -212,6 +215,7 @@ export default function DriverDetailsDrawer({
   const [docAction, setDocAction] = useState(null); // { id, kind: "reject" | "resubmit" }
   const [docReason, setDocReason] = useState("");
   const [docActionError, setDocActionError] = useState("");
+  const [viewer, setViewer] = useState(null);
 
   // Start each driver at the first ride-history page.
   useEffect(() => {
@@ -758,6 +762,7 @@ export default function DriverDetailsDrawer({
             <div className="drivers-detail__doc-list">
               {(documents.data || []).map((doc) => {
                 const fileUrl = doc.file_url || doc.file || "";
+                const uploadedDocs = (documents.data || []).filter((row) => row.id && (row.is_uploaded ?? (row.file_url || row.file)));
                 return (
                   <AdminActionGuard
                     key={doc.id}
@@ -783,19 +788,43 @@ export default function DriverDetailsDrawer({
                       StatusChip={StatusChip}
                       formatTimestamp={formatTimestamp}
                       onView={
-                        fileUrl
-                          ? () => window.open(fileUrl, "_blank", "noopener,noreferrer")
+                        doc.id
+                          ? async () => {
+                              try {
+                                await requestDriverDocumentAccess(doc.id, "view");
+                                const index = Math.max(0, uploadedDocs.findIndex((row) => row.id === doc.id));
+                                setViewer({
+                                  index,
+                                  items: uploadedDocs.map((row) => ({
+                                    id: row.id,
+                                    label: row.document_type_display || documentTypeLabel(row.document_type),
+                                    downloadName: `driver-${driverId}-${row.document_type}`,
+                                    loadBlob: () => fetchDriverDocumentBlob(row.id),
+                                  })),
+                                });
+                              } catch (err) {
+                                setDocActionError(err?.message || "The document could not be opened securely.");
+                              }
+                            }
                           : null
                       }
                       onDownload={
-                        fileUrl
-                          ? () => {
-                              const link = document.createElement("a");
-                              link.href = fileUrl;
-                              link.download = `driver-${driverId}-${doc.document_type}`;
-                              link.target = "_blank";
-                              link.rel = "noreferrer";
-                              link.click();
+                        doc.id
+                          ? async () => {
+                              try {
+                                await requestDriverDocumentAccess(doc.id, "download");
+                                const blob = await fetchDriverDocumentBlob(doc.id, { download: true });
+                                const link = document.createElement("a");
+                                const url = URL.createObjectURL(blob);
+                                link.href = url;
+                                link.download = `driver-${driverId}-${doc.document_type}`;
+                                document.body.appendChild(link);
+                                link.click();
+                                link.remove();
+                                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                              } catch (err) {
+                                setDocActionError(err?.message || "The document could not be downloaded.");
+                              }
                             }
                           : null
                       }
@@ -978,6 +1007,12 @@ export default function DriverDetailsDrawer({
           }}
         />
       </div>
+      <SecureDocumentViewer
+        open={Boolean(viewer)}
+        items={viewer?.items || []}
+        index={viewer?.index || 0}
+        onClose={() => setViewer(null)}
+      />
     </Drawer>
   );
 }

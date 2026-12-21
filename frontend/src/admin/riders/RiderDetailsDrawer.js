@@ -10,6 +10,7 @@ import {
   getRiderRideHistory,
   getRiderSupport,
 } from "./ridersApi";
+import SecureDocumentViewer from "../documents/SecureDocumentViewer";
 import {
   getAccountStatus,
   getCompletedRideCount,
@@ -112,6 +113,7 @@ export default function RiderDetailsDrawer({
   const [auditLogs, setAuditLogs] = useState(INITIAL_SECTION);
   const [support, setSupport] = useState(INITIAL_SECTION);
   const [documentState, setDocumentState] = useState({ loading: false, error: null });
+  const [viewerOpen, setViewerOpen] = useState(false);
   const [reasonDialog, setReasonDialog] = useState({ open: false, value: "", mode: null });
   const [actionState, setActionState] = useState({ busy: false, error: null, notice: null });
 
@@ -231,11 +233,8 @@ export default function RiderDetailsDrawer({
     if (!riderId) return;
     setDocumentState({ loading: true, error: null });
     try {
-      const blob = await fetchRiderDocumentBlob(riderId);
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
-      // Revoke shortly after so the tab has time to load it.
-      setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+      await fetchRiderDocumentBlob(riderId);
+      setViewerOpen(true);
       setDocumentState({ loading: false, error: null });
     } catch (err) {
       setDocumentState({
@@ -319,7 +318,7 @@ export default function RiderDetailsDrawer({
 
   return (
     <Drawer open={open} title={rider.full_name || rider.email || "Rider details"} onClose={onClose}>
-      <div ref={drawerRef} tabIndex={-1}>
+      <div ref={drawerRef} className="riders-detail-root" tabIndex={-1}>
         <div className="riders-detail__chips">
           <StatusChip label={`Verification: ${verification.label}`} tone={verification.tone} />
           <StatusChip label={`Account: ${account.label}`} tone={account.tone} />
@@ -775,6 +774,19 @@ export default function RiderDetailsDrawer({
           </div>
         ) : null}
       </div>
+      <SecureDocumentViewer
+        open={viewerOpen}
+        items={[
+          {
+            id: riderId,
+            label: "National ID document",
+            downloadName: `rider-${riderId}-identity`,
+            loadBlob: () => fetchRiderDocumentBlob(riderId),
+          },
+        ]}
+        index={0}
+        onClose={() => setViewerOpen(false)}
+      />
     </Drawer>
   );
 }

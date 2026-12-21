@@ -124,8 +124,11 @@ def _courier_profile_ids():
 
 def _courier_queryset():
     """DriverProfile rows that are couriers, with user/city prefetched."""
+    from account_lifecycle.services import exclude_removed_user_ids
+
     return (
         DriverProfile.objects.filter(user_id__in=_courier_profile_ids())
+        .exclude(user_id__in=exclude_removed_user_ids())
         .select_related("user", "user__city")
         .order_by("-user__date_joined")
     )
@@ -226,7 +229,24 @@ def _serialize_admin_courier(profile, settings=None, document_counts=None):
         "documents_pending": counts["pending_review"],
         "documents_approved": counts["approved"],
         "date_joined": profile.user.date_joined,
+        "account_status": _courier_account_status(profile.user),
+        "account_status_label": _courier_account_status_label(profile.user),
+        "approval_status": courier_approval,
+        "availability_status": "online" if _courier_online(profile, settings) else "offline",
     }
+
+
+def _courier_account_status(user):
+    from account_lifecycle.services import resolve_status
+
+    return resolve_status(user)
+
+
+def _courier_account_status_label(user):
+    from account_lifecycle.services import STATUS_LABELS
+
+    status = _courier_account_status(user)
+    return STATUS_LABELS.get(status, status)
 def _earnings_buckets(user):
     """Read-only earnings sums for a courier (today / week / month / total)."""
     deliveries = Delivery.objects.filter(driver=user, status="delivered")
@@ -657,24 +677,19 @@ def admin_courier_document(request, driver_id, document_id):
     served from the public media URL. Streams the file to authenticated
     administrators only and never exposes the storage path.
     """
-    from django.http import FileResponse
-
     profile = get_object_or_404(_courier_queryset(), pk=driver_id)
     document = get_object_or_404(DriverDocument, pk=document_id, driver=profile)
 
     if not document.file:
         return Response({"detail": "No file on this document."}, status=404)
-    try:
-        handle = document.file.open("rb")
-    except FileNotFoundError:
-        return Response({"detail": "Document file is missing."}, status=404)
 
     download = str(request.GET.get("download") or "").lower() in {"1", "true", "yes"}
-    ext = os.path.splitext(document.file.name or "")[1] or ".bin"
-    return FileResponse(
-        handle,
-        as_attachment=download,
-        filename=f"courier-{profile.id}-{document.document_type}{ext}",
+    from taxi.media_security import serve_stored_document
+
+    return serve_stored_document(
+        document.file,
+        download=download,
+        download_name=f"courier-{profile.id}-{document.document_type}",
     )
 
 

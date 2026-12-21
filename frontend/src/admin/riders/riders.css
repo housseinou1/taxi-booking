@@ -126,6 +126,11 @@
 }
 
 /* Details drawer. */
+.admin-drawer:has(.riders-detail-root) {
+  width: min(1120px, 96vw);
+  max-height: 100vh;
+}
+
 .riders-detail__section {
   margin-bottom: 18px;
 }

@@ -1,86 +1,101 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import { Modal, StatusChip, useToast } from "../components/library";
 import AdminActionGuard from "../components/guards/AdminActionGuard";
 import DocumentReviewCard from "../documents/DocumentReviewCard";
 import {
   approveDriverDocument,
+  documentTypeLabel,
+  getDocumentHistory,
+  fetchDriverDocumentBlob,
+  getDriverDocumentProfile,
   rejectDriverDocument,
+  requestDriverDocumentAccess,
   requestDriverDocumentInfo,
   requestDriverDocumentReplacement,
-  getDocumentHistory,
-  documentTypeLabel,
 } from "./driverAdminApi";
 import { formatTimestamp } from "../../utils/dateUtils";
+import SecureDocumentViewer from "../documents/SecureDocumentViewer";
+import "../documents/documents.css";
+import "./driverDocuments.css";
 
-/**
- * DriverProfileModal - Professional individual profile with organized sections
- * for Personal Information, Vehicle Information, Documents & Verification,
- * Account Status, and Activity History.
- */
-
-const NEXT_STATUS = {
-  approve: "approved",
-  reject: "rejected",
-  info: "information_requested",
-  resubmit: "replacement_required",
-};
-
-function DriverProfileModal({ driver, onClose }) {
+function DriverProfileModal({ driver, onClose, onChanged, focus = "profile" }) {
+  const { t, i18n } = useTranslation();
+  const isArabic = String(i18n.language || "").toLowerCase().startsWith("ar");
   const { push } = useToast();
+  const [profile, setProfile] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [confirm, setConfirm] = useState(null);
+  const [viewer, setViewer] = useState(null);
+
+  const driverId = driver?.driver_id || driver?.id;
 
   useEffect(() => {
-    setDocuments(Array.isArray(driver?.documents) ? driver.documents : []);
-  }, [driver]);
-
-  const handleDownloadDocument = (doc) => {
-    if (!doc.fileUrl) return;
-    const link = document.createElement("a");
-    link.href = doc.fileUrl;
-    link.download = `driver-${driver.driver_id}-${doc.documentType}`;
-    link.target = "_blank";
-    link.rel = "noreferrer";
-    link.click();
-  };
-
-  const handleDocumentAction = async (docId, action, reason) => {
-    setBusyId(docId);
-    setError("");
-
-    try {
-      if (action === "approve") {
-        await approveDriverDocument(docId);
-        push?.({ tone: "success", message: "Document approved" });
-      } else if (action === "reject") {
-        await rejectDriverDocument(docId, reason);
-        push?.({ tone: "success", message: "Document rejected" });
-      } else if (action === "info") {
-        await requestDriverDocumentInfo(docId, reason);
-        push?.({ tone: "success", message: "Information requested" });
-      } else if (action === "resubmit") {
-        await requestDriverDocumentReplacement(docId, reason);
-        push?.({ tone: "success", message: "Resubmission requested" });
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setError("");
+      try {
+        const payload = await getDriverDocumentProfile(driverId);
+        if (cancelled) return;
+        setProfile(payload);
+        setDocuments(Array.isArray(payload?.documents) ? payload.documents : []);
+      } catch (err) {
+        if (!cancelled) {
+          setError(err?.message || t("driverDocuments.profileError"));
+          setDocuments([]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
+    }
+    if (driverId) load();
+    return () => {
+      cancelled = true;
+    };
+  }, [driverId, t]);
 
-      setDocuments((prev) =>
-        prev.map((d) =>
-          d.id === docId
-            ? {
-                ...d,
-                status: NEXT_STATUS[action] || d.status,
-                display_status: NEXT_STATUS[action] || d.display_status,
-                rejection_reason: action === "reject" ? reason : d.rejection_reason,
-                admin_request_note:
-                  action === "info" || action === "resubmit" ? reason : d.admin_request_note,
-              }
-            : d
-        )
-      );
+  const identity = profile?.driver || driver || {};
+
+  const uploadedDocuments = documents.filter((doc) => doc.id && doc.is_uploaded);
+
+  const viewerItems = uploadedDocuments.map((doc) => ({
+    id: doc.id,
+    label: t(`driverDocuments.types.${doc.document_type}`, {
+      defaultValue: doc.document_type_display || documentTypeLabel(doc.document_type),
+    }),
+    downloadName: `driver-${driverId}-${doc.document_type || "document"}`,
+    loadBlob: () => fetchDriverDocumentBlob(doc.id),
+  }));
+
+  const openSecureFile = async (doc, action) => {
+    if (!doc?.id) return;
+    setBusyId(doc.id);
+    try {
+      await requestDriverDocumentAccess(doc.id, action);
+      if (action === "download") {
+        const blob = await fetchDriverDocumentBlob(doc.id, { download: true });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = `driver-${driverId}-${doc.document_type || "document"}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } else {
+        const index = Math.max(
+          0,
+          uploadedDocuments.findIndex((row) => row.id === doc.id)
+        );
+        setViewer({ index });
+      }
     } catch (err) {
-      const message =
-        err?.response?.data?.detail || err?.response?.data?.error || err?.message || "Action failed";
+      const message = err?.message || t("driverDocuments.accessError");
       setError(message);
       push?.({ tone: "error", message });
     } finally {
@@ -88,115 +103,119 @@ function DriverProfileModal({ driver, onClose }) {
     }
   };
 
-  const getStatusTone = (status) => {
-    const statusMap = {
-      approved: "success",
-      pending: "warning",
-      pending_review: "warning",
-      rejected: "danger",
-      expired: "danger",
-      missing: "neutral",
-    };
-    return statusMap[String(status || "missing").toLowerCase()] || "neutral";
+  const applyAction = async (docId, action, reason) => {
+    setBusyId(docId);
+    setError("");
+    try {
+      if (action === "approve") {
+        await approveDriverDocument(docId, reason);
+        push?.({ tone: "success", message: t("driverDocuments.approved") });
+      } else if (action === "reject") {
+        await rejectDriverDocument(docId, reason);
+        push?.({ tone: "success", message: t("driverDocuments.rejected") });
+      } else if (action === "info") {
+        await requestDriverDocumentInfo(docId, reason);
+        push?.({ tone: "success", message: t("driverDocuments.infoRequested") });
+      } else if (action === "resubmit") {
+        await requestDriverDocumentReplacement(docId, reason);
+        push?.({ tone: "success", message: t("driverDocuments.replacementRequested") });
+      }
+      const payload = await getDriverDocumentProfile(driverId);
+      setProfile(payload);
+      setDocuments(Array.isArray(payload?.documents) ? payload.documents : []);
+      onChanged?.();
+    } catch (err) {
+      const message =
+        err?.response?.data?.detail || err?.response?.data?.error || err?.message || t("driverDocuments.actionFailed");
+      setError(message);
+      push?.({ tone: "error", message });
+    } finally {
+      setBusyId(null);
+      setConfirm(null);
+    }
   };
 
-  if (!driver) return null;
+  const handleDocumentAction = async (docId, action, reason) => {
+    if (action === "approve") {
+      setConfirm({ docId, action, reason: reason || t("driverDocuments.verifyReason") });
+      return;
+    }
+    await applyAction(docId, action, reason);
+  };
+
+  const focusedDocuments = useMemo(() => {
+    if (focus === "verify" || focus === "reject" || focus === "replace") {
+      return documents.filter((doc) => doc.is_uploaded && ["pending_review", "information_requested", "uploaded"].includes(String(doc.status)));
+    }
+    return documents;
+  }, [documents, focus]);
 
   return (
-    <Modal open title={`Profile: ${driver.driver_name}`} onClose={onClose}>
-      <div className="driver-profile-modal">
+    <Modal
+      open
+      title={`${t("driverDocuments.profileTitle")}: ${identity.full_name || driver?.full_name || ""}`}
+      onClose={onClose}
+    >
+      <div className="driver-profile-modal" dir={isArabic ? "rtl" : "ltr"}>
         <div className="driver-profile">
-          {/* Personal Information */}
-          <section className="profile-section personal-info">
-            <h3>Personal Information</h3>
+          <section className="profile-section">
+            <h3>{t("driverDocuments.personal")}</h3>
             <div className="profile-grid">
-              <div className="profile-avatar">
-                {driver.driver_photo ? (
-                  <img src={driver.driver_photo} alt={driver.driver_name} />
-                ) : (
-                  <div className="avatar-fallback">
-                    {driver.driver_name?.slice(0, 2).toUpperCase() || "??"}
-                  </div>
-                )}
+              <div className="profile-field">
+                <span className="label">{t("driverDocuments.columns.name")}</span>
+                <span className="value">{identity.full_name || driver?.full_name || "—"}</span>
               </div>
-              <div className="profile-details">
-                <div className="profile-field">
-                  <span className="label">Full Name</span>
-                  <span className="value">{driver.driver_name || "—"}</span>
-                </div>
-                <div className="profile-field">
-                  <span className="label">Phone</span>
-                  <span className="value">{driver.phone_number || "—"}</span>
-                </div>
-                <div className="profile-field">
-                  <span className="label">Email</span>
-                  <span className="value">{driver.email || "—"}</span>
-                </div>
-                <div className="profile-field">
-                  <span className="label">City</span>
-                  <span className="value">{driver.city || "—"}</span>
-                </div>
-                <div className="profile-field">
-                  <span className="label">Gender</span>
-                  <span className="value">{driver.gender || "—"}</span>
-                </div>
+              <div className="profile-field">
+                <span className="label">{t("driverDocuments.columns.id")}</span>
+                <span className="value">{identity.identification_number || driver?.identification_number || "—"}</span>
+              </div>
+              <div className="profile-field">
+                <span className="label">{t("driverDocuments.columns.phone")}</span>
+                <span className="value">{identity.phone_number || driver?.phone_number || "—"}</span>
+              </div>
+              <div className="profile-field">
+                <span className="label">{t("driverDocuments.columns.city")}</span>
+                <span className="value">{identity.city || driver?.city || "—"}</span>
+              </div>
+              <div className="profile-field">
+                <span className="label">{t("driverDocuments.columns.category")}</span>
+                <span className="value">{identity.vehicle_category || driver?.vehicle_category || "—"}</span>
+              </div>
+              <div className="profile-field">
+                <span className="label">{t("driverDocuments.accountStatus")}</span>
+                <span className="value">{identity.account_status || driver?.account_status || "—"}</span>
               </div>
             </div>
           </section>
 
-          {/* Vehicle Information */}
-          <section className="profile-section vehicle-info">
-            <h3>Vehicle Information</h3>
-            <div className="profile-grid">
-              <div className="profile-field">
-                <span className="label">Vehicle Type</span>
-                <span className="value">{driver.vehicle_type || "—"}</span>
-              </div>
-              <div className="profile-field">
-                <span className="label">Vehicle Category</span>
-                <span className="value">{driver.driver_category || "—"}</span>
-              </div>
-              <div className="profile-field">
-                <span className="label">Registration Number</span>
-                <span className="value">{driver.registration_number || "—"}</span>
-              </div>
-              <div className="profile-field">
-                <span className="label">Insurance Expiry</span>
-                <span className="value">{driver.insurance_expiry || "—"}</span>
-              </div>
-            </div>
-          </section>
-
-          {/* Documents & Verification */}
           <section className="profile-section documents">
-            <h3>Documents & Verification</h3>
+            <h3>{t("driverDocuments.requiredDocuments")}</h3>
+            {loading ? <p>{t("driverDocuments.loading")}</p> : null}
             <div className="document-cards">
-              {documents.length === 0 ? (
-                <p className="no-documents">No documents uploaded for this driver.</p>
+              {!loading && focusedDocuments.length === 0 ? (
+                <p className="no-documents">{t("driverDocuments.noDocuments")}</p>
               ) : (
-                documents.map((doc) => {
-                  const fileUrl = doc.file_url || doc.file || "";
+                focusedDocuments.map((doc) => {
                   const cardDoc = {
                     id: doc.id,
-                    label:
-                      doc.document_type_display ||
-                      doc.label ||
-                      documentTypeLabel(doc.document_type || doc.type),
-                    documentType: doc.document_type || doc.type,
+                    label: t(`driverDocuments.types.${doc.document_type}`, {
+                      defaultValue: doc.document_type_display || documentTypeLabel(doc.document_type),
+                    }),
+                    documentType: doc.document_type,
                     status: doc.display_status || doc.status,
-                    isUploaded: Boolean(doc.is_uploaded ?? fileUrl),
-                    fileUrl,
+                    isUploaded: Boolean(doc.is_uploaded),
+                    fileUrl: doc.file_url,
                     uploadedAt: doc.uploaded_at,
                     expiresAt: doc.expires_at,
-                    reviewedBy: doc.reviewed_by_name || doc.reviewed_by,
+                    reviewedBy: doc.reviewed_by,
                     reviewedAt: doc.reviewed_at,
                     reason: doc.rejection_reason,
                     infoNote: doc.admin_request_note,
-                    required: true,
+                    required: doc.required !== false,
                   };
                   return (
                     <AdminActionGuard
-                      key={doc.id}
+                      key={`${doc.document_type}-${doc.id || "missing"}`}
                       action="drivers.verify_documents"
                       mode="disable"
                     >
@@ -205,14 +224,10 @@ function DriverProfileModal({ driver, onClose }) {
                         busy={busyId === doc.id}
                         StatusChip={StatusChip}
                         formatTimestamp={formatTimestamp}
-                        onView={
-                          fileUrl
-                            ? () => window.open(fileUrl, "_blank", "noopener,noreferrer")
-                            : null
-                        }
-                        onDownload={fileUrl ? () => handleDownloadDocument(cardDoc) : null}
-                        onAction={handleDocumentAction}
-                        fetchHistory={getDocumentHistory}
+                        onView={doc.id && doc.is_uploaded ? () => openSecureFile(doc, "view") : null}
+                        onDownload={doc.id && doc.is_uploaded ? () => openSecureFile(doc, "download") : null}
+                        onAction={doc.id ? handleDocumentAction : null}
+                        fetchHistory={doc.id ? getDocumentHistory : null}
                       />
                     </AdminActionGuard>
                   );
@@ -226,57 +241,41 @@ function DriverProfileModal({ driver, onClose }) {
             ) : null}
           </section>
 
-          {/* Account Status */}
-          <section className="profile-section account-status">
-            <h3>Account Status</h3>
-            <div className="status-display">
-              <StatusChip
-                label={driver.status || "Unknown"}
-                tone={getStatusTone(driver.status)}
-              />
-              <div className="status-details">
-                {driver.created_at && (
-                  <span>Account Created: {formatTimestamp(driver.created_at)}</span>
-                )}
-                {driver.last_active && (
-                  <span>Last Active: {formatTimestamp(driver.last_active)}</span>
-                )}
+          {confirm ? (
+            <div className="driver-docs__confirm" role="dialog" aria-label={t("driverDocuments.confirmVerify")}>
+              <p>{t("driverDocuments.confirmVerify")}</p>
+              <div className="driver-docs__toolbar-actions">
+                <button
+                  type="button"
+                  className="driver-docs__btn"
+                  onClick={() => applyAction(confirm.docId, "approve", confirm.reason)}
+                >
+                  {t("driverDocuments.confirm")}
+                </button>
+                <button
+                  type="button"
+                  className="driver-docs__btn driver-docs__btn--ghost"
+                  onClick={() => setConfirm(null)}
+                >
+                  {t("driverDocuments.cancel")}
+                </button>
               </div>
             </div>
-          </section>
+          ) : null}
 
-          {/* Activity History */}
-          <section className="profile-section activity-history">
-            <h3>Activity History</h3>
-            <div className="activity-list">
-              {driver.activity_history && driver.activity_history.length > 0 ? (
-                driver.activity_history.map((activity, index) => (
-                  <div key={index} className="activity-item">
-                    <span className="activity-date">{formatTimestamp(activity.created_at)}</span>
-                    <span className="activity-action">{activity.action || activity.summary}</span>
-                    {activity.details && (
-                      <span className="activity-details">{activity.details}</span>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <p>No activity history available.</p>
-              )}
-            </div>
-          </section>
-
-          {/* Footer */}
           <div className="modal-footer">
-            <button
-              type="button"
-              className="admin-lib-btn admin-lib-btn--ghost"
-              onClick={onClose}
-            >
-              Close
+            <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={onClose}>
+              {t("driverDocuments.close")}
             </button>
           </div>
         </div>
       </div>
+      <SecureDocumentViewer
+        open={Boolean(viewer)}
+        items={viewerItems}
+        index={viewer?.index || 0}
+        onClose={() => setViewer(null)}
+      />
     </Modal>
   );
 }

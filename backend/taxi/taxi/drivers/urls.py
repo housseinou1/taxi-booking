@@ -29,6 +29,13 @@ from .views_documents import (
     AdminDocumentHistoryView,
     AdminDriverDocumentsView,
 )
+from .views_document_register import (
+    AdminDocumentAccessLogView,
+    AdminDocumentFileView,
+    AdminDriverDocumentProfileView,
+    AdminDriverDocumentRegisterExportView,
+    AdminDriverDocumentRegisterView,
+)
 from .views_feedback import (
     FeedbackOverviewView,
     FeedbackReviewsView,
@@ -157,12 +164,17 @@ urlpatterns = [
 
 # Admin document review endpoints (included in main urls.py at /admin/documents/)
 admin_document_urlpatterns = [
+    path("register/", AdminDriverDocumentRegisterView.as_view(), name="admin-driver-document-register"),
+    path("register/export/", AdminDriverDocumentRegisterExportView.as_view(), name="admin-driver-document-register-export"),
+    path("driver/<int:driver_id>/profile/", AdminDriverDocumentProfileView.as_view(), name="admin-driver-document-profile"),
     path("driver/<int:driver_id>/", AdminDriverDocumentsView.as_view(), name="admin-driver-documents"),
     path("<int:document_id>/approve/", AdminDocumentApproveView.as_view(), name="admin-document-approve"),
     path("<int:document_id>/reject/", AdminDocumentRejectView.as_view(), name="admin-document-reject"),
     path("<int:document_id>/request-replacement/", AdminDocumentRequestReplacementView.as_view(), name="admin-document-request-replacement"),
     path("<int:document_id>/request-info/", AdminDocumentRequestInfoView.as_view(), name="admin-document-request-info"),
     path("<int:document_id>/history/", AdminDocumentHistoryView.as_view(), name="admin-document-history"),
+    path("<int:document_id>/access/", AdminDocumentAccessLogView.as_view(), name="admin-document-access"),
+    path("<int:document_id>/file/", AdminDocumentFileView.as_view(), name="admin-document-file"),
 ]
 
 # Admin QR verification endpoints (included in main urls.py at /api/v1/admin/)

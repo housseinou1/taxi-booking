@@ -1,0 +1,188 @@
+.account-actions {
+  position: relative;
+  display: inline-flex;
+}
+
+.account-actions__trigger {
+  min-width: 96px;
+}
+
+.account-actions__menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  inset-inline-end: 0;
+  min-width: 240px;
+  background: #fff;
+  color: #10231a;
+  border: 1px solid #d7c27a;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(16, 35, 26, 0.16);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.account-actions__menu--portal {
+  position: fixed;
+  z-index: 90;
+  inset-inline-end: auto;
+}
+
+.account-actions__menu button {
+  text-align: start;
+  background: transparent;
+  border: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #10231a;
+  cursor: pointer;
+}
+
+.account-actions__menu button:hover,
+.account-actions__menu button:focus {
+  background: #f4efe0;
+}
+
+.account-actions__menu button.is-danger {
+  color: #b42318;
+}
+
+.account-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 35, 26, 0.45);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.account-dialog {
+  width: min(560px, 100%);
+  background: #fff;
+  color: #10231a;
+  border-radius: 14px;
+  border-top: 4px solid #0b7a3e;
+  padding: 20px;
+  max-height: 90vh;
+  overflow: auto;
+}
+
+.account-dialog h3 {
+  margin: 0 0 8px;
+}
+
+.account-dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0;
+  font-size: 0.92rem;
+}
+
+.account-dialog input,
+.account-dialog textarea,
+.admin-shell .account-dialog input,
+.admin-shell .account-dialog textarea,
+.admin-shell__enterprise-module .account-dialog input,
+.admin-shell__enterprise-module .account-dialog textarea {
+  background: #fff !important;
+  color: #10231a !important;
+  border: 1px solid #cfd8d2;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.account-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.account-dialog__error {
+  color: #b42318;
+}
+
+.account-dialog__deps {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e6ece8;
+  border-radius: 10px;
+  background: #f7faf8;
+}
+
+.account-dialog__deps ul {
+  margin: 8px 0 0;
+  padding-inline-start: 18px;
+}
+
+.admin-lib-btn--danger {
+  background: #b42318;
+  color: #fff;
+  border-color: #b42318;
+}
+
+.account-archives {
+  padding: 8px 0 24px;
+}
+
+.account-archives__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.account-archives__filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #10231a;
+  font-size: 0.9rem;
+}
+
+.account-archives__filters input,
+.admin-shell .account-archives__filters input,
+.admin-shell__enterprise-module .account-archives__filters input {
+  background: #fff !important;
+  color: #10231a !important;
+  border: 1px solid #cfd8d2;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.account-archives__table {
+  overflow-x: auto;
+}
+
+.account-archives table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.account-archives th,
+.account-archives td {
+  border-bottom: 1px solid #e6ece8;
+  padding: 10px 8px;
+  text-align: start;
+}
+
+.account-archives th {
+  color: #0b7a3e;
+}
+
+@media (max-width: 768px) {
+  .account-actions__menu--portal {
+    inset-inline: 12px;
+    top: auto !important;
+    left: 12px !important;
+    right: 12px;
+    bottom: 12px;
+    width: auto !important;
+    min-width: 0;
+  }
+}

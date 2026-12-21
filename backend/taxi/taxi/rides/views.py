@@ -184,6 +184,12 @@ def approved_driver_error(user):
     if DriverProfile.objects.filter(user=user).filter(Q(suspension_active=True) | Q(account_under_review=True)).exists():
         return "Your driver account is suspended. New ride requests are not available."
 
+    from account_lifecycle.services import restriction_message
+
+    restricted = restriction_message(user, "ride_accept")
+    if restricted:
+        return restricted
+
     return ""
 
 
@@ -268,6 +274,12 @@ def request_ride(request):
             {"detail": "Rider account must be approved by admin before requesting a ride."},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
+    from account_lifecycle.services import restriction_message
+
+    restricted = restriction_message(request.user, "ride_request")
+    if restricted:
+        return Response({"detail": restricted, "code": "account_restricted"}, status=status.HTTP_403_FORBIDDEN)
 
     terms_error = ensure_ride_legal_acceptance(request.user, request.data, request)
     if terms_error is not None:

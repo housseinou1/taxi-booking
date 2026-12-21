@@ -86,6 +86,62 @@ export async function getDriverDirectory(params = {}) {
 }
 
 /**
+ * GET /admin/documents/register/ — every eligible registered driver, including
+ * drivers who have not uploaded required documents. Statistics are computed on
+ * the backend from the same rows.
+ */
+export async function getDriverDocumentRegister(params = {}) {
+  return apiRequest(`${API_URL}/admin/documents/register/${buildQuery(params)}`);
+}
+
+/** Fetch every page of the document register so filters never hide later pages. */
+export async function getAllDriverDocumentRegister(params = {}) {
+  const first = await getDriverDocumentRegister({ ...params, page: 1, page_size: 100 });
+  const results = Array.isArray(first?.results) ? [...first.results] : [];
+  const totalPages = first?.total_pages || 1;
+  for (let page = 2; page <= totalPages; page += 1) {
+    const next = await getDriverDocumentRegister({ ...params, page, page_size: 100 });
+    results.push(...(next?.results || []));
+  }
+  return { ...first, results, count: results.length };
+}
+
+/** GET /admin/documents/driver/<id>/profile/ — required slots, including missing. */
+export async function getDriverDocumentProfile(driverId) {
+  return apiRequest(`${API_URL}/admin/documents/driver/${driverId}/profile/`);
+}
+
+/** POST /admin/documents/<id>/access/ — audited, time-limited preview or download. */
+export async function requestDriverDocumentAccess(documentId, action = "view") {
+  return apiRequest(`${API_URL}/admin/documents/${documentId}/access/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action }),
+  });
+}
+
+/** GET /admin/documents/<id>/file/ — authenticated preview or download bytes. */
+export async function fetchDriverDocumentBlob(documentId, { download = false } = {}) {
+  const authenticatedApi = (await import("../../auth/authenticatedApi")).default;
+  const suffix = download ? "?download=1" : "";
+  const response = await authenticatedApi.get(
+    `${API_URL}/admin/documents/${documentId}/file/${suffix}`,
+    { responseType: "blob" }
+  );
+  const { ensureDocumentBlob } = await import("../documents/documentBlob");
+  return ensureDocumentBlob(response.data);
+}
+
+export async function exportDriverDocumentRegister(params = {}) {
+  const authenticatedApi = (await import("../../auth/authenticatedApi")).default;
+  const response = await authenticatedApi.get(
+    `${API_URL}/admin/documents/register/export/${buildQuery(params)}`,
+    { responseType: "blob" }
+  );
+  return response.data;
+}
+
+/**
  * Aggregate driver performance summary.
  * Supported filters: status, under_review, risk, has_no_show, top, fraud.
  */
@@ -94,9 +150,11 @@ export async function getDriverPerformanceSummary(params = {}) {
 }
 
 /** Approve one driver document. Audited server-side as `document_approval`. */
-export async function approveDriverDocument(documentId) {
+export async function approveDriverDocument(documentId, reason = "") {
   return apiRequest(`${API_URL}/admin/documents/${documentId}/approve/`, {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: String(reason || "").trim() }),
   });
 }
 

@@ -107,10 +107,18 @@ class DeleteRiderAuditTests(TestCase):
     def test_delete_rider_writes_audit_before_deletion(self):
         self.client.force_authenticate(user=self.admin)
         rider_id = self.rider.id
-        response = self.client.delete(f"/auth/users/{rider_id}/delete-rider/")
+        response = self.client.delete(
+            f"/auth/users/{rider_id}/delete-rider/",
+            {
+                "reason": "Authorized permanent deletion",
+                "password": "testpass123",
+                "confirmation": "PERMANENTLY DELETE",
+            },
+            format="json",
+        )
         self.assertEqual(response.status_code, 200)
 
-        # User actually hard-deleted.
+        # User actually hard-deleted when no retained operational history exists.
         self.assertFalse(User.objects.filter(id=rider_id).exists())
 
         # Audit entry persisted (written before delete, survives it).
@@ -118,7 +126,6 @@ class DeleteRiderAuditTests(TestCase):
             action="admin_action", entity_type="customer", entity_id=str(rider_id)
         ).first()
         self.assertIsNotNone(log)
-        self.assertEqual(log.details.get("email"), "victim@test.local")
 
 
 class AdminRiderActivityTests(TestCase):

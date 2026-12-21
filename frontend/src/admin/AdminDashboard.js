@@ -173,7 +173,7 @@ const callAdminApi = async (path, options = {}) => {
   const methodLower = method.toLowerCase();
   try {
     let res;
-    if (methodLower === "delete") res = await authenticatedApi.delete(`${API_URL}${path}`);
+    if (methodLower === "delete") res = await authenticatedApi.delete(`${API_URL}${path}`, body ? { data: JSON.parse(body) } : undefined);
     else if (methodLower === "post") res = await authenticatedApi.post(`${API_URL}${path}`, body ? JSON.parse(body) : undefined);
     else if (methodLower === "patch") res = await authenticatedApi.patch(`${API_URL}${path}`, body ? JSON.parse(body) : undefined);
     else res = await authenticatedApi.get(`${API_URL}${path}`);
@@ -660,8 +660,16 @@ function AdminDashboard({ embedded = false } = {}) {
   const deleteDriver = async (id) => {
     const confirmed = await showConfirm("Permanently delete this driver? This cannot be undone.");
     if (!confirmed) return;
+    const confirmation = await showPrompt('Type PERMANENTLY DELETE to confirm:');
+    if (!confirmation || confirmation.trim() !== "PERMANENTLY DELETE") return;
+    const password = await showPrompt("Administrator password (required for permanent deletion):");
+    if (!password) return;
+    const reason = await showPrompt("Removal reason (optional):") || "";
     try {
-      const { response, data } = await callAdminApi(`/drivers/delete/${id}/`, { method: "DELETE" });
+      const { response, data } = await callAdminApi(`/drivers/delete/${id}/`, {
+        method: "DELETE",
+        body: JSON.stringify({ confirmation: confirmation.trim(), password, reason }),
+      });
       if (response.ok) {
         showToast(getApiMessage(data, "Driver permanently deleted"), "success");
         fetchDrivers();

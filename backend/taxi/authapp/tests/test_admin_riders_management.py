@@ -198,6 +198,9 @@ class AdminRidersTests(APITestCase):
 
         res = self.client.get(f"{LIST_URL}{rider.id}/document/")
         self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Content-Type"].split(";")[0], "image/png")
+        self.assertIn("inline", res.get("Content-Disposition", ""))
+        self.assertEqual(res["Cache-Control"], "private, no-store")
 
         empty = self._user("rider")
         self.assertEqual(self.client.get(f"{LIST_URL}{empty.id}/document/").status_code, 404)

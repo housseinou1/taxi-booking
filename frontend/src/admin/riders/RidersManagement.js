@@ -20,6 +20,8 @@ import {
   sortRidersByDate,
 } from "./ridersSelectors";
 import { reactivateRider, suspendRider } from "./ridersApi";
+import AccountActionsMenu from "../accountLifecycle/AccountActionsMenu";
+import { accountStatusLabel, accountStatusTone, resolveAccountStatus } from "../accountLifecycle/accountStatus";
 import "./riders.css";
 
 const PAGE_SIZE = 25;
@@ -31,8 +33,11 @@ const VERIFICATION_OPTIONS = [
 ];
 
 const ACCOUNT_OPTIONS = [
+  { value: "pending_approval", label: "Pending Approval" },
   { value: "active", label: "Active" },
   { value: "suspended", label: "Suspended" },
+  { value: "deactivated", label: "Deactivated" },
+  { value: "rejected", label: "Rejected" },
 ];
 
 function initials(rider) {
@@ -224,8 +229,8 @@ export default function RidersManagement({
         id: "account",
         label: "Account status",
         render: (row) => {
-          const a = getAccountStatus(row);
-          return <StatusChip label={a.label} tone={a.tone} />;
+          const status = resolveAccountStatus(row);
+          return <StatusChip label={accountStatusLabel(row)} tone={accountStatusTone(status)} />;
         },
       },
       {
@@ -288,14 +293,15 @@ export default function RidersManagement({
         >
           Reject
         </button>
-        <button
-          type="button"
-          className={`admin-lib-btn ${row.is_active ? "admin-lib-btn--danger" : "admin-lib-btn--ghost"}`}
-          aria-label={`${row.is_active ? "Deactivate" : "Reactivate"} account for ${row.full_name || row.email}`}
-          onClick={() => requestSuspendToggle(row)}
-        >
-          {row.is_active ? "Deactivate Account" : "Reactivate Account"}
-        </button>
+        <AccountActionsMenu
+          userId={row.id}
+          name={row.full_name || row.email}
+          row={row}
+          onViewProfile={() => setSelectedRider(row)}
+          onChanged={() => {
+            if (typeof onRefresh === "function") onRefresh();
+          }}
+        />
       </div>
     );
   };

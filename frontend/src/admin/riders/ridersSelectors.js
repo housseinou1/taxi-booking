@@ -57,8 +57,17 @@ export function filterRiders(riders = [], { query = "", verification = "", accou
       if (!matches) return false;
     }
     if (verification && rider.rider_status !== verification) return false;
-    if (account === "active" && !rider.is_active) return false;
-    if (account === "suspended" && rider.is_active) return false;
+    if (account) {
+      if (rider.account_status) {
+        if (rider.account_status !== account) return false;
+      } else if (account === "active" && !rider.is_active) {
+        return false;
+      } else if ((account === "suspended" || account === "deactivated") && rider.is_active) {
+        return false;
+      } else if (!["active", "suspended", "deactivated"].includes(account)) {
+        return false;
+      }
+    }
     return true;
   });
 }
@@ -96,9 +105,16 @@ export function getVerification(rider) {
  * verification. active -> green (success), suspended -> grey-red (neutral).
  */
 export function getAccountStatus(rider) {
+  const status = rider?.account_status;
+  if (status === "pending_approval") return { active: false, label: "Pending Approval", tone: "warning" };
+  if (status === "suspended") return { active: false, label: "Suspended", tone: "danger" };
+  if (status === "deactivated") return { active: false, label: "Deactivated", tone: "danger" };
+  if (status === "rejected") return { active: false, label: "Rejected", tone: "danger" };
+  if (status === "removed") return { active: false, label: "Removed", tone: "danger" };
+  if (status === "active") return { active: true, label: "Active", tone: "success" };
   return rider?.is_active
     ? { active: true, label: "Active", tone: "success" }
-    : { active: false, label: "Suspended", tone: "neutral" };
+    : { active: false, label: "Deactivated", tone: "danger" };
 }
 
 /**

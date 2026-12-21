@@ -160,7 +160,8 @@ export async function fetchCourierDocumentBlob(courierId, documentId) {
     getCourierDocumentUrl(courierId, documentId),
     { responseType: "blob" }
   );
-  return response.data;
+  const { ensureDocumentBlob } = await import("../documents/documentBlob");
+  return ensureDocumentBlob(response.data);
 }
 
 /**
@@ -247,7 +248,8 @@ export async function fetchCourierSignatureBlob(courierId) {
   const response = await authenticatedApi.get(getCourierSignatureUrl(courierId), {
     responseType: "blob",
   });
-  return response.data;
+  const { ensureDocumentBlob } = await import("../documents/documentBlob");
+  return ensureDocumentBlob(response.data);
 }
 
 /** POST /deliveries/admin/couriers/<id>/suspend/ — requires a reason (5+ chars). */

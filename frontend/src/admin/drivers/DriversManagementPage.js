@@ -158,6 +158,7 @@ export default function DriversManagementPage({ lockedCity = "" }) {
         onApproveDriver={requestApprove}
         onRejectDriver={requestReject}
         onBlockUser={handleBlockUser}
+        onRefresh={load}
         lockedCity={lockedCity}
       />
 

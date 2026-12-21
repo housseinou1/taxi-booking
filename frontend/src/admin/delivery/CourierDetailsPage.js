@@ -23,6 +23,7 @@ import {
   requestCourierDocumentReplacement,
   suspendCourier,
 } from "./deliveryApi";
+import SecureDocumentViewer from "../documents/SecureDocumentViewer";
 import "../documents/documents.css";
 import {
   COURIER_DETAIL_TABS,
@@ -171,6 +172,7 @@ export default function CourierDetailsPage({
   const [historyPage, setHistoryPage] = useState(1);
   const [requirements, setRequirements] = useState(INITIAL_SECTION);
   const [documentState, setDocumentState] = useState({ loadingId: null, error: null });
+  const [viewer, setViewer] = useState(null);
   const [signatureState, setSignatureState] = useState({ loading: false, error: null });
   const [showSignatureTech, setShowSignatureTech] = useState(false);
   // Do not call usePermissions() here — this component wraps AdminShellPage, so
@@ -295,9 +297,17 @@ export default function CourierDetailsPage({
       if (!courierId || !documentId) return;
       setDocumentState({ loadingId: documentId, error: null });
       try {
-        const blob = await fetchCourierDocumentBlob(courierId, documentId);
-        const url = window.URL.createObjectURL(blob);
-        window.open(url, "_blank", "noopener,noreferrer");
+        const uploaded = (courier?.documents || []).filter((doc) => doc.id && doc.is_uploaded);
+        const index = Math.max(0, uploaded.findIndex((doc) => doc.id === documentId));
+        setViewer({
+          index,
+          items: uploaded.map((doc) => ({
+            id: doc.id,
+            label: doc.label || doc.type || `Document ${doc.id}`,
+            downloadName: `courier-${courierId}-document-${doc.id}`,
+            loadBlob: () => fetchCourierDocumentBlob(courierId, doc.id),
+          })),
+        });
         setDocumentState({ loadingId: null, error: null });
       } catch (err) {
         setDocumentState({
@@ -306,7 +316,7 @@ export default function CourierDetailsPage({
         });
       }
     },
-    [courierId]
+    [courierId, courier]
   );
 
   const downloadDocument = useCallback(
@@ -361,9 +371,18 @@ export default function CourierDetailsPage({
     if (!courierId) return;
     setSignatureState({ loading: true, error: null });
     try {
-      const blob = await fetchCourierSignatureBlob(courierId);
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
+      await fetchCourierSignatureBlob(courierId);
+      setViewer({
+        index: 0,
+        items: [
+          {
+            id: `signature-${courierId}`,
+            label: "Courier signature",
+            downloadName: `courier-${courierId}-signature`,
+            loadBlob: () => fetchCourierSignatureBlob(courierId),
+          },
+        ],
+      });
       setSignatureState({ loading: false, error: null });
     } catch (err) {
       setSignatureState({
@@ -1661,6 +1680,12 @@ export default function CourierDetailsPage({
           </p>
         ) : null}
       </div>
+      <SecureDocumentViewer
+        open={Boolean(viewer)}
+        items={viewer?.items || []}
+        index={viewer?.index || 0}
+        onClose={() => setViewer(null)}
+      />
     </AdminShellPage>
   );
 }

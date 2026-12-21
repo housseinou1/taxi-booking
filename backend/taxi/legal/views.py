@@ -9,6 +9,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
+from account_lifecycle.services import LifecycleError, self_service_anonymize
 from deliveries.courier_onboarding import ensure_driver_profile_for_courier
 from legal.models import AccountDeletionRequest
 from legal.constants import (
@@ -667,10 +668,18 @@ def account_deletion_confirm(request):
     deletion_request.status = "processing"
     deletion_request.processing_started_at = timezone.now()
     deletion_request.save()
-    
-    # Perform account deletion
-    perform_account_deletion(deletion_request)
-    
+
+    # Perform account deletion through the shared lifecycle safeguards
+    try:
+        perform_account_deletion(deletion_request, request)
+    except LifecycleError as exc:
+        deletion_request.status = "verified"
+        deletion_request.save(update_fields=["status", "updated_at"])
+        return Response(
+            {"detail": exc.message, **exc.extra},
+            status=exc.status,
+        )
+
     return Response(
         {
             "detail": "Account deletion completed successfully.",
@@ -725,10 +734,18 @@ def admin_process_deletion_request(request, request_id):
         deletion_request.processing_started_at = timezone.now()
         deletion_request.admin_notes = admin_notes
         deletion_request.save()
-        
-        # Perform account deletion
-        perform_account_deletion(deletion_request)
-        
+
+        # Perform account deletion through the shared lifecycle safeguards
+        try:
+            perform_account_deletion(deletion_request, request)
+        except LifecycleError as exc:
+            deletion_request.status = "verified"
+            deletion_request.save(update_fields=["status", "updated_at"])
+            return Response(
+                {"detail": exc.message, **exc.extra},
+                status=exc.status,
+            )
+
         return Response(
             {"detail": "Deletion request processed.", "status": deletion_request.status},
             status=status.HTTP_200_OK,
@@ -755,27 +772,29 @@ def admin_process_deletion_request(request, request_id):
         )
 
 
-def perform_account_deletion(deletion_request):
+def perform_account_deletion(deletion_request, request=None):
     """
-    Perform the actual account deletion or deactivation.
-    
-    This function:
-    1. Deletes or anonymizes personal data
-    2. Retains legally required data
-    3. Updates the deletion request status
+    Perform the actual account deletion via the shared account lifecycle
+    safeguards.
+
+    Applies the same anonymization, archive snapshot, session revocation,
+    work stoppage, dependency gate and audit trail used by the centralized
+    account lifecycle system. Financial records, historical rides,
+    deliveries and audit history are retained.
+
+    Raises account_lifecycle.services.LifecycleError when deletion is
+    blocked (staff account or unresolved operational/financial
+    dependencies); callers must translate it into an HTTP response.
     """
     user = deletion_request.user
-    
+
     if user:
-        # Retain required data for legal/compliance
-        # Delete personal data
-        user.first_name = f"Deleted_{user.id}"
-        user.last_name = ""
-        user.email = f"deleted_{user.id}@deleted.yalataxi.live"
-        user.phone_number = ""
-        user.is_active = False
-        user.save()
-        
+        self_service_anonymize(
+            request,
+            user,
+            reason="User-initiated account deletion request",
+        )
+
         # Mark deletion as complete
         deletion_request.status = "completed"
         deletion_request.completed_at = timezone.now()

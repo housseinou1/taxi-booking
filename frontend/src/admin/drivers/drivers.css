@@ -9,16 +9,17 @@
  * adding the full shell class or editing AdminShell.css.
  */
 .drivers-management {
-  --admin-bg: #0b1220;
-  --admin-panel: rgba(11, 22, 44, 0.94);
-  --admin-border: rgba(148, 163, 184, 0.22);
-  --admin-text: #f8fafc;
-  --admin-text-muted: #c7d3e6;
+  /* Readable corporate surfaces inside AdminShell (dark tokens only as fallback). */
+  --admin-bg: #f4f7f5;
+  --admin-panel: #ffffff;
+  --admin-border: rgba(0, 98, 51, 0.16);
+  --admin-text: #111827;
+  --admin-text-muted: #374151;
   --admin-accent: #ffc400;
-  --admin-accent-text: #ffd633;
-  --admin-accent-contrast: #0b1220;
-  --admin-accent-soft: rgba(255, 196, 0, 0.14);
-  --admin-danger: #fecaca;
+  --admin-accent-text: #006233;
+  --admin-accent-contrast: #004225;
+  --admin-accent-soft: rgba(255, 196, 0, 0.18);
+  --admin-danger: #d01c1f;
 
   color: var(--admin-text);
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -214,10 +215,9 @@
    Chrome (the local dev target) supports :has(); other admin drawers are
    completely unaffected. */
 
-/* Wider panel (600–700px desktop), full height, collapses to ~full width on
-   mobile via the min() with 96vw (requirements 1, 7). */
+/* Wider document-management drawer on desktop; full width on phones. */
 .admin-drawer:has(.drivers-detail-root) {
-  width: min(680px, 96vw);
+  width: min(1120px, 96vw);
   max-height: 100vh;
 }
 

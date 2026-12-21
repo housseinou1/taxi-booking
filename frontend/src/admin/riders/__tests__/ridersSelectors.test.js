@@ -120,7 +120,8 @@ describe("getVerification / getAccountStatus", () => {
 
   test("account status is independent of verification", () => {
     expect(getAccountStatus({ is_active: true })).toMatchObject({ active: true, tone: "success", label: "Active" });
-    expect(getAccountStatus({ is_active: false })).toMatchObject({ active: false, tone: "neutral", label: "Suspended" });
+    expect(getAccountStatus({ is_active: false })).toMatchObject({ active: false, tone: "danger", label: "Deactivated" });
+    expect(getAccountStatus({ account_status: "suspended" })).toMatchObject({ active: false, tone: "danger", label: "Suspended" });
   });
 });
 

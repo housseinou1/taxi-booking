@@ -11,6 +11,8 @@ import AdminActionGuard from "../components/guards/AdminActionGuard";
 import { formatTimestamp } from "../components/library/utils/formatters";
 import { recordMatchesCity, useOfficialCityFilterOptions } from "../city/officialCityOptions";
 import DriverDetailsDrawer from "./DriverDetailsDrawer";
+import AccountActionsMenu from "../accountLifecycle/AccountActionsMenu";
+import { accountStatusLabel, accountStatusTone, resolveAccountStatus } from "../accountLifecycle/accountStatus";
 import {
   computeDriverSummary,
   filterDrivers,
@@ -32,8 +34,11 @@ const VERIFICATION_OPTIONS = [
 ];
 
 const ACCOUNT_OPTIONS = [
+  { value: "pending_approval", label: "Pending Approval" },
   { value: "active", label: "Active" },
   { value: "suspended", label: "Suspended" },
+  { value: "deactivated", label: "Deactivated" },
+  { value: "rejected", label: "Rejected" },
 ];
 
 const ONLINE_OPTIONS = [
@@ -99,6 +104,7 @@ export default function DriversManagement({
   onApproveDriver,
   onRejectDriver,
   onBlockUser,
+  onRefresh,
   // Deep-link support: when the URL carries ?driver=<profile id or user id>
   // (e.g. from Vehicle Management), open that driver's drawer automatically.
   initialDriverId = "",
@@ -256,8 +262,8 @@ export default function DriversManagement({
         id: "account",
         label: "Account status",
         render: (row) => {
-          const a = getAccountStatus(row);
-          return <StatusChip label={a.label} tone={a.tone} />;
+          const status = resolveAccountStatus(row);
+          return <StatusChip label={accountStatusLabel(row)} tone={accountStatusTone(status)} />;
         },
       },
       {
@@ -351,16 +357,15 @@ export default function DriversManagement({
             Reject
           </button>
         </AdminActionGuard>
-        <AdminActionGuard action="drivers.edit" mode="disable">
-          <button
-            type="button"
-            className="admin-lib-btn admin-lib-btn--ghost"
-            aria-label={`${row.is_active === false ? "Reactivate" : "Suspend"} account for ${label}`}
-            onClick={() => requestSuspendToggle(row)}
-          >
-            {row.is_active === false ? "Reactivate" : "Suspend"}
-          </button>
-        </AdminActionGuard>
+        <AccountActionsMenu
+          userId={row.user_id}
+          name={label}
+          row={row}
+          onViewProfile={() => setSelectedDriver(row)}
+          onChanged={() => {
+            if (typeof onRefresh === "function") onRefresh();
+          }}
+        />
       </div>
     );
   };

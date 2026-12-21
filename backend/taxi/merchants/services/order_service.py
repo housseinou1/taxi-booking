@@ -93,6 +93,11 @@ class MerchantOrderService:
             destination_lat = MARKET["default_destination_lat"]
         if destination_lng is None:
             destination_lng = MARKET["default_destination_lng"]
+        from account_lifecycle.services import restriction_message
+
+        restricted = restriction_message(customer, "order_place")
+        if restricted:
+            raise MerchantOrderError(restricted, code="account_restricted")
         if not cart.items.exists():
             raise MerchantOrderError("Cart is empty.", code="empty_cart")
         if not cart.merchant.is_operational:

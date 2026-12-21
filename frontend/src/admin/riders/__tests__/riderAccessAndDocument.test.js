@@ -43,6 +43,17 @@ jest.mock("../../permissions/PermissionContext", () => ({
     canExport: () => true,
     canAccessCurrentPath: true,
   }),
+  useOptionalPermissions: () => ({
+    permissions: {
+      role: "ceo",
+      modules: ["riders"],
+      actions: {},
+      feature_flags: {},
+      elevated: true,
+      national_city_access: true,
+    },
+    canView: () => true,
+  }),
 }));
 
 const RIDER = {
@@ -71,6 +82,7 @@ function renderWithDrawer(overrides = {}) {
       getFileUrl={(v) => `https://cdn/${v}`}
     />
   );
+  fireEvent.click(screen.getByLabelText(/include test accounts/i));
   const row = screen.getByText("Amina Diallo").closest("tr");
   fireEvent.click(within(row).getByRole("button", { name: /view details for amina/i }));
   return utils;
@@ -168,7 +180,8 @@ describe("rider identity document privacy (Phase 4)", () => {
     fireEvent.click(screen.getByRole("button", { name: /view national id document/i }));
 
     await waitFor(() => expect(fetchRiderDocumentBlob).toHaveBeenCalledWith(1));
-    expect(global.URL.createObjectURL).toHaveBeenCalled();
+    expect(await screen.findByRole("dialog", { name: /national id document/i })).toBeInTheDocument();
+    expect(window.open).not.toHaveBeenCalled();
   });
 
   it("shows an error state when the document cannot be fetched", async () => {

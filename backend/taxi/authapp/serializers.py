@@ -164,6 +164,10 @@ class RegisterSerializer(serializers.ModelSerializer):
         value = value.strip().lower()
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError(_EMAIL_TAKEN)
+        from account_lifecycle.services import identity_is_held
+
+        if identity_is_held(email=value):
+            raise serializers.ValidationError(_EMAIL_TAKEN)
         return value
 
     def validate_first_name(self, value):
@@ -176,11 +180,19 @@ class RegisterSerializer(serializers.ModelSerializer):
         value = normalize_international_phone(value)
         if User.objects.filter(phone_number=value).exists():
             raise serializers.ValidationError(_PHONE_TAKEN)
+        from account_lifecycle.services import identity_is_held
+
+        if identity_is_held(phone=value):
+            raise serializers.ValidationError(_PHONE_TAKEN)
         return value
 
     def validate_national_id_number(self, value):
         value = normalize_national_id(value)
         if value and User.objects.filter(national_id_number__iexact=value).exists():
+            raise serializers.ValidationError(_NID_TAKEN)
+        from account_lifecycle.services import identity_is_held
+
+        if value and identity_is_held(national_id=value):
             raise serializers.ValidationError(_NID_TAKEN)
         return value
 

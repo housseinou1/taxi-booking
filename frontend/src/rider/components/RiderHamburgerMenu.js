@@ -28,6 +28,12 @@ const MENU_SECTIONS = [
       { icon: "profile", labelKey: "riderMenu.personal", path: "/rider-profile" },
       { icon: "wallet", labelKey: "riderMenu.payments", path: "/wallet" },
       { icon: "settings", labelKey: "riderMenu.settings", path: "/settings" },
+      {
+        icon: "logout",
+        labelKey: "riderMenu.deleteAccount",
+        href: "https://yalataxi.live/account-deletion/",
+        danger: true,
+      },
     ],
   },
   {
@@ -79,6 +85,8 @@ export default function RiderHamburgerMenu({
       onLogout?.();
     } else if (item.action === "book") {
       onBookRide?.();
+    } else if (item.href) {
+      window.open(item.href, "_blank", "noopener,noreferrer");
     } else if (item.path) {
       onNavigate?.(item.path);
     }

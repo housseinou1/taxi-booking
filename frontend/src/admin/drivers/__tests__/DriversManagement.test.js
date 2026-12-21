@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 
+import "../../../i18n";
 import DriversManagement from "../DriversManagement";
 import {
   getDriverActivity,
@@ -10,6 +11,19 @@ import {
   getDriverRideHistory,
 } from "../driversApi";
 import { getDriverDocuments } from "../driverAdminApi";
+import { suspendAccount, reactivateAccount } from "../../accountLifecycle/accountLifecycleApi";
+
+jest.mock("../../accountLifecycle/accountLifecycleApi", () => ({
+  suspendAccount: jest.fn(),
+  reactivateAccount: jest.fn(),
+  deactivateAccount: jest.fn(),
+  removeAccount: jest.fn(),
+  permanentlyDeleteAccount: jest.fn(),
+  anonymizeAccount: jest.fn(),
+  editAccount: jest.fn(),
+  getAccountHistory: jest.fn(() => Promise.resolve({ results: [] })),
+  getAccountDependencies: jest.fn(() => Promise.resolve({ items: {} })),
+}));
 
 // DataTable's export toolbar + the RBAC guards read usePermissions via
 // AdminActionGuard — mock the permission context so the module renders without
@@ -69,6 +83,8 @@ beforeEach(() => {
   getDriverAuditTrail.mockResolvedValue([]);
   getDriverDocuments.mockResolvedValue({ documents: [] });
   getDriverRideHistory.mockResolvedValue({ count: 0, total_pages: 1, results: [], summary: null });
+  suspendAccount.mockResolvedValue({ account_status: "suspended" });
+  reactivateAccount.mockResolvedValue({ account_status: "active" });
 });
 
 const DRIVERS = [
@@ -296,37 +312,39 @@ test("Reject routes through the reason-prompting injected handler", () => {
   expect(onRejectDriver).toHaveBeenCalledWith(2);
 });
 
-test("Suspend requires explicit confirmation and passes user_id + shouldBlock", () => {
-  const onBlockUser = jest.fn();
-  renderModule({ onBlockUser });
+test("Suspend requires an Actions menu, a reason and confirmation", async () => {
+  renderModule();
   const amadouRow = screen.getByText("Amadou Ba").closest("tr");
-  fireEvent.click(within(amadouRow).getByRole("button", { name: /suspend account for amadou/i }));
-  expect(onBlockUser).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Suspend" }));
-  expect(onBlockUser).toHaveBeenCalledWith(101, true);
+  fireEvent.click(within(amadouRow).getByRole("button", { name: /actions amadou/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /suspend account/i }));
+  expect(suspendAccount).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText(/reason/i), { target: { value: "Policy review" } });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(suspendAccount).toHaveBeenCalled();
 });
 
-test("Reactivate (suspended driver) passes shouldBlock=false", () => {
-  const onBlockUser = jest.fn();
-  renderModule({ onBlockUser });
+test("Reactivate is offered for a deactivated driver", () => {
+  renderModule();
   const moussaRow = screen.getByText("Moussa Diop").closest("tr");
-  fireEvent.click(within(moussaRow).getByRole("button", { name: /reactivate account for moussa/i }));
-  fireEvent.click(screen.getByRole("button", { name: "Reactivate" }));
-  expect(onBlockUser).toHaveBeenCalledWith(103, false);
+  fireEvent.click(within(moussaRow).getByRole("button", { name: /actions moussa/i }));
+  expect(screen.getByRole("menuitem", { name: /reactivate account/i })).toBeInTheDocument();
 });
 
 test("Suspend cancel does not call the handler", () => {
-  const onBlockUser = jest.fn();
-  renderModule({ onBlockUser });
+  renderModule();
   const amadouRow = screen.getByText("Amadou Ba").closest("tr");
-  fireEvent.click(within(amadouRow).getByRole("button", { name: /suspend account for amadou/i }));
+  fireEvent.click(within(amadouRow).getByRole("button", { name: /actions amadou/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /suspend account/i }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(onBlockUser).not.toHaveBeenCalled();
+  expect(suspendAccount).not.toHaveBeenCalled();
 });
 
-test("there is NO delete action anywhere", () => {
+test("permanent delete stays inside the Actions menu", () => {
   renderModule();
-  expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("menuitem", { name: /permanently delete/i })).not.toBeInTheDocument();
+  const amadouRow = screen.getByText("Amadou Ba").closest("tr");
+  fireEvent.click(within(amadouRow).getByRole("button", { name: /actions amadou/i }));
+  expect(screen.getByRole("menuitem", { name: /permanently delete account/i })).toBeInTheDocument();
 });
 
 test("row Details opens the details drawer", () => {
@@ -336,24 +354,12 @@ test("row Details opens the details drawer", () => {
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
-test("suspending from inside the drawer closes the drawer so dialogs do not stack", () => {
-  const onBlockUser = jest.fn();
-  renderModule({ onBlockUser });
+test("the Actions menu exposes View Profile for the selected driver", () => {
+  renderModule();
   const amadouRow = screen.getByText("Amadou Ba").closest("tr");
-  fireEvent.click(within(amadouRow).getByRole("button", { name: /view details for amadou/i }));
-  expect(screen.getByRole("dialog")).toBeInTheDocument(); // drawer only
-
-  fireEvent.click(screen.getByRole("button", { name: "Suspend account" }));
-
-  // Exactly ONE modal surface should be present: the confirmation dialog, NOT
-  // the drawer stacked beneath it.
-  const dialogs = screen.getAllByRole("dialog");
-  expect(dialogs).toHaveLength(1);
-  expect(screen.getByRole("button", { name: "Suspend" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole("button", { name: "Suspend" }));
-  expect(onBlockUser).toHaveBeenCalledWith(101, true);
+  fireEvent.click(within(amadouRow).getByRole("button", { name: /actions amadou/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /view profile/i }));
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
 test("loading state renders the table skeleton (no rows)", () => {

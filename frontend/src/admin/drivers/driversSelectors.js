@@ -118,8 +118,17 @@ export function filterDrivers(
       if (!matches) return false;
     }
     if (verification && driver.status !== verification) return false;
-    if (account === "active" && driver.is_active === false) return false;
-    if (account === "suspended" && driver.is_active !== false) return false;
+    if (account) {
+      if (driver.account_status) {
+        if (driver.account_status !== account) return false;
+      } else if (account === "active" && driver.is_active === false) {
+        return false;
+      } else if ((account === "suspended" || account === "deactivated") && driver.is_active !== false) {
+        return false;
+      } else if (!["active", "suspended", "deactivated"].includes(account)) {
+        return false;
+      }
+    }
     if (online === "online" && driver.is_available !== true) return false;
     if (online === "offline" && driver.is_available === true) return false;
     if (cityNeedle && String(driver.city_name ?? "").toLowerCase() !== cityNeedle) return false;
@@ -161,8 +170,15 @@ export function getVerificationStatus(driver) {
  * verification. Active -> green (success), Suspended -> neutral.
  */
 export function getAccountStatus(driver) {
+  const status = driver?.account_status;
+  if (status === "pending_approval") return { active: false, label: "Pending Approval", tone: "warning" };
+  if (status === "suspended") return { active: false, label: "Suspended", tone: "danger" };
+  if (status === "deactivated") return { active: false, label: "Deactivated", tone: "danger" };
+  if (status === "rejected") return { active: false, label: "Rejected", tone: "danger" };
+  if (status === "removed") return { active: false, label: "Removed", tone: "danger" };
+  if (status === "active") return { active: true, label: "Active", tone: "success" };
   return driver?.is_active === false
-    ? { active: false, label: "Suspended", tone: "neutral" }
+    ? { active: false, label: "Deactivated", tone: "danger" }
     : { active: true, label: "Active", tone: "success" };
 }
 

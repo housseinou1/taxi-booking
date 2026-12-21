@@ -71,3 +71,16 @@ export async function exportComplianceReport(reportType, exportFormat = "csv") {
 export function complianceReportExportUrl(reportType, exportFormat = "csv") {
   return `${BASE}/reports/${reportType}/export/?export_format=${exportFormat}`;
 }
+
+const LEGAL_BASE = `${API_URL}/legal/admin/account-deletion`;
+
+export async function fetchDeletionRequests(statusFilter = "") {
+  const query = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
+  const response = await authenticatedApi.get(`${LEGAL_BASE}/${query}`);
+  return response.data;
+}
+
+export async function postDeletionRequestAction(requestId, action, notes = "") {
+  const response = await authenticatedApi.post(`${LEGAL_BASE}/${requestId}/process/`, { action, notes });
+  return response.data;
+}

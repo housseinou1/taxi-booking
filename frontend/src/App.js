@@ -61,6 +61,7 @@ import OperationsCenter from "./admin/operations/OperationsCenter";
 import OperationsControlCenter from "./admin/operations/OperationsControlCenter";
 import AIOperationsDashboard from "./admin/ai/AIOperationsDashboard";
 import ProductionStatus from "./admin/status/ProductionStatus";
+import AppUpdateManagement from "./admin/system/AppUpdateManagement";
 import LaunchHub from "./admin/launch/LaunchHub";
 import BusinessHub from "./admin/business/BusinessHub";
 import BusinessAccountsCenter from "./admin/business/BusinessAccountsCenter";
@@ -96,6 +97,8 @@ import APIGatewayCenter from "./admin/apiGateway/APIGatewayCenter";
 import AcademyCenter from "./admin/academy/AcademyCenter";
 import CertificateVerifyPage from "./academy/CertificateVerifyPage";
 import EmployeeCertificateVerifyPage from "./academy/EmployeeCertificateVerifyPage";
+import CorrespondenceCenter from "./admin/correspondence/CorrespondenceCenter";
+import DocumentVerifyPage from "./admin/correspondence/DocumentVerifyPage";
 import GrowthExpansionDashboard from "./admin/growth/GrowthExpansionDashboard";
 import MultiCityOperationsCenter from "./admin/multicity/MultiCityOperationsCenter";
 import SmartPricingDispatchCenter from "./admin/pricing/SmartPricingDispatchCenter";
@@ -154,6 +157,7 @@ import DriverPerformancePage from "./admin/drivers/DriverPerformancePage";
 import RidersDashboard from "./admin/riders/RidersDashboard";
 import RidersManagementPage from "./admin/riders/RidersManagementPage";
 import CustomerProfilesPage from "./admin/riders/CustomerProfilesPage";
+import AccountArchivesPage from "./admin/accountLifecycle/AccountArchivesPage";
 import ContactMessagesPage from "./admin/support/ContactMessagesPage";
 import LaunchServices from "./services/LaunchServices";
 import { API_URL } from "./apiConfig";
@@ -170,6 +174,8 @@ import {
   markDeliveryCourierSession,
   shouldShowInstallButton,
 } from './native/platform';
+import { applyDocumentTitle } from './documentTitle';
+import i18n from './i18n';
 import { initDeepLinkListener } from './native/deeplink';
 import {
   getRouteFromNotification,
@@ -421,21 +427,30 @@ function App() {
   }, [page]);
 
   useEffect(() => {
-    // The public website keeps the company title. App names stay on their own screens.
-    if (getWebsiteRoute(currentPath)) return;
-    if (isDeliveryCourierApp()) {
+    // Permanent browser title policy: corporate identity on website + Admin;
+    // product names only on dedicated Rider / Driver / Delivery surfaces.
+    const language = i18n.language || localStorage.getItem("sx_language_code") || "en";
+    const title = applyDocumentTitle({
+      pathname: currentPath,
+      language,
+      appType: getAppType(),
+    });
+    if (title === "Yala Delivery" && isDeliveryCourierApp()) {
       markDeliveryCourierSession();
-      document.title = "Yala Delivery";
-      return;
-    }
-    if (getAppType() === "driver") {
-      document.title = "Yala Driver";
-      return;
-    }
-    if (getAppType() === "rider") {
-      document.title = "Yala Rider";
     }
   }, [currentPath]);
+
+  useEffect(() => {
+    const onLanguageChanged = (languageCode) => {
+      applyDocumentTitle({
+        pathname: window.location.pathname,
+        language: languageCode,
+        appType: getAppType(),
+      });
+    };
+    i18n.on("languageChanged", onLanguageChanged);
+    return () => i18n.off("languageChanged", onLanguageChanged);
+  }, []);
 
   useEffect(() => {
     const builtAppType = getAppType();
@@ -607,6 +622,13 @@ function App() {
     else if (currentPath === "/admin/operations") setPage("admin-operations");
     else if (currentPath === "/admin/ai-operations") setPage("admin-ai-operations");
     else if (currentPath === "/admin/status") setPage("admin-status");
+    else if (currentPath === "/admin/app-updates") setPage("admin-app-updates");
+    else if (
+      currentPath === "/admin/correspondence" ||
+      currentPath.startsWith("/admin/correspondence/") ||
+      currentPath === "/admin/company-information"
+    )
+      setPage("admin-correspondence");
     else if (currentPath === "/admin/business") setPage("admin-business");
     else if (currentPath === "/admin/beta") setPage("admin-beta");
     else if (currentPath === "/admin/business-accounts") setPage("admin-business-accounts");
@@ -675,7 +697,9 @@ function App() {
     else if (currentPath === "/admin/rides/live") setPage("admin-ops-live");
     else if (currentPath === "/admin/rides/reports") setPage("admin-rides-reports");
     else if (currentPath === "/admin/drivers") setPage("admin-drivers");
+    else if (currentPath === "/admin/drivers/archives") setPage("admin-drivers-archives");
     else if (currentPath === "/admin/riders") setPage("admin-riders");
+    else if (currentPath === "/admin/riders/archives") setPage("admin-riders-archives");
     else if (currentPath === "/admin/customer-profiles") setPage("admin-customer-profiles");
     else if (currentPath === "/admin/contact-messages") setPage("admin-contact-messages");
     // Dedicated overview dashboards (distinct from the management hubs above).
@@ -692,6 +716,7 @@ function App() {
     else if (currentPath === "/admin/delivery/directory") setPage("admin-delivery-directory");
     else if (currentPath === "/admin/delivery/cities") setPage("admin-delivery-cities");
     else if (currentPath === "/admin/delivery/couriers") setPage("admin-delivery-couriers");
+    else if (currentPath === "/admin/delivery/archives") setPage("admin-delivery-archives");
     else if (currentPath.match(/^\/admin\/delivery\/couriers\/\d+$/)) setPage("admin-delivery-courier-detail");
     else if (currentPath === "/admin/delivery/merchants") setPage("admin-delivery-merchants");
     else if (currentPath === "/admin/bi-growth" || currentPath === "/admin/growth-intelligence") setPage("admin-bi-growth");
@@ -719,6 +744,7 @@ function App() {
     // Public certificate verification — QR scans land on /academy/verify/<token>,
     // manual entry on /academy/verify or ?number=. Must work with no session.
     else if (currentPath.match(/^\/academy\/verify/)) setPage("academy-verify");
+    else if (currentPath.match(/^\/verify\/document\/[^/]+$/)) setPage("correspondence-verify");
     // Public employee certificate verification — QR scans land on
     // /employee-certificates/verify/<token>. No session required.
     else if (currentPath.match(/^\/employee-certificates\/verify/))
@@ -1438,6 +1464,22 @@ function App() {
     );
   }
 
+  if (page === "admin-app-updates") {
+    return withInstall(
+      <AdminShellPage pathname="/admin/app-updates" title="Application Update Management">
+        <AppUpdateManagement />
+      </AdminShellPage>
+    );
+  }
+
+  if (page === "admin-correspondence") {
+    return withInstall(
+      <AdminShellPage pathname={currentPath} title="Administrative Correspondence & Documents">
+        <CorrespondenceCenter pathname={currentPath} />
+      </AdminShellPage>
+    );
+  }
+
   if (page === "admin-business") {
     // Phase C - unified shell (pre-checked: does not self-wrap).
     return withInstall(
@@ -1642,7 +1684,11 @@ function App() {
     return withInstall(
       <AdminShellPage
         pathname={isVerification ? "/admin/driver-verification" : "/admin/driver-documents"}
-        title={isVerification ? "Document Verification" : "Driver Documents"}
+        title={
+          isVerification
+            ? i18n.t("driverDocuments.verificationTitle")
+            : i18n.t("driverDocuments.title")
+        }
       >
         <DriverDocumentsPage mode={isVerification ? "verification" : "documents"} />
       </AdminShellPage>
@@ -1694,6 +1740,27 @@ function App() {
     return withInstall(
       <AdminShellPage pathname="/admin/drivers" title="Drivers Management">
         <DriversManagementPage />
+      </AdminShellPage>
+    );
+  }
+  if (page === "admin-drivers-archives") {
+    return withInstall(
+      <AdminShellPage pathname="/admin/drivers/archives" title="Driver archives">
+        <AccountArchivesPage domain="driver" />
+      </AdminShellPage>
+    );
+  }
+  if (page === "admin-riders-archives") {
+    return withInstall(
+      <AdminShellPage pathname="/admin/riders/archives" title="Rider archives">
+        <AccountArchivesPage domain="rider" />
+      </AdminShellPage>
+    );
+  }
+  if (page === "admin-delivery-archives") {
+    return withInstall(
+      <AdminShellPage pathname="/admin/delivery/archives" title="Courier archives">
+        <AccountArchivesPage domain="courier" />
       </AdminShellPage>
     );
   }
@@ -2305,6 +2372,10 @@ function App() {
   }
   if (page === "academy-verify") {
     return <CertificateVerifyPage />;
+  }
+  if (page === "correspondence-verify") {
+    const token = (currentPath.split("/")[3] || "").trim();
+    return <DocumentVerifyPage token={token} />;
   }
 
   if (page === "terms") {

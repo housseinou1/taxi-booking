@@ -284,6 +284,11 @@ def request_delivery(request):
             {"detail": "Your account must be approved before requesting a delivery."},
             status=status.HTTP_403_FORBIDDEN,
         )
+    from account_lifecycle.services import restriction_message
+
+    restricted = restriction_message(request.user, "delivery_request")
+    if restricted:
+        return Response({"detail": restricted, "code": "account_restricted"}, status=status.HTTP_403_FORBIDDEN)
     if not request.user.is_phone_verified:
         return Response(
             {

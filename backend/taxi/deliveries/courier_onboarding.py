@@ -679,6 +679,11 @@ def build_courier_onboarding_state(user, request=None) -> dict:
 
 def courier_delivery_blocked_message(user) -> str:
     """Return a user-facing error when courier actions are blocked."""
+    from account_lifecycle.services import restriction_message
+
+    restricted = restriction_message(user, "delivery_accept")
+    if restricted:
+        return restricted
     state = build_courier_onboarding_state(user)
     if state["ready"]:
         return ""

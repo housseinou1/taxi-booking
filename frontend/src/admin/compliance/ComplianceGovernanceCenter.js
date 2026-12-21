@@ -9,10 +9,12 @@ import {
   fetchCompliancePolicies,
   fetchComplianceRiskRegister,
   fetchCeoGovernanceDashboard,
+  fetchDeletionRequests,
   postComplianceAuditAction,
   postComplianceCalendarAction,
   postCompliancePolicyAction,
   postComplianceRiskAction,
+  postDeletionRequestAction,
 } from "./complianceGovernanceApi";
 import "../beta/BetaDashboard.css";
 import "./ComplianceGovernanceCenter.css";
@@ -24,6 +26,7 @@ const TABS = [
   { id: "risks", label: "Risk Register" },
   { id: "calendar", label: "Compliance Calendar" },
   { id: "ceo", label: "CEO Governance" },
+  { id: "deletions", label: "Deletion Requests" },
   { id: "reports", label: "Reports" },
 ];
 
@@ -81,6 +84,7 @@ export default function ComplianceGovernanceCenter() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [deletionStatus, setDeletionStatus] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -94,12 +98,13 @@ export default function ComplianceGovernanceCenter() {
       if (tab === "risks") setDetail(await fetchComplianceRiskRegister());
       if (tab === "calendar") setDetail(await fetchComplianceCalendar());
       if (tab === "ceo") setDetail(await fetchCeoGovernanceDashboard());
+      if (tab === "deletions") setDetail(await fetchDeletionRequests(deletionStatus));
     } catch (err) {
       setError(err?.response?.data?.detail || err?.message || "Failed to load compliance data");
     } finally {
       setLoading(false);
     }
-  }, [tab]);
+  }, [tab, deletionStatus]);
 
   useEffect(() => {
     load();
@@ -397,6 +402,85 @@ export default function ComplianceGovernanceCenter() {
     );
   };
 
+  const handleDeletionAction = async (requestId, action) => {
+    const verb = action === "process" ? "process (anonymizes the account)" : action;
+    if (!window.confirm(`Are you sure you want to ${verb} this deletion request?`)) return;
+    const notes = window.prompt("Administrative notes (optional):") || "";
+    try {
+      setError("");
+      await postDeletionRequestAction(requestId, action, notes);
+      setMessage("Deletion request updated.");
+      await load();
+    } catch (err) {
+      setError(err?.response?.data?.detail || err?.message || "Action failed");
+    }
+  };
+
+  const renderDeletions = () => {
+    const rows = detail?.results || [];
+    return (
+      <Section title="Account Deletion Requests">
+        <div style={{ marginBottom: "0.75rem" }}>
+          <label>
+            Status:{" "}
+            <select value={deletionStatus} onChange={(e) => setDeletionStatus(e.target.value)}>
+              <option value="">All</option>
+              {["pending", "verified", "processing", "completed", "rejected"].map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <table className="compliance-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>User Type</th>
+              <th>Status</th>
+              <th>Requested</th>
+              <th>Verified</th>
+              <th>Completed</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr><td colSpan={9}>No deletion requests match this filter.</td></tr>
+            ) : (
+              rows.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.id}</td>
+                  <td>{r.email}</td>
+                  <td>{r.phone_number || "—"}</td>
+                  <td>{r.user_type || "—"}</td>
+                  <td>{r.status}</td>
+                  <td>{r.created_at ? new Date(r.created_at).toLocaleString() : "—"}</td>
+                  <td>{r.verified_at ? new Date(r.verified_at).toLocaleString() : "—"}</td>
+                  <td>{r.completed_at ? new Date(r.completed_at).toLocaleString() : "—"}</td>
+                  <td>
+                    {r.status === "pending" ? (
+                      <button type="button" onClick={() => handleDeletionAction(r.id, "verify")}>Verify</button>
+                    ) : null}
+                    {r.status === "pending" || r.status === "verified" ? (
+                      <>
+                        {" "}
+                        <button type="button" onClick={() => handleDeletionAction(r.id, "process")}>Process</button>
+                        {" "}
+                        <button type="button" onClick={() => handleDeletionAction(r.id, "reject")}>Reject</button>
+                      </>
+                    ) : null}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </Section>
+    );
+  };
+
   const renderReports = () => (
     <Section title="Governance Reports">
       <div className="compliance-report-grid">
@@ -435,6 +519,8 @@ export default function ComplianceGovernanceCenter() {
         return renderCalendar();
       case "ceo":
         return renderCeo();
+      case "deletions":
+        return renderDeletions();
       case "reports":
         return renderReports();
       default:
