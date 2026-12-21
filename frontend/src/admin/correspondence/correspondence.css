@@ -205,13 +205,15 @@
 .corr-filters select,
 .admin-shell .corr-root input,
 .admin-shell .corr-root select,
-.admin-shell .corr-root textarea {
+.admin-shell .corr-root textarea,
+.admin-shell .corr-root :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
   border: 1px solid rgba(0, 98, 51, 0.28) !important;
   border-radius: 10px;
   padding: 8px 10px;
   background: #ffffff !important;
   color: var(--corr-ink) !important;
   font: inherit;
+  font-size: 14px;
   min-height: 40px;
 }
 
@@ -925,3 +927,87 @@
   color: #7f1d1d;
   font-size: 13px;
 }
+
+/* ── Admin shell overrides ──────────────────────────────────────────────────
+   The AdminShell always runs the dark Mauritanian theme and its global
+   enforcement stylesheet darkens BEM-named surfaces, links and modals.
+   This module is a light reading/writing workspace (white + light gray
+   surfaces, dark readable text) so the official A4 correspondence stays
+   consistent in both shell themes. These rules restore the light palette
+   inside .corr-root only — no other admin module is affected. */
+.admin-shell .corr-root :is(
+    [class*="__card"],
+    [class*="__panel"],
+    [class*="__shell"],
+    [class*="__surface"],
+    [class*="__widget"],
+    [class*="__section"],
+    [class*="__table-wrap"],
+    [class*="__chart"]
+  ) {
+  background: #ffffff !important;
+  border-color: var(--corr-line) !important;
+  border-top-color: var(--corr-line) !important;
+  color: var(--corr-ink) !important;
+}
+
+.admin-shell .corr-root .corr-modal {
+  background: rgba(17, 24, 39, 0.45);
+  border: 0;
+  box-shadow: none;
+}
+
+.admin-shell .corr-root .corr-modal__card,
+.admin-shell .corr-root .corr-modal__previewcard,
+.admin-shell .corr-root .corr-modal__previewscroll {
+  background: #ffffff;
+  border-color: var(--corr-line);
+  color: var(--corr-ink);
+}
+
+.admin-shell .corr-root .corr-modal__card {
+  border-top: 4px solid var(--corr-gold) !important;
+}
+
+.admin-shell .corr-root .corr-dashboard {
+  color: var(--corr-ink);
+}
+
+.admin-shell .corr-root a {
+  color: var(--corr-green) !important;
+}
+
+.admin-shell .corr-root .corr-subnav a.is-active {
+  color: #ffffff !important;
+}
+
+.admin-shell .corr-root .corr-subnav a:hover {
+  background: var(--corr-soft);
+}
+
+.admin-shell .corr-root .corr-subnav a.is-active {
+  background: var(--corr-green);
+  color: #ffffff;
+}
+
+.admin-shell .corr-root .corr-table tbody tr:nth-child(even) td {
+  background: #fafcfb;
+}
+
+.admin-shell .corr-root .corr-table td {
+  color: var(--corr-ink);
+}
+
+.admin-shell .corr-root .corr-btn--danger {
+  border-left: 1px solid rgba(208, 28, 31, 0.5) !important;
+  background: var(--corr-red) !important;
+  color: #ffffff !important;
+}
+
+.admin-shell .corr-root .corr-missing {
+  background: rgba(208, 28, 31, 0.08);
+  color: var(--corr-red);
+  border-color: rgba(208, 28, 31, 0.35);
+}
+
+
