@@ -116,6 +116,7 @@ class CorrespondenceDocument(models.Model):
     recipient_address = models.TextField(blank=True, default="")
     recipient_kind = models.CharField(max_length=32, blank=True, default="")
     recipient_record_id = models.CharField(max_length=64, blank=True, default="")
+    recipient_email = models.EmailField(blank=True, default="")
     city_name = models.CharField(max_length=80, blank=True, default="")
     place_of_issuance = models.CharField(max_length=80, blank=True, default="Nouakchott")
     issued_on = models.DateField(default=timezone.localdate)
@@ -155,6 +156,15 @@ class CorrespondenceDocument(models.Model):
     )
     issued_at = models.DateTimeField(null=True, blank=True)
     decision_reason = models.TextField(blank=True, default="")
+    sent_to = models.EmailField(blank=True, default="")
+    sent_at = models.DateTimeField(null=True, blank=True)
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="correspondence_sent",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,

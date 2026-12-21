@@ -914,3 +914,14 @@
     min-height: 297mm;
   }
 }
+
+.corr-missing {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(208, 28, 31, 0.4);
+  border-left: 4px solid var(--corr-red);
+  border-radius: 8px;
+  background: rgba(208, 28, 31, 0.06);
+  color: #7f1d1d;
+  font-size: 13px;
+}

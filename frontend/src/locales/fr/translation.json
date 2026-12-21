@@ -1584,7 +1584,23 @@
       "direction": "Direction",
       "address": "Adresse",
       "contact": "Contact"
-    }
+    },
+    "generateLetter": "Générer la lettre",
+    "downloadPdf": "Télécharger le PDF",
+    "sendEmail": "Envoyer par courriel",
+    "emailConfirm": "Le PDF officiel {{file}} sera joint et envoyé depuis la messagerie de la société. Vérifiez le destinataire et l'objet avant de confirmer.",
+    "emailMessage": "Message",
+    "emailMessagePlaceholder": "Veuillez trouver ci-joint le document officiel…",
+    "confirmSend": "Confirmer l'envoi",
+    "recipientEmail": "Courriel du destinataire",
+    "missingInfo": "Informations manquantes",
+    "missing.recipient_name": "nom du destinataire",
+    "missing.subject": "objet",
+    "missing.greeting": "formule d'appel",
+    "missing.body": "contenu de la lettre",
+    "missing.closing": "formule de politesse",
+    "missing.body_placeholders": "détails de la lettre encore entre [crochets]",
+    "sentRecord": "Envoyé à {{to}} le {{at}} par {{by}}"
   },
   "driverDocuments": {
     "title": "Documents des chauffeurs",

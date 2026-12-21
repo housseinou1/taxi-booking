@@ -24,6 +24,7 @@ from correspondence.permissions import (
     CanEditCorrespondence,
     CanViewCorrespondence,
     can_apply_ceo_signature,
+    can_approve_correspondence,
     can_configure_company_identity,
     can_edit_correspondence,
     can_view_confidential,
@@ -139,8 +140,16 @@ def lookups_view(request):
         from employees.models import StaffEmployee
 
         employees = [
-            {"id": row.id, "kind": "employee", "name": getattr(row, "full_name", "") or str(row)}
-            for row in StaffEmployee.objects.all()[:200]
+            {
+                "id": row.id,
+                "kind": "employee",
+                "name": row.full_name or str(row),
+                "detail": " — ".join(part for part in (row.job_title, row.department) if part),
+                "email": (row.user.email if row.user else "") or "",
+                "phone": (row.user.phone_number if row.user else "") or "",
+                "city": (row.user.city.name if row.user and row.user.city_id else "") or "",
+            }
+            for row in StaffEmployee.objects.select_related("user", "user__city")[:200]
         ]
     except Exception:
         employees = []
@@ -153,8 +162,12 @@ def lookups_view(request):
                 "id": row.id,
                 "kind": "driver",
                 "name": (row.user.get_full_name() or row.user.email or str(row)),
+                "detail": row.driver_code or "",
+                "email": row.user.email or "",
+                "phone": row.user.phone_number or "",
+                "city": (row.user.city.name if row.user.city_id else "") or "",
             }
-            for row in DriverProfile.objects.select_related("user")[:200]
+            for row in DriverProfile.objects.select_related("user", "user__city")[:200]
         ]
     except Exception:
         drivers = []
@@ -167,16 +180,43 @@ def lookups_view(request):
                 "id": row.id,
                 "kind": "ambassador",
                 "name": (row.user.get_full_name() or row.user.email or row.code),
+                "detail": row.code or "",
+                "email": row.user.email or "",
+                "phone": row.user.phone_number or "",
+                "city": (row.user.city.name if row.user.city_id else "") or "",
             }
-            for row in AmbassadorIdentity.objects.select_related("user")[:200]
+            for row in AmbassadorIdentity.objects.select_related("user", "user__city")[:200]
         ]
     except Exception:
         ambassadors = []
+    riders = []
+    try:
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        riders = [
+            {
+                "id": row.id,
+                "kind": "rider",
+                "name": (row.get_full_name() or row.email),
+                "detail": "",
+                "email": row.email or "",
+                "phone": row.phone_number or "",
+                "city": (row.city.name if row.city_id else "") or "",
+            }
+            for row in User.objects.select_related("city")
+            .filter(is_active=True)
+            .exclude(driver_profile__isnull=False)
+            .exclude(is_staff=True)[:200]
+        ]
+    except Exception:
+        riders = []
     return Response(
         {
             "cities": cities,
             "employees": employees,
             "drivers": drivers,
+            "riders": riders,
             "couriers": [{**row, "kind": "courier"} for row in drivers],
             "ambassadors": ambassadors,
             "departments": [
@@ -400,23 +440,38 @@ def documents_view(request):
     category = data.get("category") or "administration"
     template_key = data.get("template_key") or ""
     template = template_by_key(template_key)
+    language = data.get("language") or "en"
+    from correspondence.catalog_content import compose
+
+    composed = compose(template_key, language) if template else None
+    recipient_name = data.get("recipient_name") or ""
+    city = data.get("city_name") or "Nouakchott"
+
+    def _fill(text: str) -> str:
+        return (
+            (text or "")
+            .replace("{recipient_name}", recipient_name or "—")
+            .replace("{city}", city or "Nouakchott")
+        )
+
     document = CorrespondenceDocument.objects.create(
         reference=allocate_reference(category),
         direction=data.get("direction") or "outgoing",
         category=category,
         template_key=template_key,
         department=data.get("department") or "",
-        language=data.get("language") or "en",
+        language=language,
         subject=data.get("subject") or (template["subjects"]["en"] if template else "Official letter"),
-        recipient_name=data.get("recipient_name") or "",
+        recipient_name=recipient_name,
         recipient_address=data.get("recipient_address") or "",
         recipient_kind=data.get("recipient_kind") or "",
         recipient_record_id=str(data.get("recipient_record_id") or ""),
-        city_name=data.get("city_name") or "",
+        recipient_email=(data.get("recipient_email") or "").strip(),
+        city_name=city,
         place_of_issuance=data.get("place_of_issuance") or "Nouakchott",
-        greeting=data.get("greeting") or "",
-        body=data.get("body") or (template["bodies"][data.get("language") or "en"] if template else ""),
-        closing=data.get("closing") or "",
+        greeting=_fill(data.get("greeting") or (composed["greeting"] if composed else "")),
+        body=_fill(data.get("body") or (composed["body"] if composed else (template["bodies"][language] if template else ""))),
+        closing=_fill(data.get("closing") or (composed["closing"] if composed else "")),
         attachments_note=data.get("attachments_note") or "",
         ceo_required=bool(template["ceo_required"]) if template else bool(data.get("ceo_required")),
         confidential=bool(data.get("confidential")),
@@ -549,6 +604,92 @@ def custom_template_view(request):
         details={"module": "correspondence", "event": "correspondence.template", "key": template.key},
     )
     return Response(CorrespondenceTemplateSerializer(template).data, status=201)
+
+
+@api_view(["POST"])
+@permission_classes([CanEditCorrespondence])
+def document_email_view(request, pk: int):
+    """Send an official letter by email from the company account.
+
+    Only documents at approved/signed/issued/archived stage may be sent — never
+    drafts or documents awaiting approval. The PDF is attached; the sender,
+    recipient, reference and date are recorded on the document and in the audit
+    log.
+    """
+    from django.conf import settings
+    from django.core.mail import EmailMessage
+    from django.utils import timezone
+
+    document = get_object_or_404(_visible_queryset(request.user), pk=pk)
+    if document.status not in {
+        DocumentStatus.APPROVED,
+        DocumentStatus.SIGNED,
+        DocumentStatus.ISSUED,
+        DocumentStatus.ARCHIVED,
+    }:
+        return Response(
+            {"detail": "Only approved or issued documents can be sent by email."},
+            status=409,
+        )
+    missing = [f for f in ("recipient_name", "subject", "body") if not (getattr(document, f, "") or "").strip()]
+    if missing:
+        return Response({"detail": f"Cannot send an incomplete document. Missing: {', '.join(missing)}."}, status=409)
+
+    data = request.data or {}
+    recipient_email = (data.get("recipient_email") or document.recipient_email or "").strip()
+    if not recipient_email or "@" not in recipient_email:
+        return Response({"detail": "A valid recipient email address is required."}, status=400)
+    subject = (data.get("subject") or f"{document.reference} — {document.subject}").strip()
+    message = (data.get("message") or "").strip() or (
+        f"Please find attached the official document {document.reference} — {document.subject}."
+    )
+
+    email = EmailMessage(
+        subject=subject,
+        body=message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[recipient_email],
+    )
+    email.attach(f"{document.reference}.pdf", render_pdf(document), "application/pdf")
+    try:
+        email.send(fail_silently=False)
+    except Exception as exc:
+        log_audit(
+            action="admin_action",
+            entity_type="document",
+            entity_id=document.pk,
+            summary=f"Email send failed for {document.reference}",
+            actor=request.user,
+            details={
+                "module": "correspondence",
+                "event": "correspondence.email_failed",
+                "reference": document.reference,
+                "recipient": recipient_email,
+                "error": str(exc)[:300],
+            },
+        )
+        return Response({"detail": "The email could not be sent. Check the company email configuration."}, status=502)
+
+    document.sent_to = recipient_email
+    document.sent_at = timezone.now()
+    document.sent_by = request.user
+    document.save(update_fields=["sent_to", "sent_at", "sent_by", "updated_at"])
+    log_audit(
+        action="admin_action",
+        entity_type="document",
+        entity_id=document.pk,
+        summary=f"{document.reference} sent by email to {recipient_email}",
+        actor=request.user,
+        details={
+            "module": "correspondence",
+            "event": "correspondence.email",
+            "reference": document.reference,
+            "recipient": recipient_email,
+            "subject": subject,
+            "delivery_status": "sent",
+        },
+    )
+    return Response(CorrespondenceDocumentSerializer(document).data)
 
 
 @api_view(["GET"])

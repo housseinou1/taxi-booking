@@ -44,6 +44,8 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
     created_by_name = serializers.SerializerMethodField()
     approved_by_name = serializers.SerializerMethodField()
     signed_by_name = serializers.SerializerMethodField()
+    sent_by_name = serializers.SerializerMethodField()
+    missing_letter_fields = serializers.SerializerMethodField()
 
     class Meta:
         model = CorrespondenceDocument
@@ -61,6 +63,7 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
             "recipient_address",
             "recipient_kind",
             "recipient_record_id",
+            "recipient_email",
             "city_name",
             "place_of_issuance",
             "issued_on",
@@ -80,6 +83,10 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
             "approved_at",
             "issued_at",
             "decision_reason",
+            "sent_to",
+            "sent_at",
+            "sent_by_name",
+            "missing_letter_fields",
             "created_at",
             "updated_at",
             "created_by_name",
@@ -113,6 +120,14 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
 
     def get_signed_by_name(self, obj):
         return _person_name(obj.signed_by)
+
+    def get_sent_by_name(self, obj):
+        return _person_name(obj.sent_by)
+
+    def get_missing_letter_fields(self, obj):
+        from correspondence.services.workflow import missing_document_fields
+
+        return missing_document_fields(obj)
 
     def get_requires_company_identifiers(self, obj):
         return document_requires_company_identifiers(obj)

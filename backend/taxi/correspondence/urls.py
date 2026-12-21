@@ -18,6 +18,7 @@ urlpatterns = [
     path("correspondence/documents/<int:pk>/pdf/", views.document_pdf_view),
     path("correspondence/documents/<int:pk>/word/", views.document_word_view),
     path("correspondence/documents/<int:pk>/share/", views.document_share_view),
+    path("correspondence/documents/<int:pk>/email/", views.document_email_view),
     path("correspondence/templates/", views.custom_template_view),
     path("correspondence/verify/<uuid:token>/", views.verify_document_view),
     path("correspondence/shared/<uuid:token>/", views.shared_document_view),

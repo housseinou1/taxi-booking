@@ -51,6 +51,17 @@ def snapshot_document(document: CorrespondenceDocument) -> dict:
     }
 
 
+REQUIRED_LETTER_FIELDS = ("recipient_name", "subject", "greeting", "body", "closing")
+
+
+def missing_document_fields(document: CorrespondenceDocument) -> list[str]:
+    """Letter fields that must be filled before official issuance."""
+    missing = [field for field in REQUIRED_LETTER_FIELDS if not (getattr(document, field, "") or "").strip()]
+    if "[state" in (document.body or "") or "[describe" in (document.body or "") or "[indiquer" in (document.body or "") or "[صف" in (document.body or "") or "[اذكر" in (document.body or ""):
+        missing.append("body_placeholders")
+    return missing
+
+
 def record_version(document: CorrespondenceDocument, user) -> None:
     last = document.versions.order_by("-version_number").first()
     CorrespondenceVersion.objects.create(
@@ -112,6 +123,12 @@ def transition(
         document.approved_by = user
 
     if target == DocumentStatus.ISSUED:
+        incomplete = missing_document_fields(document)
+        if incomplete:
+            raise WorkflowError(
+                f"Cannot issue an incomplete document. Missing: {', '.join(incomplete)}.",
+                409,
+            )
         if not identity_is_complete():
             missing = ", ".join(missing_mandatory_company_fields())
             raise WorkflowError(

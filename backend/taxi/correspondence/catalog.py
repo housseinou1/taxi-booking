@@ -138,25 +138,32 @@ def template_by_key(key: str) -> dict | None:
 
 
 def catalog_payload(language: str = "en") -> dict:
+    from correspondence.catalog_content import compose
+
     code = (language or "en").lower()[:2]
     if code not in {"en", "fr", "ar"}:
         code = "en"
-    return {
-        "categories": [
-            {"key": key, "label": label, "prefix": prefix} for key, label, prefix in CATEGORIES
-        ],
-        "templates": [
+    templates = []
+    for item in TEMPLATES:
+        composed = compose(item["key"], code) or {}
+        templates.append(
             {
                 "key": item["key"],
                 "category": item["category"],
                 "prefix": item["prefix"],
                 "name": item["names"][code],
                 "subject": item["subjects"][code],
-                "body": item["bodies"][code],
+                "body": composed.get("body") or item["bodies"][code],
+                "greeting": composed.get("greeting", ""),
+                "closing": composed.get("closing", ""),
                 "ceo_required": item["ceo_required"],
                 "requires_company_identifiers": item["requires_company_identifiers"],
                 "names": item["names"],
             }
-            for item in TEMPLATES
+        )
+    return {
+        "categories": [
+            {"key": key, "label": label, "prefix": prefix} for key, label, prefix in CATEGORIES
         ],
+        "templates": templates,
     }

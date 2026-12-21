@@ -35,6 +35,8 @@ export const downloadCorrespondenceWord = (id) =>
   authenticatedApi.get(`${base}/documents/${id}/word/`, { responseType: "blob" });
 export const shareCorrespondenceDocument = (id) =>
   authenticatedApi.post(`${base}/documents/${id}/share/`);
+export const sendCorrespondenceEmail = (id, payload) =>
+  authenticatedApi.post(`${base}/documents/${id}/email/`, payload);
 export const fetchSharedCorrespondence = (token) =>
   authenticatedApi.get(`${base}/shared/${token}/`);
 export const createCustomTemplate = (payload) => authenticatedApi.post(`${base}/templates/`, payload);

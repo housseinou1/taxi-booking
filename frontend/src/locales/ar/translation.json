@@ -1584,7 +1584,23 @@
       "direction": "الإدارة",
       "address": "العنوان",
       "contact": "التواصل"
-    }
+    },
+    "generateLetter": "إنشاء الخطاب",
+    "downloadPdf": "تنزيل PDF",
+    "sendEmail": "إرسال بالبريد الإلكتروني",
+    "emailConfirm": "سيتم إرفاق ملف PDF الرسمي {{file}} وإرساله من بريد الشركة. راجع المستلم والموضوع قبل التأكيد.",
+    "emailMessage": "الرسالة",
+    "emailMessagePlaceholder": "يرجى الاطلاع على الوثيقة الرسمية المرفقة…",
+    "confirmSend": "تأكيد الإرسال",
+    "recipientEmail": "البريد الإلكتروني للمستلم",
+    "missingInfo": "معلومات ناقصة",
+    "missing.recipient_name": "اسم المستلم",
+    "missing.subject": "الموضوع",
+    "missing.greeting": "التحية",
+    "missing.body": "محتوى الخطاب",
+    "missing.closing": "صيغة الختام",
+    "missing.body_placeholders": "تفاصيل الخطاب لا تزال بين [أقواس]",
+    "sentRecord": "أُرسل إلى {{to}} في {{at}} بواسطة {{by}}"
   },
   "driverDocuments": {
     "title": "وثائق السائقين",

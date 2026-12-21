@@ -1584,7 +1584,23 @@
       "direction": "Directorate",
       "address": "Address",
       "contact": "Contact"
-    }
+    },
+    "generateLetter": "Generate Letter",
+    "downloadPdf": "Download PDF",
+    "sendEmail": "Send by Email",
+    "emailConfirm": "The official PDF {{file}} will be attached and sent from the company email. Review the recipient and subject before confirming.",
+    "emailMessage": "Message",
+    "emailMessagePlaceholder": "Please find attached the official document…",
+    "confirmSend": "Confirm send",
+    "recipientEmail": "Recipient email",
+    "missingInfo": "Missing information",
+    "missing.recipient_name": "recipient name",
+    "missing.subject": "subject",
+    "missing.greeting": "salutation",
+    "missing.body": "letter content",
+    "missing.closing": "closing formula",
+    "missing.body_placeholders": "letter details still in [brackets]",
+    "sentRecord": "Sent to {{to}} on {{at}} by {{by}}"
   },
   "driverDocuments": {
     "title": "Driver Documents",

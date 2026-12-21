@@ -22,6 +22,7 @@ import {
   fetchSharedCorrespondence,
   fetchStampPreview,
   fetchStampUsage,
+  sendCorrespondenceEmail,
   shareCorrespondenceDocument,
   transitionCorrespondenceDocument,
   updateCorrespondenceDocument,
@@ -95,6 +96,7 @@ function emptyDraft() {
     recipient_address: "",
     recipient_kind: "",
     recipient_record_id: "",
+    recipient_email: "",
     city_name: "Nouakchott",
     place_of_issuance: "Nouakchott",
     issued_on: new Date().toISOString().slice(0, 10),
@@ -315,10 +317,13 @@ export default function CorrespondenceCenter({ pathname }) {
       })
       .map((row) => ({
         value: `${row.kind}:${row.id}`,
-        label: `${row.name} (${row.kind})`,
+        label: row.detail ? `${row.name} — ${row.detail} (${row.kind})` : `${row.name} (${row.kind})`,
         name: row.name,
         kind: row.kind,
         id: row.id,
+        email: row.email || "",
+        phone: row.phone || "",
+        city: row.city || "",
       }));
   }, [lookups]);
 
@@ -332,13 +337,58 @@ export default function CorrespondenceCenter({ pathname }) {
 
   const applyTemplate = (key) => {
     const template = templates.find((item) => item.key === key);
-    setDraft((prev) => ({
-      ...prev,
-      template_key: key,
-      category: template?.category || prev.category,
-      subject: template?.subject || prev.subject,
-      body: template?.body || prev.body,
-    }));
+    setDraft((prev) => {
+      const recipient = prev.recipient_name;
+      const city = prev.city_name;
+      const fill = (text) =>
+        (text || "")
+          .replace(/\{recipient_name\}/g, recipient || "—")
+          .replace(/\{city\}/g, city || "Nouakchott");
+      return {
+        ...prev,
+        template_key: key,
+        category: template?.category || prev.category,
+        subject: fill(template?.subject) || prev.subject,
+        greeting: fill(template?.greeting) || prev.greeting,
+        body: fill(template?.body) || prev.body,
+        closing: fill(template?.closing) || prev.closing,
+      };
+    });
+  };
+
+  const missingLetterFields = useMemo(() => {
+    const doc = selected?.locked ? selected || {} : { ...(selected || {}), ...draft };
+    const missing = [];
+    if (!(doc.recipient_name || "").trim()) missing.push("recipient_name");
+    if (!(doc.subject || "").trim()) missing.push("subject");
+    if (!(doc.greeting || "").trim()) missing.push("greeting");
+    if (!(doc.body || "").trim()) missing.push("body");
+    if (!(doc.closing || "").trim()) missing.push("closing");
+    if (/\[(state|describe|indiquer|list|date|montant|durée|date de|intitulé|département|position|account|invoice|contract|amount|duration|start|end|venue|agenda|chairperson|capacity|registration|scope|consequences|conditions|event|payment|bank|service|training|modules|department|job|reason|activities|achievements|delay|number|address|location|reporter|cause|actions|SLA|reference|documents|sup|allowances|purpose|اسم|الوظيفة|التاريخ|المبلغ|المدة|القسم|النشاط|العنوان|المكان|السبب|الغرض)/i.test(doc.body || ""))
+      missing.push("body_placeholders");
+    return missing;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, selected]);
+
+  const [emailForm, setEmailForm] = useState(null);
+  const openEmailDialog = () => {
+    setEmailForm({
+      recipient_email: selected?.recipient_email || "",
+      subject: `${selected?.reference || ""} — ${selected?.subject || ""}`,
+      message: "",
+    });
+  };
+  const submitEmail = async () => {
+    setBusy(true);
+    try {
+      const response = await sendCorrespondenceEmail(selected.id, emailForm);
+      setSelected(response.data);
+      setEmailForm(null);
+    } catch (err) {
+      setError(apiErrorMessage(err, { resource: "Correspondence" }));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const saveDraft = async (direction = draft.direction) => {
@@ -1057,6 +1107,14 @@ export default function CorrespondenceCenter({ pathname }) {
                   { value: "ar", label: "Arabic" },
                 ]}
               />
+              <button
+                type="button"
+                className="corr-btn"
+                disabled={locked || busy}
+                onClick={() => applyTemplate(draft.template_key)}
+              >
+                {t("correspondence.generateLetter", { defaultValue: "Generate Letter" })}
+              </button>
             </Fieldset>
             <Fieldset disabled={locked} legend={t("correspondence.section.recipient", { defaultValue: "Recipient information" })}>
               <label>
@@ -1082,10 +1140,20 @@ export default function CorrespondenceCenter({ pathname }) {
                     recipient_kind: match?.kind || "",
                     recipient_record_id: match?.id ? String(match.id) : "",
                     recipient_name: match?.name || draft.recipient_name,
+                    recipient_email: match?.email || draft.recipient_email,
+                    city_name: match?.city || draft.city_name,
                   });
                 }}
                 options={[{ value: "", label: "—" }, ...recipientOptions]}
               />
+              <label>
+                {t("correspondence.recipientEmail", { defaultValue: "Recipient email" })}
+                <input
+                  type="email"
+                  value={draft.recipient_email}
+                  onChange={(event) => setDraft({ ...draft, recipient_email: event.target.value })}
+                />
+              </label>
               <label>
                 {t("correspondence.recipientAddress", { defaultValue: "Recipient address" })}
                 <input
@@ -1200,6 +1268,26 @@ export default function CorrespondenceCenter({ pathname }) {
                 })}
               </p>
             ) : null}
+            {!locked && missingLetterFields.length ? (
+              <p className="corr-missing" role="status">
+                <strong>
+                  {t("correspondence.missingInfo", { defaultValue: "Missing information" })}:
+                </strong>{" "}
+                {missingLetterFields.map((field) =>
+                  t(`correspondence.missing.${field}`, { defaultValue: field.replace(/_/g, " ") })
+                ).join(" · ")}
+              </p>
+            ) : null}
+            {selected?.sent_at ? (
+              <p className="corr-hint">
+                {t("correspondence.sentRecord", {
+                  defaultValue: "Sent to {{to}} on {{at}} by {{by}}",
+                  to: selected.sent_to,
+                  at: String(selected.sent_at).slice(0, 16).replace("T", " "),
+                  by: selected.sent_by_name || "—",
+                })}
+              </p>
+            ) : null}
             <div className="corr-actions">
               {!locked ? (
                 <button type="button" className="corr-btn corr-btn--primary" disabled={busy} onClick={() => saveDraft()}>
@@ -1276,10 +1364,23 @@ export default function CorrespondenceCenter({ pathname }) {
                   disabled={busy}
                   onClick={async () => {
                     const pdf = await downloadCorrespondencePdf(selected.id);
-                    downloadBlob(pdf.data, `${selected.reference}.pdf`);
+                    const url = URL.createObjectURL(pdf.data);
+                    window.open(url, "_blank", "noopener");
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
                   }}
                 >
                   {t("correspondence.previewPdf", { defaultValue: "Preview PDF" })}
+                </button>
+                <button
+                  type="button"
+                  className="corr-btn"
+                  disabled={busy}
+                  onClick={async () => {
+                    const pdf = await downloadCorrespondencePdf(selected.id);
+                    downloadBlob(pdf.data, `${selected.reference}.pdf`);
+                  }}
+                >
+                  {t("correspondence.downloadPdf", { defaultValue: "Download PDF" })}
                 </button>
                 <button
                   type="button"
@@ -1295,6 +1396,16 @@ export default function CorrespondenceCenter({ pathname }) {
                 <button type="button" className="corr-btn" onClick={() => window.print()}>
                   {t("correspondence.print", { defaultValue: "Print" })}
                 </button>
+                {["approved", "signed", "issued", "archived"].includes(selected.status) ? (
+                  <button
+                    type="button"
+                    className="corr-btn"
+                    disabled={busy}
+                    onClick={openEmailDialog}
+                  >
+                    {t("correspondence.sendEmail", { defaultValue: "Send by Email" })}
+                  </button>
+                ) : null}
                 {["issued", "archived"].includes(selected.status) ? (
                   <button
                     type="button"
@@ -1585,6 +1696,60 @@ export default function CorrespondenceCenter({ pathname }) {
                 {t("correspondence.confirmDecision", { defaultValue: "Confirm" })}
               </button>
               <button type="button" className="corr-btn" onClick={() => setDecision(null)}>
+                {t("correspondence.dismiss", { defaultValue: "Dismiss" })}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {emailForm ? (
+        <div className="corr-modal" role="dialog" aria-modal="true">
+          <div className="corr-modal__card">
+            <h4>{t("correspondence.sendEmail", { defaultValue: "Send by Email" })}</h4>
+            <p className="corr-hint">
+              {t("correspondence.emailConfirm", {
+                defaultValue:
+                  "The official PDF {{file}} will be attached and sent from the company email. Review the recipient and subject before confirming.",
+                file: `${selected?.reference || "document"}.pdf`,
+              })}
+            </p>
+            <label>
+              {t("correspondence.recipientEmail", { defaultValue: "Recipient email" })}
+              <input
+                type="email"
+                autoFocus
+                value={emailForm.recipient_email}
+                onChange={(event) => setEmailForm({ ...emailForm, recipient_email: event.target.value })}
+              />
+            </label>
+            <label>
+              {t("correspondence.subject", { defaultValue: "Subject" })}
+              <input
+                value={emailForm.subject}
+                onChange={(event) => setEmailForm({ ...emailForm, subject: event.target.value })}
+              />
+            </label>
+            <label>
+              {t("correspondence.emailMessage", { defaultValue: "Message" })}
+              <textarea
+                value={emailForm.message}
+                onChange={(event) => setEmailForm({ ...emailForm, message: event.target.value })}
+                placeholder={t("correspondence.emailMessagePlaceholder", {
+                  defaultValue: "Please find attached the official document…",
+                })}
+              />
+            </label>
+            <div className="corr-actions">
+              <button
+                type="button"
+                className="corr-btn corr-btn--primary"
+                disabled={busy || !(emailForm.recipient_email || "").includes("@")}
+                onClick={submitEmail}
+              >
+                {t("correspondence.confirmSend", { defaultValue: "Confirm send" })}
+              </button>
+              <button type="button" className="corr-btn" onClick={() => setEmailForm(null)}>
                 {t("correspondence.dismiss", { defaultValue: "Dismiss" })}
               </button>
             </div>
