@@ -1,7 +1,15 @@
 import React from "react";
 
+const META_LABELS = {
+  en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Space reserved for the official signature", signatureApplied: "Authorized signature applied", stampReserved: "Space reserved for the company stamp", stampApplied: "Official company stamp applied" },
+  fr: { reference: "Référence :", date: "Date :", place: "Lieu :", to: "À l'attention de :", subject: "Objet :", attachments: "Pièces jointes :", signatureReserved: "Espace réservé à la signature officielle", signatureApplied: "Signature autorisée apposée", stampReserved: "Espace réservé au cachet de l'entreprise", stampApplied: "Cachet officiel de l'entreprise apposé" },
+  ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "مكان مخصص للتوقيع الرسمي", signatureApplied: "تم التوقيع المعتمد", stampReserved: "مكان مخصص لختم الشركة", stampApplied: "تم ختم الشركة الرسمي" },
+};
+
 export default function LetterPreview({ identity, document }) {
   const rtl = document?.language === "ar";
+  const lang = ["en", "fr", "ar"].includes(document?.language) ? document.language : "en";
+  const labels = META_LABELS[lang];
   return (
     <article className="corr-preview" dir={rtl ? "rtl" : "ltr"} aria-label="Letter preview">
       <header className="corr-preview__head">
@@ -29,19 +37,19 @@ export default function LetterPreview({ identity, document }) {
         ) : null}
         <div className="corr-preview__meta">
           <p>
-            <strong>Reference:</strong>{" "}
+            <strong>{labels.reference}</strong>{" "}
             <span className="notranslate" translate="no">
               {document?.reference || "Allocated on save"}
             </span>
           </p>
           <p>
-            <strong>Date:</strong> {document?.issued_on || "—"} · <strong>Place:</strong>{" "}
+            <strong>{labels.date}</strong> {document?.issued_on || "—"} · <strong>{labels.place}</strong>{" "}
             {document?.place_of_issuance || identity?.place_of_issuance_display || "Nouakchott"}
           </p>
         </div>
         <div className="corr-preview__to">
           <p>
-            <strong>To:</strong> {document?.recipient_name || "—"}
+            <strong>{labels.to}</strong> {document?.recipient_name || "—"}
             {document?.recipient_address ? (
               <>
                 <br />
@@ -51,12 +59,18 @@ export default function LetterPreview({ identity, document }) {
           </p>
         </div>
         <p className="corr-preview__subject">
-          <strong>Subject:</strong> {document?.subject || "—"}
+          <strong>
+            {labels.subject} {document?.subject || "—"}
+          </strong>
         </p>
         {document?.greeting ? <p>{document.greeting}</p> : null}
         <p className="corr-preview__letterbody">{document?.body}</p>
         {document?.closing ? <p>{document.closing}</p> : null}
-        {document?.attachments_note ? <p className="corr-preview__attach">Attachments: {document.attachments_note}</p> : null}
+        {document?.attachments_note ? (
+          <p className="corr-preview__attach">
+            {labels.attachments} {document.attachments_note}
+          </p>
+        ) : null}
         <div className="corr-preview__sign">
           <div className="corr-preview__signatory">
             <strong className="notranslate" translate="no">
@@ -64,22 +78,13 @@ export default function LetterPreview({ identity, document }) {
             </strong>
             <div>{identity?.signatory_role || "Founder and CEO"}</div>
             <div>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>
-            {(identity?.signatory_contact || []).map((line) => (
-              <div key={line} className="notranslate" translate="no">
-                {line}
-              </div>
-            ))}
           </div>
           <div className="corr-preview__stamps">
             <div className="corr-preview__box">
-              {document?.signature_applied
-                ? "Authorized signature applied"
-                : "Space reserved for the official signature"}
+              {document?.signature_applied ? labels.signatureApplied : labels.signatureReserved}
             </div>
             <div className="corr-preview__box">
-              {document?.stamp_applied
-                ? "Official company stamp applied"
-                : "Space reserved for the company stamp"}
+              {document?.stamp_applied ? labels.stampApplied : labels.stampReserved}
             </div>
           </div>
         </div>

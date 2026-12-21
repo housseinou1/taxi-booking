@@ -106,8 +106,11 @@ describe("CorrespondenceCenter create view", () => {
     expect(container.querySelector(".corr-preview")).toBeInTheDocument();
     const signatory = container.querySelector(".corr-preview__sign");
     expect(signatory.querySelector("strong").textContent).toBe("Housseinou Sakho");
-    expect(signatory.textContent).toContain("Email : sakho@yalataxi.live");
-    expect(signatory.textContent).toContain("Téléphone : +222 22 11 43 73");
+    // Contact details live in the footer, not under the signature block.
+    expect(signatory.textContent).not.toContain("sakho@yalataxi.live");
+    const footer = container.querySelector(".corr-preview__foot");
+    expect(footer.textContent).toContain("support@yalataxi.live");
+    expect(footer.textContent).toContain("+222 22 11 43 73");
   });
 
   it("switches templates and applies subject/body to the draft", async () => {

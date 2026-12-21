@@ -120,6 +120,46 @@ def letterhead_identifier_line(identity: dict | None = None) -> str:
     return " · ".join(parts)
 
 
+META_LABELS = {
+    "en": {
+        "reference": "Reference:",
+        "date": "Date:",
+        "place": "Place:",
+        "to": "To:",
+        "subject": "Subject:",
+        "attachments": "Attachments:",
+        "signature_applied": "Signature applied",
+        "signature_reserved": "Signature reserved",
+        "stamp_applied": "Stamp applied",
+        "stamp_reserved": "Stamp reserved",
+    },
+    "fr": {
+        "reference": "Référence :",
+        "date": "Date :",
+        "place": "Lieu :",
+        "to": "À l'attention de :",
+        "subject": "Objet :",
+        "attachments": "Pièces jointes :",
+        "signature_applied": "Signature apposée",
+        "signature_reserved": "Espace réservé à la signature",
+        "stamp_applied": "Cachet apposé",
+        "stamp_reserved": "Espace réservé au cachet",
+    },
+    "ar": {
+        "reference": "المرجع:",
+        "date": "التاريخ:",
+        "place": "المكان:",
+        "to": "إلى:",
+        "subject": "الموضوع:",
+        "attachments": "المرفقات:",
+        "signature_applied": "تم التوقيع",
+        "signature_reserved": "مكان مخصص للتوقيع",
+        "stamp_applied": "تم ختم الشركة",
+        "stamp_reserved": "مكان مخصص لختم الشركة",
+    },
+}
+
+
 def identity_for_language(language: str = "en") -> dict:
     code = (language or "en").lower()[:2]
     if code not in {"en", "fr", "ar"}:
@@ -129,6 +169,7 @@ def identity_for_language(language: str = "en") -> dict:
     payload = {
         **COMPANY_IDENTITY,
         "language": code,
+        "labels": META_LABELS[code],
         "address_display": COMPANY_IDENTITY["address"][code],
         "place_of_issuance_display": COMPANY_IDENTITY["place_of_issuance"][code],
         "signatory_role": COMPANY_IDENTITY["signatory"]["role"][code],

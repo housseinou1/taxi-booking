@@ -187,17 +187,22 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     footer(page)
     y = height - 150
     pdf.setFillColorRGB(*TEXT)
+    labels = identity["labels"]
     meta = [
-        f"Reference: {document.reference}",
-        f"Date: {document.issued_on_date().isoformat()}    Place: {document.place_of_issuance or identity['place_of_issuance_display']}",
-        f"To: {document.recipient_name}",
-        document.recipient_address,
-        f"Subject: {document.subject}",
+        (f"{labels['reference']} {document.reference}", False),
+        (
+            f"{labels['date']} {document.issued_on_date().isoformat()}    "
+            f"{labels['place']} {document.place_of_issuance or identity['place_of_issuance_display']}",
+            False,
+        ),
+        (f"{labels['to']} {document.recipient_name}", False),
+        (document.recipient_address, False),
+        (f"{labels['subject']} {document.subject}", True),
     ]
-    for line in meta:
+    for line, bold in meta:
         if not line:
             continue
-        draw_aligned(line, y, 10)
+        draw_aligned(line, y, 10, bold=bold)
         y -= 14
     y -= 8
     if document.greeting:
@@ -220,7 +225,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         draw_aligned(document.closing, y, 11)
         y -= 20
     if document.attachments_note:
-        draw_aligned(f"Attachments: {document.attachments_note}", y, 9)
+        draw_aligned(f"{labels['attachments']} {document.attachments_note}", y, 9)
         y -= 16
 
     if y < 160:
@@ -231,16 +236,28 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     draw_aligned(identity["signatory"]["name"], 142, 10, bold=True)
     draw_aligned(identity["signatory_role"], 132, 9)
     draw_aligned(identity["signatory_profession"], 122, 9)
-    for index, contact in enumerate(identity.get("signatory_contact") or []):
-        draw_aligned(contact, 112 - index * 10, 9)
     pdf.setStrokeColorRGB(*GREEN)
     box_x = left if rtl else right - 72 * mm
     pdf.rect(box_x, 104, 72 * mm, 24, stroke=1, fill=0)
     pdf.setFillColorRGB(*TEXT)
     pdf.setFont(font, 8)
-    pdf.drawString(box_x + 2 * mm, 114, "Signature applied" if document.signature_applied else "Signature reserved")
+    pdf.drawString(
+        box_x + 2 * mm,
+        114,
+        _shape(
+            labels["signature_applied"] if document.signature_applied else labels["signature_reserved"],
+            rtl,
+        ),
+    )
     pdf.rect(box_x, 76, 72 * mm, 24, stroke=1, fill=0)
-    pdf.drawString(box_x + 2 * mm, 86, "Stamp applied" if document.stamp_applied else "Stamp reserved")
+    pdf.drawString(
+        box_x + 2 * mm,
+        86,
+        _shape(
+            labels["stamp_applied"] if document.stamp_applied else labels["stamp_reserved"],
+            rtl,
+        ),
+    )
 
     qr = _qr_png(verification_url(document))
     if qr:
@@ -256,17 +273,10 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
 
 def render_word(document: CorrespondenceDocument) -> bytes:
     identity = identity_for_language(document.language)
+    labels = identity["labels"]
     rtl = 'dir="rtl"' if document.language == "ar" else ""
-    signature_line = (
-        "Authorized signature applied after explicit CEO authorization"
-        if document.signature_applied
-        else "Space reserved for the official signature"
-    )
-    stamp_line = (
-        "Official company stamp applied after explicit authorization"
-        if document.stamp_applied
-        else "Space reserved for the company stamp"
-    )
+    signature_line = labels["signature_applied"] if document.signature_applied else labels["signature_reserved"]
+    stamp_line = labels["stamp_applied"] if document.stamp_applied else labels["stamp_reserved"]
     logo = _logo_path()
     logo_img = ""
     if logo:
@@ -291,14 +301,14 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
   <div style="font-weight:700">DIRECTION GÉNÉRALE</div>
   <div>الإدارة العامة</div>
 </div>
-<p><strong>Reference:</strong> {escape(document.reference)}<br>
-<strong>Date:</strong> {escape(document.issued_on_date().isoformat())} · <strong>Place:</strong> {escape(document.place_of_issuance)}</p>
-<p><strong>To:</strong> {escape(document.recipient_name)}<br>{escape(document.recipient_address)}</p>
-<p><strong>Subject:</strong> {escape(document.subject)}</p>
+<p><strong>{escape(labels['reference'])}</strong> {escape(document.reference)}<br>
+<strong>{escape(labels['date'])}</strong> {escape(document.issued_on_date().isoformat())} · <strong>{escape(labels['place'])}</strong> {escape(document.place_of_issuance)}</p>
+<p><strong>{escape(labels['to'])}</strong> {escape(document.recipient_name)}<br>{escape(document.recipient_address)}</p>
+<p><strong>{escape(labels['subject'])} {escape(document.subject)}</strong></p>
 <p>{escape(document.greeting)}</p>
 <p>{escape(document.body).replace(chr(10), '<br>')}</p>
 <p>{escape(document.closing)}</p>
-<p><strong>{escape(identity['signatory']['name'])}</strong><br>{escape(identity['signatory_role'])}<br>{escape(identity['signatory_profession'])}<br>{'<br>'.join(escape(line) for line in (identity.get('signatory_contact') or []))}</p>
+<p><strong>{escape(identity['signatory']['name'])}</strong><br>{escape(identity['signatory_role'])}<br>{escape(identity['signatory_profession'])}</p>
 <p>{escape(signature_line)}<br>{escape(stamp_line)}</p>
 <p>Verify: {escape(verification_url(document))}</p>
 <div class="foot"><strong>{escape(identity['legal_name'])}</strong><br>Adresse : {escape(identity['address']['fr'])}<br>Téléphone : {escape(identity['phone'])} &nbsp;·&nbsp; Courriel : {escape(identity['email'])}<br>Site web : {escape(identity['website'])}</div>
