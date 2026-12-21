@@ -1,237 +1,419 @@
-/*
- * Driver Documents Management — YALA Admin.
- *
- * Namespaced `driver-docs` so it cannot collide with existing admin module CSS.
- * Uses the admin shell tokens (--admin-*) so it follows the active theme, and is
- * fluid from 320px to desktop.
- */
-
 .driver-docs {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  color: var(--admin-text, #f8fafc);
-}
-
-.driver-docs__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  color: #111827;
 }
 
 .driver-docs__head h2 {
-  margin: 0 0 4px;
-  font-size: 1.15rem;
+  margin: 0 0 6px;
+  color: #006233;
+  font-size: 1.45rem;
 }
 
-.driver-docs__head p {
+.driver-docs__eyebrow {
+  margin: 0 0 4px;
+  color: #006233;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.driver-docs__head p,
+.driver-docs__note,
+.driver-docs__panel-head p {
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--admin-text-muted, #cbd5e1);
-  max-width: 70ch;
+  color: #374151;
+  font-size: 0.9rem;
 }
 
 .driver-docs__kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 12px;
-}
-
-/* ── Table cells ──────────────────────────────────────────────────────────── */
-
-.driver-docs__driver {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.driver-docs__avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-  background: var(--admin-accent-soft, rgba(255, 196, 0, 0.14));
-}
-
-.driver-docs__avatar--fallback {
-  display: grid;
-  place-items: center;
-  font-size: 0.7rem;
-  font-weight: 700;
-  background: var(--admin-accent, #ffc400);
-  color: var(--admin-accent-contrast, #0b1220);
-}
-
-.driver-docs__days {
-  opacity: 0.7;
-  font-size: 0.72rem;
-}
-
-.driver-docs__actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.driver-docs__na {
-  font-size: 0.72rem;
-  color: var(--admin-text-muted, #cbd5e1);
-  font-style: italic;
-}
-
-/* ── Detail dialog ────────────────────────────────────────────────────────── */
-
-.driver-docs__detail {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px;
-  margin: 0 0 12px;
 }
 
-.driver-docs__detail div {
-  min-width: 0;
+.driver-docs__kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 92px;
+  padding: 12px;
+  border: 1px solid rgba(0, 98, 51, 0.16);
+  border-top: 3px solid #ffc400;
+  border-radius: 12px;
+  background: #fff;
+  color: #111827;
+  text-align: start;
+  cursor: pointer;
 }
 
-.driver-docs__detail dt {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--admin-text-muted, #cbd5e1);
+.driver-docs__kpi span {
+  color: #374151;
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
-.driver-docs__detail dd {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
-  word-break: break-word;
+.driver-docs__kpi strong {
+  color: #006233;
+  font-size: 1.45rem;
 }
 
-.driver-docs__reject-reason {
-  margin: 0 0 12px;
-  padding: 10px 12px;
-  border-left: 3px solid #b42318;
-  border-radius: 6px;
-  background: rgba(180, 35, 24, 0.1);
-  font-size: 0.82rem;
+.driver-docs__kpi.is-active {
+  border-color: #006233;
+  box-shadow: inset 0 0 0 1px #006233;
 }
 
-.driver-docs__history {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 0.8rem;
-  line-height: 1.6;
+.driver-docs__toolbar,
+.driver-docs__panel {
+  background: #fff;
+  border: 1px solid rgba(0, 98, 51, 0.16);
+  border-radius: 14px;
+  padding: 14px;
 }
 
-.driver-docs__field {
+.driver-docs__toolbar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(160px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.driver-docs__search,
+.driver-docs__date {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 0.82rem;
-}
-
-.driver-docs__field textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--admin-border, rgba(148, 163, 184, 0.22));
-  border-radius: 10px;
-  background: var(--admin-surface, rgba(16, 30, 56, 0.74));
-  color: inherit;
-  font: inherit;
-  resize: vertical;
-  box-sizing: border-box;
-}
-
-.driver-docs__error {
-  margin: 10px 0 0;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  color: #fca5a5;
+  color: #006233;
 }
 
-/* ── Responsive ───────────────────────────────────────────────────────────── */
-
-@media (max-width: 560px) {
-  .driver-docs__kpis {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  }
-
-  .driver-docs__head {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .driver-docs__actions .admin-lib-btn {
-    min-height: 36px;
-  }
+.admin-shell .driver-docs input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.admin-shell .driver-docs select:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.admin-shell .driver-docs textarea:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.admin-shell .driver-docs .ss__trigger,
+.admin-shell .driver-docs .ss__search,
+.admin-shell .driver-docs .ss__value,
+.admin-shell .driver-docs .ss__value-label,
+.admin-shell .driver-profile-modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.admin-shell .driver-profile-modal textarea,
+.driver-docs input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.driver-docs select,
+.driver-docs textarea,
+.driver-docs .ss__trigger,
+.driver-docs .ss__search,
+.driver-docs .ss__value,
+.driver-docs .ss__value-label,
+.driver-profile-modal input,
+.driver-profile-modal textarea {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid rgba(0, 98, 51, 0.22) !important;
+  border-radius: 10px;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  font: inherit;
+  color-scheme: light;
 }
 
-/* ── Driver Profile Modal ──────────────────────────────────────────────────── */
+.admin-shell .driver-docs input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none;
+  opacity: 0.75;
+}
 
-.driver-profile-modal .admin-lib-modal__content {
-  max-width: 900px;
-  max-height: 90vh;
+.driver-docs .ss__label {
+  color: #006233 !important;
+}
+
+.driver-docs .ss__trigger {
+  width: 100%;
+}
+
+.driver-docs .ss__menu,
+.driver-docs .ss__option {
+  background: #fff !important;
+  color: #111827 !important;
+}
+
+.driver-docs__toolbar-actions,
+.driver-docs__pager,
+.driver-docs__panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.driver-docs__toolbar-actions {
+  grid-column: 1 / -1;
+}
+
+.driver-docs__btn {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #006233;
+  border-radius: 10px;
+  background: #006233;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.driver-docs__btn--ghost {
+  background: #fff;
+  color: #006233;
+}
+
+.driver-docs__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.driver-docs__panel-head {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.driver-docs__panel-head h3 {
+  margin: 0;
+  color: #006233;
+}
+
+.driver-docs__table-wrap {
+  overflow-x: auto;
+}
+
+.driver-docs__table {
+  width: 100%;
+  min-width: 1280px;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+}
+
+.admin-shell .driver-docs__table th:last-child,
+.admin-shell .driver-docs__table td:last-child {
+  position: sticky;
+  inset-inline-end: 0;
+  overflow: visible;
+  background: #ffffff !important;
+  box-shadow: -8px 0 12px rgba(17, 24, 39, 0.04);
+  z-index: 2;
+}
+
+.admin-shell .driver-docs__table td:last-child {
+  z-index: 3;
+}
+
+.admin-shell .driver-docs__table th:last-child {
+  background: #f4f7f5 !important;
+}
+
+.driver-docs__table th,
+.driver-docs__table td,
+.admin-shell .driver-docs__table th,
+.admin-shell .driver-docs__table td {
+  padding: 10px 10px;
+  border-bottom: 1px solid rgba(0, 98, 51, 0.12);
+  text-align: start;
+  color: #111827 !important;
+  font-size: 0.86rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.driver-docs__table th,
+.admin-shell .driver-docs__table th {
+  color: #006233 !important;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: #f4f7f5 !important;
+}
+
+.admin-shell .driver-docs .admin-chip,
+.admin-shell .driver-profile .admin-chip,
+.driver-docs .admin-chip,
+.driver-profile .admin-chip {
+  white-space: nowrap;
+  line-height: 1.25;
+  max-width: none;
+  border-left: 0 !important;
+}
+
+.admin-shell .driver-docs .admin-chip.admin-chip--success,
+.admin-shell .driver-profile .admin-chip.admin-chip--success,
+.driver-docs .admin-chip--success,
+.driver-profile .admin-chip--success {
+  background: #e8f6ee !important;
+  background-color: #e8f6ee !important;
+  color: #0b6b3a !important;
+}
+
+.admin-shell .driver-docs .admin-chip.admin-chip--warning,
+.admin-shell .driver-profile .admin-chip.admin-chip--warning,
+.driver-docs .admin-chip--warning,
+.driver-profile .admin-chip--warning {
+  background: #fff6d8 !important;
+  background-color: #fff6d8 !important;
+  color: #7a5b00 !important;
+}
+
+.admin-shell .driver-docs .admin-chip.admin-chip--danger,
+.admin-shell .driver-profile .admin-chip.admin-chip--danger,
+.driver-docs .admin-chip--danger,
+.driver-profile .admin-chip--danger {
+  background: #fde8e8 !important;
+  background-color: #fde8e8 !important;
+  color: #9f1d20 !important;
+}
+
+.admin-shell .driver-docs .admin-chip.admin-chip--neutral,
+.admin-shell .driver-profile .admin-chip.admin-chip--neutral,
+.admin-shell .driver-docs .admin-chip.admin-chip--info,
+.admin-shell .driver-profile .admin-chip.admin-chip--info,
+.driver-docs .admin-chip--neutral,
+.driver-profile .admin-chip--neutral,
+.driver-docs .admin-chip--info,
+.driver-profile .admin-chip--info {
+  background: #eef2f6 !important;
+  background-color: #eef2f6 !important;
+  color: #1f2937 !important;
+}
+
+.admin-shell .driver-docs .admin-lib-btn,
+.admin-shell .driver-profile .admin-lib-btn,
+.admin-shell .driver-profile-modal .admin-lib-btn,
+.driver-docs .admin-lib-btn,
+.driver-profile .admin-lib-btn,
+.driver-profile-modal .admin-lib-btn {
+  background: #006233 !important;
+  background-color: #006233 !important;
+  color: #fff !important;
+  border: 1px solid #006233 !important;
+}
+
+.admin-shell .driver-docs .admin-lib-btn--ghost,
+.admin-shell .driver-profile .admin-lib-btn--ghost,
+.admin-shell .driver-profile-modal .admin-lib-btn--ghost,
+.driver-docs .admin-lib-btn--ghost,
+.driver-profile .admin-lib-btn--ghost,
+.driver-profile-modal .admin-lib-btn--ghost {
+  background: #fff !important;
+  background-color: #fff !important;
+  color: #006233 !important;
+  border: 1px solid rgba(0, 98, 51, 0.28) !important;
+}
+
+.admin-shell .driver-docs .admin-lib-btn.admin-lib-btn--danger,
+.admin-shell .driver-profile .admin-lib-btn.admin-lib-btn--danger,
+.admin-shell .driver-profile-modal .admin-lib-btn.admin-lib-btn--danger,
+.driver-docs .admin-lib-btn--danger,
+.driver-profile .admin-lib-btn--danger,
+.driver-profile-modal .admin-lib-btn--danger {
+  background: #d01c1f !important;
+  background-color: #d01c1f !important;
+  color: #fff !important;
+  border: 1px solid #d01c1f !important;
+}
+
+.driver-profile .doc-review-card__head strong,
+.driver-profile .doc-review-card__meta,
+.driver-profile .doc-review-card {
+  color: #111827;
+}
+
+.driver-docs__name {
+  border: 0;
+  background: none;
+  color: #006233;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.driver-docs__actions {
+  position: relative;
+}
+
+.driver-docs__menu {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  white-space: nowrap;
+  margin-top: 4px;
+  padding: 6px;
+  border: 1px solid rgba(0, 98, 51, 0.16);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.08);
+}
+
+.driver-docs__menu--portal {
+  position: fixed;
+  inset-inline-end: auto;
+  z-index: 80;
+  margin-top: 0;
+}
+
+.driver-docs__menu button {
+  border: 0;
+  background: transparent;
+  color: #111827;
+  text-align: start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.driver-docs__menu button:hover {
+  background: #f4f7f5;
+}
+
+.driver-docs__pager {
+  justify-content: flex-end;
+  margin-top: 12px;
+  color: #374151;
+}
+
+.admin-modal:has(.driver-profile-modal),
+.driver-profile-modal .admin-modal {
+  width: min(1280px, 96vw);
+  max-width: 1280px;
+  max-height: 92vh;
   overflow-y: auto;
+  background: #fff;
+  color: #111827;
 }
 
 .driver-profile {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 
 .driver-profile .profile-section {
-  padding: 16px;
-  border: 1px solid var(--admin-border, rgba(148, 163, 184, 0.22));
+  padding: 14px;
+  border: 1px solid rgba(0, 98, 51, 0.16);
   border-radius: 12px;
-  background: var(--admin-surface-soft, rgba(16, 30, 56, 0.4));
+  background: #fff;
 }
 
 .driver-profile .profile-section h3 {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
+  color: #006233;
   font-size: 0.95rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--admin-text-muted, #cbd5e1);
 }
 
 .driver-profile .profile-grid {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 20px;
-}
-
-.driver-profile .profile-avatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.driver-profile .profile-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.driver-profile .avatar-fallback {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  font-size: 1.25rem;
-  font-weight: 700;
-  background: var(--admin-accent, #ffc400);
-  color: var(--admin-accent-contrast, #0b1220);
-}
-
-.driver-profile .profile-details {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -242,78 +424,86 @@
 }
 
 .driver-profile .profile-field .label {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--admin-text-muted, #cbd5e1);
+  color: #374151;
 }
 
 .driver-profile .profile-field .value {
-  font-size: 0.9rem;
-  word-break: break-word;
+  color: #111827;
+  font-size: 0.92rem;
 }
 
 .driver-profile .document-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
 }
 
-.driver-profile .no-documents {
-  color: var(--admin-text-muted, #cbd5e1);
-  font-style: italic;
-}
-
-.driver-profile .status-display {
+.driver-profile .doc-review-card__actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.driver-profile .status-details {
-  font-size: 0.85rem;
-  color: var(--admin-text-muted, #cbd5e1);
+.driver-profile .no-documents,
+.driver-docs__confirm {
+  color: #374151;
 }
 
-.driver-profile .activity-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.driver-profile .activity-item {
+.driver-docs__confirm {
   padding: 12px;
-  border: 1px solid var(--admin-border, rgba(148, 163, 184, 0.22));
-  border-radius: 8px;
-  background: var(--admin-surface, rgba(16, 30, 56, 0.74));
-}
-
-.driver-profile .activity-date {
-  font-size: 0.7rem;
-  color: var(--admin-text-muted, #cbd5e1);
-  display: block;
-}
-
-.driver-profile .activity-action {
-  font-size: 0.85rem;
-  font-weight: 600;
-  display: block;
-}
-
-.driver-profile .activity-details {
-  font-size: 0.8rem;
-  color: var(--admin-text-muted, #cbd5e1);
-  display: block;
-  margin-top: 4px;
+  border: 1px solid rgba(208, 28, 31, 0.25);
+  border-radius: 10px;
+  background: #fff7f7;
 }
 
 .driver-profile .modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--admin-border, rgba(148, 163, 184, 0.22));
 }
 
-/* ── Responsive ───────────────────────────────────────────────────────────── */
+[dir="rtl"] .driver-docs__table th,
+[dir="rtl"] .driver-docs__table td,
+[dir="rtl"] .driver-docs__kpi {
+  text-align: start;
+}
+
+@media (max-width: 1100px) {
+  .driver-docs__kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .driver-docs__toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .driver-profile .profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .driver-docs__kpis,
+  .driver-docs__toolbar,
+  .driver-profile .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-modal:has(.driver-profile-modal),
+  .driver-profile-modal .admin-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+
+  .admin-shell .driver-docs__table th:last-child,
+  .admin-shell .driver-docs__table td:last-child {
+    position: static;
+    box-shadow: none;
+  }
+}

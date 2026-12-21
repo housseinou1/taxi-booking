@@ -15,6 +15,7 @@
  * couriers (authenticated blob streaming).
  */
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 export const STATUS_LABELS = {
   missing: "Not uploaded",
@@ -38,21 +39,6 @@ export const STATUS_TONES = {
   expiring_soon: "warning",
 };
 
-const REASON_ACTIONS = {
-  reject: {
-    label: "Rejection reason (required — audited)",
-    confirm: "Confirm rejection",
-  },
-  resubmit: {
-    label: "What must be replaced? (required — audited)",
-    confirm: "Request resubmission",
-  },
-  info: {
-    label: "What additional information is needed? (required — audited)",
-    confirm: "Send information request",
-  },
-};
-
 function formatTs(value, formatter) {
   if (!value) return null;
   if (formatter) return formatter(value);
@@ -70,6 +56,7 @@ export default function DocumentReviewCard({
   StatusChip,
   formatTimestamp,
 }) {
+  const { t } = useTranslation();
   const [action, setAction] = useState(null); // "reject" | "resubmit" | "info"
   const [reason, setReason] = useState("");
   const [history, setHistory] = useState(null); // null | {loading}|{data}|{error}
@@ -77,20 +64,41 @@ export default function DocumentReviewCard({
 
   const Chip = StatusChip || (({ label }) => <span>{label}</span>);
   const statusKey = String(doc.status || "missing").toLowerCase();
-  const statusLabel = STATUS_LABELS[statusKey] || statusKey.replace(/_/g, " ");
+  const statusLabel = t(`driverDocuments.review.status.${statusKey}`, {
+    defaultValue: STATUS_LABELS[statusKey] || statusKey.replace(/_/g, " "),
+  });
+  const reasonCopy = {
+    reject: {
+      label: t("driverDocuments.review.rejectReason"),
+      confirm: t("driverDocuments.review.confirmReject"),
+    },
+    resubmit: {
+      label: t("driverDocuments.review.resubmitReason"),
+      confirm: t("driverDocuments.review.confirmResubmit"),
+    },
+    info: {
+      label: t("driverDocuments.review.infoReason"),
+      confirm: t("driverDocuments.review.confirmInfo"),
+    },
+  };
   const tone = STATUS_TONES[statusKey] || "neutral";
   const hasFile = Boolean(doc.isUploaded ?? doc.fileUrl ?? doc.id);
 
   const runAction = async (kind) => {
     const trimmed = reason.trim();
-    if (REASON_ACTIONS[kind] && trimmed.length < 5) return;
+    if (reasonCopy[kind] && trimmed.length < 5) return;
     setError("");
     try {
       await onAction(doc.id, kind, trimmed);
       setAction(null);
       setReason("");
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.response?.data?.error || err?.message || "Action failed.");
+      setError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error ||
+          err?.message ||
+          t("driverDocuments.actionFailed")
+      );
     }
   };
 
@@ -104,40 +112,49 @@ export default function DocumentReviewCard({
       const data = await fetchHistory(doc.id);
       setHistory({ data: data?.history || data?.results || [] });
     } catch (err) {
-      setHistory({ error: err?.message || "Could not load history." });
+      setHistory({ error: err?.message || t("driverDocuments.review.historyError") });
     }
   };
 
   const disabledTitle = (base, unavailable) => (unavailable ? unavailable : base);
-  const noFile = !hasFile ? "No uploaded file" : null;
+  const noFile = !hasFile ? t("driverDocuments.review.noFile") : null;
 
   return (
     <div className="doc-review-card" data-document-id={doc.id || doc.documentType}>
       <div className="doc-review-card__head">
         <strong>{doc.label}</strong>
-        {doc.required === false ? <span className="doc-review-card__optional">optional</span> : null}
+        {doc.required === false ? (
+          <span className="doc-review-card__optional">{t("driverDocuments.review.optional")}</span>
+        ) : null}
         <Chip label={statusLabel} tone={tone} />
       </div>
 
       <div className="doc-review-card__meta">
-        {doc.uploadedAt ? `Uploaded ${formatTs(doc.uploadedAt, formatTimestamp)}` : "No upload on file"}
-        {doc.expiresAt ? ` · Expires ${formatTs(doc.expiresAt, formatTimestamp)}` : ""}
+        {doc.uploadedAt
+          ? t("driverDocuments.review.uploaded", { date: formatTs(doc.uploadedAt, formatTimestamp) })
+          : t("driverDocuments.review.noUpload")}
+        {doc.expiresAt
+          ? ` · ${t("driverDocuments.review.expires", { date: formatTs(doc.expiresAt, formatTimestamp) })}`
+          : ""}
       </div>
       {doc.reviewedBy || doc.reviewedAt ? (
         <div className="doc-review-card__meta">
-          Reviewed
-          {doc.reviewedBy ? ` by ${doc.reviewedBy}` : ""}
+          {t("driverDocuments.review.reviewed")}
+          {doc.reviewedBy ? ` ${t("driverDocuments.review.reviewedBy", { name: doc.reviewedBy })}` : ""}
           {doc.reviewedAt ? ` · ${formatTs(doc.reviewedAt, formatTimestamp)}` : ""}
         </div>
       ) : null}
       {doc.reason && (statusKey === "rejected" || statusKey === "replacement_required") ? (
         <p className="doc-review-card__note doc-review-card__note--danger">
-          {statusKey === "replacement_required" ? "Replacement requested" : "Rejection reason"}: {doc.reason}
+          {statusKey === "replacement_required"
+            ? t("driverDocuments.review.replacementRequested")
+            : t("driverDocuments.review.rejectionReason")}
+          : {doc.reason}
         </p>
       ) : null}
       {doc.infoNote && statusKey === "information_requested" ? (
         <p className="doc-review-card__note doc-review-card__note--info">
-          Information requested: {doc.infoNote}
+          {t("driverDocuments.review.informationRequested")}: {doc.infoNote}
         </p>
       ) : null}
 
@@ -147,10 +164,10 @@ export default function DocumentReviewCard({
             type="button"
             className="admin-lib-btn admin-lib-btn--ghost"
             disabled={busy || !hasFile}
-            title={disabledTitle("Open the uploaded file", noFile)}
+            title={disabledTitle(t("driverDocuments.review.viewTitle"), noFile)}
             onClick={() => onView(doc)}
           >
-            View
+            {t("driverDocuments.review.view")}
           </button>
         ) : null}
         {onDownload ? (
@@ -158,10 +175,10 @@ export default function DocumentReviewCard({
             type="button"
             className="admin-lib-btn admin-lib-btn--ghost"
             disabled={busy || !hasFile}
-            title={disabledTitle("Download the uploaded file (audited access)", noFile)}
+            title={disabledTitle(t("driverDocuments.review.downloadTitle"), noFile)}
             onClick={() => onDownload(doc)}
           >
-            Download
+            {t("driverDocuments.review.download")}
           </button>
         ) : null}
         <button
@@ -169,20 +186,20 @@ export default function DocumentReviewCard({
           className="admin-lib-btn"
           disabled={busy || !hasFile || statusKey === "approved"}
           title={disabledTitle(
-            "Approve this document only",
-            noFile || (statusKey === "approved" ? "Document is already approved" : null)
+            t("driverDocuments.review.approveTitle"),
+            noFile || (statusKey === "approved" ? t("driverDocuments.review.alreadyApproved") : null)
           )}
           onClick={() => runAction("approve")}
         >
-          Approve
+          {t("driverDocuments.review.approve")}
         </button>
         <button
           type="button"
           className="admin-lib-btn admin-lib-btn--danger"
           disabled={busy || !hasFile || statusKey === "rejected"}
           title={disabledTitle(
-            "Reject this document (reason required)",
-            noFile || (statusKey === "rejected" ? "Document is already rejected" : null)
+            t("driverDocuments.review.rejectTitle"),
+            noFile || (statusKey === "rejected" ? t("driverDocuments.review.alreadyRejected") : null)
           )}
           onClick={() => {
             setAction("reject");
@@ -190,50 +207,50 @@ export default function DocumentReviewCard({
             setError("");
           }}
         >
-          Reject
+          {t("driverDocuments.review.reject")}
         </button>
         <button
           type="button"
           className="admin-lib-btn admin-lib-btn--ghost"
           disabled={busy || !hasFile}
-          title={disabledTitle("Ask for more detail about this document (note required)", noFile)}
+          title={disabledTitle(t("driverDocuments.review.infoTitle"), noFile)}
           onClick={() => {
             setAction("info");
             setReason("");
             setError("");
           }}
         >
-          Request info
+          {t("driverDocuments.review.requestInfo")}
         </button>
         <button
           type="button"
           className="admin-lib-btn admin-lib-btn--ghost"
           disabled={busy || !hasFile}
-          title={disabledTitle("Ask for a new upload of this document (reason required)", noFile)}
+          title={disabledTitle(t("driverDocuments.review.resubmitTitle"), noFile)}
           onClick={() => {
             setAction("resubmit");
             setReason("");
             setError("");
           }}
         >
-          Request resubmission
+          {t("driverDocuments.review.requestResubmit")}
         </button>
         {fetchHistory ? (
           <button
             type="button"
             className="admin-lib-btn admin-lib-btn--ghost"
             disabled={busy}
-            title="Show the audited review history for this document"
+            title={t("driverDocuments.review.historyTitle")}
             onClick={toggleHistory}
           >
-            History
+            {t("driverDocuments.review.history")}
           </button>
         ) : null}
       </div>
 
       {action ? (
         <div className="doc-review-card__reason">
-          <label>{REASON_ACTIONS[action].label}</label>
+          <label>{reasonCopy[action].label}</label>
           <textarea
             rows={2}
             value={reason}
@@ -246,14 +263,14 @@ export default function DocumentReviewCard({
               disabled={busy || reason.trim().length < 5}
               onClick={() => runAction(action)}
             >
-              {REASON_ACTIONS[action].confirm}
+              {reasonCopy[action].confirm}
             </button>
             <button
               type="button"
               className="admin-lib-btn admin-lib-btn--ghost"
               onClick={() => setAction(null)}
             >
-              Cancel
+              {t("driverDocuments.cancel")}
             </button>
           </div>
         </div>
@@ -266,13 +283,13 @@ export default function DocumentReviewCard({
 
       {history ? (
         <div className="doc-review-card__history">
-          {history.loading ? <p className="doc-review-card__meta">Loading history…</p> : null}
+          {history.loading ? <p className="doc-review-card__meta">{t("driverDocuments.review.loadingHistory")}</p> : null}
           {history.error ? (
             <p className="doc-review-card__note doc-review-card__note--danger">{history.error}</p>
           ) : null}
           {history.data ? (
             history.data.length === 0 ? (
-              <p className="doc-review-card__meta">No recorded actions for this document yet.</p>
+              <p className="doc-review-card__meta">{t("driverDocuments.review.noHistory")}</p>
             ) : (
               <ul>
                 {history.data.map((entry, index) => (
@@ -283,7 +300,10 @@ export default function DocumentReviewCard({
                       {entry.created_at ? ` · ${formatTs(entry.created_at, formatTimestamp)}` : ""}
                     </span>
                     {entry.details?.reason ? (
-                      <span className="doc-review-card__meta"> Reason: {entry.details.reason}</span>
+                      <span className="doc-review-card__meta">
+                        {" "}
+                        {t("driverDocuments.review.reason")}: {entry.details.reason}
+                      </span>
                     ) : null}
                   </li>
                 ))}

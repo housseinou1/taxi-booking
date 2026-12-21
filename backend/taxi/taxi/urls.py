@@ -49,6 +49,9 @@ urlpatterns = [
     # Admin Approval Center
     path("admin/approvals/", include("taxi.admin_approvals.urls")),
 
+    # Account lifecycle must be registered before the Django admin catch-all.
+    path("admin/accounts/", include("account_lifecycle.urls")),
+
     path("admin/", admin.site.urls),
 
     path("auth/", include("authapp.urls")),
@@ -98,6 +101,7 @@ urlpatterns = [
 
     path("operations/", include("operations.urls")),
     path("", include("employees.urls")),
+    path("", include("correspondence.urls")),
     path("media/<path:media_path>", secure_media, name="secure-media"),
     path("api-gateway/", include("api_gateway.urls")),
     path("academy/", include("academy.urls")),

@@ -32,13 +32,15 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import mimetypes
 import posixpath
 import time
+from pathlib import Path
 from urllib.parse import quote, unquote
 
 from django.apps import apps
 from django.conf import settings
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +93,17 @@ DEFAULT_TTL_SECONDS = 60 * 60  # 1 hour — URLs are re-issued on every API fetc
 
 _INTERNAL_REDIRECT_PREFIX = "/protected-media/"
 
+DOCUMENT_MIME_BY_EXT = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".pdf": "application/pdf",
+}
+_SAFE_FILENAME_CHARS = set(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"
+)
+
 
 # ── Path handling ─────────────────────────────────────────────────────────────
 def normalize_media_path(raw_path: str) -> str | None:
@@ -120,6 +133,139 @@ def normalize_media_path(raw_path: str) -> str | None:
 
 def is_public_media_path(rel_path: str) -> bool:
     return rel_path.startswith(PUBLIC_MEDIA_PREFIXES)
+
+
+def sniff_document_mime(filename: str = "", header: bytes = b"") -> str:
+    """Return a browser-safe MIME type for an uploaded document."""
+    prefix = header or b""
+    if prefix.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if prefix.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if prefix.startswith(b"%PDF"):
+        return "application/pdf"
+    if len(prefix) >= 12 and prefix.startswith(b"RIFF") and prefix[8:12] == b"WEBP":
+        return "image/webp"
+
+    ext = posixpath.splitext(str(filename or "").split("?")[0])[1].lower()
+    if ext in DOCUMENT_MIME_BY_EXT:
+        return DOCUMENT_MIME_BY_EXT[ext]
+    guessed, _encoding = mimetypes.guess_type(str(filename or ""))
+    if guessed and guessed != "application/octet-stream":
+        return guessed
+    return "application/octet-stream"
+
+
+def safe_download_filename(filename: str, mime: str = "") -> str:
+    raw = posixpath.basename(str(filename or "document").replace("\\", "/"))
+    cleaned = "".join(ch if ch in _SAFE_FILENAME_CHARS else "_" for ch in raw).strip("._")
+    if not cleaned:
+        cleaned = "document"
+    ext = posixpath.splitext(cleaned)[1].lower()
+    if ext not in DOCUMENT_MIME_BY_EXT:
+        mime_ext = {
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "image/webp": ".webp",
+            "application/pdf": ".pdf",
+        }.get(mime, "")
+        cleaned = f"{cleaned}{mime_ext}"
+    return cleaned
+
+
+def media_filesystem_path(rel_path: str) -> Path | None:
+    root = Path(settings.MEDIA_ROOT).resolve()
+    candidate = (root / rel_path).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return None
+    return candidate
+
+
+def _wants_download(request) -> bool:
+    value = str(getattr(request, "GET", {}).get("download") or "").strip().lower()
+    return value in {"1", "true", "yes"}
+
+
+def apply_document_headers(response, *, mime: str, filename: str, download: bool, public: bool = False):
+    disposition = "attachment" if download else "inline"
+    response["Content-Type"] = mime
+    response["Content-Disposition"] = f'{disposition}; filename="{safe_download_filename(filename, mime)}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    if public:
+        response["Cache-Control"] = "public, max-age=604800"
+    else:
+        response["Cache-Control"] = "private, no-store"
+        response["Pragma"] = "no-cache"
+    return response
+
+
+def serve_stored_document(file_field, *, download: bool = False, download_name: str = ""):
+    """Stream a stored FileField with the correct MIME type and disposition."""
+    if not file_field:
+        return JsonResponse({"detail": "No file on this document."}, status=404)
+    try:
+        handle = file_field.open("rb")
+    except FileNotFoundError:
+        return JsonResponse({"detail": "Document file is missing."}, status=404)
+    header = handle.read(16)
+    handle.seek(0)
+    filename = download_name or getattr(file_field, "name", "") or "document"
+    mime = sniff_document_mime(filename, header)
+    response = FileResponse(handle, as_attachment=download, filename=safe_download_filename(filename, mime), content_type=mime)
+    return apply_document_headers(
+        response,
+        mime=mime,
+        filename=filename,
+        download=download,
+    )
+
+
+def serve_filesystem_document(path: Path, *, download: bool = False, download_name: str = ""):
+    try:
+        handle = path.open("rb")
+    except FileNotFoundError:
+        return JsonResponse({"detail": "Document file is missing."}, status=404)
+    header = handle.read(16)
+    handle.seek(0)
+    filename = download_name or path.name
+    mime = sniff_document_mime(filename, header)
+    response = FileResponse(
+        handle,
+        as_attachment=download,
+        filename=safe_download_filename(filename, mime),
+        content_type=mime,
+    )
+    return apply_document_headers(response, mime=mime, filename=filename, download=download)
+
+
+def _authorized_media_response(request, rel_path: str, *, public: bool = False):
+    download = _wants_download(request)
+    file_path = media_filesystem_path(rel_path)
+    header = b""
+    if file_path is not None and file_path.is_file():
+        with file_path.open("rb") as handle:
+            header = handle.read(16)
+    mime = sniff_document_mime(rel_path, header)
+    filename = posixpath.basename(rel_path)
+
+    use_x_accel = bool(getattr(settings, "MEDIA_USE_X_ACCEL_REDIRECT", False))
+    if use_x_accel:
+        response = HttpResponse(content_type=mime)
+        response["X-Accel-Redirect"] = f"{_INTERNAL_REDIRECT_PREFIX}{quote(rel_path)}"
+        return apply_document_headers(
+            response, mime=mime, filename=filename, download=download, public=public
+        )
+
+    if file_path is None or not file_path.is_file():
+        return JsonResponse({"detail": "Document file is missing."}, status=404)
+    response = serve_filesystem_document(file_path, download=download, download_name=filename)
+    if public and not isinstance(response, JsonResponse):
+        apply_document_headers(
+            response, mime=mime, filename=filename, download=download, public=True
+        )
+    return response
 
 
 # ── Signing ───────────────────────────────────────────────────────────────────
@@ -251,9 +397,7 @@ def secure_media(request, media_path: str):
     # Public paths should never reach here (nginx serves them directly), but a
     # direct hit on Django must not grant them extra semantics — serve them.
     if is_public_media_path(rel_path):
-        response = HttpResponse()
-        response["X-Accel-Redirect"] = f"{_INTERNAL_REDIRECT_PREFIX}{quote(rel_path)}"
-        return response
+        return _authorized_media_response(request, rel_path, public=True)
 
     user = _jwt_user(request)
     signature_ok = verify_media_signature(
@@ -268,7 +412,4 @@ def secure_media(request, media_path: str):
             _audit_denial(request, rel_path, "forbidden")
             return JsonResponse({"detail": "You do not have access to this file."}, status=403)
 
-    response = HttpResponse()
-    response["X-Accel-Redirect"] = f"{_INTERNAL_REDIRECT_PREFIX}{quote(rel_path)}"
-    response["Cache-Control"] = "private, no-store"
-    return response
+    return _authorized_media_response(request, rel_path, public=False)

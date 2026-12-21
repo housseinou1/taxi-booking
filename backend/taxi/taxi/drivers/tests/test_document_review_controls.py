@@ -422,6 +422,8 @@ class CourierDocumentReviewControlsTests(_DocumentFixtureMixin, APITestCase):
         document = self._document(self.profile, "national_id_front")
         response = self.client.get(self._url(document))
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"].split(";")[0], "application/pdf")
+        self.assertIn("inline", response.get("Content-Disposition", ""))
         content = b"".join(response.streaming_content)
         self.assertEqual(content, DOC_BYTES)
 

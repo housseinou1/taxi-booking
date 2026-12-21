@@ -67,7 +67,7 @@ _UNSATISFIED_DOCUMENT_STATUSES = frozenset({"rejected", "replacement_required"})
 
 def get_document_display_status(document: DriverDocument) -> str:
     """Return the user-facing document lifecycle status."""
-    today = date.today()
+    today = timezone.localdate()
     if document.expires_at:
         if document.expires_at < today:
             return "expired"
@@ -364,7 +364,7 @@ class DocumentService:
         """
         if not document.file:
             raise ValueError("Cannot approve a document with no uploaded file.")
-        if document.expires_at and document.expires_at < date.today():
+        if document.expires_at and document.expires_at < timezone.localdate():
             raise ValueError("Cannot approve an expired document. Request a replacement first.")
 
         document.status = "approved"
@@ -459,7 +459,7 @@ class DocumentService:
         Returns:
             List of dicts with document info and days_remaining.
         """
-        today = date.today()
+        today = timezone.localdate()
         warning_date = today + timedelta(days=days)
 
         expiring_docs = DriverDocument.objects.filter(
@@ -493,7 +493,7 @@ class DocumentService:
         Returns {driver_profile_id: [document dicts]}; every requested driver has a key.
         Documents are ordered by id within each driver.
         """
-        today = date.today()
+        today = timezone.localdate()
         warning_date = today + timedelta(days=days)
         driver_ids = [driver.id for driver in drivers]
         results = {driver_id: [] for driver_id in driver_ids}
@@ -533,7 +533,7 @@ class DocumentService:
         if document.expires_at is None:
             return None
 
-        today = date.today()
+        today = timezone.localdate()
         delta = document.expires_at - today
         return delta.days
 
@@ -557,7 +557,7 @@ class DocumentService:
         Returns:
             List of DocumentAlert objects for each problematic document.
         """
-        today = date.today()
+        today = timezone.localdate()
         alerts = []
 
         for doc_type in required_types or REQUIRED_DOCUMENT_TYPES:
@@ -638,7 +638,7 @@ class DocumentService:
         Documents with no expiration date are ignored. Optional document types are
         not included because only REQUIRED_DOCUMENT_TYPES are checked.
         """
-        today = date.today()
+        today = timezone.localdate()
         horizon = today + timedelta(days=days)
         results = []
 

@@ -1,102 +1,78 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 
 import AdminActionGuard from "../components/guards/AdminActionGuard";
 import {
   AlertBanner,
-  DataTable,
-  FilterBar,
-  KPICard,
-  Select,
+  SearchableSelect,
   StatusChip,
   ToastProvider,
+  useToast,
 } from "../components/library";
+import { usePermissions } from "../permissions/PermissionContext";
 import {
-  expiryBand,
-  getCourierApprovalQueue,
-  getDriverApprovalQueue,
-  getDriverDirectory,
+  ALL_CITIES_VALUE,
+  UNASSIGNED_CITY_VALUE,
+  operatingCityNamesForAccess,
+  recordMatchesCity,
+} from "../city/officialCityOptions";
+import { useOptionalPermissions } from "../permissions/PermissionContext";
+import {
+  documentTypeLabel,
+  exportDriverDocumentRegister,
+  getAllDriverDocumentRegister,
 } from "./driverAdminApi";
-import { recordMatchesCity, useOfficialCityFilterOptions } from "../city/officialCityOptions";
 import DriverProfileModal from "./DriverProfileModal";
+import "../documents/documents.css";
 import "./driverDocuments.css";
 
-/**
- * Driver Documents Management.
- *
- * NEW IMPLEMENTATION: One row per driver with compact document summary.
- * 
- * `mode="documents"`    — the full document register across every driver.
- * `mode="verification"` — the pending review queue. Same component, filtered, so
- *                         "Document Verification" is not a second implementation.
- *
- * Existing admin endpoints:
- *   GET /admin/approvals/drivers/ → driver + DriverDocument rows
- *   GET /drivers/list/            → review_state: missing / expired / expiring /
- *                                   under-review, already computed by the backend.
- */
+function asArray(value) {
+  return Array.isArray(value) ? value : value ? [value] : [];
+}
 
-const EXPIRY_OPTIONS = [
-  { value: "", label: "All expiry states" },
-  { value: "expired", label: "Expired" },
-  { value: "critical", label: "Expiring in 7 days" },
-  { value: "soon", label: "Expiring in 30 days" },
-  { value: "valid", label: "Valid" },
-  { value: "none", label: "No expiry recorded" },
-];
+function matchesKpi(row, kpi) {
+  if (!kpi) return true;
+  if (kpi === "verified") return Boolean(row.flags?.documents_verified);
+  if (kpi === "awaiting") return Boolean(row.flags?.awaiting_verification);
+  if (kpi === "rejected") return Boolean(row.flags?.rejected_documents);
+  if (kpi === "expired") return Boolean(row.flags?.expired_documents);
+  if (kpi === "expiring") return Boolean(row.flags?.expiring_within_30_days);
+  if (kpi === "missing") return Boolean(row.flags?.missing_required_documents);
+  return true;
+}
 
-const STATUS_OPTIONS = [
-  { value: "", label: "All verification states" },
-  { value: "pending", label: "Pending" },
-  { value: "approved", label: "Approved" },
-  { value: "rejected", label: "Rejected" },
-  { value: "replacement_required", label: "Replacement requested" },
-  { value: "expired", label: "Expired" },
-  { value: "missing", label: "Missing" },
-];
-
-const PENDING_STATUSES = ["pending", "uploaded", "pending_review"];
-
-// Helper to format document summary: "5/7 approved, 1 pending, 1 rejected"
-function formatDocumentSummary(documents) {
-  const counts = {
-    approved: 0,
-    pending: 0,
-    rejected: 0,
-    expired: 0,
-    missing: 0,
-    replacement_required: 0,
-    information_requested: 0,
-  };
-
-  documents.forEach((doc) => {
-    // Backend DriverDocument rows use "pending_review"; the register also sees
-    // plain "pending" from some serializers — both mean awaiting a decision.
-    const raw = String(doc.status || "missing").toLowerCase();
-    const status = raw === "pending_review" ? "pending" : raw;
-    if (counts[status] !== undefined) {
-      counts[status]++;
-    }
-  });
-
-  const parts = [];
-  if (counts.approved > 0) parts.push(`${counts.approved} approved`);
-  if (counts.pending > 0) parts.push(`${counts.pending} pending`);
-  if (counts.rejected > 0) parts.push(`${counts.rejected} rejected`);
-  if (counts.expired > 0) parts.push(`${counts.expired} expired`);
-  if (counts.replacement_required > 0) parts.push(`${counts.replacement_required} resubmit required`);
-  if (counts.information_requested > 0) parts.push(`${counts.information_requested} info req`);
-  if (counts.missing > 0) parts.push(`${counts.missing} missing`);
-
+export function computeDocumentKpis(rows) {
+  const drivers = asArray(rows);
   return {
-    counts,
-    text: parts.length > 0 ? parts.join(", ") : "No documents",
-    total: documents.length,
+    totalDrivers: drivers.length,
+    verifiedDrivers: drivers.filter((row) => row.flags?.documents_verified).length,
+    awaitingApproval: drivers.filter((row) => row.flags?.awaiting_verification).length,
+    rejectedDrivers: drivers.filter((row) => row.flags?.rejected_documents).length,
+    expiredDrivers: drivers.filter((row) => row.flags?.expired_documents).length,
+    expiringSoon: drivers.filter((row) => row.flags?.expiring_within_30_days).length,
+    missingDrivers: drivers.filter((row) => row.flags?.missing_required_documents).length,
   };
 }
 
-// Helper to normalize array values
-function asArray(value) {
-  return Array.isArray(value) ? value : value ? [value] : [];
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+}
+
+function statusTone(status) {
+  if (status === "verified" || status === "valid") return "success";
+  if (status === "rejected" || status === "expired" || status === "missing") return "danger";
+  if (status === "awaiting_verification" || status === "expiring_30") return "warning";
+  return "neutral";
+}
+
+function tableStatusKey(status) {
+  if (status === "awaiting_verification") return "awaiting";
+  if (status === "expiring_30") return "expiring";
+  if (status === "none") return "none";
+  return status;
 }
 
 export default function DriverDocumentsPage({ mode = "documents" }) {
@@ -107,356 +83,605 @@ export default function DriverDocumentsPage({ mode = "documents" }) {
   );
 }
 
-/** Merge the approvals queue (document rows) with the directory (review state).
- * NEW: Return one row per driver with aggregated document summary. */
-export function buildDocumentRows(queueDrivers, directoryRows) {
-  const byProfile = new Map();
-  const byUser = new Map();
-  directoryRows.forEach((row) => {
-    byProfile.set(row.id, row);
-    byUser.set(row.user_id, row);
-  });
-
-  // Group documents by driver
-  const driverDocuments = new Map();
-
-  queueDrivers.forEach((driver) => {
-    const documents = asArray(driver.documents);
-    const driverId = driver.profile_id || driver.id;
-    driverDocuments.set(driverId, documents);
-  });
-
-  // Build one row per driver
-  const rows = [];
-
-  queueDrivers.forEach((driver) => {
-    const profile = byProfile.get(driver.profile_id) || byUser.get(driver.id) || {};
-    const documents = driverDocuments.get(driver.profile_id || driver.id) || [];
-
-    const base = {
-      id: `driver-${driver.profile_id || driver.id}`,
-      driver_id: driver.profile_id || driver.id,
-      driver_name: driver.full_name || profile.driver_name || driver.email || "",
-      driver_photo: driver.profile_picture || profile.driver_photo || "",
-      phone_number: driver.phone_number || profile.phone_number || "",
-      email: driver.email || profile.email || "",
-      city: driver.city_name || profile.city_name || "",
-      vehicle_type:
-        driver.car_type || profile.car_type || profile.driver_category_label || "",
-      driver_category: profile.driver_category_label || profile.driver_category || "",
-      driver_status: driver.status || profile.status || "",
-      status: driver.status || profile.status || "",
-      created_at: driver.date_joined || driver.created_at || null,
-      last_active: profile.last_active || null,
-      gender: profile.gender || "",
-      registration_number: profile.registration_number || "",
-      insurance_expiry: profile.insurance_expiry || null,
-      activity_history: driver.approval_history || [],
-    };
-
-    // Add document summary
-    const docSummary = formatDocumentSummary(documents);
-    base.documents = documents;
-    base.documents_approved = docSummary.counts.approved;
-    base.documents_pending = docSummary.counts.pending;
-    base.documents_rejected = docSummary.counts.rejected;
-    base.documents_expired = docSummary.counts.expired;
-    base.documents_missing = docSummary.counts.missing;
-    base.documents_total = documents.length;
-    base.doc_summary_text = docSummary.text;
-    base.doc_summary_counts = docSummary.counts;
-
-    // Required documents the backend reports as missing for this driver.
-    asArray(profile.missing_document_types).forEach((type) => {
-      // Add to missing count in summary
-      base.documents_missing++;
-      base.documents_total++;
-    });
-
-    rows.push(base);
-  });
-
-  return rows;
-}
-
-/**
- * Document KPIs, computed only from backend-provided review state.
- *
- * `directoryRows` are `/drivers/list/` rows; each already carries
- * `all_required_documents_uploaded`, `documents_under_review`,
- * `missing_document_types`, `expired_document_types` and `expiring_soon_documents`.
- * No threshold or category is invented here.
- */
-export function computeDocumentKpis(directoryRows, rows) {
-  const drivers = asArray(directoryRows);
-  const rejectedDriverIds = new Set(
-    asArray(rows)
-      .filter((row) => String(row.status).toLowerCase() === "rejected")
-      .map((row) => row.driver_id)
-  );
-
-  return {
-    totalDrivers: drivers.length,
-    verifiedDrivers: drivers.filter(
-      (row) => row.all_required_documents_uploaded && !asArray(row.expired_document_types).length
-    ).length,
-    awaitingApproval: drivers.filter((row) => row.documents_under_review).length,
-    rejectedDrivers: rejectedDriverIds.size,
-    expiredDrivers: drivers.filter((row) => asArray(row.expired_document_types).length).length,
-    expiringSoon: drivers.filter((row) => asArray(row.expiring_soon_documents).length).length,
-    missingDrivers: drivers.filter((row) => asArray(row.missing_document_types).length).length,
-  };
-}
-
 function DriverDocumentsInner({ mode }) {
-
-  const [queue, setQueue] = useState({ loading: true, error: "", drivers: [] });
-  const [directory, setDirectory] = useState({ loading: true, error: "", rows: [] });
+  const { t, i18n } = useTranslation();
+  const isArabic = String(i18n.language || "").toLowerCase().startsWith("ar");
+  const { push } = useToast() || {};
+  const { canExport, canAction } = usePermissions();
+  const permissions = useOptionalPermissions()?.permissions;
+  const [state, setState] = useState({
+    loading: true,
+    error: "",
+    rows: [],
+    statistics: null,
+    cities: [],
+    categories: [],
+    documentTypes: [],
+    countingRules: null,
+  });
   const [filters, setFilters] = useState({
     city: "",
     category: "",
     documentType: "",
-    status: "",
-    expiry: "",
+    verification: "",
+    expiration: "",
+    registeredFrom: "",
+    registeredTo: "",
   });
+  const [kpiFilter, setKpiFilter] = useState("");
   const [search, setSearch] = useState("");
-  const [sortKey, setSortKey] = useState("driver_name");
-  const [sortDirection, setSortDirection] = useState("asc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [selectedDriver, setSelectedDriver] = useState(null);
+  const [profileFocus, setProfileFocus] = useState("profile");
+  const [openActionsId, setOpenActionsId] = useState(null);
+  const [menuPos, setMenuPos] = useState(null);
+  const actionsMenuRef = useRef(null);
 
   const load = useCallback(async () => {
-    setQueue((prev) => ({ ...prev, loading: true, error: "" }));
-    setDirectory((prev) => ({ ...prev, loading: true, error: "" }));
-
-    const [driverQueueResult, courierQueueResult, directoryResult] =
-      await Promise.allSettled([
-        getDriverApprovalQueue(),
-        getCourierApprovalQueue(),
-        getDriverDirectory(),
-      ]);
-
-    // Couriers are drivers with delivery mode enabled — they are excluded from
-    // the driver queue, so their documents only exist in the courier queue.
-    const queueDrivers = [
-      ...(driverQueueResult.status === "fulfilled" ? asArray(driverQueueResult.value?.results || driverQueueResult.value) : []),
-      ...(courierQueueResult.status === "fulfilled" ? asArray(courierQueueResult.value?.results || courierQueueResult.value) : []),
-    ];
-    const queueErrors = [
-      driverQueueResult.status === "rejected"
-        ? driverQueueResult.reason?.message || "Could not load driver documents."
-        : "",
-      courierQueueResult.status === "rejected"
-        ? courierQueueResult.reason?.message || "Could not load courier documents."
-        : "",
-    ].filter(Boolean);
-    setQueue({ loading: false, error: queueErrors.join(" "), drivers: queueDrivers });
-
-    if (directoryResult.status === "fulfilled") {
-      const payload = directoryResult.value;
-      setDirectory({ loading: false, error: "", rows: asArray(payload?.results || payload) });
-    } else {
-      setDirectory({
+    setState((prev) => ({ ...prev, loading: true, error: "" }));
+    try {
+      const payload = await getAllDriverDocumentRegister();
+      setState({
         loading: false,
-        error: directoryResult.reason?.message || "Could not load driver review state.",
-        rows: [],
+        error: "",
+        rows: asArray(payload?.results),
+        statistics: payload?.statistics || null,
+        cities: asArray(payload?.cities),
+        categories: asArray(payload?.categories),
+        documentTypes: asArray(payload?.document_types),
+        countingRules: payload?.statistics?.counting_rules || null,
       });
+    } catch (err) {
+      setState((prev) => ({
+        ...prev,
+        loading: false,
+        error: err?.message || t("driverDocuments.loadError"),
+        rows: [],
+        statistics: null,
+      }));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const allRows = useMemo(
-    () => buildDocumentRows(queue.drivers, directory.rows),
-    [queue.drivers, directory.rows]
+  useEffect(() => {
+    if (!openActionsId) return undefined;
+    const close = (event) => {
+      if (actionsMenuRef.current && !actionsMenuRef.current.contains(event.target)) {
+        setOpenActionsId(null);
+        setMenuPos(null);
+      }
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        setOpenActionsId(null);
+        setMenuPos(null);
+      }
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openActionsId]);
+
+  const cityOptions = useMemo(() => {
+    const names = state.cities.length
+      ? state.cities
+      : operatingCityNamesForAccess(permissions);
+    return [
+      { value: ALL_CITIES_VALUE, label: t("driverDocuments.allCities") },
+      { value: UNASSIGNED_CITY_VALUE, label: t("driverDocuments.unassignedCity") },
+      ...names.map((name) => ({ value: name, label: name })),
+    ];
+  }, [permissions, state.cities, t]);
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: "", label: t("driverDocuments.allCategories") },
+      ...state.categories.map((category) => ({ value: category, label: category })),
+    ],
+    [state.categories, t]
   );
+
+  const documentTypeOptions = useMemo(
+    () => [
+      { value: "", label: t("driverDocuments.allDocumentTypes") },
+      ...(state.documentTypes.length
+        ? state.documentTypes
+        : [
+            "national_id",
+            "license",
+            "carte_grise",
+            "insurance",
+            "vignette",
+            "profile_photo",
+            "plate_number_photo",
+          ].map((value) => ({ value, label: documentTypeLabel(value) }))
+      ).map((item) => {
+        const value = typeof item === "string" ? item : item.value;
+        return {
+          value,
+          label: t(`driverDocuments.types.${value}`, {
+            defaultValue: typeof item === "string" ? documentTypeLabel(item) : item.label,
+          }),
+        };
+      }),
+    ],
+    [state.documentTypes, t]
+  );
+
+  const verificationOptions = [
+    { value: "", label: t("driverDocuments.allVerification") },
+    { value: "verified", label: t("driverDocuments.status.verified") },
+    { value: "awaiting_verification", label: t("driverDocuments.status.awaiting") },
+    { value: "rejected", label: t("driverDocuments.status.rejected") },
+    { value: "missing", label: t("driverDocuments.status.missing") },
+    { value: "expired", label: t("driverDocuments.status.expired") },
+    { value: "incomplete", label: t("driverDocuments.status.incomplete") },
+  ];
+
+  const expirationOptions = [
+    { value: "", label: t("driverDocuments.allExpiration") },
+    { value: "expired", label: t("driverDocuments.expiry.expired") },
+    { value: "expiring_30", label: t("driverDocuments.expiry.expiring") },
+    { value: "valid", label: t("driverDocuments.expiry.valid") },
+    { value: "none", label: t("driverDocuments.expiry.none") },
+  ];
+
+  const scopedRows = useMemo(() => {
+    return state.rows.filter((row) => {
+      if (mode === "verification" && !row.flags?.awaiting_verification) return false;
+      if (filters.city && !recordMatchesCity(row.city, filters.city)) return false;
+      return true;
+    });
+  }, [filters.city, mode, state.rows]);
+
+  const kpis = useMemo(() => {
+    if (state.statistics && !filters.city && mode !== "verification") {
+      return {
+        totalDrivers: state.statistics.registered_drivers,
+        verifiedDrivers: state.statistics.documents_verified,
+        awaitingApproval: state.statistics.awaiting_verification,
+        rejectedDrivers: state.statistics.rejected_documents,
+        expiredDrivers: state.statistics.expired_documents,
+        expiringSoon: state.statistics.expiring_within_30_days,
+        missingDrivers: state.statistics.missing_required_documents,
+      };
+    }
+    return computeDocumentKpis(scopedRows);
+  }, [filters.city, mode, scopedRows, state.statistics]);
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return allRows.filter((row) => {
-      if (mode === "verification" && row.status === "approved") return false;
-      if (filters.city && !recordMatchesCity(row.city, filters.city)) return false;
-      if (filters.category && row.driver_category !== filters.category) return false;
-      if (filters.status) {
-        const status = String(row.status || "").toLowerCase();
-        if (filters.status === "pending") {
-          if (!PENDING_STATUSES.includes(status)) return false;
-        } else if (status !== filters.status) {
-          return false;
-        }
+    return scopedRows.filter((row) => {
+      if (!matchesKpi(row, kpiFilter)) return false;
+      if (filters.category && row.vehicle_category !== filters.category) return false;
+      if (filters.documentType) {
+        const types = new Set([
+          ...(row.required_document_types || []),
+          ...(row.uploaded_document_types || []),
+        ]);
+        if (!types.has(filters.documentType)) return false;
       }
-      if (filters.expiry && expiryBand(row.insurance_expiry) !== filters.expiry) return false;
+      if (filters.verification && row.verification_status !== filters.verification) return false;
+      if (filters.expiration && row.expiration_status !== filters.expiration) return false;
+      const registered = String(row.registered_at || "").slice(0, 10);
+      if (filters.registeredFrom && registered && registered < filters.registeredFrom) return false;
+      if (filters.registeredTo && registered && registered > filters.registeredTo) return false;
       if (!query) return true;
-      return [row.driver_name, row.phone_number, row.city, row.driver_id]
+      return [
+        row.full_name,
+        row.phone_number,
+        row.identification_number,
+        row.national_id_number,
+        row.driver_code,
+      ]
         .map((value) => String(value ?? "").toLowerCase())
         .some((value) => value.includes(query));
     });
-  }, [allRows, filters, mode, search]);
+  }, [filters, kpiFilter, scopedRows, search]);
 
-  const kpis = useMemo(
-    () => computeDocumentKpis(directory.rows, allRows),
-    [directory.rows, allRows]
-  );
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const pagedRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  const cityOptions = useOfficialCityFilterOptions();
-
-  const categoryOptions = useMemo(() => {
-    const categories = new Set();
-    directory.rows.forEach((row) => {
-      const label = row.driver_category_label || row.driver_category;
-      if (label) categories.add(label);
+  const resetFilters = () => {
+    setFilters({
+      city: "",
+      category: "",
+      documentType: "",
+      verification: "",
+      expiration: "",
+      registeredFrom: "",
+      registeredTo: "",
     });
-    return [
-      { value: "", label: "All driver categories" },
-      ...[...categories].sort().map((category) => ({ value: category, label: category })),
-    ];
-  }, [directory.rows]);
+    setKpiFilter("");
+    setSearch("");
+    setPage(1);
+  };
 
-  const loading = queue.loading || directory.loading;
+  const openProfile = (row, focus = "profile") => {
+    setSelectedDriver(row);
+    setProfileFocus(focus);
+    setOpenActionsId(null);
+    setMenuPos(null);
+  };
+
+  const handleExport = async () => {
+    try {
+      const blob = await exportDriverDocumentRegister({
+        city: filters.city,
+        category: filters.category,
+        document_type: filters.documentType,
+        verification_status: filters.verification,
+        expiration_status: filters.expiration,
+        registered_from: filters.registeredFrom,
+        registered_to: filters.registeredTo,
+        search,
+        kpi: kpiFilter,
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "yala-driver-documents.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      push?.({ tone: "error", message: err?.message || t("driverDocuments.exportError") });
+    }
+  };
+
+  const kpiCards = [
+    { id: "registered", label: t("driverDocuments.kpis.registered"), value: kpis.totalDrivers, filter: "" },
+    { id: "verified", label: t("driverDocuments.kpis.verified"), value: kpis.verifiedDrivers, filter: "verified" },
+    { id: "awaiting", label: t("driverDocuments.kpis.awaiting"), value: kpis.awaitingApproval, filter: "awaiting" },
+    { id: "rejected", label: t("driverDocuments.kpis.rejected"), value: kpis.rejectedDrivers, filter: "rejected" },
+    { id: "expired", label: t("driverDocuments.kpis.expired"), value: kpis.expiredDrivers, filter: "expired" },
+    { id: "expiring", label: t("driverDocuments.kpis.expiring"), value: kpis.expiringSoon, filter: "expiring" },
+    { id: "missing", label: t("driverDocuments.kpis.missing"), value: kpis.missingDrivers, filter: "missing" },
+  ];
 
   return (
-    <div className="driver-docs">
+    <div className="driver-docs" dir={isArabic ? "rtl" : "ltr"} lang={isArabic ? "ar" : i18n.language}>
       <header className="driver-docs__head">
         <div>
-          {mode === "verification" ? (
-            <p>Every approval and rejection is audited.</p>
-          ) : null}
+          <p className="driver-docs__eyebrow">YALA TECHNOLOGIES – MAURITANIA SUARL</p>
+          {mode === "verification" ? <h2>{t("driverDocuments.verificationTitle")}</h2> : null}
+          <p>{t("driverDocuments.lead")}</p>
         </div>
-        <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={load}>
-          Refresh
-        </button>
       </header>
 
-      {queue.error ? (
-        <AlertBanner tone="danger">{`Document queue: ${queue.error}`}</AlertBanner>
-      ) : null}
-      {directory.error ? (
-        <AlertBanner tone="warning">{`Driver review state: ${directory.error}`}</AlertBanner>
-      ) : null}
+      {state.error ? <AlertBanner tone="danger">{state.error}</AlertBanner> : null}
 
-      <div className="admin-kpi-row driver-docs__kpis">
-        <KPICard label="Registered drivers" value={kpis.totalDrivers} icon="🚕" loading={directory.loading} />
-        <KPICard label="Documents verified" value={kpis.verifiedDrivers} tone="success" icon="✅" loading={directory.loading} />
-        <KPICard label="Awaiting approval" value={kpis.awaitingApproval} tone="warning" icon="⏳" loading={directory.loading} />
-        <KPICard label="With rejected documents" value={kpis.rejectedDrivers} tone="danger" icon="⛔" loading={directory.loading} />
-        <KPICard label="With expired documents" value={kpis.expiredDrivers} tone="danger" icon="📛" loading={directory.loading} />
-        <KPICard label="Expiring soon (30 days)" value={kpis.expiringSoon} tone="warning" icon="🔔" loading={directory.loading} />
-        <KPICard label="Missing required documents" value={kpis.missingDrivers} tone="danger" icon="📄" loading={directory.loading} />
-      </div>
-
-      <DataTable
-        title={mode === "verification" ? "Pending document review" : "Document register"}
-        columns={[
-          {
-            id: "driver_name",
-            label: "Driver",
-            sortable: true,
-            render: (row) => (
-              <span className="driver-docs__driver">
-                {row.driver_photo ? (
-                  <img src={row.driver_photo} alt="" className="driver-docs__avatar" />
-                ) : (
-                  <span className="driver-docs__avatar driver-docs__avatar--fallback" aria-hidden="true">
-                    {String(row.driver_name || "?").slice(0, 2).toUpperCase()}
-                  </span>
-                )}
-                <span>{row.driver_name || "—"}</span>
-              </span>
-            ),
-          },
-          { id: "phone_number", label: "Phone", sortable: true },
-          { id: "city", label: "City", sortable: true },
-          { id: "vehicle_type", label: "Vehicle", sortable: true },
-          {
-            id: "document_summary",
-            label: "Documents",
-            render: (row) => (
-              <span style={{ fontSize: "0.85rem", color: "var(--admin-text-muted, #cbd5e1)" }}>
-                {row.doc_summary_text || "No documents"}
-              </span>
-            ),
-          },
-          {
-            id: "status",
-            label: "Status",
-            sortable: true,
-            render: (row) => (
-              <StatusChip
-                label={String(row.status || "").replace(/_/g, " ")}
-                tone={row.status === "approved" ? "success" : row.status === "rejected" ? "danger" : "warning"}
-              />
-            ),
-          },
-          {
-            id: "actions",
-            label: "Actions",
-            render: (row) => (
-              <AdminActionGuard
-                module="drivers"
-                action="drivers.verify_documents"
-                fallback={<small className="driver-docs__na">Permission required</small>}
-              >
-                <button
-                  type="button"
-                  className="admin-lib-btn admin-lib-btn--ghost"
-                  onClick={() => setSelectedDriver(row)}
-                >
-                  View Profile
-                </button>
-              </AdminActionGuard>
-            ),
-          },
-        ]}
-        rows={filteredRows}
-        rowKey="id"
-        loading={loading}
-        emptyLabel={
-          mode === "verification"
-            ? "No drivers are waiting for document review."
-            : "No driver documents found."
-        }
-        searchValue={search}
-        onSearchChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        searchPlaceholder="Search driver, phone, city…"
-        sortKey={sortKey}
-        sortDirection={sortDirection}
-        onSortChange={(key, direction) => {
-          setSortKey(key);
-          setSortDirection(direction);
-        }}
-        page={page}
-        pageSize={pageSize}
-        total={filteredRows.length}
-        onPageChange={setPage}
-        onPageSizeChange={(size) => {
-          setPageSize(size);
-          setPage(1);
-        }}
-        onRefresh={load}
-        exportFilename={`yala-driver-${mode}`}
-        filters={
-          <FilterBar
-            onReset={() =>
-              setFilters({ city: "", category: "", documentType: "", status: "", expiry: "" })
-            }
+      <div className="driver-docs__kpis" role="group" aria-label={t("driverDocuments.overview")}>
+        {kpiCards.map((card) => (
+          <button
+            key={card.id}
+            type="button"
+            className={`driver-docs__kpi${kpiFilter === card.filter && card.id !== "registered" ? " is-active" : ""}${
+              card.id === "registered" && !kpiFilter ? " is-active" : ""
+            }`}
+            onClick={() => {
+              setKpiFilter(card.filter);
+              setPage(1);
+            }}
           >
-            <Select label="City" value={filters.city} onChange={(value) => setFilters((f) => ({ ...f, city: value }))} options={cityOptions} />
-            <Select label="Driver category" value={filters.category} onChange={(value) => setFilters((f) => ({ ...f, category: value }))} options={categoryOptions} />
-            <Select label="Verification status" value={filters.status} onChange={(value) => setFilters((f) => ({ ...f, status: value }))} options={STATUS_OPTIONS} />
-            <Select label="Expiration" value={filters.expiry} onChange={(value) => setFilters((f) => ({ ...f, expiry: value }))} options={EXPIRY_OPTIONS} />
-          </FilterBar>
-        }
-      />
+            <span>{card.label}</span>
+            <strong>{state.loading ? "…" : card.value}</strong>
+          </button>
+        ))}
+      </div>
+      <p className="driver-docs__note">{t("driverDocuments.overlapNote")}</p>
 
-      {selectedDriver && (
-        <DriverProfileModal driver={selectedDriver} onClose={() => setSelectedDriver(null)} />
-      )}
+      <section className="driver-docs__toolbar" aria-label={t("driverDocuments.filters")}>
+        <label className="driver-docs__search">
+          <span>{t("driverDocuments.search")}</span>
+          <input
+            type="search"
+            value={search}
+            placeholder={t("driverDocuments.searchPlaceholder")}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <SearchableSelect
+          label={t("driverDocuments.city")}
+          value={filters.city}
+          onChange={(value) => {
+            setFilters((prev) => ({ ...prev, city: value }));
+            setPage(1);
+          }}
+          options={cityOptions}
+          placeholder={t("driverDocuments.allCities")}
+          searchPlaceholder={t("driverDocuments.searchCity")}
+        />
+        <SearchableSelect
+          label={t("driverDocuments.category")}
+          value={filters.category}
+          onChange={(value) => {
+            setFilters((prev) => ({ ...prev, category: value }));
+            setPage(1);
+          }}
+          options={categoryOptions}
+          placeholder={t("driverDocuments.allCategories")}
+        />
+        <SearchableSelect
+          label={t("driverDocuments.documentType")}
+          value={filters.documentType}
+          onChange={(value) => {
+            setFilters((prev) => ({ ...prev, documentType: value }));
+            setPage(1);
+          }}
+          options={documentTypeOptions}
+          placeholder={t("driverDocuments.allDocumentTypes")}
+        />
+        <SearchableSelect
+          label={t("driverDocuments.verification")}
+          value={filters.verification}
+          onChange={(value) => {
+            setFilters((prev) => ({ ...prev, verification: value }));
+            setPage(1);
+          }}
+          options={verificationOptions}
+          placeholder={t("driverDocuments.allVerification")}
+          searchable={false}
+        />
+        <SearchableSelect
+          label={t("driverDocuments.expiration")}
+          value={filters.expiration}
+          onChange={(value) => {
+            setFilters((prev) => ({ ...prev, expiration: value }));
+            setPage(1);
+          }}
+          options={expirationOptions}
+          placeholder={t("driverDocuments.allExpiration")}
+          searchable={false}
+        />
+        <label className="driver-docs__date">
+          <span>{t("driverDocuments.registeredFrom")}</span>
+          <input
+            type="date"
+            value={filters.registeredFrom}
+            onChange={(event) => {
+              setFilters((prev) => ({ ...prev, registeredFrom: event.target.value }));
+              setPage(1);
+            }}
+          />
+        </label>
+        <label className="driver-docs__date">
+          <span>{t("driverDocuments.registeredTo")}</span>
+          <input
+            type="date"
+            value={filters.registeredTo}
+            onChange={(event) => {
+              setFilters((prev) => ({ ...prev, registeredTo: event.target.value }));
+              setPage(1);
+            }}
+          />
+        </label>
+        <div className="driver-docs__toolbar-actions">
+          <button type="button" className="driver-docs__btn driver-docs__btn--ghost" onClick={resetFilters}>
+            {t("driverDocuments.reset")}
+          </button>
+          <button type="button" className="driver-docs__btn driver-docs__btn--ghost" onClick={load}>
+            {t("driverDocuments.refresh")}
+          </button>
+          <AdminActionGuard action="drivers.verify_documents" mode="hide">
+            <button
+              type="button"
+              className="driver-docs__btn"
+              onClick={handleExport}
+              disabled={!(canAction?.("drivers.verify_documents") || canExport?.("reports"))}
+            >
+              {t("driverDocuments.export")}
+            </button>
+          </AdminActionGuard>
+        </div>
+      </section>
+
+      <section className="driver-docs__panel">
+        <div className="driver-docs__panel-head">
+          <h3>{t("driverDocuments.register")}</h3>
+          <p>
+            {t("driverDocuments.showing", {
+              shown: filteredRows.length,
+              total: scopedRows.length,
+            })}
+          </p>
+        </div>
+        <div className="driver-docs__table-wrap">
+          <table className="driver-docs__table">
+            <thead>
+              <tr>
+                <th>{t("driverDocuments.columns.id")}</th>
+                <th>{t("driverDocuments.columns.name")}</th>
+                <th>{t("driverDocuments.columns.phone")}</th>
+                <th>{t("driverDocuments.columns.city")}</th>
+                <th>{t("driverDocuments.columns.category")}</th>
+                <th>{t("driverDocuments.columns.required")}</th>
+                <th>{t("driverDocuments.columns.uploaded")}</th>
+                <th>{t("driverDocuments.columns.verification")}</th>
+                <th>{t("driverDocuments.columns.expiration")}</th>
+                <th>{t("driverDocuments.columns.updated")}</th>
+                <th>{t("driverDocuments.columns.actions")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.loading ? (
+                <tr>
+                  <td colSpan={11}>{t("driverDocuments.loading")}</td>
+                </tr>
+              ) : pagedRows.length === 0 ? (
+                <tr>
+                  <td colSpan={11}>
+                    {state.error
+                      ? t("driverDocuments.loadError")
+                      : t("driverDocuments.empty")}
+                  </td>
+                </tr>
+              ) : (
+                pagedRows.map((row) => (
+                  <tr key={row.driver_id}>
+                    <td>{row.identification_number || "—"}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="driver-docs__name"
+                        onClick={() => openProfile(row, "profile")}
+                      >
+                        {row.full_name || "—"}
+                      </button>
+                    </td>
+                    <td>{row.phone_number || "—"}</td>
+                    <td>{row.city || t("driverDocuments.unassignedCity")}</td>
+                    <td>{row.vehicle_category || "—"}</td>
+                    <td>{row.required_documents}</td>
+                    <td>{row.uploaded_documents}</td>
+                    <td>
+                      <StatusChip
+                        label={t(`driverDocuments.tableStatus.${tableStatusKey(row.verification_status)}`, {
+                          defaultValue: t(`driverDocuments.status.${row.verification_status}`, {
+                            defaultValue: row.verification_status,
+                          }),
+                        })}
+                        tone={statusTone(row.verification_status)}
+                      />
+                    </td>
+                    <td>
+                      <StatusChip
+                        label={t(`driverDocuments.tableExpiry.${tableStatusKey(row.expiration_status)}`, {
+                          defaultValue: t(`driverDocuments.expiry.${row.expiration_status}`, {
+                            defaultValue: row.expiration_status,
+                          }),
+                        })}
+                        tone={statusTone(row.expiration_status)}
+                      />
+                    </td>
+                    <td>{formatDate(row.last_updated)}</td>
+                    <td>
+                      <div className="driver-docs__actions">
+                        <button
+                          type="button"
+                          className="driver-docs__btn driver-docs__btn--ghost"
+                          aria-expanded={openActionsId === row.driver_id}
+                          onClick={(event) => {
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            const width = 280;
+                            const left = Math.max(
+                              8,
+                              Math.min(window.innerWidth - width - 8, isArabic ? rect.left : rect.right - width)
+                            );
+                            setMenuPos({ top: rect.bottom + 4, left, width });
+                            setOpenActionsId((current) =>
+                              current === row.driver_id ? null : row.driver_id
+                            );
+                          }}
+                        >
+                          {t("driverDocuments.actions")}
+                        </button>
+                        {openActionsId === row.driver_id && menuPos
+                          ? createPortal(
+                              <div
+                                ref={actionsMenuRef}
+                                className="driver-docs__menu driver-docs__menu--portal"
+                                role="menu"
+                                style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width }}
+                              >
+                                <button type="button" role="menuitem" onClick={() => openProfile(row, "profile")}>
+                                  {t("driverDocuments.menu.profile")}
+                                </button>
+                                <button type="button" role="menuitem" onClick={() => openProfile(row, "preview")}>
+                                  {t("driverDocuments.menu.preview")}
+                                </button>
+                                <AdminActionGuard action="drivers.verify_documents" mode="disable">
+                                  <button type="button" role="menuitem" onClick={() => openProfile(row, "verify")}>
+                                    {t("driverDocuments.menu.verify")}
+                                  </button>
+                                </AdminActionGuard>
+                                <AdminActionGuard action="drivers.verify_documents" mode="disable">
+                                  <button type="button" role="menuitem" onClick={() => openProfile(row, "reject")}>
+                                    {t("driverDocuments.menu.reject")}
+                                  </button>
+                                </AdminActionGuard>
+                                <AdminActionGuard action="drivers.verify_documents" mode="disable">
+                                  <button type="button" role="menuitem" onClick={() => openProfile(row, "replace")}>
+                                    {t("driverDocuments.menu.replace")}
+                                  </button>
+                                </AdminActionGuard>
+                                <button type="button" role="menuitem" onClick={() => openProfile(row, "history")}>
+                                  {t("driverDocuments.menu.history")}
+                                </button>
+                                <AdminActionGuard action="drivers.verify_documents" mode="disable">
+                                  <button type="button" role="menuitem" onClick={() => openProfile(row, "download")}>
+                                    {t("driverDocuments.menu.download")}
+                                  </button>
+                                </AdminActionGuard>
+                              </div>,
+                              document.body
+                            )
+                          : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="driver-docs__pager">
+          <button
+            type="button"
+            className="driver-docs__btn driver-docs__btn--ghost"
+            disabled={safePage <= 1}
+            onClick={() => setPage((value) => Math.max(1, value - 1))}
+          >
+            {t("driverDocuments.previous")}
+          </button>
+          <span>
+            {t("driverDocuments.page", { page: safePage, pages: pageCount })}
+          </span>
+          <button
+            type="button"
+            className="driver-docs__btn driver-docs__btn--ghost"
+            disabled={safePage >= pageCount}
+            onClick={() => setPage((value) => value + 1)}
+          >
+            {t("driverDocuments.next")}
+          </button>
+          <label>
+            {t("driverDocuments.pageSize")}
+            <select
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+            >
+              {[10, 20, 50].map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      {selectedDriver ? (
+        <DriverProfileModal
+          driver={selectedDriver}
+          focus={profileFocus}
+          onClose={() => setSelectedDriver(null)}
+          onChanged={load}
+        />
+      ) : null}
     </div>
   );
 }

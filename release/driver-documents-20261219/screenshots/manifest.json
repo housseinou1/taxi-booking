@@ -1,0 +1,21 @@
+{
+  "base": "http://127.0.0.1:3011",
+  "registered_drivers": 9,
+  "register_count": 9,
+  "cities": [
+    "Aïoun",
+    "Akjoujt",
+    "Aleg",
+    "Atar",
+    "Kaédi",
+    "Kiffa",
+    "Néma",
+    "Nouadhibou",
+    "Nouakchott",
+    "Rosso",
+    "Sélibaby",
+    "Tidjikja",
+    "Zouérat",
+    "Toulel"
+  ]
+}

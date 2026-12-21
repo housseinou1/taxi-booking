@@ -180,10 +180,14 @@ class ContractDocumentView(APIView):
             entity_id=contract.employee.employee_number,
             details={"reference": contract.reference},
         )
-        response = FileResponse(path.open("rb"), as_attachment=True, filename=path.name)
-        response["Cache-Control"] = "private, no-store"
-        response["X-Content-Type-Options"] = "nosniff"
-        return response
+        from taxi.media_security import serve_filesystem_document
+
+        download = str(request.query_params.get("download") or "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+        }
+        return serve_filesystem_document(path, download=download, download_name=path.name)
 
     def post(self, request, pk):
         contract = get_object_or_404(EmploymentContract, pk=pk)
@@ -318,10 +322,14 @@ class DocumentFileView(APIView):
             entity_type="document",
             entity_id=document.employee.employee_number,
         )
-        response = FileResponse(path.open("rb"), as_attachment=True, filename=path.name)
-        response["Cache-Control"] = "private, no-store"
-        response["X-Content-Type-Options"] = "nosniff"
-        return response
+        from taxi.media_security import serve_filesystem_document
+
+        download = str(request.query_params.get("download") or "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+        }
+        return serve_filesystem_document(path, download=download, download_name=path.name)
 
 
 class DepartmentListCreateView(APIView):

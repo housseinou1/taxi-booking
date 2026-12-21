@@ -1,10 +1,3 @@
-/**
- * Driver Documents Management.
- *
- * Covers the driver-row merge (queue + review state), the KPI derivation, the
- * View Profile → individual profile modal flow with per-document audited
- * controls, and the explicit error state when the backend fails.
- */
 jest.mock("../permissions/PermissionContext", () => ({
   usePermissions: () => ({
     canView: () => true,
@@ -17,260 +10,227 @@ jest.mock("../permissions/PermissionContext", () => ({
   }),
 }));
 
-jest.mock("../layouts/useOperatingCityOptions", () => ({
-  useOperatingCityOptions: () => ({ nameFilterOptions: [] }),
-}));
-
 jest.mock("./driverAdminApi", () => {
   const actual = jest.requireActual("./driverAdminApi");
   return {
     ...actual,
-    getDriverApprovalQueue: jest.fn(),
-    getCourierApprovalQueue: jest.fn(),
-    getDriverDirectory: jest.fn(),
+    getAllDriverDocumentRegister: jest.fn(),
+    getDriverDocumentProfile: jest.fn(),
+    requestDriverDocumentAccess: jest.fn(),
     approveDriverDocument: jest.fn(),
     rejectDriverDocument: jest.fn(),
     requestDriverDocumentReplacement: jest.fn(),
     requestDriverDocumentInfo: jest.fn(),
+    getDocumentHistory: jest.fn(),
+    exportDriverDocumentRegister: jest.fn(),
   };
 });
 
 import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
 
-import DriverDocumentsPage, {
-  buildDocumentRows,
-  computeDocumentKpis,
-} from "./DriverDocumentsPage";
+import i18n from "../../i18n";
+import DriverDocumentsPage, { computeDocumentKpis } from "./DriverDocumentsPage";
 import {
   approveDriverDocument,
-  getCourierApprovalQueue,
-  getDriverApprovalQueue,
-  getDriverDirectory,
+  getAllDriverDocumentRegister,
+  getDriverDocumentProfile,
   rejectDriverDocument,
   requestDriverDocumentReplacement,
 } from "./driverAdminApi";
 
-const QUEUE = [
-  {
-    id: 1,
-    profile_id: 10,
-    full_name: "Awa Diallo",
-    email: "awa@example.com",
-    phone_number: "22001122",
-    city_name: "Nouakchott",
-    car_type: "Taxi",
-    status: "pending",
-    date_joined: "2026-01-01T00:00:00Z",
-    documents: [
-      {
-        id: 77,
-        document_type: "license",
-        document_type_display: "License",
-        file_url: "/media/license.pdf",
-        status: "pending_review",
-        rejection_reason: "",
-        expires_at: null,
-      },
-    ],
-    approval_history: [
-      { action: "submitted", admin_name: "system", reason: "", timestamp: "2026-01-02T00:00:00Z" },
-    ],
+const REGISTER_ROW = {
+  driver_id: 10,
+  identification_number: "MR123456",
+  full_name: "Awa Diallo",
+  phone_number: "22001122",
+  city: "Nouakchott",
+  vehicle_category: "Gold",
+  required_documents: 7,
+  uploaded_documents: 1,
+  required_document_types: ["license", "insurance"],
+  uploaded_document_types: ["license"],
+  verification_status: "awaiting_verification",
+  expiration_status: "none",
+  last_updated: "2026-01-02T00:00:00Z",
+  registered_at: "2026-01-01T00:00:00Z",
+  flags: {
+    documents_verified: false,
+    awaiting_verification: true,
+    rejected_documents: false,
+    expired_documents: true,
+    expiring_within_30_days: false,
+    missing_required_documents: true,
   },
-];
+};
 
-const DIRECTORY = [
-  {
-    id: 10,
-    user_id: 1,
-    driver_name: "Awa Diallo",
-    city_name: "Nouakchott",
-    status: "pending",
-    all_required_documents_uploaded: false,
-    documents_under_review: true,
-    missing_document_types: ["insurance"],
-    expired_document_types: ["license"],
-    expiring_soon_documents: [],
-    documents_alert_level: "error",
+const EMPTY_UPLOAD_ROW = {
+  ...REGISTER_ROW,
+  driver_id: 11,
+  identification_number: "MR999",
+  full_name: "No Docs Driver",
+  phone_number: "33001122",
+  city: "Toulel",
+  uploaded_documents: 0,
+  uploaded_document_types: [],
+  verification_status: "missing",
+  flags: {
+    documents_verified: false,
+    awaiting_verification: false,
+    rejected_documents: false,
+    expired_documents: false,
+    expiring_within_30_days: false,
+    missing_required_documents: true,
   },
-];
+};
+
+const REGISTER_PAYLOAD = {
+  statistics: {
+    registered_drivers: 2,
+    documents_verified: 0,
+    awaiting_verification: 1,
+    rejected_documents: 0,
+    expired_documents: 1,
+    expiring_within_30_days: 0,
+    missing_required_documents: 2,
+    counting_rules: { registered_drivers: "exclusive" },
+  },
+  results: [REGISTER_ROW, EMPTY_UPLOAD_ROW],
+  cities: [
+    "Nouakchott",
+    "Nouadhibou",
+    "Aïoun",
+    "Akjoujt",
+    "Aleg",
+    "Atar",
+    "Kaédi",
+    "Kiffa",
+    "Néma",
+    "Rosso",
+    "Sélibaby",
+    "Tidjikja",
+    "Toulel",
+    "Zouérat",
+  ],
+  categories: ["Gold"],
+  document_types: [{ value: "license", label: "Driver's license" }],
+};
+
+const PROFILE = {
+  driver: {
+    full_name: "Awa Diallo",
+    identification_number: "MR123456",
+    phone_number: "22001122",
+    city: "Nouakchott",
+    vehicle_category: "Gold",
+    account_status: "pending",
+  },
+  documents: [
+    {
+      id: 77,
+      document_type: "license",
+      document_type_display: "Driver's license",
+      is_uploaded: true,
+      status: "pending_review",
+      display_status: "pending_review",
+      file_url: "/media/signed/license",
+      uploaded_at: "2026-01-02T00:00:00Z",
+      required: true,
+    },
+    {
+      id: null,
+      document_type: "insurance",
+      document_type_display: "Vehicle insurance",
+      is_uploaded: false,
+      status: "missing",
+      display_status: "missing",
+      required: true,
+    },
+  ],
+};
+
+function renderPage(mode = "documents") {
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <DriverDocumentsPage mode={mode} />
+    </I18nextProvider>
+  );
+}
 
 beforeEach(() => {
   jest.clearAllMocks();
-  getDriverApprovalQueue.mockResolvedValue(QUEUE);
-  getCourierApprovalQueue.mockResolvedValue([]);
-  getDriverDirectory.mockResolvedValue(DIRECTORY);
+  getAllDriverDocumentRegister.mockResolvedValue(REGISTER_PAYLOAD);
+  getDriverDocumentProfile.mockResolvedValue(PROFILE);
   approveDriverDocument.mockResolvedValue({ message: "Document approved." });
   rejectDriverDocument.mockResolvedValue({ message: "Document rejected." });
   requestDriverDocumentReplacement.mockResolvedValue({ message: "Replacement requested." });
 });
 
-describe("buildDocumentRows", () => {
-  it("creates one row per driver carrying the document list and summary", () => {
-    const rows = buildDocumentRows(QUEUE, DIRECTORY);
-    expect(rows).toHaveLength(1);
-    const row = rows[0];
-    expect(row.driver_name).toBe("Awa Diallo");
-    expect(row.city).toBe("Nouakchott");
-    expect(row.driver_id).toBe(10);
-    expect(row.documents).toHaveLength(1);
-    expect(row.documents[0].id).toBe(77);
-    expect(row.documents_pending).toBe(1);
-    expect(row.doc_summary_text).toMatch(/1 pending/);
-  });
-
-  it("counts backend-reported missing document types in the summary", () => {
-    const rows = buildDocumentRows(QUEUE, DIRECTORY);
-    // 1 uploaded doc + 1 missing required type (insurance) = 2 total tracked.
-    expect(rows[0].documents_total).toBe(2);
-    expect(rows[0].documents_missing).toBe(1);
-  });
-
-  it("still emits a driver row when the queue lists the driver with no documents", () => {
-    const rows = buildDocumentRows(
-      [{ id: 2, profile_id: 20, full_name: "No Docs", documents: [] }],
-      [{ id: 20, user_id: 2, missing_document_types: [] }]
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].doc_summary_text).toBe("No documents");
-    expect(rows[0].documents_total).toBe(0);
-  });
-});
-
 describe("computeDocumentKpis", () => {
-  it("derives every KPI from backend review state", () => {
-    const rows = buildDocumentRows(QUEUE, DIRECTORY);
-    const kpis = computeDocumentKpis(DIRECTORY, rows);
-    expect(kpis.totalDrivers).toBe(1);
+  it("counts overlapping document statuses from backend flags", () => {
+    const kpis = computeDocumentKpis(REGISTER_PAYLOAD.results);
+    expect(kpis.totalDrivers).toBe(2);
     expect(kpis.awaitingApproval).toBe(1);
     expect(kpis.expiredDrivers).toBe(1);
-    expect(kpis.missingDrivers).toBe(1);
-    expect(kpis.expiringSoon).toBe(0);
+    expect(kpis.missingDrivers).toBe(2);
     expect(kpis.verifiedDrivers).toBe(0);
-  });
-
-  it("reports zeros for an empty fleet rather than throwing", () => {
-    expect(computeDocumentKpis([], [])).toEqual({
-      totalDrivers: 0,
-      verifiedDrivers: 0,
-      awaitingApproval: 0,
-      rejectedDrivers: 0,
-      expiredDrivers: 0,
-      expiringSoon: 0,
-      missingDrivers: 0,
-    });
   });
 });
 
 describe("DriverDocumentsPage", () => {
-  it("renders the register with real backend rows", async () => {
-    render(<DriverDocumentsPage mode="documents" />);
-    expect(await screen.findByRole("button", { name: "Refresh" })).toBeInTheDocument();
-    expect(await screen.findAllByText("Awa Diallo")).not.toHaveLength(0);
-    expect(screen.getByText("Missing required documents")).toBeInTheDocument();
-    expect(screen.getByText(/1 pending/)).toBeInTheDocument();
+  it("lists every registered driver, including those without uploads", async () => {
+    renderPage();
+    expect(await screen.findByText("Awa Diallo")).toBeInTheDocument();
+    expect(screen.getByText("No Docs Driver")).toBeInTheDocument();
+    expect(screen.getByText("Registered Drivers")).toBeInTheDocument();
+    expect(screen.getAllByText("2").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1);
   });
 
-  it("opens the individual profile modal and approves a document through the audited endpoint", async () => {
-    render(<DriverDocumentsPage mode="documents" />);
-    fireEvent.click(await screen.findByRole("button", { name: "View Profile" }));
-    await screen.findByText("Profile: Awa Diallo");
-
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
-    await waitFor(() => expect(approveDriverDocument).toHaveBeenCalledWith(77));
+  it("filters the register when a statistics card is selected", async () => {
+    renderPage();
+    await screen.findByText("Awa Diallo");
+    fireEvent.click(screen.getByRole("button", { name: /Awaiting Verification/i }));
+    expect(screen.getByText("Awa Diallo")).toBeInTheDocument();
+    expect(screen.queryByText("No Docs Driver")).not.toBeInTheDocument();
   });
 
-  it("requires a reason before rejecting, then posts it", async () => {
-    render(<DriverDocumentsPage mode="documents" />);
-    fireEvent.click(await screen.findByRole("button", { name: "View Profile" }));
-    await screen.findByText("Profile: Awa Diallo");
+  it("opens the document profile and verifies only after confirmation", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Awa Diallo" }));
+    expect(await screen.findByText("Driver's license")).toBeInTheDocument();
+    expect(screen.getByText("Vehicle insurance")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    const licenseCard = screen.getByText("Driver's license").closest(".doc-review-card");
+    fireEvent.click(within(licenseCard).getByRole("button", { name: "Approve" }));
+    expect(approveDriverDocument).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(approveDriverDocument).toHaveBeenCalledWith(77, "Verified by authorized reviewer")
+    );
+  });
+
+  it("requires a reason before rejecting", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Awa Diallo" }));
+    await screen.findByText("Driver's license");
+    const licenseCard = screen.getByText("Driver's license").closest(".doc-review-card");
+    fireEvent.click(within(licenseCard).getByRole("button", { name: "Reject" }));
     const confirm = screen.getByRole("button", { name: "Confirm rejection" });
     expect(confirm).toBeDisabled();
-    expect(rejectDriverDocument).not.toHaveBeenCalled();
-
-    fireEvent.change(screen.getByRole("textbox"), {
+    fireEvent.change(within(licenseCard).getByRole("textbox"), {
       target: { value: "Expired licence" },
     });
-    expect(confirm).not.toBeDisabled();
     fireEvent.click(confirm);
     await waitFor(() =>
       expect(rejectDriverDocument).toHaveBeenCalledWith(77, "Expired licence")
     );
   });
 
-  it("requests a resubmission with a required reason", async () => {
-    render(<DriverDocumentsPage mode="documents" />);
-    fireEvent.click(await screen.findByRole("button", { name: "View Profile" }));
-    await screen.findByText("Profile: Awa Diallo");
-
-    fireEvent.click(screen.getByRole("button", { name: "Request resubmission" }));
-    const reasonBox = screen.getByText(/What must be replaced/).closest(".doc-review-card__reason");
-    const confirm = within(reasonBox).getByRole("button", { name: "Request resubmission" });
-    expect(confirm).toBeDisabled();
-    expect(requestDriverDocumentReplacement).not.toHaveBeenCalled();
-
-    fireEvent.change(screen.getByRole("textbox"), {
-      target: { value: "Retake in daylight" },
-    });
-    expect(confirm).not.toBeDisabled();
-    fireEvent.click(confirm);
-    await waitFor(() =>
-      expect(requestDriverDocumentReplacement).toHaveBeenCalledWith(77, "Retake in daylight")
-    );
-  });
-
-  it("surfaces a backend failure instead of rendering a fake success", async () => {
-    getDriverApprovalQueue.mockRejectedValue(new Error("Request failed (HTTP 500)."));
-    render(<DriverDocumentsPage mode="documents" />);
-    expect(
-      await screen.findByText(/Document queue: Request failed \(HTTP 500\)\./)
-    ).toBeInTheDocument();
-  });
-
-  it("shows only undecided drivers in verification mode", async () => {
-    getDriverDirectory.mockResolvedValue([{ ...DIRECTORY[0], missing_document_types: [] }]);
-    getDriverApprovalQueue.mockResolvedValue([
-      { ...QUEUE[0], status: "approved", documents: [{ ...QUEUE[0].documents[0], status: "approved" }] },
-    ]);
-    render(<DriverDocumentsPage mode="verification" />);
-    expect(await screen.findByText("Every approval and rejection is audited.")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByText("No drivers are waiting for document review.")).toBeInTheDocument()
-    );
-  });
-
-  it("includes courier documents, which are excluded from the driver queue", async () => {
-    getCourierApprovalQueue.mockResolvedValue([
-      {
-        id: 9,
-        profile_id: 20,
-        full_name: "Sy Aboubacri",
-        phone_number: "22334455",
-        documents: [
-          {
-            id: 58,
-            document_type: "plate_number_photo",
-            document_type_display: "Plate Number Photo",
-            file_url: "/media/driver/documents/plate.jpg?e=1&s=sig",
-            status: "rejected",
-            rejection_reason: "Plate is unreadable",
-            reviewed_by: "Housseinou Sakho",
-            reviewed_at: "2026-10-02T10:05:00Z",
-            expires_at: null,
-          },
-        ],
-        approval_history: [],
-      },
-    ]);
-    render(<DriverDocumentsPage mode="documents" />);
-    const courierName = await screen.findAllByText("Sy Aboubacri");
-    expect(courierName.length).toBeGreaterThan(0);
-    // The rejected document stays visible inside the individual profile for audit.
-    const courierRow = courierName[0].closest("tr");
-    fireEvent.click(within(courierRow).getByRole("button", { name: "View Profile" }));
-    expect(await screen.findByText("Plate Number Photo")).toBeInTheDocument();
-    expect(screen.getByText(/Housseinou Sakho/)).toBeInTheDocument();
+  it("surfaces a backend failure instead of an empty register", async () => {
+    getAllDriverDocumentRegister.mockRejectedValue(new Error("Request failed (HTTP 500)."));
+    renderPage();
+    expect(await screen.findByText(/Request failed \(HTTP 500\)/)).toBeInTheDocument();
   });
 });

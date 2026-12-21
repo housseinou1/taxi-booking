@@ -17,6 +17,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import authenticatedApi from "../../auth/authenticatedApi";
 import { API_URL } from "../../apiConfig";
 import "./ApprovalCenter.css";
+import SecureDocumentViewer from "../documents/SecureDocumentViewer";
+import { fetchDriverDocumentBlob } from "../drivers/driverAdminApi";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const TABS = [
@@ -308,7 +310,7 @@ function ApplicationDetail({ application, type, onAction, onClose, isCeo }) {
                     <StatusBadge status={doc.status} />
                     {doc.expires_at && <small>Expires: {formatDate(doc.expires_at)}</small>}
                   </div>
-                  {doc.file_url && (
+                  {(doc.id || doc.file_url) && (
                     <button
                       type="button"
                       className="approval-btn approval-btn--outline"
@@ -417,20 +419,19 @@ function ApplicationDetail({ application, type, onAction, onClose, isCeo }) {
         </section>
       </div>
 
-      {/* Document Viewer Modal */}
-      {activeDoc && (
-        <div className="approval-docviewer" onClick={() => setActiveDoc(null)}>
-          <div className="approval-docviewer__content" onClick={(e) => e.stopPropagation()}>
-            <button className="approval-docviewer__close" onClick={() => setActiveDoc(null)}>✕</button>
-            <h4>{activeDoc.document_type_display || activeDoc.document_type}</h4>
-            {activeDoc.file_url?.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-              <img src={activeDoc.file_url} alt="Document" className="approval-docviewer__img" />
-            ) : (
-              <iframe src={activeDoc.file_url} title="Document" className="approval-docviewer__iframe" />
-            )}
-          </div>
-        </div>
-      )}
+      <SecureDocumentViewer
+        open={Boolean(activeDoc)}
+        items={documents
+          .filter((doc) => doc.id)
+          .map((doc) => ({
+            id: doc.id,
+            label: doc.document_type_display || doc.document_type,
+            downloadName: `document-${doc.id}`,
+            loadBlob: () => fetchDriverDocumentBlob(doc.id),
+          }))}
+        index={Math.max(0, documents.filter((doc) => doc.id).findIndex((doc) => doc.id === activeDoc?.id))}
+        onClose={() => setActiveDoc(null)}
+      />
     </div>
   );
 }

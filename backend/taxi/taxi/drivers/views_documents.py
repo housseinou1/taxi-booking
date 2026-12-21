@@ -18,6 +18,8 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from operations.admin_module_permissions import HasAdminModule
+
 from django.shortcuts import get_object_or_404
 
 from .driver_access import resolve_driver_profile
@@ -30,6 +32,26 @@ from deliveries.courier_onboarding import (
     get_required_courier_document_types,
 )
 from deliveries.models import DriverDeliverySettings
+from taxi.drivers.services.document_register_service import (
+    admin_can_verify_documents,
+    driver_visible_to_admin,
+)
+
+
+def _deny_document_admin(request, profile, *, require_verify=False):
+    if profile is None:
+        return Response({"error": "Driver not found."}, status=status.HTTP_404_NOT_FOUND)
+    if not driver_visible_to_admin(request.user, profile):
+        return Response(
+            {"error": "You are not authorized to access this driver's documents."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    if require_verify and not admin_can_verify_documents(request.user):
+        return Response(
+            {"error": "Document verification is restricted to authorized reviewers."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    return None
 
 
 class DriverDocumentListView(APIView):
@@ -207,11 +229,19 @@ class AdminDocumentApproveView(APIView):
     Updates status to 'approved' and notifies the driver.
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated, HasAdminModule]
+    admin_module = "drivers"
 
     def post(self, request, document_id):
-        document = get_object_or_404(DriverDocument, id=document_id)
+        document = get_object_or_404(
+            DriverDocument.objects.select_related("driver__user", "driver__user__city"),
+            id=document_id,
+        )
+        denied = _deny_document_admin(request, document.driver, require_verify=True)
+        if denied:
+            return denied
         prior_status = document.status
+        reason = str(request.data.get("reason") or "").strip() or "Verified by authorized reviewer"
 
         service = DocumentService()
         try:
@@ -232,6 +262,7 @@ class AdminDocumentApproveView(APIView):
                 "document_type": document.document_type,
                 "prior_status": prior_status,
                 "account_status_unchanged": True,
+                "reason": reason,
             },
         )
 
@@ -256,10 +287,17 @@ class AdminDocumentRejectView(APIView):
         - reason: (required) the reason for rejection
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated, HasAdminModule]
+    admin_module = "drivers"
 
     def post(self, request, document_id):
-        document = get_object_or_404(DriverDocument, id=document_id)
+        document = get_object_or_404(
+            DriverDocument.objects.select_related("driver__user", "driver__user__city"),
+            id=document_id,
+        )
+        denied = _deny_document_admin(request, document.driver, require_verify=True)
+        if denied:
+            return denied
 
         reason = request.data.get("reason", "").strip()
         if not reason:
@@ -312,10 +350,17 @@ class AdminDocumentRequestReplacementView(APIView):
         - reason: (required) what the driver must fix
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated, HasAdminModule]
+    admin_module = "drivers"
 
     def post(self, request, document_id):
-        document = get_object_or_404(DriverDocument, id=document_id)
+        document = get_object_or_404(
+            DriverDocument.objects.select_related("driver__user", "driver__user__city"),
+            id=document_id,
+        )
+        denied = _deny_document_admin(request, document.driver, require_verify=True)
+        if denied:
+            return denied
 
         reason = str(request.data.get("reason") or "").strip()
         if not reason:
@@ -371,16 +416,16 @@ class AdminDriverDocumentsView(APIView):
     resolved the same way the other per-driver admin endpoints resolve it.
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated, HasAdminModule]
+    admin_module = "drivers"
 
     def get(self, request, driver_id):
         from .views import get_driver_profile_by_any_id
 
         profile = get_driver_profile_by_any_id(driver_id)
-        if profile is None:
-            return Response(
-                {"error": "Driver not found."}, status=status.HTTP_404_NOT_FOUND
-            )
+        denied = _deny_document_admin(request, profile)
+        if denied:
+            return denied
 
         documents = (
             DriverDocument.objects.filter(driver=profile)
@@ -389,6 +434,16 @@ class AdminDriverDocumentsView(APIView):
         )
         serializer = DriverDocumentSerializer(
             documents, many=True, context={"request": request}
+        )
+        from security.services.audit_service import log_from_request
+
+        log_from_request(
+            request,
+            action="verification_event",
+            entity_type="driver",
+            entity_id=profile.id,
+            summary="Driver documents listed for review",
+            details={"driver_id": profile.id, "document_count": documents.count()},
         )
         return Response(
             {
@@ -412,10 +467,17 @@ class AdminDocumentRequestInfoView(APIView):
         - reason: (required) what information the driver must provide
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated, HasAdminModule]
+    admin_module = "drivers"
 
     def post(self, request, document_id):
-        document = get_object_or_404(DriverDocument, id=document_id)
+        document = get_object_or_404(
+            DriverDocument.objects.select_related("driver__user", "driver__user__city"),
+            id=document_id,
+        )
+        denied = _deny_document_admin(request, document.driver, require_verify=True)
+        if denied:
+            return denied
 
         reason = str(request.data.get("reason") or request.data.get("note") or "").strip()
         if not reason:
@@ -471,13 +533,19 @@ class AdminDocumentHistoryView(APIView):
     courier-side entries log entity_type='courier' with details.document_id.
     """
 
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAuthenticated, HasAdminModule]
+    admin_module = "drivers"
 
     def get(self, request, document_id):
         document = get_object_or_404(
-            DriverDocument.objects.select_related("driver__user", "reviewed_by"),
+            DriverDocument.objects.select_related(
+                "driver__user", "driver__user__city", "reviewed_by"
+            ),
             id=document_id,
         )
+        denied = _deny_document_admin(request, document.driver)
+        if denied:
+            return denied
 
         from django.db.models import Q
         from security.models import AuditLog
