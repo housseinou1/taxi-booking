@@ -54,10 +54,19 @@ AAB artifacts:
 - Rider Guideline 2.1: mitigations in this release (menu-level Delete Account link → public
   deletion page, addressing likely 5.1.1(v) hold); resubmission requires App Store Connect access.
 
-## OPERATIONS PROTECTED
+## OPERATIONS PROTECTED — VERIFIED ON PRODUCTION (post-deploy audit)
 
-- 14 approved cities verified seeded; `normalized_name` dedupe live.
-- Commissions/pricing untouched (taxi 30/70, delivery 20/80); no unapproved payment integrations activated.
+- **Cities**: `City.objects.filter(is_active=True)` = **14** on production DB; 154 active
+  `CityServiceConfig` rows. `normalized_name` dedupe live.
+- **Commissions** (live DB values, not just code):
+  - Taxi: `get_ride_commission_policy()` → `platform 0.3000 / driver 0.7000` (config_id 1)
+  - Delivery: `CommissionConfig` → `platform 0.2000 / courier 0.8000 / merchant 0.9000`
+- **Accounts**: user records intact; no lifecycle deletion/anonymization executed during deploy.
+- **Payments**: `app_release_meta` PlatformSetting unset → advertised versions still env
+  defaults (rider 1.4.2 / driver 1.4.1 / delivery 1.1.7–1.0.3); no unapproved payment
+  integrations activated.
+- **Services**: all 9 containers up (`django`, `django-replica-1/2`, `celery-worker`,
+  `celery-worker-2`, `celery-beat`, `nginx`, `postgres`, `redis`); `migrate --check` clean.
 - EN/FR/AR maintained; YALA Zawaj untouched.
 
 ## APP UPDATE MANAGEMENT (§6)
