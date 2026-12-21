@@ -34,12 +34,16 @@ Server checkout: `release-2026-12-21` @ `/opt/yala` (same HEAD)
 
 | App | Version / Build | Build & Signing | Tests | Store Submission | Store Approval | Production Publication |
 |---|---|---|---|---|---|---|
-| YALA Rider — Android | 1.4.5 / vc 47 | AAB signed (release keystore, cert SHA-256 matches CI pin), `jarsigner -verify` PASS | Backend suite green; bundle stamped `rider` | **BLOCKED — manual Play Console upload required** (no Play API service account locally) | Pending submission | Not published |
-| YALA Driver — Android | 1.4.4 / vc 61 | AAB signed, `jarsigner -verify` PASS | Backend suite green; ONLINE/OFFLINE workflow included | BLOCKED — same as above | Pending submission | Not published |
-| YALA Delivery — Android | 1.2.0 / vc 20 | AAB signed, `jarsigner -verify` PASS | Backend suite green; ONLINE/OFFLINE workflow included | BLOCKED — same as above | Pending submission | Not published |
-| YALA Rider — iOS | per `ios-rider.yml` | Not built locally — requires `ios-app-store-submit.yml` CI with Apple secrets | — | BLOCKED — `gh` auth unavailable; secrets unverifiable without credential exposure | Guideline 2.1 rejection outstanding — mitigations shipped (discoverable in-app Delete Account entry, EN/FR/AR) | Not published |
-| YALA Driver — iOS | per `ios-driver.yml` | Same as above | — | BLOCKED — same as above | Pending | Not published |
-| YALA Delivery — iOS | per `ios-delivery.yml` | Same as above | — | BLOCKED — same as above | Pending | Not published |
+| YALA Rider — Android | **1.4.6 / vc 48** (bumped past possibly-used 47) | AAB signed (release keystore, cert SHA-256 matches CI pin), `jarsigner -verify` PASS | Backend suite green; bundle stamped `rider`; all Dec 20–21 improvements at HEAD `f1376441` | **BLOCKED — manual Play Console upload required** (no Play API service account locally) | Pending submission | Not published |
+| YALA Driver — Android | **1.4.5 / vc 63** (bumped past possibly-used 62) | AAB signed, `jarsigner -verify` PASS | Backend suite green; ONLINE/OFFLINE workflow included | BLOCKED — same as above | Pending submission | Not published |
+| YALA Delivery — Android | **1.2.1 / vc 22** (bumped past possibly-used 21) | AAB signed, `jarsigner -verify` PASS | Backend suite green; ONLINE/OFFLINE workflow included | BLOCKED — same as above | Pending submission | Not published |
+| YALA Rider — iOS | **1.4.6 / build 54** | CI: tag `rider-v1.4.6-b54` pushed → `ios-rider.yml` builds + uploads to TestFlight via configured ASC secrets | — | **TRIGGERED** — watch Actions run | Guideline 2.1 rejection — mitigations in this build (menu-level Delete Account, EN/FR/AR) | Pending TestFlight |
+| YALA Driver — iOS | **1.4.6 / build 35** | CI: tag `driver-v1.4.6-b35` pushed → `ios-driver.yml` (Dec-17 upload path reused) | — | **TRIGGERED** — watch Actions run | Pending | Pending TestFlight |
+| YALA Delivery — iOS | **1.0.8 / build 24** | CI: tag `delivery-v1.0.8-b24` pushed → `ios-delivery.yml` | — | **TRIGGERED** — watch Actions run | Pending | Pending TestFlight |
+
+Version-code rationale: Play Console may already hold rider 47, driver 62, delivery 21
+(per CEO direction); TestFlight tags show iOS builds used through rider b53, driver b34,
+delivery b23 — all new builds use strictly higher codes.
 
 AAB artifacts:
 - `rider-app/android/app/build/outputs/bundle/release/app-release.aab` (14.4 MB)
