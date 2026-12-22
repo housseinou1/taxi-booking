@@ -1454,6 +1454,8 @@
     "issue": "Émettre",
     "archive": "Archiver",
     "cancel": "Annuler",
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer définitivement {{ref}} ? Cette action est irréversible.",
     "print": "Aperçu / impression",
     "share": "Partage sécurisé",
     "versions": "Historique des versions",

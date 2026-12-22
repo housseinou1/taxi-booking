@@ -8,6 +8,7 @@ import SearchableSelect from "./SearchableSelect";
 import {
   createCorrespondenceDocument,
   createCustomTemplate,
+  deleteCorrespondenceDocument,
   downloadBlob,
   downloadCorrespondencePdf,
   downloadCorrespondenceWord,
@@ -560,6 +561,33 @@ export default function CorrespondenceCenter({ pathname }) {
         setError(apiErrorMessage(err, { resource: "Correspondence" }));
       }
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteDocument = async () => {
+    if (!selected?.id) return;
+    const target = selected;
+    const ok = window.confirm(
+      t("correspondence.confirmDelete", {
+        defaultValue: "Permanently delete {{ref}}? This cannot be undone.",
+        ref: target.reference,
+      })
+    );
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await deleteCorrespondenceDocument(target.id);
+      setRows((prev) => prev.filter((row) => row.id !== target.id));
+      const back =
+        target.status === "pending_approval"
+          ? "/admin/correspondence/pending"
+          : target.direction === "incoming"
+            ? "/admin/correspondence/incoming"
+            : "/admin/correspondence/outgoing";
+      window.location.href = back;
+    } catch (err) {
+      setError(apiErrorMessage(err, { resource: "Correspondence" }));
       setBusy(false);
     }
   };
@@ -1523,6 +1551,16 @@ export default function CorrespondenceCenter({ pathname }) {
                             action: selected.status === "pending_approval" ? "reject" : "cancelled",
                             target: "cancelled",
                           }),
+                      }]
+                    : []),
+                  ...(selected?.id && ["draft", "pending_approval", "cancelled"].includes(selected.status)
+                    ? [{
+                        key: "delete",
+                        icon: "trash",
+                        danger: true,
+                        disabled: busy,
+                        label: t("correspondence.delete", { defaultValue: "Delete" }),
+                        onClick: () => deleteDocument(),
                       }]
                     : []),
                 ]}

@@ -534,12 +534,44 @@ def documents_view(request):
     return Response(CorrespondenceDocumentSerializer(document).data, status=201)
 
 
-@api_view(["GET", "PATCH"])
+@api_view(["GET", "PATCH", "DELETE"])
 @permission_classes([CanEditCorrespondence])
 def document_detail_view(request, pk: int):
     document = get_object_or_404(_visible_queryset(request.user), pk=pk)
     if request.method == "GET":
         return Response(CorrespondenceDocumentSerializer(document).data)
+    if request.method == "DELETE":
+        # Only letters that never became official may be removed. Issued,
+        # signed, approved and archived documents carry the stamp/signature
+        # and QR verification — they are protected records.
+        deletable = {
+            DocumentStatus.DRAFT,
+            DocumentStatus.PENDING_APPROVAL,
+            DocumentStatus.CANCELLED,
+        }
+        if document.status not in deletable:
+            return Response(
+                {"detail": "Only draft, pending or cancelled documents can be deleted."},
+                status=409,
+            )
+        reference = document.reference
+        status_before = document.status
+        document_id = document.pk
+        document.delete()
+        log_audit(
+            action="admin_action",
+            entity_type="document",
+            entity_id=document_id,
+            summary=f"Deleted {reference} ({status_before})",
+            actor=request.user,
+            details={
+                "module": "correspondence",
+                "event": "correspondence.delete",
+                "reference": reference,
+                "status": status_before,
+            },
+        )
+        return Response(status=204)
     if document.is_locked:
         return Response({"detail": "Issued documents cannot be modified."}, status=409)
     serializer = CorrespondenceDocumentSerializer(document, data=request.data, partial=True)

@@ -68,6 +68,7 @@ const PATHS = {
   mail: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm18 3-10 7L2 7",
   send: "M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z",
   "x-circle": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm-3-7 6-6m0 6-6-6",
+  trash: "M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14Z",
 };
 
 export default function AdminTopNavIcon({ name, className = "" }) {

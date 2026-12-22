@@ -1454,6 +1454,8 @@
     "issue": "Issue",
     "archive": "Archive",
     "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Permanently delete {{ref}}? This cannot be undone.",
     "print": "Print preview / print",
     "share": "Secure share",
     "versions": "Version history",

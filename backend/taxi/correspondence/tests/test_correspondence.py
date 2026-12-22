@@ -285,6 +285,33 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertTrue(issued.data["stamp_applied"])
         self.assertEqual(issued.data["status"], "issued")
 
+    def test_delete_allowed_for_draft_pending_cancelled_but_not_issued(self):
+        self.client.force_authenticate(self.ceo)
+        payload = {
+            "category": "administration",
+            "template_key": "official_administrative_letter",
+            "subject": "Delete me",
+            "recipient_name": "Ministry",
+            "body": "Body",
+        }
+        draft = self.client.post("/correspondence/documents/", payload, format="json")
+        self.assertEqual(self.client.delete(f"/correspondence/documents/{draft.data['id']}/").status_code, 204)
+        self.assertFalse(CorrespondenceDocument.objects.filter(pk=draft.data["id"]).exists())
+
+        pending = self.client.post("/correspondence/documents/", payload, format="json")
+        pk = pending.data["id"]
+        self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "pending_approval"}, format="json")
+        self.assertEqual(self.client.delete(f"/correspondence/documents/{pk}/").status_code, 204)
+        self.assertFalse(CorrespondenceDocument.objects.filter(pk=pk).exists())
+
+        self._configure_identity()
+        issued = self.client.post("/correspondence/documents/", payload, format="json")
+        pk = issued.data["id"]
+        for status in ("pending_approval", "approved", "issued"):
+            self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": status}, format="json")
+        self.assertEqual(self.client.delete(f"/correspondence/documents/{pk}/").status_code, 409)
+        self.assertTrue(CorrespondenceDocument.objects.filter(pk=pk).exists())
+
     def test_signature_is_not_applied_on_create(self):
         self.client.force_authenticate(self.ceo)
         created = self.client.post(
