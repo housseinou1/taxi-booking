@@ -955,3 +955,128 @@ body[data-admin-theme="dark"] .admin-shell {
     display: none;
   }
 }
+
+/* ══ 25) Navigation dropdowns (mega menus + header menus) ══════════════════
+ * mauritaniaAdminTheme.css paints .admin-shell__nav-mega --yala-mr-green-dark
+ * unconditionally; the light token remap then puts #111827 text on it —
+ * dark-on-dark in BOTH themes. Pin each theme explicitly (loads last). */
+
+/* Light mode — white panel, dark readable text, gold accents */
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega {
+  background: #ffffff;
+  border-color: rgba(0, 98, 51, 0.18);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-section + .admin-shell__nav-mega-section {
+  border-top-color: rgba(0, 98, 51, 0.14);
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-heading {
+  color: #006233;
+  opacity: 1;
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-item {
+  color: #111827;
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-ico {
+  color: #064e3b;
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-item:hover,
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-item:focus-visible {
+  background: #e7f3eb;
+  color: #064e3b;
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-item:focus-visible {
+  outline: 2px solid rgba(0, 98, 51, 0.55);
+  outline-offset: -2px;
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-item--active,
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-item--active .admin-shell__nav-mega-ico {
+  color: #111827;
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__nav-mega-item--active {
+  background: rgba(255, 196, 0, 0.18);
+  box-shadow: inset 3px 0 0 #ffc400;
+}
+
+/* Dark mode — dark green panel, white text, gold accents */
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega {
+  background: #064e3b;
+  border-color: rgba(255, 196, 0, 0.28);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-section + .admin-shell__nav-mega-section {
+  border-top-color: rgba(255, 196, 0, 0.2);
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-heading {
+  color: #ffc400;
+  opacity: 1;
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-item {
+  color: #ffffff;
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-ico {
+  color: #f8faf5;
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-item:hover,
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-item:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-item:focus-visible {
+  outline: 2px solid rgba(255, 196, 0, 0.7);
+  outline-offset: -2px;
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-item--active,
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-item--active .admin-shell__nav-mega-ico {
+  color: #ffffff;
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__nav-mega-item--active {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 3px 0 0 #ffc400;
+}
+
+/* Header dropdowns (language / notifications / user menu) inherit the same
+   light panel + dark text via --admin-panel/--admin-text — pin explicitly so
+   no later repaint can darken them either. */
+[data-admin-theme="light"] .admin-shell .admin-shell__dropdown {
+  background: #ffffff;
+  border-color: rgba(0, 98, 51, 0.18);
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__dropdown-item {
+  color: #111827;
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__dropdown-item:hover,
+[data-admin-theme="light"] .admin-shell .admin-shell__dropdown-item:focus-visible {
+  background: #e7f3eb;
+  color: #064e3b;
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__dropdown-item--active {
+  color: #006233;
+  background: rgba(255, 196, 0, 0.18);
+}
+[data-admin-theme="light"] .admin-shell .admin-shell__dropdown-title,
+[data-admin-theme="light"] .admin-shell .admin-shell__dropdown-meta,
+[data-admin-theme="light"] .admin-shell .admin-shell__dropdown-empty {
+  color: #374151;
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__dropdown {
+  background: #064e3b;
+  border-color: rgba(255, 196, 0, 0.28);
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__dropdown-item {
+  color: #ffffff;
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__dropdown-item:hover,
+[data-admin-theme="dark"] .admin-shell .admin-shell__dropdown-item:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__dropdown-item--active {
+  color: #ffc400;
+  background: rgba(255, 196, 0, 0.14);
+}
+[data-admin-theme="dark"] .admin-shell .admin-shell__dropdown-title,
+[data-admin-theme="dark"] .admin-shell .admin-shell__dropdown-meta,
+[data-admin-theme="dark"] .admin-shell .admin-shell__dropdown-empty {
+  color: rgba(248, 250, 245, 0.85);
+}
