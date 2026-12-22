@@ -70,6 +70,7 @@ class ReferenceCounter(models.Model):
 class CorrespondenceTemplate(models.Model):
     key = models.SlugField(max_length=80, unique=True)
     category = models.CharField(max_length=32)
+    subcategory = models.CharField(max_length=48, blank=True, default="")
     name_en = models.CharField(max_length=160)
     name_fr = models.CharField(max_length=160, blank=True, default="")
     name_ar = models.CharField(max_length=160, blank=True, default="")

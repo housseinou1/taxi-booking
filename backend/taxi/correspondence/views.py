@@ -690,6 +690,7 @@ def custom_template_view(request):
         key=key,
         defaults={
             "category": data.get("category") or "custom",
+            "subcategory": data.get("subcategory") or "",
             "name_en": data.get("name_en") or key,
             "name_fr": data.get("name_fr") or "",
             "name_ar": data.get("name_ar") or "",

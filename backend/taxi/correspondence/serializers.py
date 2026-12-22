@@ -196,6 +196,7 @@ class CorrespondenceTemplateSerializer(serializers.ModelSerializer):
             "id",
             "key",
             "category",
+            "subcategory",
             "name_en",
             "name_fr",
             "name_ar",

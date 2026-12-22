@@ -126,7 +126,7 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertIn("bank_account_opening", keys)
         self.assertIn("letter_to_ministries", keys)
         self.assertIn("city_manager_appointment", keys)
-        self.assertEqual(len(TEMPLATES), 64)
+        self.assertGreaterEqual(len(TEMPLATES), 200)
         required = {item["key"] for item in TEMPLATES if item["requires_company_identifiers"]}
         self.assertIn("bank_account_opening", required)
         self.assertIn("tax_correspondence", required)
@@ -137,6 +137,14 @@ class CorrespondenceWorkflowTests(TestCase):
             if any(not item[field].get(lang) for field in ("names", "subjects", "bodies") for lang in ("en", "fr", "ar"))
         ]
         self.assertEqual(missing, [])
+        from correspondence.catalog import SUBCATEGORY_LABELS
+
+        ungrouped = [
+            item["key"]
+            for item in TEMPLATES
+            if item["subcategory"] not in SUBCATEGORY_LABELS.get(item["category"], {})
+        ]
+        self.assertEqual(ungrouped, [])
 
     def test_outsider_cannot_list_documents(self):
         self.client.force_authenticate(self.outsider)

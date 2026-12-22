@@ -141,30 +141,6 @@ function fmtDate(value) {
   return String(value).slice(0, 10);
 }
 
-const CERTIFICATE_KEYS = /certificat|attestation|attest/i;
-
-const TEMPLATE_GROUPS = [
-  { key: "administration", label: "General Administration", categories: ["administration"] },
-  { key: "hr", label: "HR Management", categories: ["hr"] },
-  { key: "finance", label: "Financial Administration", categories: ["finance"] },
-  { key: "government", label: "Government and Institutional Correspondence", categories: ["government"] },
-  { key: "operations", label: "Operations Management", categories: ["operations"] },
-  { key: "certificates", label: "Certificates and Attestations", categories: [] },
-  { key: "custom", label: "Custom Documents", categories: ["custom"] },
-];
-
-function groupTemplates(templates) {
-  const groups = TEMPLATE_GROUPS.map((group) => ({ ...group, items: [] }));
-  templates.forEach((item) => {
-    const isCertificate = CERTIFICATE_KEYS.test(item.key) || CERTIFICATE_KEYS.test(item.name || "");
-    const group = isCertificate
-      ? groups.find((g) => g.key === "certificates")
-      : groups.find((g) => g.categories.includes(item.category)) || groups.find((g) => g.key === "custom");
-    if (group) group.items.push(item);
-  });
-  return groups.filter((group) => group.items.length);
-}
-
 function Fieldset({ legend, disabled, children }) {
   return (
     <fieldset className="corr-fieldset" disabled={disabled}>
@@ -194,6 +170,31 @@ export default function CorrespondenceCenter({ pathname }) {
   const [identitySaved, setIdentitySaved] = useState("");
   const [templateQuery, setTemplateQuery] = useState("");
   const [templatePreview, setTemplatePreview] = useState(null);
+  const [catFilter, setCatFilter] = useState("");
+  const [subFilter, setSubFilter] = useState("");
+  const [tplView, setTplView] = useState(() => {
+    try {
+      return localStorage.getItem("corr-tpl-view") || "grid";
+    } catch {
+      return "grid";
+    }
+  });
+  const [tplPage, setTplPage] = useState(1);
+  const [favorites, setFavorites] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("corr-fav-templates") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [recentKeys, setRecentKeys] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("corr-recent-templates") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [favOnly, setFavOnly] = useState(false);
   const [order, setOrder] = useState("-created_at");
   const [page, setPage] = useState(1);
   const [stampUsage, setStampUsage] = useState(null);
@@ -331,6 +332,7 @@ export default function CorrespondenceCenter({ pathname }) {
     const customRows = (catalog?.custom_templates || []).map((row) => ({
       key: row.key,
       category: row.category,
+      subcategory: row.subcategory || "",
       name: row[`name_${language}`] || row.name_en,
       subject: row[`subject_${language}`] || row.subject_en,
       body: row[`body_${language}`] || row.body_en,
@@ -386,6 +388,98 @@ export default function CorrespondenceCenter({ pathname }) {
     });
     return map;
   }, [catalog]);
+
+  const subcategoryLabels = useMemo(() => {
+    const map = {};
+    (catalog?.categories || []).forEach((cat) => {
+      (cat.subcategories || []).forEach((sub) => {
+        map[`${cat.key}/${sub.key}`] = sub.label;
+      });
+    });
+    return map;
+  }, [catalog]);
+
+  const catOptions = useMemo(() => {
+    const counts = {};
+    templates.forEach((item) => {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+    });
+    return (catalog?.categories || [])
+      .map((cat) => ({ ...cat, total: counts[cat.key] || 0 }))
+      .filter((cat) => cat.total > 0 || cat.key === "custom");
+  }, [catalog, templates]);
+
+  const subOptions = useMemo(() => {
+    if (!catFilter) return [];
+    const defined = (catalog?.categories || []).find((cat) => cat.key === catFilter)?.subcategories || [];
+    const seen = new Set(defined.map((sub) => sub.key));
+    const extra = templates
+      .filter((item) => item.category === catFilter && item.subcategory && !seen.has(item.subcategory))
+      .map((item) => ({ key: item.subcategory, label: item.subcategory_label || item.subcategory }));
+    return [...defined, ...extra];
+  }, [catalog, catFilter, templates]);
+
+  const filteredTemplates = useMemo(() => {
+    const needle = templateQuery.trim().toLowerCase();
+    return templates.filter((item) => {
+      if (catFilter && item.category !== catFilter) return false;
+      if (subFilter && (item.subcategory || "") !== subFilter) return false;
+      if (favOnly && !favorites.includes(item.key)) return false;
+      if (!needle) return true;
+      return (
+        (item.name || "").toLowerCase().includes(needle) ||
+        (item.subject || "").toLowerCase().includes(needle) ||
+        (item.subcategory_label || "").toLowerCase().includes(needle) ||
+        item.key.includes(needle)
+      );
+    });
+  }, [templates, templateQuery, catFilter, subFilter, favOnly, favorites]);
+
+  const TPL_PAGE_SIZE = 24;
+  const tplPages = Math.max(1, Math.ceil(filteredTemplates.length / TPL_PAGE_SIZE));
+  const pageTemplates = filteredTemplates.slice((tplPage - 1) * TPL_PAGE_SIZE, tplPage * TPL_PAGE_SIZE);
+
+  const recentTemplates = useMemo(
+    () => recentKeys.map((key) => templates.find((item) => item.key === key)).filter(Boolean).slice(0, 6),
+    [recentKeys, templates]
+  );
+
+  const toggleFavorite = useCallback((key) => {
+    setFavorites((prev) => {
+      const next = prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key];
+      try {
+        localStorage.setItem("corr-fav-templates", JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
+  }, []);
+
+  const trackRecentTemplate = useCallback((key) => {
+    setRecentKeys((prev) => {
+      const next = [key, ...prev.filter((item) => item !== key)].slice(0, 12);
+      try {
+        localStorage.setItem("corr-recent-templates", JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    setTplPage(1);
+  }, [catFilter, subFilter, templateQuery, favOnly]);
+
+  useEffect(() => {
+    if (tplPage > tplPages) setTplPage(1);
+  }, [tplPage, tplPages]);
+
+  const templateSubLabel = useCallback(
+    (item) => item.subcategory_label || subcategoryLabels[`${item.category}/${item.subcategory}`] || "",
+    [subcategoryLabels]
+  );
 
   const recipientOptions = useMemo(() => {
     const rowsOut = [
@@ -1205,34 +1299,176 @@ export default function CorrespondenceCenter({ pathname }) {
       ) : null}
 
       {section === "templates" ? (
-        <section className="corr-panel">
-          <div className="corr-toolbar">
+        <section className="corr-panel corr-catalog">
+          <div className="corr-catalog__bar">
             <input
               className="corr-toolbar__search"
               placeholder={t("correspondence.searchTemplates", {
-                defaultValue: "Search the 64 templates…",
+                defaultValue: "Search the template library…",
               })}
               value={templateQuery}
               onChange={(event) => setTemplateQuery(event.target.value)}
             />
+            <select
+              className="corr-catalog__select"
+              value={catFilter}
+              onChange={(event) => {
+                setCatFilter(event.target.value);
+                setSubFilter("");
+              }}
+              aria-label={t("correspondence.category", { defaultValue: "Category" })}
+            >
+              <option value="">
+                {t("correspondence.allCategories", { defaultValue: "All Categories" })} ({templates.length})
+              </option>
+              {catOptions.map((cat) => (
+                <option key={cat.key} value={cat.key}>
+                  {cat.label} ({cat.total})
+                </option>
+              ))}
+            </select>
+            <select
+              className="corr-catalog__select"
+              value={subFilter}
+              onChange={(event) => setSubFilter(event.target.value)}
+              disabled={!catFilter}
+              aria-label={t("correspondence.subcategory", { defaultValue: "Subcategory" })}
+            >
+              <option value="">
+                {t("correspondence.allSubcategories", { defaultValue: "All subcategories" })}
+              </option>
+              {subOptions.map((sub) => (
+                <option key={sub.key} value={sub.key}>
+                  {sub.label}
+                </option>
+              ))}
+            </select>
+            <div className="corr-viewtoggle" role="group">
+              <button
+                type="button"
+                className={`corr-viewtoggle__btn${tplView === "grid" ? " is-active" : ""}`}
+                title={t("correspondence.gridView", { defaultValue: "Grid view" })}
+                aria-label={t("correspondence.gridView", { defaultValue: "Grid view" })}
+                onClick={() => {
+                  setTplView("grid");
+                  try {
+                    localStorage.setItem("corr-tpl-view", "grid");
+                  } catch {}
+                }}
+              >
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <rect x="1" y="1" width="6" height="6" rx="1" />
+                  <rect x="9" y="1" width="6" height="6" rx="1" />
+                  <rect x="1" y="9" width="6" height="6" rx="1" />
+                  <rect x="9" y="9" width="6" height="6" rx="1" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={`corr-viewtoggle__btn${tplView === "list" ? " is-active" : ""}`}
+                title={t("correspondence.listView", { defaultValue: "List view" })}
+                aria-label={t("correspondence.listView", { defaultValue: "List view" })}
+                onClick={() => {
+                  setTplView("list");
+                  try {
+                    localStorage.setItem("corr-tpl-view", "list");
+                  } catch {}
+                }}
+              >
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <rect x="1" y="2" width="14" height="2.4" rx="1" />
+                  <rect x="1" y="6.8" width="14" height="2.4" rx="1" />
+                  <rect x="1" y="11.6" width="14" height="2.4" rx="1" />
+                </svg>
+              </button>
+            </div>
+            <button
+              type="button"
+              className={`corr-chipbtn${favOnly ? " is-active" : ""}`}
+              onClick={() => setFavOnly((value) => !value)}
+            >
+              ★ {t("correspondence.favorites", { defaultValue: "Favorites" })} ({favorites.length})
+            </button>
           </div>
-          {groupTemplates(
-            templates.filter((item) => {
-              const needle = templateQuery.trim().toLowerCase();
-              return (
-                !needle ||
-                (item.name || "").toLowerCase().includes(needle) ||
-                (item.subject || "").toLowerCase().includes(needle) ||
-                item.key.includes(needle)
-              );
-            })
-          ).map((group) => (
-            <div key={group.key} className="corr-tplgroup">
-              <h4>{t(`correspondence.templateGroups.${group.key}`, { defaultValue: group.label })}</h4>
+
+          <div className="corr-catalog__meta">
+            <span className="corr-hint">
+              {t("correspondence.templatesCount", {
+                count: filteredTemplates.length,
+                defaultValue: "{{count}} templates",
+              })}
+            </span>
+            {recentTemplates.length ? (
+              <div className="corr-chiprow">
+                <span>{t("correspondence.recentlyUsed", { defaultValue: "Recently used" })}:</span>
+                {recentTemplates.map((item) => (
+                  <a
+                    key={item.key}
+                    className="corr-chip"
+                    href={`/admin/correspondence/create?template=${item.key}`}
+                    onClick={() => trackRecentTemplate(item.key)}
+                  >
+                    {item.name}
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          {templatePreview ? (
+            <div className="corr-tplpreview">
+              <h5>
+                {templatePreview.name}
+                <button
+                  type="button"
+                  className="corr-iconbtn"
+                  title={t("correspondence.close", { defaultValue: "Close" })}
+                  aria-label={t("correspondence.close", { defaultValue: "Close" })}
+                  onClick={() => setTemplatePreview(null)}
+                >
+                  ×
+                </button>
+              </h5>
+              <p className="corr-tplpreview__cat">
+                {categoryLabels[templatePreview.category] || templatePreview.category}
+                {templateSubLabel(templatePreview) ? ` — ${templateSubLabel(templatePreview)}` : ""}
+              </p>
+              <p>
+                <strong>{templatePreview.subject}</strong>
+              </p>
+              {templatePreview.greeting ? <p>{templatePreview.greeting}</p> : null}
+              <p>{templatePreview.body}</p>
+              {templatePreview.closing ? <p>{templatePreview.closing}</p> : null}
+              {templatePreview.ceo_required ? (
+                <p className="corr-hint">
+                  {t("correspondence.ceoRequired", {
+                    defaultValue: "CEO signature authorization is required for this template.",
+                  })}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {pageTemplates.length ? (
+            tplView === "grid" ? (
               <div className="corr-grid">
-                {group.items.map((item) => (
+                {pageTemplates.map((item) => (
                   <div key={item.key} className="corr-card corr-card--tpl">
-                    <span className="corr-card__cat">{categoryLabels[item.category] || item.category}</span>
+                    <div className="corr-card__head">
+                      <span className="corr-card__cat">
+                        {categoryLabels[item.category] || item.category}
+                        {templateSubLabel(item) ? ` — ${templateSubLabel(item)}` : ""}
+                      </span>
+                      <button
+                        type="button"
+                        className={`corr-star${favorites.includes(item.key) ? " is-on" : ""}`}
+                        title={t("correspondence.favorite", { defaultValue: "Favorite" })}
+                        aria-label={t("correspondence.favorite", { defaultValue: "Favorite" })}
+                        onClick={() => toggleFavorite(item.key)}
+                      >
+                        {favorites.includes(item.key) ? "★" : "☆"}
+                      </button>
+                    </div>
                     <strong>{item.name}</strong>
                     <small>{item.subject}</small>
                     <div className="corr-card__actions">
@@ -1248,6 +1484,7 @@ export default function CorrespondenceCenter({ pathname }) {
                       <a
                         className="corr-btn corr-btn--small corr-btn--primary"
                         href={`/admin/correspondence/create?template=${item.key}`}
+                        onClick={() => trackRecentTemplate(item.key)}
                       >
                         {t("correspondence.createDocument", { defaultValue: "Create Document" })}
                       </a>
@@ -1255,24 +1492,89 @@ export default function CorrespondenceCenter({ pathname }) {
                   </div>
                 ))}
               </div>
-              {templatePreview && group.items.some((item) => item.key === templatePreview.key) ? (
-                <div className="corr-tplpreview">
-                  <h5>{templatePreview.name}</h5>
-                  <p>
-                    <strong>{templatePreview.subject}</strong>
-                  </p>
-                  <p>{templatePreview.body}</p>
-                  {templatePreview.ceo_required ? (
-                    <p className="corr-hint">
-                      {t("correspondence.ceoRequired", {
-                        defaultValue: "CEO signature authorization is required for this template.",
-                      })}
-                    </p>
-                  ) : null}
+            ) : (
+              <div className="corr-tbllist">
+                <div className="corr-tbllist__head">
+                  <span>{t("correspondence.template", { defaultValue: "Template" })}</span>
+                  <span>{t("correspondence.category", { defaultValue: "Category" })}</span>
+                  <span>{t("correspondence.subcategory", { defaultValue: "Subcategory" })}</span>
+                  <span>{t("correspondence.subject", { defaultValue: "Subject" })}</span>
+                  <span>{t("correspondence.actions", { defaultValue: "Actions" })}</span>
                 </div>
-              ) : null}
+                {pageTemplates.map((item) => (
+                  <div key={item.key} className="corr-tbllist__row">
+                    <span className="corr-tbllist__name">
+                      <button
+                        type="button"
+                        className={`corr-star${favorites.includes(item.key) ? " is-on" : ""}`}
+                        title={t("correspondence.favorite", { defaultValue: "Favorite" })}
+                        aria-label={t("correspondence.favorite", { defaultValue: "Favorite" })}
+                        onClick={() => toggleFavorite(item.key)}
+                      >
+                        {favorites.includes(item.key) ? "★" : "☆"}
+                      </button>
+                      {item.name}
+                    </span>
+                    <span>{categoryLabels[item.category] || item.category}</span>
+                    <span>{templateSubLabel(item) || "—"}</span>
+                    <span className="corr-tbllist__subj">{item.subject}</span>
+                    <span className="corr-tbllist__actions">
+                      <button
+                        type="button"
+                        className="corr-btn corr-btn--small"
+                        onClick={() =>
+                          setTemplatePreview(templatePreview?.key === item.key ? null : item)
+                        }
+                      >
+                        {t("correspondence.preview", { defaultValue: "Preview" })}
+                      </button>
+                      <a
+                        className="corr-btn corr-btn--small corr-btn--primary"
+                        href={`/admin/correspondence/create?template=${item.key}`}
+                        onClick={() => trackRecentTemplate(item.key)}
+                      >
+                        {t("correspondence.createDocument", { defaultValue: "Create" })}
+                      </a>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (
+            <p className="corr-hint">
+              {t("correspondence.noTemplatesMatch", {
+                defaultValue: "No templates match the current filters.",
+              })}
+            </p>
+          )}
+
+          {tplPages > 1 ? (
+            <div className="corr-pagination">
+              <button
+                type="button"
+                className="corr-btn corr-btn--small"
+                disabled={tplPage <= 1}
+                onClick={() => setTplPage((value) => Math.max(1, value - 1))}
+              >
+                ← {t("correspondence.previous", { defaultValue: "Previous" })}
+              </button>
+              <span>
+                {t("correspondence.pageOf", {
+                  page: tplPage,
+                  pages: tplPages,
+                  defaultValue: "Page {{page}} of {{pages}}",
+                })}
+              </span>
+              <button
+                type="button"
+                className="corr-btn corr-btn--small"
+                disabled={tplPage >= tplPages}
+                onClick={() => setTplPage((value) => Math.min(tplPages, value + 1))}
+              >
+                {t("correspondence.next", { defaultValue: "Next" })} →
+              </button>
             </div>
-          ))}
+          ) : null}
           <h4>{t("correspondence.customTemplate", { defaultValue: "Custom template" })}</h4>
           <div className="corr-form">
             <label>

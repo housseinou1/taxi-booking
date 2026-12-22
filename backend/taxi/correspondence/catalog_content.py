@@ -467,6 +467,13 @@ CONTENT = {
 # fmt: on
 
 
+GENERIC_BODY = _l(
+    "We hereby address this letter concerning the matter stated in the subject line above.\n\n[Describe precisely the purpose, references, dates and details of this correspondence.]\n\nYALA TECHNOLOGIES – MAURITANIA SUARL remains at your disposal for any additional information or supporting documents you may require, and thanks you in advance for your attention to this matter.",
+    "Nous vous adressons la présente lettre concernant l'objet mentionné ci-dessus.\n\n[Décrire précisément l'objet, les références, les dates et les détails de la présente correspondance.]\n\nYALA TECHNOLOGIES – MAURITANIA SUARL reste à votre disposition pour toute information complémentaire ou pièce justificative, et vous remercie par avance de l'attention portée à cette affaire.",
+    "نتقدم إليكم بهذه الرسالة بشأن الموضوع المشار إليه أعلاه.\n\n[صف بدقة الغرض والمراجع والتواريخ وتفاصيل هذه المراسلة.]\n\nتبقى شركة يالا تكنولوجيز – موريتانيا رهن إشارتكم لأي معلومات إضافية أو مستندات داعمة، وتشكركم سلفاً على اهتمامكم بهذا الموضوع.",
+)
+
+
 def content_for(key: str) -> dict | None:
     """Return the full content entry (greeting key, closing key, bodies) for a template."""
     return CONTENT.get(key)
@@ -474,12 +481,19 @@ def content_for(key: str) -> dict | None:
 
 def compose(key: str, language: str) -> dict | None:
     """Resolve greeting/body/closing for a template in a given language."""
-    entry = CONTENT.get(key)
-    if not entry:
-        return None
     code = (language or "en").lower()[:2]
     if code not in {"en", "fr", "ar"}:
         code = "en"
+    entry = CONTENT.get(key)
+    if not entry:
+        # Newer catalogue templates without a bespoke CONTENT entry still get a
+        # complete professional letter: formal salutation, structured body with
+        # an explicit fill-in instruction, formal closing.
+        return {
+            "greeting": GREETINGS["formal"][code],
+            "body": GENERIC_BODY[code],
+            "closing": CLOSINGS["formal"][code],
+        }
     return {
         "greeting": GREETINGS[entry["greeting"]][code],
         "body": entry["body"][code],
