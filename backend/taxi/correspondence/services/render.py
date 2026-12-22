@@ -178,6 +178,8 @@ def _qr_png(payload: str) -> bytes | None:
     return buffer.getvalue()
 
 
+_DEFAULT_PLACES = {"nouakchott", "نواكشوط"}
+
 _MONTHS = {
     "en": [
         "January", "February", "March", "April", "May", "June",
@@ -197,7 +199,11 @@ _MONTHS = {
 def _place_date_line(document: CorrespondenceDocument, identity: dict, code: str) -> str:
     """Localized 'place, date' line — e.g. 'Nouakchott, le 21 décembre 2026'."""
     issued = document.issued_on_date()
-    place = document.place_of_issuance or identity["place_of_issuance_display"]
+    place = (document.place_of_issuance or "").strip()
+    # The stored default is the generic city name — always render it in the
+    # document language; an explicitly different place is kept verbatim.
+    if not place or place.lower() in _DEFAULT_PLACES:
+        place = identity["place_of_issuance_display"]
     months = _MONTHS.get(code, _MONTHS["en"])
     if code == "fr":
         return f"{place}, le {issued.day} {months[issued.month - 1]} {issued.year}"

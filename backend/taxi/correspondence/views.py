@@ -489,7 +489,7 @@ def documents_view(request):
         recipient_record_id=str(data.get("recipient_record_id") or ""),
         recipient_email=(data.get("recipient_email") or "").strip(),
         city_name=city,
-        place_of_issuance=data.get("place_of_issuance") or "Nouakchott",
+        place_of_issuance=data.get("place_of_issuance") or identity_for_language(language)["place_of_issuance_display"],
         greeting=_fill(data.get("greeting") or (composed["greeting"] if composed else "")),
         body=_fill(data.get("body") or (composed["body"] if composed else (template["bodies"][language] if template else ""))),
         closing=_fill(data.get("closing") or (composed["closing"] if composed else "")),
