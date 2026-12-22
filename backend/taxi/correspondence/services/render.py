@@ -526,9 +526,11 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     # the official stamp directly beneath it and the handwritten signature
     # crossing the stamp's lower portion. The whole authentication area stays
     # grouped on the final signing page without covering body or footer.
-    stamp_d = 42 * mm
-    sig_w = 54 * mm
-    sig_h = 11.5 * mm
+    # Compact authentication area: 30mm stamp with the handwritten signature
+    # kept at its original ~1.29:1 span so it still crosses the lower portion.
+    stamp_d = 30 * mm
+    sig_w = 38.6 * mm
+    sig_h = 8.2 * mm
     qr_d = 22 * mm
     block_gap = 10 * mm
 
@@ -559,7 +561,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     # the stamp so it begins left of the stamp's edge and extends past the
     # right edge — drawn on top, in its original orientation even for RTL.
     sig_x = stamp_x + (stamp_d - sig_w) / 2
-    sig_y = stamp_y + 2 * mm
+    sig_y = stamp_y + 1.5 * mm
 
     stamp_img = stamp_artwork_path() if _stamp_visible(document) else None
     if stamp_img:
@@ -658,7 +660,7 @@ def render_word(document: CorrespondenceDocument) -> bytes:
 
         stamp_markup = (
             f'<img src="data:image/png;base64,{base64.b64encode(stamp_img.read_bytes()).decode()}" '
-            'alt="" width="160" style="display:block">'
+            'alt="" width="114" style="display:block">'
         )
     elif not _stamp_visible(document):
         stamp_markup = f'<div style="font-size:12px;color:#6b7280">{escape(labels["stamp_reserved"])}</div>'
@@ -669,7 +671,7 @@ def render_word(document: CorrespondenceDocument) -> bytes:
 
         signature_markup = (
             f'<img src="data:image/png;base64,{base64.b64encode(signature_img).decode()}" '
-            'alt="" width="200" style="display:block;margin-top:-45px;margin-left:-20px">'
+            'alt="" width="144" style="display:block;margin-top:-32px;margin-left:-15px">'
         )
     elif not _signature_visible(document):
         signature_markup = f'<div style="font-size:12px;color:#6b7280">{escape(signature_line)}</div>'

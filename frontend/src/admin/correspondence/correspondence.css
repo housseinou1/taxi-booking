@@ -1013,35 +1013,35 @@
 }
 
 .corr-preview__box--signature {
-  width: 46%;
-  min-height: 30px;
-  margin-top: 6px;
-  margin-left: 26px;
+  width: 40%;
+  min-height: 24px;
+  margin-top: 4px;
+  margin-left: 18px;
 }
 
 .corr-preview__box--stamp {
-  width: 46%;
-  min-height: 40px;
+  width: 40%;
+  min-height: 30px;
 }
 
 .corr-preview__stamp {
-  width: 160px;
+  width: 114px;
   height: auto;
   object-fit: contain;
 }
 
 .corr-preview__signature {
-  width: 200px;
+  width: 144px;
   height: auto;
   object-fit: contain;
-  margin-top: -45px;
-  margin-left: -20px;
+  margin-top: -32px;
+  margin-left: -15px;
   position: relative;
   z-index: 2;
 }
 
 [dir="rtl"] .corr-preview__signature {
-  margin-left: -20px;
+  margin-left: -15px;
 }
 
 .corr-preview__foot {
