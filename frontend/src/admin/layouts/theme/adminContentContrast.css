@@ -369,16 +369,18 @@
   letter-spacing: 0.02em;
 }
 
+/* Nav buttons carry their own accessible colors (white top-level text, gold
+   only on hover/active) — forcing them all gold was exactly the "excessive
+   yellow text" problem the corporate spec prohibits. Header chrome stays gold. */
 .admin-shell__primary-nav a,
-.admin-shell__primary-nav button,
 .admin-shell__header a,
 .admin-shell__header button:not(.ss__trigger) {
   color: #ffc400;
 }
 
 .admin-shell__primary-nav a.is-active,
-.admin-shell__primary-nav button.is-active,
-.admin-shell__primary-nav [aria-current="page"] {
+.admin-shell__primary-nav button.is-active:not(.admin-shell__nav-mega-item),
+.admin-shell__primary-nav [aria-current="page"]:not(.admin-shell__nav-mega-item) {
   color: #ffffff !important;
 }
 

@@ -6,6 +6,7 @@
  */
 import { itemAllowed } from "./sidebarNavConfig";
 import { localizeHrNav, readHrLang } from "../../employees/hrCopy";
+import { navText } from "../navCopy";
 
 export const TOP_NAV_GROUPS = [
   {
@@ -132,6 +133,22 @@ export const TOP_NAV_GROUPS = [
 ];
 
 /**
+ * Translate every group and child label so the bar never mixes languages.
+ * HR labels come from the authoritative hrCopy dictionary afterwards.
+ */
+export function localizeTopNav(groups, lang = readHrLang()) {
+  const translated = (groups || []).map((group) => ({
+    ...group,
+    label: navText(lang, group.id) || group.label,
+    children: (group.children || []).map((child) => ({
+      ...child,
+      label: navText(lang, child.id) || child.label,
+    })),
+  }));
+  return localizeHrNav(translated, lang);
+}
+
+/**
  * Top-level groups the signed-in role may see (at least one visible child).
  */
 export function filterTopNavItems(permissions, lang = readHrLang()) {
@@ -142,5 +159,5 @@ export function filterTopNavItems(permissions, lang = readHrLang()) {
     if (!children.length) return null;
     return { ...group, children };
   }).filter(Boolean);
-  return localizeHrNav(visible, lang);
+  return localizeTopNav(visible, lang);
 }

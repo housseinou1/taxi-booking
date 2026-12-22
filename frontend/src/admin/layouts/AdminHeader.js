@@ -1,17 +1,33 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import { SearchableSelect } from "../components/library";
 import { usePermissions } from "../permissions/PermissionContext";
 import MauritaniaFlag from "../employees/MauritaniaFlag";
+import { HR_LANG_EVENT, readHrLang, writeHrLang } from "../employees/hrCopy";
+import { navText } from "./navCopy";
 import { useAdminTheme } from "./theme/AdminThemeContext";
 import { useOperatingCityOptions } from "./useOperatingCityOptions";
 import AdminTopNavIcon from "./AdminTopNavIcons";
+
+const LANG_OPTIONS = [
+  { value: "fr", label: "Français" },
+  { value: "ar", label: "العربية" },
+  { value: "en", label: "English" },
+];
 
 export default function AdminHeader({ onOpenMobileNav }) {
   const { permissions, logout, cityId, setCity, notifications, hasFeature } = usePermissions();
   const { mode, setMode } = useAdminTheme();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [navLang, setNavLang] = useState(readHrLang);
+
+  useEffect(() => {
+    const sync = () => setNavLang(readHrLang());
+    window.addEventListener(HR_LANG_EVENT, sync);
+    return () => window.removeEventListener(HR_LANG_EVENT, sync);
+  }, []);
 
   const { options: cityOptions, loading: citiesLoading } = useOperatingCityOptions();
 
@@ -87,6 +103,37 @@ export default function AdminHeader({ onOpenMobileNav }) {
             className="admin-shell__header-icon"
           />
         </button>
+
+        <div className="admin-shell__dropdown-wrap">
+          <button
+            type="button"
+            className="admin-shell__icon-btn"
+            aria-label={navText(navLang, "_language") || "Language"}
+            aria-expanded={langMenuOpen}
+            onClick={() => setLangMenuOpen((v) => !v)}
+          >
+            <AdminTopNavIcon name="globe" className="admin-shell__header-icon" />
+          </button>
+          {langMenuOpen ? (
+            <div className="admin-shell__dropdown" role="menu" aria-label={navText(navLang, "_language") || "Language"}>
+              {LANG_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={navLang === option.value}
+                  className={`admin-shell__dropdown-item${navLang === option.value ? " admin-shell__dropdown-item--active" : ""}`}
+                  onClick={() => {
+                    setNavLang(writeHrLang(option.value));
+                    setLangMenuOpen(false);
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
 
         <div className="admin-shell__dropdown-wrap">
           <button

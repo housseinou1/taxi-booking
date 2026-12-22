@@ -85,9 +85,9 @@
 }
 
 .admin-shell__nav-top--active {
-  background: rgba(245, 197, 24, 0.16);
-  color: var(--yala-mr-ivory);
-  box-shadow: inset 0 -3px 0 0 var(--yala-mr-gold);
+  background: rgba(245, 197, 24, 0.1);
+  color: var(--yala-mr-gold);
+  box-shadow: inset 0 -2px 0 0 var(--yala-mr-gold);
 }
 
 .admin-shell__nav-mega {

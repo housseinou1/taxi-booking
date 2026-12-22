@@ -1,12 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { filterTopNavItems } from "./permissions/topNavConfig";
 import { HR_LANG_EVENT, readHrLang } from "../employees/hrCopy";
+import { navText } from "./navCopy";
 import { resolveNavPath } from "./permissions/sidebarNavConfig";
 import { usePermissions } from "../permissions/PermissionContext";
 import AdminTopNavIcon from "./AdminTopNavIcons";
 
 const normalize = (value) => (value || "").replace(/\/+$/, "") || "/";
+
+const MORE_GROUP_ID = "__more";
+/** Space kept free at the trailing edge for the "More" button when it appears. */
+const MORE_RESERVE_PX = 150;
 
 export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
   const { permissions } = usePermissions();
@@ -19,9 +24,17 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
     return () => window.removeEventListener(HR_LANG_EVENT, sync);
   }, []);
   const [openId, setOpenId] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(groups.length);
+  const [edgeAlignId, setEdgeAlignId] = useState(null);
   const navRef = useRef(null);
   const groupBtnRefs = useRef([]);
+  const wrapRefs = useRef([]);
   const menuItemRefsByGroup = useRef({});
+
+  const isRtl = hrLang === "ar";
+  const hasOverflow = !mobileOpen && visibleCount < groups.length;
+  const overflowGroups = hasOverflow ? groups.slice(visibleCount) : [];
+  const lastGroupBtnIndex = hasOverflow ? visibleCount : groups.length - 1;
 
   const isActive = useCallback(
     (path) => {
@@ -78,6 +91,76 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
     setOpenId(groupId);
   }, []);
 
+  /**
+   * Keep every section on one balanced row when it fits. When it does not,
+   * trailing groups move into the "More" dropdown instead of wrapping to a
+   * ragged second row. Hidden wrappers stay mounted (visibility:hidden) so
+   * their natural widths remain measurable on each resize.
+   */
+  const recomputeOverflow = useCallback(() => {
+    const nav = navRef.current;
+    if (!nav || nav.clientWidth === 0) return;
+    const wraps = wrapRefs.current.slice(0, groups.length).filter(Boolean);
+    const total = wraps.reduce((sum, el) => sum + el.offsetWidth, 0);
+    if (total === 0) {
+      setVisibleCount(groups.length);
+      return;
+    }
+    const styles = window.getComputedStyle(nav);
+    const inner =
+      nav.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0);
+    if (total <= inner) {
+      setVisibleCount(groups.length);
+      return;
+    }
+    let acc = 0;
+    let count = 0;
+    for (const el of wraps) {
+      acc += el.offsetWidth;
+      if (acc > inner - MORE_RESERVE_PX) break;
+      count += 1;
+    }
+    setVisibleCount(Math.max(1, count));
+  }, [groups.length]);
+
+  useLayoutEffect(() => {
+    recomputeOverflow();
+  }, [recomputeOverflow, groups, mobileOpen]);
+
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", recomputeOverflow);
+      return () => window.removeEventListener("resize", recomputeOverflow);
+    }
+    const ro = new ResizeObserver(recomputeOverflow);
+    if (navRef.current) ro.observe(navRef.current);
+    window.addEventListener("resize", recomputeOverflow);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", recomputeOverflow);
+    };
+  }, [recomputeOverflow]);
+
+  /**
+   * Flip a panel to the trailing edge when opening it would push it past the
+   * viewport boundary (mirrored automatically under RTL via logical CSS).
+   */
+  const toggleGroup = useCallback(
+    (groupId, wrapEl) => {
+      if (openId === groupId) {
+        setOpenId(null);
+        return;
+      }
+      if (wrapEl) {
+        const rect = wrapEl.getBoundingClientRect();
+        const nearEdge = isRtl ? rect.right < 320 : window.innerWidth - rect.left < 320;
+        setEdgeAlignId(nearEdge ? groupId : null);
+      }
+      setOpenId(groupId);
+    },
+    [isRtl, openId]
+  );
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") closePanel();
@@ -120,7 +203,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
       if (key === "ArrowRight") {
         e.preventDefault();
         closePanel();
-        const next = Math.min(groupIndex + 1, groups.length - 1);
+        const next = Math.min(groupIndex + 1, lastGroupBtnIndex);
         focusGroupButton(next);
         return;
       }
@@ -143,7 +226,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
       if (key === "End") {
         e.preventDefault();
         closePanel();
-        focusGroupButton(groups.length - 1);
+        focusGroupButton(lastGroupBtnIndex);
         return;
       }
 
@@ -155,7 +238,62 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
         }
       }
     },
-    [closePanel, focusGroupButton, focusMenuItem, groups.length, navigate, openGroup, openId, permissions]
+    [closePanel, focusGroupButton, focusMenuItem, groups.length, lastGroupBtnIndex, navigate, openGroup, openId, permissions]
+  );
+
+  /** ArrowUp/Down cycle the flat item list inside the More panel. */
+  const handleMoreButtonKeyDown = useCallback(
+    (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        openGroup(MORE_GROUP_ID);
+        setTimeout(() => {
+          const list = menuItemRefsByGroup.current[MORE_GROUP_ID] || [];
+          focusMenuItem(MORE_GROUP_ID, e.key === "ArrowUp" ? list.length - 1 : 0);
+        }, 0);
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        closePanel();
+        focusGroupButton(Math.max(visibleCount - 1, 0));
+        return;
+      }
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        closePanel();
+        focusGroupButton(0);
+      }
+    },
+    [closePanel, focusGroupButton, focusMenuItem, openGroup, visibleCount]
+  );
+
+  const handleMoreItemKeyDown = useCallback(
+    (e, idx) => {
+      const list = menuItemRefsByGroup.current[MORE_GROUP_ID] || [];
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        focusMenuItem(MORE_GROUP_ID, (idx + 1) % list.length);
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        focusMenuItem(MORE_GROUP_ID, (idx - 1 + list.length) % list.length);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closePanel();
+        focusGroupButton(visibleCount);
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        closePanel();
+        focusGroupButton(Math.max(visibleCount - 1, 0));
+      }
+    },
+    [closePanel, focusGroupButton, focusMenuItem, visibleCount]
   );
 
   const handleMenuItemKeyDown = useCallback(
@@ -180,7 +318,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
       if (e.key === "ArrowRight") {
         e.preventDefault();
         closePanel();
-        const next = Math.min(groupIndex + 1, groups.length - 1);
+        const next = Math.min(groupIndex + 1, lastGroupBtnIndex);
         focusGroupButton(next);
         return;
       }
@@ -192,8 +330,10 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
         return;
       }
     },
-    [closePanel, focusGroupButton, focusMenuItem, groups.length]
+    [closePanel, focusGroupButton, focusMenuItem, lastGroupBtnIndex]
   );
+
+  let moreItemIndex = -1;
 
   return (
     <>
@@ -201,21 +341,23 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
         <button
           type="button"
           className="admin-shell__primary-backdrop"
-          aria-label="Close navigation menu"
+          aria-label={navText(hrLang, "_closeMenu") || "Close navigation menu"}
           onClick={onMobileClose}
         />
       ) : null}
 
       <nav
         ref={navRef}
+        dir={isRtl ? "rtl" : "ltr"}
         className={`admin-shell__primary-nav ${mobileOpen ? "admin-shell__primary-nav--mobile-open" : ""}`}
-        aria-label="Primary"
+        aria-label={navText(hrLang, "_primary") || "Primary"}
       >
         {groups.map((group, groupIndex) => {
           const active = groupActive(group.children);
           const expanded = openId === group.id;
           const panelId = `admin-nav-panel-${group.id}`;
           const labelId = `admin-nav-label-${group.id}`;
+          const overflowed = !mobileOpen && groupIndex >= visibleCount;
 
           if (expanded) {
             menuItemRefsByGroup.current[group.id] = [];
@@ -224,7 +366,17 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
           return (
             <div
               key={group.id}
-              className={`admin-shell__nav-mega-wrap${expanded ? " admin-shell__nav-mega-wrap--open" : ""}`}
+              ref={(el) => {
+                wrapRefs.current[groupIndex] = el;
+              }}
+              aria-hidden={overflowed || undefined}
+              onMouseEnter={(e) => {
+                if (overflowed) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const nearEdge = isRtl ? rect.right < 320 : window.innerWidth - rect.left < 320;
+                setEdgeAlignId(nearEdge ? group.id : null);
+              }}
+              className={`admin-shell__nav-mega-wrap${expanded ? " admin-shell__nav-mega-wrap--open" : ""}${overflowed ? " admin-shell__nav-mega-wrap--overflowed" : ""}`}
             >
               <button
                 ref={(el) => {
@@ -232,11 +384,12 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
                 }}
                 type="button"
                 id={labelId}
+                tabIndex={overflowed ? -1 : undefined}
                 className={`admin-shell__nav-top ${active ? "admin-shell__nav-top--active" : ""}`}
                 aria-expanded={expanded}
                 aria-haspopup="true"
                 aria-controls={panelId}
-                onClick={() => setOpenId((v) => (v === group.id ? null : group.id))}
+                onClick={(e) => toggleGroup(group.id, e.currentTarget.parentElement)}
                 onKeyDown={(e) => handleGroupKeyDown(e, group, groupIndex)}
               >
                 <span className="admin-shell__nav-top-icon" aria-hidden="true">
@@ -249,7 +402,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
               </button>
 
               <div
-                className="admin-shell__nav-mega"
+                className={`admin-shell__nav-mega${edgeAlignId === group.id ? " admin-shell__nav-mega--edge" : ""}`}
                 id={panelId}
                 role="menu"
                 aria-labelledby={labelId}
@@ -285,6 +438,88 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
             </div>
           );
         })}
+
+        {hasOverflow ? (
+          <div
+            className={`admin-shell__nav-mega-wrap admin-shell__nav-mega-wrap--more${openId === MORE_GROUP_ID ? " admin-shell__nav-mega-wrap--open" : ""}`}
+          >
+            <button
+              ref={(el) => {
+                groupBtnRefs.current[visibleCount] = el;
+              }}
+              type="button"
+              id="admin-nav-label-more"
+              className={`admin-shell__nav-top admin-shell__nav-top--more${
+                overflowGroups.some((g) => groupActive(g.children)) ? " admin-shell__nav-top--active" : ""
+              }`}
+              aria-expanded={openId === MORE_GROUP_ID}
+              aria-haspopup="true"
+              aria-controls="admin-nav-panel-more"
+              onClick={(e) => toggleGroup(MORE_GROUP_ID, e.currentTarget.parentElement)}
+              onKeyDown={handleMoreButtonKeyDown}
+            >
+              <span className="admin-shell__nav-top-icon" aria-hidden="true">
+                <AdminTopNavIcon name="menu" />
+              </span>
+              <span className="admin-shell__nav-top-label">{navText(hrLang, "_more") || "More"}</span>
+              <span className="admin-shell__nav-top-caret" aria-hidden="true">
+                ▾
+              </span>
+            </button>
+
+            <div
+              className="admin-shell__nav-mega admin-shell__nav-mega--more admin-shell__nav-mega--edge"
+              id="admin-nav-panel-more"
+              role="menu"
+              aria-labelledby="admin-nav-label-more"
+              hidden={openId !== MORE_GROUP_ID}
+            >
+              {(() => {
+                if (openId === MORE_GROUP_ID) {
+                  menuItemRefsByGroup.current[MORE_GROUP_ID] = [];
+                }
+                return overflowGroups.map((group) => (
+                  <div className="admin-shell__nav-mega-section" key={group.id} role="group" aria-label={group.label}>
+                    <div className="admin-shell__nav-mega-heading">
+                      <AdminTopNavIcon name={group.icon} />
+                      <span>{group.label}</span>
+                    </div>
+                    {group.children.map((child) => {
+                      moreItemIndex += 1;
+                      const flatIndex = moreItemIndex;
+                      const path = resolveNavPath(child, permissions);
+                      const childActive = isActive(path);
+                      return (
+                        <button
+                          key={child.id}
+                          ref={(el) => {
+                            if (openId !== MORE_GROUP_ID) return;
+                            const arr =
+                              menuItemRefsByGroup.current[MORE_GROUP_ID] ||
+                              (menuItemRefsByGroup.current[MORE_GROUP_ID] = []);
+                            arr[flatIndex] = el;
+                          }}
+                          type="button"
+                          role="menuitem"
+                          tabIndex={openId === MORE_GROUP_ID ? 0 : -1}
+                          className={`admin-shell__nav-mega-item ${childActive ? "admin-shell__nav-mega-item--active" : ""}`}
+                          aria-current={childActive ? "page" : undefined}
+                          onClick={() => navigate(path)}
+                          onKeyDown={(e) => handleMoreItemKeyDown(e, flatIndex)}
+                        >
+                          <span className="admin-shell__nav-mega-ico" aria-hidden="true">
+                            <AdminTopNavIcon name={child.icon} />
+                          </span>
+                          <span>{child.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ));
+              })()}
+            </div>
+          </div>
+        ) : null}
       </nav>
     </>
   );
