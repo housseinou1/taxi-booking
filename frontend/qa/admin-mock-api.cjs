@@ -156,6 +156,11 @@ function mockFulfill(route, permissions) {
     });
   }
 
+  // Correspondence list endpoints return bare arrays (dashboard lists, archives…)
+  if (p.includes("/correspondence/")) {
+    return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+  }
+
   return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
 }
 

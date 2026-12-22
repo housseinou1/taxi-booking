@@ -145,7 +145,7 @@
     [class*="__section"],
     [class*="__table-wrap"],
     [class*="__chart"]
-  ):not(.ss__popup):not(.fleet-kpi):not(.admin-kpi):not([class*="--warn"]):not([class*="--danger"]):not([class*="--success"]):not(.courier-detail-drawer):not(.courier-panel):not([class*="courier-panel"]) {
+  ):not(.ss__popup):not(.fleet-kpi):not(.admin-kpi):not([class*="--warn"]):not([class*="--danger"]):not([class*="--success"]):not(.courier-detail-drawer):not(.courier-panel):not([class*="courier-panel"]):not([class*="yala-hr"]):not([class*="driver-docs__panel"]):not(.admin-error-page) {
   background-color: var(--admin-surface-alt) !important;
   border-color: var(--admin-border) !important;
   border-top: 3px solid var(--yala-mr-gold) !important;

@@ -602,6 +602,339 @@
   color: #991b1b !important;
 }
 
+/* ══ Readability audit corrections (2026-12) ══════════════════════════════
+ * 1) The light theme must actually be LIGHT at the token level.
+ *    yalaAdminDesignTokens.css paints --admin-panel/surface dark green under
+ *    [data-admin-theme="light"] at higher specificity than the .admin-shell
+ *    remap above — re-pin the tokens here (this file loads last). */
+[data-admin-theme="light"] .admin-shell,
+html[data-admin-theme="light"] .admin-shell,
+body[data-admin-theme="light"] .admin-shell,
+[data-admin-theme="dark"] .admin-shell,
+html[data-admin-theme="dark"] .admin-shell,
+body[data-admin-theme="dark"] .admin-shell {
+  --admin-bg: #f4f7f5;
+  --admin-panel: #ffffff;
+  --admin-surface: #ffffff;
+  --admin-surface-alt: #ffffff;
+  --admin-surface-muted: #eef5f0;
+  --admin-text: #111827;
+  --admin-text-muted: #374151;
+}
+
+/* 2) Flag footer — gold on #d01c1f fails contrast; white reads correctly. */
+.admin-shell__flag-footer,
+.admin-shell__flag-footer span,
+.admin-shell__flag-footer .notranslate,
+.admin-shell__flag-footer a {
+  color: #f8faf5 !important;
+}
+
+/* 3) Breadcrumb + content links — gold on light surfaces is unreadable. */
+.admin-shell .admin-shell__breadcrumbs a,
+.admin-shell .admin-shell__breadcrumbs li,
+.admin-shell .admin-shell__breadcrumbs span {
+  color: #006233 !important;
+}
+.admin-shell .admin-shell__breadcrumbs li:last-child {
+  color: #374151 !important;
+}
+.admin-shell .admin-shell__main a:not(.admin-shell__dropdown-item):not(.admin-shell__nav-mega-item) {
+  color: #006233;
+}
+.admin-shell .admin-shell__main a:hover {
+  color: #004225;
+}
+
+/* 4) Pagination must read on the light table surface. */
+.admin-shell__main [class*="pagination"],
+.admin-shell__enterprise-module [class*="pagination"],
+.admin-shell__main [class*="pagination"] span,
+.admin-shell__enterprise-module [class*="pagination"] span {
+  color: #374151 !important;
+}
+.admin-shell__main [class*="pagination"] button,
+.admin-shell__enterprise-module [class*="pagination"] button {
+  color: #006233 !important;
+}
+
+/* 5) Ghost buttons are placed on light surfaces — dark green text. */
+.admin-shell__main .admin-lib-btn--ghost,
+.admin-shell__enterprise-module .admin-lib-btn--ghost,
+.admin-shell__main summary.admin-lib-btn,
+.admin-shell__main .admin-lib-btn--ghost * {
+  background: #ffffff !important;
+  color: #006233 !important;
+  border: 1px solid var(--admin-content-border-strong) !important;
+}
+
+/* 6) Warning / danger KPI tiles are LIGHT variants — text must be dark. */
+.admin-shell .admin-kpi--warning,
+.admin-shell .admin-kpi--warning .admin-kpi__label,
+.admin-shell .admin-kpi--warning .admin-kpi__value,
+.admin-shell .admin-kpi--warning .admin-kpi__subtitle,
+.admin-shell .admin-kpi--warning .admin-kpi__empty,
+.admin-shell .admin-kpi--warning span,
+.admin-shell .admin-kpi--warning strong {
+  color: #92400e !important;
+}
+.admin-shell .admin-kpi--danger,
+.admin-shell .admin-kpi--danger .admin-kpi__label,
+.admin-shell .admin-kpi--danger .admin-kpi__value,
+.admin-shell .admin-kpi--danger .admin-kpi__subtitle,
+.admin-shell .admin-kpi--danger .admin-kpi__empty,
+.admin-shell .admin-kpi--danger span,
+.admin-shell .admin-kpi--danger strong {
+  color: #991b1b !important;
+}
+.admin-shell .admin-kpi--warning .admin-kpi__value,
+.admin-shell .admin-kpi--warning strong,
+.admin-shell .admin-kpi--danger .admin-kpi__value,
+.admin-shell .admin-kpi--danger strong {
+  font-weight: 800;
+}
+
+/* 7) Chips on light content — solid readable variants (doubled class beats
+      the enforcement --danger/--warning sweep specificity). */
+.admin-shell .admin-shell__main .admin-chip--danger.admin-chip--danger,
+.admin-shell .admin-shell__enterprise-module .admin-chip--danger.admin-chip--danger {
+  background: #fde8e8 !important;
+  color: #9f1d20 !important;
+}
+.admin-shell .admin-shell__main .admin-chip--warning.admin-chip--warning,
+.admin-shell .admin-shell__enterprise-module .admin-chip--warning.admin-chip--warning {
+  background: #fff6d8 !important;
+  color: #8a6a00 !important;
+}
+.admin-shell .admin-shell__main .admin-chip--success.admin-chip--success,
+.admin-shell .admin-shell__enterprise-module .admin-chip--success.admin-chip--success {
+  background: #e8f6ee !important;
+  color: #0b6b3a !important;
+}
+
+/* 8) Ops-live filter pills — white text fails on mid-tone Tailwind colours;
+      deepen the active fills. */
+.admin-shell .ops-live__filter-btn.is-active {
+  color: #ffffff !important;
+  filter: brightness(0.58) saturate(1.4);
+}
+
+/* 9) Misc dark-chrome labels that sit on dark panels. */
+.admin-shell__main .ops-live__topbar-count,
+.admin-shell__main .ops-live__topbar-meta,
+.admin-shell__main .trust-safety-score,
+.admin-shell__main .trust-safety-score span,
+.admin-shell__main .trust-safety-score div {
+  color: #f8faf5 !important;
+}
+
+/* 10) YAH (National Overview) dark-palette tokens — remap to light content. */
+.admin-shell__main .yah,
+.admin-shell__enterprise-module .yah,
+.admin-shell__main .yah-embedded,
+.admin-shell__enterprise-module .yah-embedded {
+  --yah-panel: #ffffff;
+  --yah-panel-2: #f6faf7;
+  --yah-raise: #eef5f0;
+  --yah-ink: #111827;
+  --yah-muted: #4b5563;
+  --yah-line: rgba(0, 98, 51, 0.16);
+  --yah-line-2: rgba(0, 98, 51, 0.28);
+}
+.admin-shell__main .yah-btn-export,
+.admin-shell__enterprise-module .yah-btn-export {
+  background: #006233 !important;
+  color: #ffffff !important;
+}
+.admin-shell__main .yah-live-bar__refresh,
+.admin-shell__enterprise-module .yah-live-bar__refresh {
+  background: #ffffff !important;
+  color: #006233 !important;
+  border-color: rgba(0, 98, 51, 0.35) !important;
+}
+
+/* 11) Module panels/heads that stay dark-green chrome — light text inside. */
+.admin-shell .admin-shell__main .driver-docs__panel-head,
+.admin-shell .admin-shell__enterprise-module .driver-docs__panel-head {
+  background: #044a3a !important;
+}
+.admin-shell__main .driver-docs__panel-head,
+.admin-shell__main .driver-docs__panel-head h3,
+.admin-shell__main .driver-docs__panel-head p,
+.admin-shell__enterprise-module .driver-docs__panel-head,
+.admin-shell__enterprise-module .driver-docs__panel-head h3,
+.admin-shell__enterprise-module .driver-docs__panel-head p {
+  color: #f8faf5 !important;
+}
+.admin-shell__main .driver-docs [class*="table"],
+.admin-shell__main .driver-docs table,
+.admin-shell__enterprise-module .driver-docs [class*="table"] {
+  max-width: 100%;
+}
+.admin-shell__main .driver-docs__table-wrap,
+.admin-shell__main .driver-docs__table,
+.admin-shell__enterprise-module .driver-docs__table-wrap {
+  overflow-x: auto;
+}
+.admin-shell__main .beta__panel,
+.admin-shell__enterprise-module .beta__panel {
+  background: #ffffff !important;
+  color: #111827 !important;
+}
+.admin-shell__main .beta__panel label,
+.admin-shell__main .beta__panel span,
+.admin-shell__main .beta__panel p,
+.admin-shell__enterprise-module .beta__panel label,
+.admin-shell__enterprise-module .beta__panel span,
+.admin-shell__enterprise-module .beta__panel p {
+  color: #111827 !important;
+}
+.admin-shell__main .beta__btn--primary,
+.admin-shell__enterprise-module .beta__btn--primary {
+  color: #004225 !important;
+}
+
+/* 12) Correspondence trigger + primary CTA text. */
+.admin-shell .corr-root .corr-dropdown__trigger,
+.admin-shell .corr-root .corr-dropdown__trigger * {
+  color: #f8faf5 !important;
+}
+.admin-shell .corr-root .corr-btn--primary,
+.admin-shell .corr-root a.corr-btn--primary {
+  color: #004225 !important;
+}
+
+/* 13) Retry / shell utility buttons — gold accent + dark text (both surfaces). */
+.admin-shell .admin-shell__main .admin-shell__btn,
+.admin-shell .admin-shell__enterprise-module .admin-shell__btn {
+  color: #004225 !important;
+  border-color: rgba(0, 98, 51, 0.4) !important;
+}
+
+/* 14) Finance module controls on light surfaces. */
+.admin-shell__main .fin-period-btn.is-active,
+.admin-shell__main .finance-tab--active,
+.admin-shell__main .finance-tab.is-active,
+.admin-shell__main .admin-payment-center__tab.is-active,
+.admin-shell__enterprise-module .fin-period-btn.is-active,
+.admin-shell__enterprise-module .finance-tab--active,
+.admin-shell__enterprise-module .finance-tab.is-active,
+.admin-shell__enterprise-module .admin-payment-center__tab.is-active {
+  color: #004225 !important;
+}
+.admin-shell__main .fin-refresh-btn,
+.admin-shell__main .fin-export-btn,
+.admin-shell__enterprise-module .fin-refresh-btn,
+.admin-shell__enterprise-module .fin-export-btn {
+  color: #006233 !important;
+}
+
+/* 15) Leaflet attribution — keep small + readable. */
+.admin-shell__main .leaflet-control-attribution,
+.admin-shell__main .leaflet-control-attribution a {
+  color: #374151 !important;
+  font-size: 10px !important;
+}
+
+/* 16) Admin-kpi tiles that lose their green gradient on light content must
+       not carry gold/ivory text onto a light card. */
+[data-admin-theme="light"] .admin-shell__main .admin-kpi:not(.admin-kpi--warning):not(.admin-kpi--danger),
+[data-admin-theme="light"] .admin-shell__enterprise-module .admin-kpi:not(.admin-kpi--warning):not(.admin-kpi--danger) {
+  background: linear-gradient(160deg, rgba(0, 122, 64, 0.96), rgba(0, 66, 37, 0.98)) !important;
+}
+.admin-shell .admin-kpi--warning .admin-kpi__trend--up,
+.admin-shell .admin-kpi--warning .admin-kpi__trend--down,
+.admin-shell .admin-kpi--danger .admin-kpi__trend--up,
+.admin-shell .admin-kpi--danger .admin-kpi__trend--down {
+  color: inherit !important;
+}
+
+/* 17) Gold-background library buttons — dark text (white-on-gold fails). */
+.admin-shell .admin-shell__main .admin-lib-btn:not(.admin-lib-btn--ghost):not(.admin-lib-btn--danger):not(.admin-lib-btn--primary),
+.admin-shell .admin-shell__enterprise-module .admin-lib-btn:not(.admin-lib-btn--ghost):not(.admin-lib-btn--danger):not(.admin-lib-btn--primary),
+.admin-shell .admin-payment-center__tab--active {
+  color: #004225 !important;
+}
+
+/* 18) KPI variant icons keep their dark status hue on pale tiles. */
+.admin-shell .admin-kpi--warning .admin-kpi__icon {
+  color: #92400e !important;
+}
+.admin-shell .admin-kpi--danger .admin-kpi__icon {
+  color: #991b1b !important;
+}
+
+/* 19) HR module (dark chrome) — labels/headings that modules paint red/dark
+       on green must read gold/ivory. */
+.admin-shell .yala-hr b,
+.admin-shell .attendance b,
+.admin-shell .attendance h2,
+.admin-shell .attendance h3 {
+  color: #ffc400 !important;
+}
+.admin-shell__main .admin-filter-bar .admin-field__label,
+.admin-shell__main .admin-filter-bar__fields .admin-field__label,
+.admin-shell__enterprise-module .admin-filter-bar .admin-field__label,
+.admin-shell__enterprise-module .admin-filter-bar__fields .admin-field__label {
+  color: #f8faf5 !important;
+}
+
+/* 20) YAH KPI tiles are green chrome — pin dark tile + light label. */
+.admin-shell .yah-kpi {
+  background: linear-gradient(160deg, rgba(0, 122, 64, 0.96), rgba(0, 66, 37, 0.98)) !important;
+}
+.admin-shell .yah-kpi__lbl,
+.admin-shell .yah-kpi__nodata,
+.admin-shell .yah-kpi__foot {
+  color: rgba(248, 250, 245, 0.9) !important;
+}
+.admin-shell .yah-row__txt small {
+  color: #4b5563 !important;
+}
+
+/* 21) Shared table helpers that modules render with light-theme text on the
+       now-light surfaces. */
+.admin-shell .admin-shell__main .admin-table-columns__item,
+.admin-shell .admin-shell__enterprise-module .admin-table-columns__item,
+.admin-shell .admin-shell__main .admin-table__empty,
+.admin-shell .admin-shell__enterprise-module .admin-table__empty,
+.admin-shell .admin-shell__main p.admin-table__empty {
+  color: #374151 !important;
+}
+
+/* 22) Attendance cards (own colour model — now on light surfaces). */
+.admin-shell .attendance__card,
+.admin-shell .attendance__card p,
+.admin-shell .attendance__card span,
+.admin-shell .attendance__card div,
+.admin-shell .attendance__card b,
+.admin-shell .attendance__stats b,
+.admin-shell .attendance__meta {
+  color: #111827 !important;
+}
+.admin-shell .attendance__card h3,
+.admin-shell .attendance__card h2 {
+  color: #006233 !important;
+}
+.admin-shell .attendance__card input,
+.admin-shell .attendance__card select {
+  background: #ffffff !important;
+  color: #111827 !important;
+}
+
+/* 23) HR module labels on its dark form surfaces. */
+.admin-shell .yala-hr__field > span,
+.admin-shell .yala-hr__form .yala-hr__field > span {
+  color: #f8faf5 !important;
+}
+
+/* 24) Warning banners — dark text on the gold tint. */
+.admin-shell .admin-banner--warning .admin-banner__title,
+.admin-shell .admin-banner--warning strong,
+.admin-shell .admin-banner--warning p {
+  color: #7a5a00 !important;
+}
+
 /* Responsive comfort */
 @media (max-width: 960px) {
   .admin-shell__enterprise-module .admin-ds-page,

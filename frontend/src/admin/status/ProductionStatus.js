@@ -108,7 +108,7 @@ export default function ProductionStatus() {
               return (
                 <div key={key} style={{ background: "#111827", border: "1px solid #1f2937", borderRadius: 10, padding: "12px 16px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span>{label}</span>
+                    <span style={{ color: "#f8fafc" }}>{label}</span>
                     <span style={{ color: statusColor(value), fontWeight: 600 }}>{value || "—"}</span>
                   </div>
                   {meaning && (
