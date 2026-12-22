@@ -1450,7 +1450,7 @@
     "saveDraft": "Enregistrer le brouillon",
     "submit": "Soumettre pour validation",
     "approve": "Approuver",
-    "sign": "Apposer la signature autorisée",
+    "sign": "Apposer la signature et le cachet autorisés",
     "issue": "Émettre",
     "archive": "Archiver",
     "cancel": "Annuler",
@@ -1592,7 +1592,12 @@
     "recipientKind.employee": "employé",
     "recipientKind.driver": "chauffeur",
     "recipientKind.courier": "coursier",
-    "recipientKind.ambassador": "ambassadeur"
+    "recipientKind.ambassador": "ambassadeur",
+    "menu": {
+      "sections": "Correspondance administrative",
+      "actions": "Actions du document",
+      "exports": "Aperçu et exportation"
+    }
   },
   "driverDocuments": {
     "title": "Documents des chauffeurs",

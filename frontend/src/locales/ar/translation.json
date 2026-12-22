@@ -1592,7 +1592,12 @@
     "recipientKind.employee": "موظف",
     "recipientKind.driver": "سائق",
     "recipientKind.courier": "ساعي",
-    "recipientKind.ambassador": "سفير"
+    "recipientKind.ambassador": "سفير",
+    "menu": {
+      "sections": "المراسلات الإدارية",
+      "actions": "إجراءات الوثيقة",
+      "exports": "معاينة وتصدير"
+    }
   },
   "driverDocuments": {
     "title": "وثائق السائقين",

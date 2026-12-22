@@ -147,12 +147,43 @@ describe("CorrespondenceCenter create view", () => {
 
   it("saves a draft through the create endpoint", async () => {
     render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
-    await waitFor(() => expect(screen.getByText(/Save draft/i)).toBeInTheDocument());
-    fireEvent.click(screen.getByText(/Save draft/i));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Document Actions/i })).toBeInTheDocument()
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Document Actions/i }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Save draft/i }));
     await waitFor(() =>
       expect(createCorrespondenceDocument).toHaveBeenCalledWith(
         expect.objectContaining({ direction: "outgoing", template_key: "official_administrative_letter" })
       )
     );
+  });
+
+  it("renders the three organized dropdown menus", async () => {
+    render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Administrative Correspondence/i })).toBeInTheDocument()
+    );
+    expect(screen.getByRole("button", { name: /Document Actions/i })).toBeInTheDocument();
+    // Sections menu exposes all nine module pages with the current one marked.
+    fireEvent.click(screen.getByRole("button", { name: /Administrative Correspondence/i }));
+    const links = await screen.findAllByRole("menuitem");
+    expect(links.length).toBe(9);
+    expect(links[0].getAttribute("href")).toBe("/admin/correspondence");
+    expect(links.some((el) => el.getAttribute("aria-current") === "page")).toBe(true);
+    // The old horizontal pill row is gone.
+    expect(document.querySelectorAll(".corr-subnav > a").length).toBe(0);
+  });
+
+  it("shows only status-appropriate actions inside the document dropdown", async () => {
+    render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Document Actions/i })).toBeInTheDocument()
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Document Actions/i }));
+    // Unsaved new draft: only Save draft is offered — no approve/sign/issue.
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((el) => el.textContent).join(" ")).toMatch(/Save draft/);
+    expect(items.length).toBe(1);
   });
 });

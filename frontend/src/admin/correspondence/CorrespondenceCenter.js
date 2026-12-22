@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 
 import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
+import CorrDropdown from "./CorrDropdown";
 import LetterPreview from "./LetterPreview";
 import SearchableSelect from "./SearchableSelect";
 import {
@@ -30,6 +31,18 @@ import {
   updateCorrespondenceIdentity,
 } from "./correspondenceApi";
 import "./correspondence.css";
+
+const SECTION_ICONS = {
+  dashboard: "layout",
+  create: "file-plus",
+  templates: "file-text",
+  incoming: "log-in",
+  outgoing: "log-out",
+  pending: "clock",
+  archives: "folder",
+  letterhead: "scroll",
+  identity: "key",
+};
 
 const SECTIONS = [
   ["/admin/correspondence", "dashboard", "Correspondence Dashboard"],
@@ -160,7 +173,7 @@ export default function CorrespondenceCenter({ pathname }) {
   const detailId = section === "detail" ? pathname.split("/").pop() : null;
   const shareToken = section === "shared" ? pathname.split("/").pop() : null;
 
-  const [language, setLanguage] = useState("en");
+  const [language, setLanguage] = useState("fr");
   const [catalog, setCatalog] = useState(null);
   const [lookups, setLookups] = useState(null);
   const [identity, setIdentity] = useState(null);
@@ -205,6 +218,12 @@ export default function CorrespondenceCenter({ pathname }) {
     body_ar: "",
     category: "custom",
   });
+
+  // The module defaults to French — reflect that in the translation engine.
+  useEffect(() => {
+    i18n.changeLanguage(language);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -859,20 +878,28 @@ export default function CorrespondenceCenter({ pathname }) {
                 i18n.changeLanguage(next);
               }}
             >
-              <option value="en">English</option>
               <option value="fr">Français</option>
               <option value="ar">العربية</option>
+              <option value="en">English</option>
             </select>
           </label>
         </div>
       </header>
 
-      <nav className="corr-subnav" aria-label="Correspondence sections">
-        {SECTIONS.map(([path, id, label]) => (
-          <a key={id} href={path} className={section === id ? "is-active" : ""}>
-            {t(`correspondence.nav.${id}`, { defaultValue: label })}
-          </a>
-        ))}
+      <nav className="corr-subnav" aria-label={t("correspondence.menu.sections", { defaultValue: "Administrative Correspondence" })}>
+        <CorrDropdown
+          id="corr-nav"
+          tone="sections"
+          icon="layers"
+          label={t("correspondence.menu.sections", { defaultValue: "Administrative Correspondence" })}
+          items={SECTIONS.map(([path, id, label]) => ({
+            key: id,
+            href: path,
+            icon: SECTION_ICONS[id],
+            active: section === id,
+            label: t(`correspondence.nav.${id}`, { defaultValue: label }),
+          }))}
+        />
       </nav>
 
       {error ? <p className="corr-error">{error}</p> : null}
@@ -1399,136 +1426,164 @@ export default function CorrespondenceCenter({ pathname }) {
               </p>
             ) : null}
             <div className="corr-actions">
-              {!locked ? (
-                <button type="button" className="corr-btn corr-btn--primary" disabled={busy} onClick={() => saveDraft()}>
-                  {t("correspondence.saveDraft", { defaultValue: "Save draft" })}
-                </button>
-              ) : null}
-              {selected?.id ? (
-                <>
-                  {nextActions.includes("pending_approval") ? (
-                    <button type="button" className="corr-btn" disabled={busy} onClick={() => runTransition("pending_approval")}>
-                      {t("correspondence.submit", { defaultValue: "Submit for approval" })}
-                    </button>
-                  ) : null}
-                  {nextActions.includes("approved") ? (
-                    <button type="button" className="corr-btn corr-btn--primary" disabled={busy} onClick={() => runTransition("approved")}>
-                      {t("correspondence.approve", { defaultValue: "Approve" })}
-                    </button>
-                  ) : null}
-                  {nextActions.includes("draft") && selected.status === "pending_approval" ? (
-                    <button
-                      type="button"
-                      className="corr-btn"
-                      disabled={busy}
-                      onClick={() => setDecision({ action: "revision", target: "draft" })}
-                    >
-                      {t("correspondence.requestRevision", { defaultValue: "Request revision" })}
-                    </button>
-                  ) : null}
-                  {nextActions.includes("signed") ? (
-                    <button type="button" className="corr-btn" disabled={busy} onClick={() => runTransition("signed")}>
-                      {t("correspondence.sign", { defaultValue: "Apply authorized signature" })}
-                    </button>
-                  ) : null}
-                  {nextActions.includes("issued") ? (
-                    <button
-                      type="button"
-                      className="corr-btn"
-                      disabled={busy || Boolean(selected?.issuance_blocked)}
-                      onClick={() => runTransition("issued")}
-                    >
-                      {t("correspondence.issue", { defaultValue: "Issue" })}
-                    </button>
-                  ) : null}
-                  {nextActions.includes("archived") ? (
-                    <button type="button" className="corr-btn" disabled={busy} onClick={() => runTransition("archived")}>
-                      {t("correspondence.archive", { defaultValue: "Archive" })}
-                    </button>
-                  ) : null}
-                  {nextActions.includes("cancelled") ? (
-                    <button
-                      type="button"
-                      className="corr-btn corr-btn--danger"
-                      disabled={busy}
-                      onClick={() =>
-                        setDecision({
-                          action: selected.status === "pending_approval" ? "reject" : "cancelled",
-                          target: "cancelled",
-                        })
-                      }
-                    >
-                      {selected.status === "pending_approval"
-                        ? t("correspondence.reject", { defaultValue: "Reject" })
-                        : t("correspondence.cancel", { defaultValue: "Cancel" })}
-                    </button>
-                  ) : null}
-                </>
-              ) : null}
+              <CorrDropdown
+                id="corr-actions"
+                tone="actions"
+                icon="check-square"
+                label={t("correspondence.menu.actions", { defaultValue: "Document Actions" })}
+                items={[
+                  ...(!locked
+                    ? [{
+                        key: "save",
+                        icon: "file-plus",
+                        disabled: busy,
+                        label: t("correspondence.saveDraft", { defaultValue: "Save draft" }),
+                        onClick: () => saveDraft(),
+                      }]
+                    : []),
+                  ...(selected?.id && nextActions.includes("pending_approval")
+                    ? [{
+                        key: "submit",
+                        icon: "send",
+                        disabled: busy,
+                        label: t("correspondence.submit", { defaultValue: "Submit for approval" }),
+                        onClick: () => runTransition("pending_approval"),
+                      }]
+                    : []),
+                  ...(selected?.id && nextActions.includes("approved")
+                    ? [{
+                        key: "approve",
+                        icon: "check-square",
+                        disabled: busy,
+                        label: t("correspondence.approve", { defaultValue: "Approve" }),
+                        onClick: () => runTransition("approved"),
+                      }]
+                    : []),
+                  ...(selected?.id && nextActions.includes("draft") && selected.status === "pending_approval"
+                    ? [{
+                        key: "revision",
+                        icon: "repeat",
+                        disabled: busy,
+                        label: t("correspondence.requestRevision", { defaultValue: "Request revision" }),
+                        onClick: () => setDecision({ action: "revision", target: "draft" }),
+                      }]
+                    : []),
+                  ...(selected?.id && nextActions.includes("signed")
+                    ? [{
+                        key: "sign",
+                        icon: "badge",
+                        disabled: busy,
+                        label: t("correspondence.sign", { defaultValue: "Apply authorized signature" }),
+                        onClick: () => runTransition("signed"),
+                      }]
+                    : []),
+                  ...(selected?.id && nextActions.includes("issued")
+                    ? [{
+                        key: "issue",
+                        icon: "scroll",
+                        disabled: busy || Boolean(selected?.issuance_blocked),
+                        label: t("correspondence.issue", { defaultValue: "Issue" }),
+                        onClick: () => runTransition("issued"),
+                      }]
+                    : []),
+                  ...(selected?.id && nextActions.includes("archived")
+                    ? [{
+                        key: "archive",
+                        icon: "folder",
+                        disabled: busy,
+                        label: t("correspondence.archive", { defaultValue: "Archive" }),
+                        onClick: () => runTransition("archived"),
+                      }]
+                    : []),
+                  ...(selected?.id && nextActions.includes("cancelled")
+                    ? [{
+                        key: "reject-cancel",
+                        icon: "x-circle",
+                        danger: true,
+                        disabled: busy,
+                        label:
+                          selected.status === "pending_approval"
+                            ? t("correspondence.reject", { defaultValue: "Reject" })
+                            : t("correspondence.cancel", { defaultValue: "Cancel" }),
+                        onClick: () =>
+                          setDecision({
+                            action: selected.status === "pending_approval" ? "reject" : "cancelled",
+                            target: "cancelled",
+                          }),
+                      }]
+                    : []),
+                ]}
+              />
             </div>
             {selected?.id ? (
               <div className="corr-actions corr-actions--tools">
-                <button
-                  type="button"
-                  className="corr-btn"
-                  disabled={busy}
-                  onClick={async () => {
-                    const pdf = await downloadCorrespondencePdf(selected.id);
-                    const url = URL.createObjectURL(pdf.data);
-                    window.open(url, "_blank", "noopener");
-                    setTimeout(() => URL.revokeObjectURL(url), 60000);
-                  }}
-                >
-                  {t("correspondence.previewPdf", { defaultValue: "Preview PDF" })}
-                </button>
-                <button
-                  type="button"
-                  className="corr-btn"
-                  disabled={busy}
-                  onClick={async () => {
-                    const pdf = await downloadCorrespondencePdf(selected.id);
-                    downloadBlob(pdf.data, `${selected.reference}.pdf`);
-                  }}
-                >
-                  {t("correspondence.downloadPdf", { defaultValue: "Download PDF" })}
-                </button>
-                <button
-                  type="button"
-                  className="corr-btn"
-                  disabled={busy}
-                  onClick={async () => {
-                    const word = await downloadCorrespondenceWord(selected.id);
-                    downloadBlob(word.data, `${selected.reference}.doc`);
-                  }}
-                >
-                  {t("correspondence.downloadWord", { defaultValue: "Download Word" })}
-                </button>
-                <button type="button" className="corr-btn" onClick={() => window.print()}>
-                  {t("correspondence.print", { defaultValue: "Print" })}
-                </button>
-                {["approved", "signed", "issued", "archived"].includes(selected.status) ? (
-                  <button
-                    type="button"
-                    className="corr-btn"
-                    disabled={busy}
-                    onClick={openEmailDialog}
-                  >
-                    {t("correspondence.sendEmail", { defaultValue: "Send by Email" })}
-                  </button>
-                ) : null}
-                {["issued", "archived"].includes(selected.status) ? (
-                  <button
-                    type="button"
-                    className="corr-btn"
-                    disabled={busy}
-                    onClick={async () => {
-                      const shared = await shareCorrespondenceDocument(selected.id);
-                      window.prompt("Secure share path", shared.data.share_path);
-                    }}
-                  >
-                    {t("correspondence.share", { defaultValue: "Secure share" })}
-                  </button>
-                ) : null}
+                <CorrDropdown
+                  id="corr-export"
+                  tone="export"
+                  icon="eye"
+                  label={t("correspondence.menu.exports", { defaultValue: "Preview & Export" })}
+                  items={[
+                    {
+                      key: "pdf-preview",
+                      icon: "eye",
+                      disabled: busy,
+                      label: t("correspondence.previewPdf", { defaultValue: "Preview PDF" }),
+                      onClick: async () => {
+                        const pdf = await downloadCorrespondencePdf(selected.id);
+                        const url = URL.createObjectURL(pdf.data);
+                        window.open(url, "_blank", "noopener");
+                        setTimeout(() => URL.revokeObjectURL(url), 60000);
+                      },
+                    },
+                    {
+                      key: "pdf-download",
+                      icon: "download",
+                      disabled: busy,
+                      label: t("correspondence.downloadPdf", { defaultValue: "Download PDF" }),
+                      onClick: async () => {
+                        const pdf = await downloadCorrespondencePdf(selected.id);
+                        downloadBlob(pdf.data, `${selected.reference}.pdf`);
+                      },
+                    },
+                    {
+                      key: "word-download",
+                      icon: "download",
+                      disabled: busy,
+                      label: t("correspondence.downloadWord", { defaultValue: "Download Word" }),
+                      onClick: async () => {
+                        const word = await downloadCorrespondenceWord(selected.id);
+                        downloadBlob(word.data, `${selected.reference}.doc`);
+                      },
+                    },
+                    {
+                      key: "print",
+                      icon: "printer",
+                      label: t("correspondence.print", { defaultValue: "Print" }),
+                      onClick: () => window.print(),
+                    },
+                    ...(["issued", "archived"].includes(selected.status)
+                      ? [{
+                          key: "share",
+                          icon: "link",
+                          disabled: busy,
+                          label: t("correspondence.share", { defaultValue: "Secure share" }),
+                          onClick: async () => {
+                            const shared = await shareCorrespondenceDocument(selected.id);
+                            window.prompt("Secure share path", shared.data.share_path);
+                          },
+                        }]
+                      : []),
+                    ...(["approved", "signed", "issued", "archived"].includes(selected.status)
+                      ? [{
+                          key: "email",
+                          icon: "mail",
+                          disabled: busy,
+                          label: t("correspondence.sendEmail", { defaultValue: "Send by Email" }),
+                          onClick: openEmailDialog,
+                        }]
+                      : []),
+                  ]}
+                />
               </div>
             ) : null}
           </div>
@@ -1593,25 +1648,36 @@ export default function CorrespondenceCenter({ pathname }) {
                 {selected.department || "—"} · {fmtDate(selected.created_at)}
               </p>
               <div className="corr-actions">
-                <button type="button" className="corr-btn corr-btn--primary" disabled={busy} onClick={() => runTransition("approved")}>
-                  {t("correspondence.approve", { defaultValue: "Approve" })}
-                </button>
-                <button
-                  type="button"
-                  className="corr-btn corr-btn--danger"
-                  disabled={busy}
-                  onClick={() => setDecision({ action: "reject", target: "cancelled" })}
-                >
-                  {t("correspondence.reject", { defaultValue: "Reject" })}
-                </button>
-                <button
-                  type="button"
-                  className="corr-btn"
-                  disabled={busy}
-                  onClick={() => setDecision({ action: "revision", target: "draft" })}
-                >
-                  {t("correspondence.requestRevision", { defaultValue: "Request revision" })}
-                </button>
+                <CorrDropdown
+                  id="corr-review-actions"
+                  tone="actions"
+                  icon="check-square"
+                  label={t("correspondence.menu.actions", { defaultValue: "Document Actions" })}
+                  items={[
+                    {
+                      key: "approve",
+                      icon: "check-square",
+                      disabled: busy,
+                      label: t("correspondence.approve", { defaultValue: "Approve" }),
+                      onClick: () => runTransition("approved"),
+                    },
+                    {
+                      key: "revision",
+                      icon: "repeat",
+                      disabled: busy,
+                      label: t("correspondence.requestRevision", { defaultValue: "Request revision" }),
+                      onClick: () => setDecision({ action: "revision", target: "draft" }),
+                    },
+                    {
+                      key: "reject",
+                      icon: "x-circle",
+                      danger: true,
+                      disabled: busy,
+                      label: t("correspondence.reject", { defaultValue: "Reject" }),
+                      onClick: () => setDecision({ action: "reject", target: "cancelled" }),
+                    },
+                  ]}
+                />
               </div>
               <div className="corr-a4 corr-a4--review">
                 <LetterPreview identity={docIdentity || identity} document={selected} stampUrl={stampUrl} />

@@ -1592,7 +1592,12 @@
     "recipientKind.employee": "employee",
     "recipientKind.driver": "driver",
     "recipientKind.courier": "courier",
-    "recipientKind.ambassador": "ambassador"
+    "recipientKind.ambassador": "ambassador",
+    "menu": {
+      "sections": "Administrative Correspondence",
+      "actions": "Document Actions",
+      "exports": "Preview & Export"
+    }
   },
   "driverDocuments": {
     "title": "Driver Documents",
