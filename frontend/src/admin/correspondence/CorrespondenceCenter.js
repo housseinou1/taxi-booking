@@ -1250,14 +1250,16 @@ export default function CorrespondenceCenter({ pathname }) {
                 {t("correspondence.recipient", { defaultValue: "Recipient" })}
                 <input
                   value={draft.recipient_name}
-                  onChange={(event) => setDraft({ ...draft, recipient_name: event.target.value })}
-                  list="corr-recipients"
+                  autoComplete="off"
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      recipient_name: event.target.value,
+                      recipient_kind: "",
+                      recipient_record_id: "",
+                    })
+                  }
                 />
-                <datalist id="corr-recipients">
-                  {recipientOptions.map((row) => (
-                    <option key={row.value} value={row.name} />
-                  ))}
-                </datalist>
               </label>
               <SearchableSelect
                 label={t("correspondence.existingRecord", { defaultValue: "Existing authorized record" })}
@@ -1270,6 +1272,7 @@ export default function CorrespondenceCenter({ pathname }) {
                     recipient_record_id: match?.id ? String(match.id) : "",
                     recipient_name: match?.name || draft.recipient_name,
                     recipient_email: match?.email || draft.recipient_email,
+                    recipient_address: match?.city || draft.recipient_address,
                     city_name: match?.city || draft.city_name,
                   });
                 }}
@@ -1287,7 +1290,12 @@ export default function CorrespondenceCenter({ pathname }) {
                 {t("correspondence.recipientAddress", { defaultValue: "Recipient address" })}
                 <input
                   value={draft.recipient_address}
-                  onChange={(event) => setDraft({ ...draft, recipient_address: event.target.value })}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      recipient_address: event.target.value,
+                    })
+                  }
                 />
               </label>
             </Fieldset>
@@ -1398,10 +1406,10 @@ export default function CorrespondenceCenter({ pathname }) {
               </p>
             ) : null}
             {selected?.issuance_blocked ? (
-              <p className="corr-hint">
+              <p className="corr-missing" role="alert">
                 {t("correspondence.issuanceBlocked", {
                   defaultValue:
-                    "Official issuance of this document is blocked until the NIF and company registration number are stored in Company Information.",
+                    "Official issuance is blocked because the NIF and company registration number are not stored. Open Company Information and save both official numbers. Numbers are never invented.",
                 })}
               </p>
             ) : null}
@@ -1529,7 +1537,7 @@ export default function CorrespondenceCenter({ pathname }) {
                       disabled: busy,
                       label: t("correspondence.previewPdf", { defaultValue: "Preview PDF" }),
                       onClick: async () => {
-                        const pdf = await downloadCorrespondencePdf(selected.id);
+                        const pdf = await downloadCorrespondencePdf(selected.id, { preview: true });
                         const url = URL.createObjectURL(pdf.data);
                         window.open(url, "_blank", "noopener");
                         setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -1680,7 +1688,12 @@ export default function CorrespondenceCenter({ pathname }) {
                 />
               </div>
               <div className="corr-a4 corr-a4--review">
-                <LetterPreview identity={docIdentity || identity} document={selected} stampUrl={stampUrl} />
+                <LetterPreview
+                  identity={docIdentity || identity}
+                  document={selected}
+                  stampUrl={stampUrl}
+                  signatureUrl={signatureUrl}
+                />
               </div>
             </div>
           ) : null}

@@ -144,6 +144,18 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
     def get_issuance_blocked(self, obj):
         return bool(self.get_missing_issuance_fields(obj))
 
+    def validate(self, attrs):
+        from correspondence.recipients import sanitize_recipient_link
+
+        instance = self.instance
+        name = attrs.get("recipient_name", getattr(instance, "recipient_name", ""))
+        kind = attrs.get("recipient_kind", getattr(instance, "recipient_kind", ""))
+        record_id = attrs.get("recipient_record_id", getattr(instance, "recipient_record_id", ""))
+        kind, record_id = sanitize_recipient_link(kind, record_id, name)
+        attrs["recipient_kind"] = kind
+        attrs["recipient_record_id"] = record_id
+        return attrs
+
     def get_versions(self, obj):
         return [
             {

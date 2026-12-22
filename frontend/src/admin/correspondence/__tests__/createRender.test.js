@@ -175,6 +175,28 @@ describe("CorrespondenceCenter create view", () => {
     expect(document.querySelectorAll(".corr-subnav > a").length).toBe(0);
   });
 
+  it("keeps the recipient as free text and does not bind a typed name to a platform record", async () => {
+    render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
+    await waitFor(() => expect(screen.getByText(/Recipient information/i)).toBeInTheDocument());
+    const recipient = screen.getByLabelText(/^Recipient$/i);
+    expect(recipient.tagName).toBe("INPUT");
+    expect(recipient).not.toHaveAttribute("list");
+    expect(document.getElementById("corr-recipients")).toBeNull();
+    fireEvent.change(recipient, { target: { value: "Ministry of Finance" } });
+    expect(recipient).toHaveValue("Ministry of Finance");
+    fireEvent.click(screen.getByRole("button", { name: /Document Actions/i }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Save draft/i }));
+    await waitFor(() =>
+      expect(createCorrespondenceDocument).toHaveBeenCalledWith(
+        expect.objectContaining({
+          recipient_name: "Ministry of Finance",
+          recipient_kind: "",
+          recipient_record_id: "",
+        })
+      )
+    );
+  });
+
   it("shows only status-appropriate actions inside the document dropdown", async () => {
     render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
     await waitFor(() =>

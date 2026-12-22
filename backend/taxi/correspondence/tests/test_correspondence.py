@@ -468,3 +468,38 @@ class CorrespondenceWorkflowTests(TestCase):
             self.assertEqual(response.status_code, 200)
         issued = CorrespondenceDocument.objects.get(pk=internal_pk)
         self.assertEqual(issued.status, DocumentStatus.ISSUED)
+
+    def test_manual_recipient_is_not_linked_to_a_registered_record(self):
+        self.client.force_authenticate(self.hr)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "official_administrative_letter",
+                "subject": "External recipient",
+                "recipient_name": "Banque Centrale",
+                "recipient_kind": "driver",
+                "recipient_record_id": "999999",
+                "body": "Body",
+                "language": "fr",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["recipient_name"], "Banque Centrale")
+        self.assertEqual(created.data["recipient_kind"], "")
+        self.assertEqual(created.data["recipient_record_id"], "")
+
+    def test_stamp_and_signature_previews_are_private(self):
+        self.client.force_authenticate(self.ceo)
+        self._configure_identity()
+        stamp = self.client.get("/correspondence/stamp/preview/")
+        signature = self.client.get("/correspondence/signature/preview/")
+        self.assertEqual(stamp.status_code, 200)
+        self.assertEqual(signature.status_code, 200)
+        self.assertEqual(stamp["Content-Type"], "image/png")
+        self.assertEqual(signature["Content-Type"], "image/png")
+        self.assertIn("private, no-store", stamp["Cache-Control"])
+        self.assertIn("private, no-store", signature["Cache-Control"])
+        self.assertIn("inline", stamp["Content-Disposition"])
+        self.assertIn("inline", signature["Content-Disposition"])

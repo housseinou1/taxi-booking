@@ -399,7 +399,12 @@ def stamp_preview_view(request):
     artwork = stamp_artwork_path()
     if artwork is None:
         raise Http404("Official stamp artwork is not stored on this server.")
-    return FileResponse(open(artwork, "rb"), content_type="image/png")
+    response = FileResponse(open(artwork, "rb"), content_type="image/png")
+    response["Content-Disposition"] = 'inline; filename="company-stamp.png"'
+    response["Cache-Control"] = "private, no-store"
+    response["Pragma"] = "no-cache"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @api_view(["GET"])
@@ -416,7 +421,12 @@ def signature_preview_view(request):
         raise Http404("Official signature artwork is not stored on this server.")
     import io
 
-    return FileResponse(io.BytesIO(artwork), content_type="image/png")
+    response = FileResponse(io.BytesIO(artwork), content_type="image/png")
+    response["Content-Disposition"] = 'inline; filename="ceo-signature.png"'
+    response["Cache-Control"] = "private, no-store"
+    response["Pragma"] = "no-cache"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @api_view(["GET"])
@@ -466,6 +476,13 @@ def documents_view(request):
 
     composed = compose(template_key, language) if template else None
     recipient_name = data.get("recipient_name") or ""
+    from correspondence.recipients import sanitize_recipient_link
+
+    recipient_kind, recipient_record_id = sanitize_recipient_link(
+        data.get("recipient_kind"),
+        data.get("recipient_record_id"),
+        recipient_name,
+    )
     city = data.get("city_name") or "Nouakchott"
 
     def _fill(text: str) -> str:
@@ -485,8 +502,8 @@ def documents_view(request):
         subject=data.get("subject") or (template["subjects"][language] if template else "Lettre officielle"),
         recipient_name=recipient_name,
         recipient_address=data.get("recipient_address") or "",
-        recipient_kind=data.get("recipient_kind") or "",
-        recipient_record_id=str(data.get("recipient_record_id") or ""),
+        recipient_kind=recipient_kind,
+        recipient_record_id=recipient_record_id,
         recipient_email=(data.get("recipient_email") or "").strip(),
         city_name=city,
         place_of_issuance=data.get("place_of_issuance") or identity_for_language(language)["place_of_issuance_display"],
@@ -556,7 +573,12 @@ def document_pdf_view(request, pk: int):
     document = get_object_or_404(_visible_queryset(request.user), pk=pk)
     payload = render_pdf(document)
     response = HttpResponse(payload, content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="{document.reference}.pdf"'
+    preview = str(request.GET.get("preview") or "").strip().lower() in {"1", "true", "yes"}
+    disposition = "inline" if preview else "attachment"
+    response["Content-Disposition"] = f'{disposition}; filename="{document.reference}.pdf"'
+    response["Cache-Control"] = "private, no-store"
+    response["Pragma"] = "no-cache"
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 
@@ -567,6 +589,9 @@ def document_word_view(request, pk: int):
     payload = render_word(document)
     response = HttpResponse(payload, content_type="application/msword")
     response["Content-Disposition"] = f'attachment; filename="{document.reference}.doc"'
+    response["Cache-Control"] = "private, no-store"
+    response["Pragma"] = "no-cache"
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 

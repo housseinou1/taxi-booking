@@ -31,8 +31,11 @@ export const fetchStampPreview = () =>
   authenticatedApi.get(`${base}/stamp/preview/`, { responseType: "blob" });
 export const fetchSignaturePreview = () =>
   authenticatedApi.get(`${base}/signature/preview/`, { responseType: "blob" });
-export const downloadCorrespondencePdf = (id) =>
-  authenticatedApi.get(`${base}/documents/${id}/pdf/`, { responseType: "blob" });
+export const downloadCorrespondencePdf = (id, { preview = false } = {}) =>
+  authenticatedApi.get(`${base}/documents/${id}/pdf/`, {
+    params: preview ? { preview: 1 } : {},
+    responseType: "blob",
+  });
 export const downloadCorrespondenceWord = (id) =>
   authenticatedApi.get(`${base}/documents/${id}/word/`, { responseType: "blob" });
 export const shareCorrespondenceDocument = (id) =>
