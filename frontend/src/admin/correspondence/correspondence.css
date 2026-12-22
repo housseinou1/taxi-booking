@@ -801,7 +801,7 @@
 }
 
 .corr-preview__subject {
-  margin: 12px 0 14px;
+  margin: 12px 0 24px;
   padding: 8px 12px;
   background: var(--corr-soft);
   border-left: 3px solid var(--corr-green);

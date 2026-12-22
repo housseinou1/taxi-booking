@@ -298,27 +298,27 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         # Arabic is never artificially slanted — regular face for RTL documents.
         name_face = font_bold if rtl else font_bolditalic
         info_face = font if rtl else font_italic
-        # Every footer line stays ≥5.4mm above the paper edge so physical
-        # printers (which cannot reach the last ~5mm) never clip it.
+        # Every footer line keeps its glyph bottoms ≥5.5mm above the paper
+        # edge (baselines ≥6.6mm) so physical printers never clip it.
         pdf.setFillColorRGB(*GREEN)
-        pdf.rect(left, 19 * mm, width - 40 * mm, 0.5 * mm, fill=1, stroke=0)
+        pdf.rect(left, 20.2 * mm, width - 40 * mm, 0.5 * mm, fill=1, stroke=0)
         pdf.setFont(name_face, 9)
-        pdf.drawCentredString(width / 2, 15.6 * mm, _shape(identity["legal_name"], rtl))
+        pdf.drawCentredString(width / 2, 16.8 * mm, _shape(identity["legal_name"], rtl))
         pdf.setFont(info_face, 8)
         mark = "\u200e" if rtl else ""
         pdf.drawCentredString(
-            width / 2, 12.2 * mm, _shape(f"{labels['footer_address']} {mark}{identity['address']['fr']}{mark}", rtl)
+            width / 2, 13.4 * mm, _shape(f"{labels['footer_address']} {mark}{identity['address']['fr']}{mark}", rtl)
         )
         pdf.drawCentredString(
             width / 2,
-            8.8 * mm,
+            10 * mm,
             _shape(f"{labels['footer_phone']} {mark}{identity['phone']}{mark}    ·    {labels['footer_email']} {mark}{identity['email']}{mark}", rtl),
         )
         pdf.drawCentredString(
-            width / 2, 5.4 * mm, _shape(f"{labels['footer_website']} {mark}{identity['website']}{mark}", rtl)
+            width / 2, 6.6 * mm, _shape(f"{labels['footer_website']} {mark}{identity['website']}{mark}", rtl)
         )
         pdf.setFont(font, 7)
-        pdf.drawRightString(right, 5.4 * mm, f"Page {page_no}")
+        pdf.drawRightString(right, 6.6 * mm, f"Page {page_no}")
 
     def new_page():
         nonlocal page
@@ -352,7 +352,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         y -= 14
     y -= 4
     draw_aligned(f"{labels['subject']} {document.subject}", y, 11, bold=True)
-    y -= 20
+    y -= 28
     if document.greeting:
         draw_aligned(document.greeting, y, 11)
         y -= 18
@@ -385,7 +385,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     sig_w = 54 * mm
     sig_h = 11.5 * mm
     qr_d = 22 * mm
-    footer_top = 19 * mm
+    footer_top = 20.2 * mm
     block_gap = 10 * mm
 
     def _block_top():
@@ -564,7 +564,7 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
   <td style="text-align:{"left" if document.language == "ar" else "right"}">{escape(place_date)}</td>
 </tr></table>
 <p><strong>{escape(labels['to'])}</strong> {escape(document.recipient_name)}<br>{escape(document.recipient_address)}</p>
-<p><strong>{escape(labels['subject'])} {escape(document.subject)}</strong></p>
+<p style="margin-bottom:6mm"><strong>{escape(labels['subject'])} {escape(document.subject)}</strong></p>
 <p>{escape(document.greeting)}</p>
 <p>{escape(document.body).replace(chr(10), '<br>')}</p>
 <p>{escape(document.closing)}</p>
@@ -623,20 +623,20 @@ def render_blank_letterhead_pdf(language: str = "en") -> bytes:
     info_face = font if language == "ar" else font_italic
     ar = language == "ar"
     pdf.setFillColorRGB(*GREEN)
-    pdf.rect(left, 19 * mm, width - 40 * mm, 0.5 * mm, fill=1, stroke=0)
+    pdf.rect(left, 20.2 * mm, width - 40 * mm, 0.5 * mm, fill=1, stroke=0)
     pdf.setFont(name_face, 9)
-    pdf.drawCentredString(width / 2, 15.6 * mm, _shape(identity["legal_name"], ar))
+    pdf.drawCentredString(width / 2, 16.8 * mm, _shape(identity["legal_name"], ar))
     pdf.setFont(info_face, 8)
     mark = "\u200e" if ar else ""
-    pdf.drawCentredString(width / 2, 12.2 * mm, _shape(f"{labels['footer_address']} {mark}{identity['address']['fr']}{mark}", ar))
+    pdf.drawCentredString(width / 2, 13.4 * mm, _shape(f"{labels['footer_address']} {mark}{identity['address']['fr']}{mark}", ar))
     pdf.drawCentredString(
         width / 2,
-        8.8 * mm,
+        10 * mm,
         _shape(f"{labels['footer_phone']} {mark}{identity['phone']}{mark}    ·    {labels['footer_email']} {mark}{identity['email']}{mark}", ar),
     )
-    pdf.drawCentredString(width / 2, 5.4 * mm, _shape(f"{labels['footer_website']} {mark}{identity['website']}{mark}", ar))
+    pdf.drawCentredString(width / 2, 6.6 * mm, _shape(f"{labels['footer_website']} {mark}{identity['website']}{mark}", ar))
     pdf.setFont(font, 7)
-    pdf.drawRightString(right, 5.4 * mm, "Page 1")
+    pdf.drawRightString(right, 6.6 * mm, "Page 1")
 
     pdf.setTitle(f"{identity['legal_name']} — Official Letterhead")
     pdf.save()
