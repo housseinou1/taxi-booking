@@ -6,7 +6,7 @@ import {
   fetchMultiCityDashboard,
   updateMultiCityProfile,
 } from "./multiCityApi";
-import { operatingCityKey, PRINCIPAL_WORKING_CITY_NAMES } from "../city/majorOperatingCities";
+import { operatingCityKey, MAJOR_OPERATING_CITY_NAMES } from "../city/majorOperatingCities";
 import "../beta/BetaDashboard.css";
 import "./MultiCityOperationsCenter.css";
 
@@ -70,7 +70,7 @@ export default function MultiCityOperationsCenter() {
   const recordedKeys = new Set(cities.map((city) => operatingCityKey(city.name)));
   const displayCities = [
     ...cities,
-    ...PRINCIPAL_WORKING_CITY_NAMES.filter((name) => !recordedKeys.has(operatingCityKey(name))).map((name) => ({
+    ...MAJOR_OPERATING_CITY_NAMES.filter((name) => !recordedKeys.has(operatingCityKey(name))).map((name) => ({
       city_id: `catalog-${name}`,
       name,
       missing: true,
@@ -91,9 +91,9 @@ export default function MultiCityOperationsCenter() {
     await load();
   };
 
-  const handleExport = async () => {
-    const response = await exportMultiCityReport("csv");
-    downloadBlob(response, "multi-city-operations.csv");
+  const handleExport = async (format) => {
+    const response = await exportMultiCityReport(format);
+    downloadBlob(response, format === "pdf" ? "multi-city.pdf" : "multi-city-operations.csv");
   };
 
   if (loading && !data) {
@@ -101,18 +101,56 @@ export default function MultiCityOperationsCenter() {
   }
 
   return (
-    <div className="beta">
+    <div className="beta multicity">
       <header className="beta__header">
         <div className="multicity-toolbar">
+          <label className="multicity-field">
+            <span className="multicity-field__label">Section</span>
+            <select
+              className="multicity-select"
+              value={tab}
+              onChange={(e) => setTab(e.target.value)}
+            >
+              {visibleTabs.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="multicity-field">
+            <span className="multicity-field__label">City</span>
+            <select
+              className="multicity-select"
+              value={selectedCityId}
+              onChange={(e) => setSelectedCityId(e.target.value)}
+            >
+              <option value="">All cities</option>
+              {displayCities.map((city) => (
+                <option key={city.city_id} value={city.city_id} disabled={!!city.missing}>
+                  {city.missing ? city.name : `${city.name} (${city.status})`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="multicity-toolbar__spacer" />
           {permissions.national ? (
-            <>
-              <button type="button" className="beta__btn" onClick={handleExport}>
-                Export CSV
-              </button>
-              <button type="button" className="beta__btn" onClick={() => exportMultiCityReport("pdf").then((r) => downloadBlob(r, "multi-city.pdf"))}>
-                Export PDF
-              </button>
-            </>
+            <select
+              className="multicity-select multicity-select--action"
+              value=""
+              aria-label="Export report"
+              onChange={(e) => {
+                const format = e.target.value;
+                e.target.value = "";
+                if (format) handleExport(format);
+              }}
+            >
+              <option value="" disabled>
+                Export
+              </option>
+              <option value="csv">Export CSV</option>
+              <option value="pdf">Export PDF</option>
+            </select>
           ) : null}
           <button type="button" className="beta__btn" onClick={load}>
             Refresh
@@ -121,30 +159,6 @@ export default function MultiCityOperationsCenter() {
       </header>
 
       {error ? <div className="beta__error">{error}</div> : null}
-
-      <div className="multicity-city-picker">
-        <select value={selectedCityId} onChange={(e) => setSelectedCityId(e.target.value)}>
-          <option value="">All cities</option>
-          {displayCities.map((city) => (
-            <option key={city.city_id} value={city.missing ? city.city_id : city.city_id} disabled={!!city.missing}>
-              {city.missing ? city.name : `${city.name} (${city.status})`}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="multicity-tabs">
-        {visibleTabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`multicity-tab ${tab === item.id ? "multicity-tab--active" : ""}`}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
 
       {tab === "admin" ? (
         <section className="beta__panel finance-table-wrap">

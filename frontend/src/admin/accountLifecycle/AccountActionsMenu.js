@@ -199,8 +199,8 @@ export default function AccountActionsMenu({
     ...extraItems,
     status === "suspended" || status === "deactivated"
       ? { id: "reactivate", label: t("accountLifecycle.reactivate", { defaultValue: "Reactivate Account" }), onClick: () => openDialog("reactivate") }
-      : { id: "suspend", label: t("accountLifecycle.suspend", { defaultValue: "Suspend Account" }), onClick: () => openDialog("suspend") },
-    { id: "deactivate", label: t("accountLifecycle.deactivate", { defaultValue: "Deactivate Account" }), onClick: () => openDialog("deactivate") },
+      : { id: "suspend", label: t("accountLifecycle.suspend", { defaultValue: "Suspend Account" }), danger: true, onClick: () => openDialog("suspend") },
+    { id: "deactivate", label: t("accountLifecycle.deactivate", { defaultValue: "Deactivate Account" }), danger: true, onClick: () => openDialog("deactivate") },
     isCeo ? { id: "remove", label: t("accountLifecycle.remove", { defaultValue: "Remove from Platform" }), danger: true, onClick: () => openDialog("remove") } : null,
     isCeo ? { id: "delete", label: t("accountLifecycle.delete", { defaultValue: "Permanently Delete Account" }), danger: true, onClick: () => openDialog("delete") } : null,
     isCeo ? { id: "anonymize", label: t("accountLifecycle.anonymize", { defaultValue: "Personal-data anonymization" }), danger: true, onClick: () => openDialog("anonymize") } : null,
@@ -228,17 +228,22 @@ export default function AccountActionsMenu({
           dir={isArabic ? "rtl" : "ltr"}
           style={menuStyle}
         >
-          {items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="menuitem"
-              className={item.danger ? "is-danger" : ""}
-              onClick={item.onClick}
-            >
-              {item.label}
-            </button>
-          ))}
+          {items.map((item) => {
+            const blocked = item.action && permissions?.canAction && !permissions.canAction(item.action);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="menuitem"
+                className={item.danger ? "is-danger" : ""}
+                disabled={item.disabled || blocked}
+                title={item.title || (blocked ? t("accountLifecycle.noPermission", { defaultValue: "You do not have permission for this action" }) : undefined)}
+                onClick={() => { setOpen(false); item.onClick(); }}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>,
         document.body
       ) : null}

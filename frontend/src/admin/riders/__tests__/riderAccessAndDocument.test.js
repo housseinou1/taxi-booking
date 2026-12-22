@@ -84,7 +84,8 @@ function renderWithDrawer(overrides = {}) {
   );
   fireEvent.click(screen.getByLabelText(/include test accounts/i));
   const row = screen.getByText("Amina Diallo").closest("tr");
-  fireEvent.click(within(row).getByRole("button", { name: /view details for amina/i }));
+  fireEvent.click(within(row).getByRole("button", { name: /actions amina/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /view profile/i }));
   return utils;
 }
 

@@ -30,12 +30,6 @@ export default function CityOperationsOverview({ onOpenCity: _onOpenCity }) {
               defaultValue: "City performance",
             })}
           </h3>
-          <p className="cmc-hint">
-            {t("cityPerformance.overviewHint", {
-              defaultValue:
-                "Select a city and reporting period to view operational and financial performance.",
-            })}
-          </p>
         </div>
         <label className="cmc-op-test">
           <input

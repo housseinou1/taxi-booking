@@ -256,7 +256,6 @@ export default function BIAnalyticsCenter() {
 
   const renderReports = () => (
     <Section title="Self-Service Reports">
-      <p className="beta__subtitle">Filter by period and city, then export CSV, Excel, or PDF.</p>
       <div className="bi-report-grid">
         {REPORTS.map((report) => (
           <div key={report.id} className="bi-report-card">

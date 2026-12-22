@@ -907,11 +907,6 @@ export default function CityManagementCenter() {
           <h3 className="cmc-hierarchy-title">
             {t("cityManagement.locationService", { defaultValue: "Location & service selection" })}
           </h3>
-          <p className="cmc-hint">
-            {t("cityManagement.locationServiceHint", {
-              defaultValue: "Dependent lists: choose a wilaya, then a city, then a service.",
-            })}
-          </p>
 
           <div className="cmc-hierarchy">
             <SearchableSelect

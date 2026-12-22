@@ -376,7 +376,6 @@ function DriverDocumentsInner({ mode }) {
           </button>
         ))}
       </div>
-      <p className="driver-docs__note">{t("driverDocuments.overlapNote")}</p>
 
       <section className="driver-docs__toolbar" aria-label={t("driverDocuments.filters")}>
         <label className="driver-docs__search">

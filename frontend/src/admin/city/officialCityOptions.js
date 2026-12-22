@@ -4,7 +4,6 @@ import { useOptionalPermissions } from "../permissions/PermissionContext";
 import {
   MAJOR_OPERATING_CITY_NAMES,
   operatingCityKey,
-  PRINCIPAL_WORKING_CITY_NAMES,
 } from "./majorOperatingCities";
 
 export const ALL_CITIES_VALUE = "";
@@ -30,9 +29,9 @@ function filterAuthorizedNames(names, permissions) {
   return names.filter((name) => allowedKeys.has(operatingCityKey(name)));
 }
 
-/** 13 principal cities for Driver/Courier working-city selectors. */
+/** All 14 approved operating locations for Admin city filters (includes Toulel). */
 export function officialCityNamesForAccess(permissions) {
-  return filterAuthorizedNames(PRINCIPAL_WORKING_CITY_NAMES, permissions);
+  return filterAuthorizedNames(MAJOR_OPERATING_CITY_NAMES, permissions);
 }
 
 /** All 14 approved operating locations (includes Toulel) for Admin City Performance. */

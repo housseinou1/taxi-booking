@@ -201,7 +201,6 @@ export default function AttendanceManagementCenter() {
         <div>
           <span>{t("group")}</span>
           <h2>{t("attendanceOnly")}</h2>
-          <p>{t("attLead")}</p>
         </div>
         <div className="attendance__filters">
           <label>
@@ -335,7 +334,6 @@ export default function AttendanceManagementCenter() {
 
         <section className="attendance__card">
           <h3>{t("officeMethods")}</h3>
-          <p className="attendance__meta">{t("qrNote")}</p>
           <label>
             <span>{t("tabletNumber")}</span>
             <input
@@ -473,9 +471,6 @@ export default function AttendanceManagementCenter() {
       {tab === "corrections" ? (
         <>
           <h3>{t("at_reqCorrection")}</h3>
-          <p className="attendance__meta">
-            {t("at_corrNote")}
-          </p>
           <div className="attendance__clock-row">
             <label>
               <span>{t("at_workDate")}</span>
@@ -650,9 +645,6 @@ export default function AttendanceManagementCenter() {
       {tab === "schedules" ? (
         <>
           <h3>{t("at_assign")}</h3>
-          <p className="attendance__meta">
-            {t("at_scheduleNote")}
-          </p>
           <div className="attendance__clock-row">
             <label>
               <span>{t("at_employeeNumber")}</span>
@@ -769,9 +761,6 @@ export default function AttendanceManagementCenter() {
      {tab === "exports" ? (
         <>
           <h3>{t("at_exportsTitle")}</h3>
-          <p className="attendance__meta">
-            {t("at_exportsNote")}
-          </p>
           <div className="attendance__actions">
             {[
               [t("at_exDaily"), { format: "csv" }],

@@ -7,7 +7,6 @@ import {
   Select,
   StatusChip,
 } from "../components/library";
-import AdminActionGuard from "../components/guards/AdminActionGuard";
 import { formatTimestamp } from "../components/library/utils/formatters";
 import { recordMatchesCity, useOfficialCityFilterOptions } from "../city/officialCityOptions";
 import DriverDetailsDrawer from "./DriverDetailsDrawer";
@@ -92,9 +91,9 @@ function DriverCell({ driver, getFileUrl }) {
  * add a second layer there. No action ever fires on render. There is NO delete
  * action anywhere — permanent deletion is intentionally not surfaced.
  *
- * Every MUTATING control (Approve / Reject / Suspend) is RBAC-gated via
- * AdminActionGuard (action key "drivers.edit", mode="disable"); Details is a
- * plain button. CSV export is RBAC-gated through the DataTable export toolbar.
+ * Every MUTATING control (Approve / Reject / Suspend) is RBAC-gated via the
+ * AccountActionsMenu action key "drivers.edit" (rendered disabled). CSV export
+ * is RBAC-gated through the DataTable export toolbar.
  */
 export default function DriversManagement({
   drivers = [],
@@ -326,37 +325,6 @@ export default function DriversManagement({
     const label = row.driver_name || row.email;
     return (
       <div className="drivers-actions">
-        <button
-          type="button"
-          className="admin-lib-btn drivers-details-btn"
-          aria-label={`View details for ${label}`}
-          onClick={() => setSelectedDriver(row)}
-        >
-          Details
-        </button>
-        <AdminActionGuard action="drivers.edit" mode="disable">
-          <button
-            type="button"
-            className="admin-lib-btn admin-lib-btn--ghost"
-            disabled={!canApprove}
-            title={approveDisabledReason}
-            aria-label={`Approve ${label}`}
-            onClick={() => handleApprove(row)}
-          >
-            Approve
-          </button>
-        </AdminActionGuard>
-        <AdminActionGuard action="drivers.edit" mode="disable">
-          <button
-            type="button"
-            className="admin-lib-btn admin-lib-btn--ghost"
-            disabled={!canReject}
-            aria-label={`Reject ${label}`}
-            onClick={() => handleReject(row)}
-          >
-            Reject
-          </button>
-        </AdminActionGuard>
         <AccountActionsMenu
           userId={row.user_id}
           name={label}
@@ -365,6 +333,31 @@ export default function DriversManagement({
           onChanged={() => {
             if (typeof onRefresh === "function") onRefresh();
           }}
+          extraItems={[
+            {
+              id: "documents",
+              label: "View documents",
+              onClick: () => {
+                window.location.href = "/admin/driver-documents";
+              },
+            },
+            {
+              id: "approve",
+              label: "Approve registration",
+              action: "drivers.edit",
+              disabled: !canApprove,
+              title: approveDisabledReason,
+              onClick: () => handleApprove(row),
+            },
+            {
+              id: "reject",
+              label: "Reject registration",
+              action: "drivers.edit",
+              disabled: !canReject,
+              danger: true,
+              onClick: () => handleReject(row),
+            },
+          ]}
         />
       </div>
     );

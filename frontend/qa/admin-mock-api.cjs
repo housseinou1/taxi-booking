@@ -40,6 +40,34 @@ const SHARE_ANALYTICS = {
 };
 const SHARE_CHART = { share_volume: [], economy_volume: [], labels: [] };
 
+const APPROVED_CITY_PROFILES = [
+  "Nouakchott", "Nouadhibou", "Rosso", "Atar", "Kaédi", "Kiffa", "Néma",
+  "Aïoun", "Aleg", "Tidjikja", "Sélibaby", "Zouérat", "Akjoujt", "Toulel",
+].map((name, index) => ({
+  city_id: index + 1,
+  name,
+  status: "active",
+  timezone: "Africa/Nouakchott",
+  currency: "MRU",
+  service_zones: [],
+  operations_manager_email: null,
+  finance_manager_email: null,
+  support_manager_email: null,
+}));
+
+const MULTI_CITY_DASHBOARD = {
+  permissions: { national: true, operations: true, finance: true, city_admin: true },
+  city_administration: APPROVED_CITY_PROFILES,
+  cities: [],
+  ceo_overview: {
+    national_revenue: 0,
+    active_city_count: 14,
+    pilot_city_count: 0,
+    revenue_by_city: [],
+    cities_requiring_attention: [],
+  },
+};
+
 function mockFulfill(route, permissions) {
   const req = route.request();
   const rt = req.resourceType();
@@ -153,6 +181,14 @@ function mockFulfill(route, permissions) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify(SHARE_ANALYTICS),
+    });
+  }
+
+  if (p.includes("/operations/multi-city/")) {
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(MULTI_CITY_DASHBOARD),
     });
   }
 

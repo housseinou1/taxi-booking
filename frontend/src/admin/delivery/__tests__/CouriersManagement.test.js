@@ -180,7 +180,8 @@ test("navigates to the courier details page for the selected courier", async () 
   render(<CouriersManagement />);
   await screen.findByText("Moussa Coura");
 
-  fireEvent.click(screen.getAllByRole("button", { name: "View" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: /actions moussa coura/i })[0]);
+  fireEvent.click(screen.getByRole("menuitem", { name: /view profile/i }));
 
   expect(window.location.assign).toHaveBeenCalledWith("/admin/delivery/couriers/11");
 });

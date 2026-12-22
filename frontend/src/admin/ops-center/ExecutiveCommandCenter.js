@@ -214,7 +214,6 @@ export default function ExecutiveCommandCenter() {
     <div className="ecc">
       <header className="ecc__header">
         <h1 className="ecc__title">Executive Command Center</h1>
-        <p className="ecc__subtitle">Security · Audit · Support · Documents · Actions</p>
       </header>
 
       <nav className="ecc__tabs" aria-label="Command center sections">

@@ -5,11 +5,11 @@ import {
 } from "../officialCityOptions";
 
 describe("officialCityNamesForAccess", () => {
-  it("gives the CEO every principal regional city", () => {
+  it("gives the CEO every approved operating location", () => {
     const names = officialCityNamesForAccess({ role: "ceo", national_city_access: true });
-    expect(names).toHaveLength(13);
+    expect(names).toHaveLength(14);
     expect(names).toContain("Nouakchott");
-    expect(names).not.toContain("Toulel");
+    expect(names).toContain("Toulel");
   });
 
   it("includes Toulel in the 14 operating locations for City Performance", () => {

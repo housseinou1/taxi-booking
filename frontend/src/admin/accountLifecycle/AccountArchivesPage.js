@@ -51,7 +51,6 @@ export default function AccountArchivesPage({ domain }) {
       <header>
         <p>YALA TECHNOLOGIES – MAURITANIA SUARL</p>
         <h2>{t("accountLifecycle.archivesTitle", { defaultValue: "Account archives" })}</h2>
-        <p>{t("accountLifecycle.archivesLead", { defaultValue: "Removed accounts are archived here and excluded from active operational lists." })}</p>
       </header>
       {error ? <AlertBanner tone="danger">{error}</AlertBanner> : null}
       <div className="account-archives__filters">

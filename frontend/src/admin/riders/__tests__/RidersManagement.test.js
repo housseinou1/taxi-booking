@@ -180,9 +180,12 @@ test("error state is surfaced", () => {
 test("Approve is disabled for an already-approved rider, Reject disabled for a rejected rider", () => {
   renderModule();
   const aminaRow = screen.getByText("Amina Diallo").closest("tr");
-  expect(within(aminaRow).getByRole("button", { name: /approve verification for amina/i })).toBeDisabled();
+  fireEvent.click(within(aminaRow).getByRole("button", { name: /actions amina/i }));
+  expect(screen.getByRole("menuitem", { name: /approve registration/i })).toBeDisabled();
+  fireEvent.click(within(aminaRow).getByRole("button", { name: /actions amina/i }));
   const mamadouRow = screen.getByText("Mamadou Sy").closest("tr");
-  expect(within(mamadouRow).getByRole("button", { name: /reject verification for mamadou/i })).toBeDisabled();
+  fireEvent.click(within(mamadouRow).getByRole("button", { name: /actions mamadou/i }));
+  expect(screen.getByRole("menuitem", { name: /reject registration/i })).toBeDisabled();
 });
 
 test("Approve calls the injected handler immediately (its own confirm lives in the handler)", () => {
@@ -190,7 +193,8 @@ test("Approve calls the injected handler immediately (its own confirm lives in t
   renderModule({ onApproveRider });
   fireEvent.click(screen.getByLabelText(/include test accounts/i));
   const pendingRow = screen.getByText("Test Rider").closest("tr");
-  fireEvent.click(within(pendingRow).getByRole("button", { name: /approve verification for test rider/i }));
+  fireEvent.click(within(pendingRow).getByRole("button", { name: /actions test rider/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /approve registration/i }));
   expect(onApproveRider).toHaveBeenCalledWith(2);
 });
 
@@ -199,7 +203,8 @@ test("Reject routes through the reason-prompting injected handler", () => {
   renderModule({ onRejectRider });
   fireEvent.click(screen.getByLabelText(/include test accounts/i));
   const pendingRow = screen.getByText("Test Rider").closest("tr");
-  fireEvent.click(within(pendingRow).getByRole("button", { name: /reject verification for test rider/i }));
+  fireEvent.click(within(pendingRow).getByRole("button", { name: /actions test rider/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /reject registration/i }));
   expect(onRejectRider).toHaveBeenCalledWith(2);
 });
 
@@ -229,10 +234,11 @@ test("permanent delete stays inside the Actions menu", () => {
   expect(screen.getByRole("menuitem", { name: /permanently delete account/i })).toBeInTheDocument();
 });
 
-test("row Details opens the details drawer", () => {
+test("row View Profile opens the details drawer", () => {
   renderModule();
   const aminaRow = screen.getByText("Amina Diallo").closest("tr");
-  fireEvent.click(within(aminaRow).getByRole("button", { name: /view details for amina/i }));
+  fireEvent.click(within(aminaRow).getByRole("button", { name: /actions amina/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /view profile/i }));
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
@@ -241,7 +247,8 @@ test("suspending from inside the drawer keeps a single modal surface (no stackin
   renderModule({ onBlockUser });
   // Open the details drawer for Amina.
   const aminaRow = screen.getByText("Amina Diallo").closest("tr");
-  fireEvent.click(within(aminaRow).getByRole("button", { name: /view details for amina/i }));
+  fireEvent.click(within(aminaRow).getByRole("button", { name: /actions amina/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /view profile/i }));
   expect(screen.getByRole("dialog")).toBeInTheDocument(); // drawer only
 
   // Click "Suspend account" inside the drawer.

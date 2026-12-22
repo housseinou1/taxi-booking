@@ -39,13 +39,47 @@
   cursor: pointer;
 }
 
-.account-actions__menu button:hover,
-.account-actions__menu button:focus {
+.account-actions__menu button:hover:not(:disabled),
+.account-actions__menu button:focus:not(:disabled) {
   background: #f4efe0;
+}
+
+.account-actions__menu button:disabled {
+  color: #8a948c;
+  cursor: not-allowed;
 }
 
 .account-actions__menu button.is-danger {
   color: #b42318;
+}
+
+.account-actions__menu button.is-danger:disabled {
+  color: #d7a49f;
+}
+
+/* Dark mode — match the admin-shell dropdown surface. */
+[data-admin-theme="dark"] .account-actions__menu {
+  background: #064e3b;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+}
+
+[data-admin-theme="dark"] .account-actions__menu button {
+  color: #ffffff;
+}
+
+[data-admin-theme="dark"] .account-actions__menu button:hover:not(:disabled),
+[data-admin-theme="dark"] .account-actions__menu button:focus:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+[data-admin-theme="dark"] .account-actions__menu button.is-danger {
+  color: #ffb4ab;
+}
+
+[data-admin-theme="dark"] .account-actions__menu button:disabled {
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .account-dialog-backdrop {

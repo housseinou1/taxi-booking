@@ -146,7 +146,7 @@ function DashboardBody() {
 
   return (
     <>
-      <PageHeader title={t("hr-dashboard")} lead={t("dashLead")}>
+      <PageHeader title={t("hr-dashboard")}>
         <button type="button" className="yala-hr__btn yala-hr__btn--ghost" onClick={load}>
           {t("refresh")}
         </button>

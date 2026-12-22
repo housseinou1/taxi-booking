@@ -312,19 +312,19 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
           filters={filtersNode}
           rowActions={(row) => (
             <div className="drivers-actions">
-              <button
-                type="button"
-                className="admin-lib-btn admin-lib-btn--ghost"
-                onClick={() => openCourier(row.id)}
-              >
-                View
-              </button>
               <AccountActionsMenu
                 userId={row.user_id}
                 name={row.name || row.email}
                 row={row}
                 onViewProfile={() => openCourier(row.id)}
                 onChanged={load}
+                extraItems={[
+                  {
+                    id: "documents",
+                    label: "View documents",
+                    onClick: () => openCourier(row.id),
+                  },
+                ]}
               />
             </div>
           )}

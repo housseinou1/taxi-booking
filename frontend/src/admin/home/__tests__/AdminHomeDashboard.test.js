@@ -140,7 +140,7 @@ describe("real values", () => {
 
   it("never claims a trend it cannot compute on tiles without a revenue series", () => {
     render(<AdminHomeDashboard embedded />);
-    expect(screen.getAllByText(/Trend unavailable/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Trend unavailable/)).toBeNull();
   });
 
   it("shows the executive three-column chart row and order status column when embedded", () => {
@@ -163,7 +163,7 @@ describe("empty states", () => {
     useAdminHomeData.mockReturnValue(loaded());
     render(<AdminHomeDashboard embedded />);
     expect(screen.getByText(/New Registrations/)).toBeTruthy();
-    expect(screen.getAllByText(NO_DATA_LABEL).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 
   it("shows an empty activity state when the timeline is empty", () => {

@@ -267,32 +267,6 @@ export default function RidersManagement({
     const canReject = row.rider_status !== "rejected";
     return (
       <div className="riders-actions">
-        <button
-          type="button"
-          className="admin-lib-btn admin-lib-btn--ghost"
-          aria-label={`View details for ${row.full_name || row.email}`}
-          onClick={() => setSelectedRider(row)}
-        >
-          Details
-        </button>
-        <button
-          type="button"
-          className="admin-lib-btn admin-lib-btn--ghost"
-          disabled={!canApprove}
-          aria-label={`Approve verification for ${row.full_name || row.email}`}
-          onClick={() => handleApprove(row)}
-        >
-          Approve
-        </button>
-        <button
-          type="button"
-          className="admin-lib-btn admin-lib-btn--ghost"
-          disabled={!canReject}
-          aria-label={`Reject verification for ${row.full_name || row.email}`}
-          onClick={() => handleReject(row)}
-        >
-          Reject
-        </button>
         <AccountActionsMenu
           userId={row.id}
           name={row.full_name || row.email}
@@ -301,6 +275,21 @@ export default function RidersManagement({
           onChanged={() => {
             if (typeof onRefresh === "function") onRefresh();
           }}
+          extraItems={[
+            {
+              id: "approve",
+              label: "Approve registration",
+              disabled: !canApprove,
+              onClick: () => handleApprove(row),
+            },
+            {
+              id: "reject",
+              label: "Reject registration",
+              disabled: !canReject,
+              danger: true,
+              onClick: () => handleReject(row),
+            },
+          ]}
         />
       </div>
     );

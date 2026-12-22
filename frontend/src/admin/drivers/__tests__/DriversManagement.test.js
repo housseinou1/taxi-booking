@@ -256,9 +256,12 @@ test("error state is surfaced", () => {
 test("Approve disabled for an approved driver, Reject disabled for a rejected driver", () => {
   renderModule();
   const amadouRow = screen.getByText("Amadou Ba").closest("tr");
-  expect(within(amadouRow).getByRole("button", { name: /approve amadou/i })).toBeDisabled();
+  fireEvent.click(within(amadouRow).getByRole("button", { name: /actions amadou/i }));
+  expect(screen.getByRole("menuitem", { name: /approve registration/i })).toBeDisabled();
+  fireEvent.click(within(amadouRow).getByRole("button", { name: /actions amadou/i }));
   const moussaRow = screen.getByText("Moussa Diop").closest("tr");
-  expect(within(moussaRow).getByRole("button", { name: /reject moussa/i })).toBeDisabled();
+  fireEvent.click(within(moussaRow).getByRole("button", { name: /actions moussa/i }));
+  expect(screen.getByRole("menuitem", { name: /reject registration/i })).toBeDisabled();
 });
 
 test("Approve stays enabled and calls the handler for a signed, eligible pending driver", () => {
@@ -266,9 +269,10 @@ test("Approve stays enabled and calls the handler for a signed, eligible pending
   const onApproveDriver = jest.fn();
   renderModule({ onApproveDriver });
   const pendingRow = screen.getByText("Fatou Sow").closest("tr");
-  const approveBtn = within(pendingRow).getByRole("button", { name: /approve fatou/i });
-  expect(approveBtn).not.toBeDisabled();
-  fireEvent.click(approveBtn);
+  fireEvent.click(within(pendingRow).getByRole("button", { name: /actions fatou/i }));
+  const approveItem = screen.getByRole("menuitem", { name: /approve registration/i });
+  expect(approveItem).not.toBeDisabled();
+  fireEvent.click(approveItem);
   expect(onApproveDriver).toHaveBeenCalledWith(2);
 });
 
@@ -292,13 +296,14 @@ test("Approve is DISABLED in the table for a pending driver with an incomplete s
   };
   renderModule({ drivers: [UNSIGNED], onApproveDriver });
   const row = screen.getByText("Unsigned Driver").closest("tr");
-  const approveBtn = within(row).getByRole("button", { name: /approve unsigned/i });
-  expect(approveBtn).toBeDisabled();
-  // A disabled button does not invoke the handler.
-  fireEvent.click(approveBtn);
+  fireEvent.click(within(row).getByRole("button", { name: /actions unsigned/i }));
+  const approveItem = screen.getByRole("menuitem", { name: /approve registration/i });
+  expect(approveItem).toBeDisabled();
+  // A disabled menu item does not invoke the handler.
+  fireEvent.click(approveItem);
   expect(onApproveDriver).not.toHaveBeenCalled();
-  // Clear explanation is exposed via the button title.
-  expect(approveBtn).toHaveAttribute(
+  // Clear explanation is exposed via the item title.
+  expect(approveItem).toHaveAttribute(
     "title",
     expect.stringMatching(/complete the electronic signature in the Yala Driver app/i)
   );
@@ -308,7 +313,8 @@ test("Reject routes through the reason-prompting injected handler", () => {
   const onRejectDriver = jest.fn();
   renderModule({ onRejectDriver });
   const pendingRow = screen.getByText("Fatou Sow").closest("tr");
-  fireEvent.click(within(pendingRow).getByRole("button", { name: /reject fatou/i }));
+  fireEvent.click(within(pendingRow).getByRole("button", { name: /actions fatou/i }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /reject registration/i }));
   expect(onRejectDriver).toHaveBeenCalledWith(2);
 });
 
@@ -347,11 +353,11 @@ test("permanent delete stays inside the Actions menu", () => {
   expect(screen.getByRole("menuitem", { name: /permanently delete account/i })).toBeInTheDocument();
 });
 
-test("row Details opens the details drawer", () => {
+test("the Actions menu exposes View documents for the selected driver", () => {
   renderModule();
   const amadouRow = screen.getByText("Amadou Ba").closest("tr");
-  fireEvent.click(within(amadouRow).getByRole("button", { name: /view details for amadou/i }));
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  fireEvent.click(within(amadouRow).getByRole("button", { name: /actions amadou/i }));
+  expect(screen.getByRole("menuitem", { name: /view documents/i })).toBeInTheDocument();
 });
 
 test("the Actions menu exposes View Profile for the selected driver", () => {

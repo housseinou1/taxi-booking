@@ -55,17 +55,6 @@ export function Icon({ name, className = "" }) {
 
 export const NO_DATA_LABEL = "Not enough data yet";
 
-function formatLiveTime(iso) {
-  if (!iso) return "—";
-  try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "—";
-    return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  } catch {
-    return "—";
-  }
-}
-
 /** Mauritania flag as inline SVG — emoji flags do not render on Windows Chrome. */
 export function MauritaniaFlag({ className = "yah-flag" }) {
   return (
@@ -83,7 +72,7 @@ export function MauritaniaFlag({ className = "yah-flag" }) {
 /** Renders a number, or the honest no-data label. Never a fabricated figure. */
 export function Value({ value, suffix }) {
   if (value === null || value === undefined) {
-    return <span className="yah-kpi__nodata">{NO_DATA_LABEL}</span>;
+    return <span className="yah-kpi__nodata">—</span>;
   }
   return (
     <>
@@ -158,7 +147,7 @@ function RevenueSparkline({ points, loading }) {
     return <div className="yah-chart__skel" />;
   }
   if (!points.length) {
-    return <Empty text="No revenue series for this period in the API response." />;
+    return <Empty text="—" />;
   }
   const values = points.map((p) => Number(p.revenue) || 0);
   const max = Math.max(...values, 1);
@@ -215,7 +204,7 @@ function MiniSparkline({ points, tone = "green" }) {
 function OrdersDonut({ mix, loading }) {
   if (loading) return <div className="yah-donut yah-donut--skel" />;
   if (!mix || mix.total <= 0) {
-    return <Empty text="No completed ride or delivery totals returned for the mix chart." />;
+    return <Empty text="—" />;
   }
   const { rides, deliveries, total, ridesPct, delPct } = mix;
   const rideAngle = (rides / total) * 360;
@@ -240,10 +229,10 @@ function OrdersDonut({ mix, loading }) {
       </svg>
       <div className="yah-donut__legend">
         <div>
-          <span className="yah-dot yah-dot--rides" /> Rides: {rides} ({ridesPct != null ? `${ridesPct}%` : NO_DATA_LABEL})
+          <span className="yah-dot yah-dot--rides" /> Rides: {rides} ({ridesPct != null ? `${ridesPct}%` : "—"})
         </div>
         <div>
-          <span className="yah-dot yah-dot--del" /> Deliveries: {deliveries} ({delPct != null ? `${delPct}%` : NO_DATA_LABEL})
+          <span className="yah-dot yah-dot--del" /> Deliveries: {deliveries} ({delPct != null ? `${delPct}%` : "—"})
         </div>
         <div className="yah-donut__total">Total completed: {total}</div>
       </div>
@@ -296,7 +285,6 @@ export default function AdminHomeDashboard({
   });
 
   const setNotifications = permCtx?.setNotifications;
-  const needsStrongAuth = permCtx?.permissions?.security?.totp_confirmed === false;
 
   useEffect(() => {
     if (!setNotifications) return;
@@ -556,6 +544,16 @@ export default function AdminHomeDashboard({
               <span className="yah-exec-range">
                 {rangeLabel}
               </span>
+              {embedded ? (
+                <button
+                  type="button"
+                  className="yah-live-bar__refresh"
+                  onClick={() => data.reload()}
+                  disabled={data.loading || data.refreshing}
+                >
+                  {data.refreshing ? "Refreshing…" : "Refresh"}
+                </button>
+              ) : null}
               {canExportExecutive ? (
                 <button type="button" className="yah-btn-export" onClick={handleExport} disabled={exporting || data.loading}>
                   <Icon name="download" />
@@ -564,58 +562,6 @@ export default function AdminHomeDashboard({
               ) : null}
             </div>
           </header>
-
-          {embedded ? (
-            <div className="yah-live-bar" role="status" aria-live="polite">
-              <div className="yah-live-bar__left">
-                <span className={`yah-live-pill${data.live?.connected ? " is-live" : ""}`}>
-                  <span className="yah-live-pill__dot" aria-hidden="true" />
-                  {data.live?.connected
-                    ? "Live operations channel"
-                    : `Secure refresh every ${(data.live?.pollMs || 30000) / 1000}s`}
-                </span>
-                {permCtx?.permissions?.feature_flags?.session_timeout ? (
-                  <span className="yah-live-bar__session" title="Idle sessions are signed out for staff safety">
-                    <Icon name="shield" />
-                    Session guard active
-                  </span>
-                ) : null}
-                {data.refreshing ? <span className="yah-live-bar__sync">Syncing…</span> : null}
-              </div>
-              <div className="yah-live-bar__right">
-                <span className="yah-live-bar__time">
-                  Last sync {formatLiveTime(data.live?.lastUpdatedAt)}
-                  {data.live?.serverGeneratedAt ? (
-                    <>
-                      {" "}
-                      · API snapshot {formatLiveTime(data.live.serverGeneratedAt)}
-                    </>
-                  ) : null}
-                </span>
-                <button
-                  type="button"
-                  className="yah-live-bar__refresh"
-                  onClick={() => data.reload()}
-                  disabled={data.loading || data.refreshing}
-                >
-                  Refresh now
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          {needsStrongAuth ? (
-            <div className="yah-secure-banner" role="alert">
-              <Icon name="shield" />
-              <div>
-                <strong>Enable strong authentication</strong>
-                <p>
-                  Protect this workstation with an authenticator app (TOTP) before approvals or payouts.{" "}
-                  <a href="/admin/security">Open Security Console</a>
-                </p>
-              </div>
-            </div>
-          ) : null}
 
           {exportMsg ? <p className="yah-export-msg">{exportMsg}</p> : null}
 
@@ -652,9 +598,7 @@ export default function AdminHomeDashboard({
                           <span className="yah-kpi__pulse" />
                           Live
                         </span>
-                      ) : (
-                        <span className="yah-kpi__nodata">Trend unavailable — not enough data yet</span>
-                      )}
+                      ) : null}
                     </div>
                   </article>
                 ))}
@@ -742,14 +686,14 @@ export default function AdminHomeDashboard({
               {data.loading ? (
                 <Loading rows={4} />
               ) : !data.cityPerformance?.length ? (
-                <Empty text="No city revenue recorded for this period." />
+                <Empty text="—" />
               ) : (
                 <div className="yah-city-bars">
                   {data.cityPerformance.map((c) => (
                     <div className="yah-city-bar" key={c.id || c.name}>
                       <div className="yah-city-bar__head">
                         <span>{c.name}</span>
-                        <span className="yah-city-bar__pct">{c.pct != null ? `${c.pct}%` : NO_DATA_LABEL}</span>
+                        <span className="yah-city-bar__pct">{c.pct != null ? `${c.pct}%` : "—"}</span>
                       </div>
                       <div className="yah-city-bar__track">
                         <span className="yah-city-bar__fill" style={{ width: `${Math.min(c.pct || 0, 100)}%` }} />
