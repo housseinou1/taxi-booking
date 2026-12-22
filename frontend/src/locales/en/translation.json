@@ -1461,7 +1461,7 @@
     "saveTemplate": "Save custom template",
     "registerIncoming": "Register incoming correspondence",
     "saveIncoming": "Save incoming record",
-    "confirmTransition": "Confirm this official action? The company stamp is applied automatically on approval; the signature requires separate authorization.",
+    "confirmTransition": "Confirm this official action? The company stamp is applied automatically on approval and your authorized signature is applied automatically at issuance.",
     "identityLead": "The official letterhead is fixed. NIF and company registration stay configurable and hidden until the official documents are available. The Founder & CEO can store them here without a new deployment. Official issuance of documents that require these numbers is blocked until both values are stored. Numbers are never invented.",
     "issuanceBlocked": "Official issuance of this document is blocked until the NIF and company registration number are stored in Company Information.",
     "identityReadOnly": "Only the Founder & CEO can update the NIF and company registration number.",
@@ -1507,7 +1507,7 @@
     "bodyEn": "English body",
     "bodyFr": "French body",
     "bodyAr": "Arabic body",
-    "authHint": "The official company stamp is applied automatically on approval. The authorized signature requires a separate authorized action.",
+    "authHint": "The official company stamp is applied automatically on approval. Your authorized signature is applied automatically at issuance.",
     "decisionReason": "Decision reason",
     "previewPdf": "Preview PDF",
     "downloadWord": "Download Word",
@@ -1597,7 +1597,11 @@
       "sections": "Administrative Correspondence",
       "actions": "Document Actions",
       "exports": "Preview & Export"
-    }
+    },
+    "approvalBlocked": "Approval is blocked. Missing information:",
+    "issueBlocked": "Issuance is blocked. Missing information:",
+    "missing.nif": "company NIF (tax identifier) — save it in Company Information",
+    "missing.registration_number": "company registration number — save it in Company Information"
   },
   "driverDocuments": {
     "title": "Driver Documents",

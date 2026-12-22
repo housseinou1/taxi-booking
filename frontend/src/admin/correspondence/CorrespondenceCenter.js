@@ -81,7 +81,7 @@ const PAGE_SIZE = 25;
 const NEXT_ACTIONS = {
   draft: ["pending_approval", "cancelled"],
   pending_approval: ["approved", "draft", "cancelled"],
-  approved: ["signed", "cancelled"],
+  approved: ["issued", "cancelled"],
   signed: ["issued", "cancelled"],
   issued: ["archived"],
   archived: [],
@@ -530,8 +530,8 @@ export default function CorrespondenceCenter({ pathname }) {
           defaultValue:
             status === "approved"
               ? `Confirm approval for ${selected.reference}? The official company stamp is applied automatically.`
-              : status === "signed"
-                ? `Confirm signature for ${selected.reference}? The authorized signature is applied only after this authorization.`
+              : status === "issued"
+                ? `Confirm issuance for ${selected.reference}? Your authorized signature is applied automatically.`
                 : `Confirm ${status.replace("_", " ")} for ${selected.reference}?`,
         })
       );
@@ -544,7 +544,21 @@ export default function CorrespondenceCenter({ pathname }) {
       setDraft({ ...emptyDraft(), ...response.data });
       setDecision(null);
     } catch (err) {
-      setError(apiErrorMessage(err, { resource: "Correspondence" }));
+      // The backend reports machine-stable missing-field keys — render each one
+      // in the selected interface language instead of a raw English payload.
+      const missing = err?.response?.data?.missing_fields;
+      if (Array.isArray(missing) && missing.length) {
+        const items = missing
+          .map((key) => t(`correspondence.missing.${key}`, { defaultValue: String(key).replace(/_/g, " ") }))
+          .join(" · ");
+        const lead = t(
+          status === "issued" ? "correspondence.issueBlocked" : "correspondence.approvalBlocked",
+          { defaultValue: status === "issued" ? "Issuance is blocked. Missing:" : "Approval is blocked. Missing:" }
+        );
+        setError(`${lead} ${items}.`);
+      } else {
+        setError(apiErrorMessage(err, { resource: "Correspondence" }));
+      }
     } finally {
       setBusy(false);
     }
@@ -1395,7 +1409,7 @@ export default function CorrespondenceCenter({ pathname }) {
               <p className="corr-hint corr-form__full">
                 {t("correspondence.authHint", {
                   defaultValue:
-                    "The official company stamp is applied automatically on approval. The authorized signature requires a separate authorized action.",
+                    "The official company stamp is applied automatically on approval. Your authorized signature is applied automatically at issuance.",
                 })}
               </p>
             </Fieldset>
@@ -1474,15 +1488,6 @@ export default function CorrespondenceCenter({ pathname }) {
                         disabled: busy,
                         label: t("correspondence.requestRevision", { defaultValue: "Request revision" }),
                         onClick: () => setDecision({ action: "revision", target: "draft" }),
-                      }]
-                    : []),
-                  ...(selected?.id && nextActions.includes("signed")
-                    ? [{
-                        key: "sign",
-                        icon: "badge",
-                        disabled: busy,
-                        label: t("correspondence.sign", { defaultValue: "Apply authorized signature" }),
-                        onClick: () => runTransition("signed"),
                       }]
                     : []),
                   ...(selected?.id && nextActions.includes("issued")

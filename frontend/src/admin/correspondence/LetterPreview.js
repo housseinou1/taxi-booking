@@ -2,11 +2,11 @@ import React from "react";
 import QRCode from "react-qr-code";
 
 const META_LABELS = {
-  en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Official signature will be applied automatically upon authorized issuance", signatureApplied: "Authorized signature applied", stampReserved: "Official company stamp will be applied automatically upon approval", stampApplied: "Official company stamp applied", invalidated: "CANCELLED — INVALID DOCUMENT", footerAddress: "Address:", footerPhone: "Telephone:", footerEmail: "Email:", footerWebsite: "Website:", verification: "Document authenticity verification",
+  en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Official signature will be applied automatically upon authorized issuance", signatureApplied: "Authorized signature applied", stampReserved: "Official company stamp will be applied automatically upon approval", stampApplied: "Official company stamp applied", invalidated: "CANCELLED — INVALID DOCUMENT", preliminary: "DRAFT — NOT ISSUED", footerAddress: "Address:", footerPhone: "Telephone:", footerEmail: "Email:", footerWebsite: "Website:", verification: "Document authenticity verification",
     statuses: { draft: "Draft", pending_approval: "Pending approval", approved: "Approved", signed: "Signed", issued: "Issued", archived: "Archived", cancelled: "Cancelled" } },
-  fr: { reference: "Référence :", date: "Date :", place: "Lieu :", to: "À l'attention de :", subject: "Objet :", attachments: "Pièces jointes :", signatureReserved: "La signature officielle sera apposée automatiquement à l'émission autorisée", signatureApplied: "Signature autorisée apposée", stampReserved: "Le cachet officiel sera apposé automatiquement à l'approbation", stampApplied: "Cachet officiel de l'entreprise apposé", invalidated: "ANNULÉ — DOCUMENT INVALIDE", footerAddress: "Adresse :", footerPhone: "Téléphone :", footerEmail: "Courriel :", footerWebsite: "Site web :", verification: "Vérification de l'authenticité du document",
+  fr: { reference: "Référence :", date: "Date :", place: "Lieu :", to: "À l'attention de :", subject: "Objet :", attachments: "Pièces jointes :", signatureReserved: "La signature officielle sera apposée automatiquement à l'émission autorisée", signatureApplied: "Signature autorisée apposée", stampReserved: "Le cachet officiel sera apposé automatiquement à l'approbation", stampApplied: "Cachet officiel de l'entreprise apposé", invalidated: "ANNULÉ — DOCUMENT INVALIDE", preliminary: "BROUILLON — NON ÉMIS", footerAddress: "Adresse :", footerPhone: "Téléphone :", footerEmail: "Courriel :", footerWebsite: "Site web :", verification: "Vérification de l'authenticité du document",
     statuses: { draft: "Brouillon", pending_approval: "En attente de validation", approved: "Approuvé", signed: "Signé", issued: "Émis", archived: "Archivé", cancelled: "Annulé" } },
-  ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "سيتم تطبيق التوقيع الرسمي تلقائيًا عند الإصدار المعتمد", signatureApplied: "تم التوقيع المعتمد", stampReserved: "سيتم تطبيق ختم الشركة الرسمي تلقائيًا عند الاعتماد", stampApplied: "تم ختم الشركة الرسمي", invalidated: "ملغى — وثيقة غير صالحة", footerAddress: "العنوان:", footerPhone: "الهاتف:", footerEmail: "البريد الإلكتروني:", footerWebsite: "الموقع الإلكتروني:", verification: "التحقق من صحة الوثيقة",
+  ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "سيتم تطبيق التوقيع الرسمي تلقائيًا عند الإصدار المعتمد", signatureApplied: "تم التوقيع المعتمد", stampReserved: "سيتم تطبيق ختم الشركة الرسمي تلقائيًا عند الاعتماد", stampApplied: "تم ختم الشركة الرسمي", invalidated: "ملغى — وثيقة غير صالحة", preliminary: "مسودة — غير صادرة", footerAddress: "العنوان:", footerPhone: "الهاتف:", footerEmail: "البريد الإلكتروني:", footerWebsite: "الموقع الإلكتروني:", verification: "التحقق من صحة الوثيقة",
     statuses: { draft: "مسودة", pending_approval: "في انتظار الاعتماد", approved: "معتمد", signed: "موقَّع", issued: "صادر", archived: "مؤرشف", cancelled: "ملغى" } },
 };
 
@@ -33,9 +33,13 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
   const lang = ["en", "fr", "ar"].includes(document?.language) ? document.language : "en";
   const labels = META_LABELS[lang];
   const invalidated = document?.status === "cancelled";
+  const preliminary = !invalidated && !["issued", "archived"].includes(document?.status || "");
   return (
     <article className="corr-preview" dir={rtl ? "rtl" : "ltr"} aria-label="Letter preview">
       {invalidated ? <div className="corr-preview__watermark" aria-hidden="true">{labels.invalidated}</div> : null}
+      {!invalidated && preliminary ? (
+        <div className="corr-preview__watermark corr-preview__watermark--draft" aria-hidden="true">{labels.preliminary}</div>
+      ) : null}
       <header className="corr-preview__head">
         <img src="/yala-technologies-mauritania-logo.png" alt="YALA Technologies" className="corr-preview__logo" />
         <div className="corr-preview__headtext">

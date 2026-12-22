@@ -246,6 +246,42 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertTrue(verify.data["authentic"])
         self.assertNotIn("body", verify.data)
 
+    def test_approved_document_issues_directly_with_automatic_signature(self):
+        self.client.force_authenticate(self.hr)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "official_administrative_letter",
+                "subject": "Direct issuance",
+                "recipient_name": "Ministry of Finance",
+                "body": "Body text.",
+                "language": "fr",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        pk = created.data["id"]
+        self.client.post(
+            f"/correspondence/documents/{pk}/transition/", {"status": "pending_approval"}, format="json"
+        )
+        self._configure_identity()
+        self.client.force_authenticate(self.ceo)
+        approved = self.client.post(
+            f"/correspondence/documents/{pk}/transition/", {"status": "approved"}, format="json"
+        )
+        self.assertEqual(approved.status_code, 200)
+        self.assertTrue(approved.data["stamp_applied"])
+        self.assertFalse(approved.data["signature_applied"])
+        # No separate signing step: issuance applies the signature automatically.
+        issued = self.client.post(
+            f"/correspondence/documents/{pk}/transition/", {"status": "issued"}, format="json"
+        )
+        self.assertEqual(issued.status_code, 200)
+        self.assertTrue(issued.data["signature_applied"])
+        self.assertTrue(issued.data["stamp_applied"])
+        self.assertEqual(issued.data["status"], "issued")
+
     def test_signature_is_not_applied_on_create(self):
         self.client.force_authenticate(self.ceo)
         created = self.client.post(

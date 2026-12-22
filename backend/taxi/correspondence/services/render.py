@@ -133,10 +133,28 @@ INVALIDATED_LABEL = {
     "ar": "ملغى — وثيقة غير صالحة",
 }
 
+# Preliminary documents — drafts, pending approval, approved and signed —
+# are exportable for review, but must never look like a final issued letter.
+PRELIMINARY_LABEL = {
+    "en": "DRAFT — NOT ISSUED",
+    "fr": "BROUILLON — NON ÉMIS",
+    "ar": "مسودة — غير صادرة",
+}
+
 
 def _is_invalidated(document: CorrespondenceDocument) -> bool:
     """Cancelled/rejected documents must never look like valid stamped letters."""
     return document.status in {DocumentStatus.CANCELLED}
+
+
+def _is_preliminary(document: CorrespondenceDocument) -> bool:
+    """Only issued/archived letters are final; everything before issuance —
+    including approved and signed — is a preliminary draft."""
+    return document.status not in {
+        DocumentStatus.ISSUED,
+        DocumentStatus.ARCHIVED,
+        DocumentStatus.CANCELLED,
+    }
 
 
 def _stamp_visible(document: CorrespondenceDocument) -> bool:
@@ -255,17 +273,24 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             pdf.drawString(left, y, rendered)
 
     def header():
-        if _is_invalidated(document):
+        if _is_invalidated(document) or _is_preliminary(document):
             pdf.saveState()
             try:
                 pdf.setFillAlpha(0.12)
             except Exception:
                 pass
-            pdf.setFillColorRGB(0.82, 0.11, 0.12)
+            if _is_invalidated(document):
+                pdf.setFillColorRGB(0.82, 0.11, 0.12)
+                label = INVALIDATED_LABEL.get(document.language, INVALIDATED_LABEL["en"])
+            else:
+                # Muted neutral tone — a draft marking must be legible without
+                # masquerading as the red invalidation banner.
+                pdf.setFillColorRGB(0.32, 0.40, 0.36)
+                label = PRELIMINARY_LABEL.get(document.language, PRELIMINARY_LABEL["en"])
             pdf.setFont(font_bold, 56)
             pdf.translate(width / 2, height / 2)
             pdf.rotate(45)
-            pdf.drawCentredString(0, 0, _shape(INVALIDATED_LABEL.get(document.language, INVALIDATED_LABEL["en"]), rtl))
+            pdf.drawCentredString(0, 0, _shape(label, rtl))
             pdf.restoreState()
         logo = _logo_path()
         if logo:
@@ -501,6 +526,12 @@ def render_word(document: CorrespondenceDocument) -> bytes:
             '<p style="border:3px solid #D01C1F;color:#D01C1F;font-weight:700;'
             'font-size:20px;text-align:center;padding:10px;letter-spacing:2px">'
             f'{escape(INVALIDATED_LABEL.get(document.language, INVALIDATED_LABEL["en"]))}</p>'
+        )
+    elif _is_preliminary(document):
+        invalidated_banner = (
+            '<p style="border:2px solid #6b7280;color:#4b5563;font-weight:700;'
+            'font-size:15px;text-align:center;padding:7px;letter-spacing:1.5px">'
+            f'{escape(PRELIMINARY_LABEL.get(document.language, PRELIMINARY_LABEL["en"]))}</p>'
         )
     stamp_markup = ""
     if stamp_img:

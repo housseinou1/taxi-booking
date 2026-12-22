@@ -176,7 +176,11 @@
 
 .corr-dropdown__item:disabled,
 .corr-dropdown__item[aria-disabled="true"] {
-  opacity: 0.5;
+  /* Muted but readable — the reason an action is unavailable is shown
+     beside it (blocked issuance) or via the field alerts above. */
+  color: var(--corr-muted);
+  background: var(--corr-soft);
+  opacity: 1;
   cursor: not-allowed;
 }
 
@@ -393,8 +397,25 @@
 }
 
 .corr-btn:disabled {
-  opacity: 0.55;
+  /* Muted but readable — never fade to invisible. */
+  color: var(--corr-muted);
+  background: var(--corr-soft);
+  border-color: var(--corr-line);
+  opacity: 1;
   cursor: not-allowed;
+}
+
+.corr-dropdown--sections .corr-dropdown__trigger:disabled,
+.corr-dropdown--actions .corr-dropdown__trigger:disabled {
+  background: var(--corr-soft);
+  border-color: var(--corr-line);
+}
+
+.admin-shell .corr-root .corr-dropdown--sections .corr-dropdown__trigger:disabled,
+.admin-shell .corr-root .corr-dropdown--sections .corr-dropdown__trigger:disabled *,
+.admin-shell .corr-root .corr-dropdown--actions .corr-dropdown__trigger:disabled,
+.admin-shell .corr-root .corr-dropdown--actions .corr-dropdown__trigger:disabled * {
+  color: var(--corr-muted) !important;
 }
 
 .corr-btn--primary {
@@ -800,6 +821,12 @@
   white-space: nowrap;
   pointer-events: none;
   z-index: 1;
+}
+
+/* Draft watermark — neutral tone, distinct from the red invalidation banner */
+.corr-preview__watermark--draft {
+  color: rgba(75, 85, 99, 0.16);
+  font-size: 38px;
 }
 
 .corr-preview__head {

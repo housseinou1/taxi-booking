@@ -46,7 +46,10 @@ from security.services.audit_service import log_audit
 
 
 def _error(exc: WorkflowError):
-    return Response({"detail": str(exc)}, status=exc.status)
+    payload = {"detail": str(exc)}
+    if getattr(exc, "fields", None):
+        payload["missing_fields"] = exc.fields
+    return Response(payload, status=exc.status)
 
 
 def _parse_issued_on(value):

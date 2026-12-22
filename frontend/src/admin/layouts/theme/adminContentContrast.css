@@ -713,10 +713,12 @@ body[data-admin-theme="dark"] .admin-shell {
 }
 
 /* 8) Ops-live filter pills — white text fails on mid-tone Tailwind colours;
-      deepen the active fills. */
+      dark ink on the bright status fill keeps >=4.5:1 on every colour. */
 .admin-shell .ops-live__filter-btn.is-active {
-  color: #ffffff !important;
-  filter: brightness(0.58) saturate(1.4);
+  color: #0b1220 !important;
+}
+.admin-shell .ops-live__filter-btn.is-active .ops-live__filter-dot {
+  background: #0b1220 !important;
 }
 
 /* 9) Misc dark-chrome labels that sit on dark panels. */
@@ -794,10 +796,19 @@ body[data-admin-theme="dark"] .admin-shell {
   color: #004225 !important;
 }
 
-/* 12) Correspondence trigger + primary CTA text. */
-.admin-shell .corr-root .corr-dropdown__trigger,
-.admin-shell .corr-root .corr-dropdown__trigger * {
+/* 12) Correspondence trigger + primary CTA text.
+   Sections/actions triggers sit on the corporate green background — white text.
+   The export trigger sits on a white surface — it must keep green text or it
+   becomes invisible. Disabled triggers stay readable via opacity, not colour. */
+.admin-shell .corr-root .corr-dropdown--sections .corr-dropdown__trigger,
+.admin-shell .corr-root .corr-dropdown--sections .corr-dropdown__trigger *,
+.admin-shell .corr-root .corr-dropdown--actions .corr-dropdown__trigger,
+.admin-shell .corr-root .corr-dropdown--actions .corr-dropdown__trigger * {
   color: #f8faf5 !important;
+}
+.admin-shell .corr-root .corr-dropdown--export .corr-dropdown__trigger,
+.admin-shell .corr-root .corr-dropdown--export .corr-dropdown__trigger * {
+  color: #006233 !important;
 }
 .admin-shell .corr-root .corr-btn--primary,
 .admin-shell .corr-root a.corr-btn--primary {
@@ -856,12 +867,15 @@ body[data-admin-theme="dark"] .admin-shell {
   color: #004225 !important;
 }
 
-/* 18) KPI variant icons keep their dark status hue on pale tiles. */
+/* 18) KPI variant icons keep their dark status hue on pale tiles; the icon
+      chip needs a solid tint — gradient card surfaces defeat measurement. */
 .admin-shell .admin-kpi--warning .admin-kpi__icon {
   color: #92400e !important;
+  background: #fef3c7 !important;
 }
 .admin-shell .admin-kpi--danger .admin-kpi__icon {
   color: #991b1b !important;
+  background: #fee2e2 !important;
 }
 
 /* 19) HR module (dark chrome) — labels/headings that modules paint red/dark

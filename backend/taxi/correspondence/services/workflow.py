@@ -19,9 +19,10 @@ from security.services.audit_service import log_audit
 
 
 class WorkflowError(Exception):
-    def __init__(self, message: str, status: int = 400):
+    def __init__(self, message: str, status: int = 400, fields: list[str] | None = None):
         super().__init__(message)
         self.status = status
+        self.fields = fields or []
 
 
 def _actor_name(user) -> str:
@@ -35,7 +36,10 @@ ALLOWED = {
         DocumentStatus.DRAFT,
         DocumentStatus.CANCELLED,
     },
-    DocumentStatus.APPROVED: {DocumentStatus.SIGNED, DocumentStatus.CANCELLED},
+    # Approved documents may be issued directly: the authorized CEO signature
+    # is applied automatically at issuance — no separate signing step is
+    # required. SIGNED remains a valid intermediate for in-flight documents.
+    DocumentStatus.APPROVED: {DocumentStatus.SIGNED, DocumentStatus.ISSUED, DocumentStatus.CANCELLED},
     DocumentStatus.SIGNED: {DocumentStatus.ISSUED, DocumentStatus.CANCELLED},
     DocumentStatus.ISSUED: {DocumentStatus.ARCHIVED},
     DocumentStatus.ARCHIVED: set(),
@@ -75,6 +79,21 @@ def missing_document_fields(document: CorrespondenceDocument) -> list[str]:
         if field != "attachments_note" and ("{" in value or "}" in value):
             missing.append(f"{field} (unresolved placeholder)")
     return missing
+
+
+def missing_document_field_keys(document: CorrespondenceDocument) -> list[str]:
+    """Machine-stable keys for the same defects — the admin UI maps each key
+    to a professional, interface-language explanation. Keys: ``<field>`` for
+    empty mandatory fields, ``<field>_placeholders`` for leftover [template
+    instructions] and ``<field>_tokens`` for unresolved {merge fields}."""
+    keys = [field for field in REQUIRED_LETTER_FIELDS if not (getattr(document, field, "") or "").strip()]
+    for field in _CONTENT_FIELDS:
+        value = getattr(document, field, "") or ""
+        if _BRACKET_PLACEHOLDER.search(value):
+            keys.append(f"{field}_placeholders")
+        if field != "attachments_note" and ("{" in value or "}" in value):
+            keys.append(f"{field}_tokens")
+    return keys
 
 
 def record_version(document: CorrespondenceDocument, user) -> None:
@@ -122,6 +141,7 @@ def transition(
             raise WorkflowError(
                 f"Cannot approve an incomplete document. Missing: {', '.join(incomplete)}.",
                 409,
+                fields=missing_document_field_keys(document),
             )
 
     if target == DocumentStatus.PENDING_APPROVAL and not can_edit_correspondence(user):
@@ -157,8 +177,8 @@ def transition(
 
     if target == DocumentStatus.APPROVED:
         # The official company stamp is applied automatically on authorized
-        # approval — no separate stamping action exists. The signature is NOT
-        # applied here; it still requires the dedicated authorized action.
+        # approval — no separate stamping action exists. The signature is
+        # applied automatically at authorized issuance.
         if not identity_is_complete():
             missing = ", ".join(missing_mandatory_company_fields())
             raise WorkflowError(
@@ -194,6 +214,7 @@ def transition(
             raise WorkflowError(
                 f"Cannot issue an incomplete document. Missing: {', '.join(incomplete)}.",
                 409,
+                fields=missing_document_field_keys(document),
             )
         if not identity_is_complete():
             missing = ", ".join(missing_mandatory_company_fields())
@@ -245,6 +266,7 @@ def transition(
             raise WorkflowError(
                 f"Official issuance is blocked until mandatory company identifiers are stored ({missing}).",
                 409,
+                fields=missing_identifiers,
             )
         document.issued_at = timezone.now()
 
