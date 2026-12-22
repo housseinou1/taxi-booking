@@ -1462,7 +1462,7 @@
     "registerIncoming": "Enregistrer une correspondance entrante",
     "saveIncoming": "Enregistrer le courrier entrant",
     "confirmTransition": "Confirmer cette action officielle ? Le cachet de la société est apposé automatiquement à l'approbation et votre signature autorisée est apposée automatiquement à l'émission.",
-    "identityLead": "L'en-tête officiel est fixe. Le NIF et le numéro d'immatriculation restent configurables et masqués jusqu'à réception des documents officiels. Le Fondateur et Directeur Général peut les enregistrer ici sans nouveau déploiement. L'émission officielle des documents qui exigent ces numéros est bloquée jusqu'à ce que les deux valeurs soient enregistrées. Aucun numéro n'est inventé.",
+    "identityLead": "L'en-tête officiel est fixe. Le NIF et le numéro d'immatriculation restent configurables et masqués jusqu'à réception des documents officiels. Le Fondateur et Directeur Général peut les enregistrer ici sans nouveau déploiement ; une fois enregistrés, ils apparaissent sur les lettres officielles émises. L'émission n'est pas bloquée en leur absence. Aucun numéro n'est inventé.",
     "issuanceBlocked": "L'émission officielle de ce document est bloquée jusqu'à l'enregistrement du NIF et du numéro d'immatriculation dans Informations de l'entreprise.",
     "identityReadOnly": "Seul le Fondateur et Directeur Général peut mettre à jour le NIF et le numéro d'immatriculation.",
     "identitySaved": "Informations de l'entreprise enregistrées. Le NIF et l'immatriculation n'apparaissent sur l'en-tête qu'après leur enregistrement.",

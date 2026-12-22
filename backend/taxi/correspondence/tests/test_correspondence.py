@@ -28,11 +28,7 @@ class CorrespondenceWorkflowTests(TestCase):
         self.outsider = User.objects.create_user("out-corr@test.local", password="x", is_staff=True)
         self.admin = _user("admin-corr@test.local", "Administrator")
 
-    def _configure_identity(self):
-        CompanyIdentitySettings.objects.update_or_create(
-            pk=1,
-            defaults={"nif": "TEST-NIF-0001", "registration_number": "TEST-RC-0001"},
-        )
+    def _stage_signature(self):
         # Issuance requires the official signature artwork to exist — stage one.
         import io
 
@@ -46,6 +42,13 @@ class CorrespondenceWorkflowTests(TestCase):
         IdCardOfficialSettings.objects.update_or_create(
             pk=1, defaults={"ceo_signature_key": key}
         )
+
+    def _configure_identity(self):
+        CompanyIdentitySettings.objects.update_or_create(
+            pk=1,
+            defaults={"nif": "TEST-NIF-0001", "registration_number": "TEST-RC-0001"},
+        )
+        self._stage_signature()
 
     def test_reference_format_and_uniqueness(self):
         first = allocate_reference("hr")
@@ -418,7 +421,7 @@ class CorrespondenceWorkflowTests(TestCase):
         loaded = self.client.get("/correspondence/identity/")
         self.assertEqual(loaded.data["registration_number"], "CEO-RC-100")
 
-    def test_internal_documents_can_issue_without_identifiers_and_letterhead_hides_them(self):
+    def test_documents_can_issue_without_identifiers_and_letterhead_hides_them(self):
         identity = identity_for_language("en")
         document = CorrespondenceDocument(
             reference="YALA-ADM-2026-000099",
@@ -461,23 +464,20 @@ class CorrespondenceWorkflowTests(TestCase):
         )
         self.assertEqual(created.status_code, 201)
         self.assertTrue(created.data["requires_company_identifiers"])
-        self.assertTrue(created.data["issuance_blocked"])
+        self.assertFalse(created.data["issuance_blocked"])
         pk = created.data["id"]
-        for status in ("pending_approval", "approved", "signed"):
+        self._stage_signature()
+        for status in ("pending_approval", "approved", "issued"):
             response = self.client.post(
                 f"/correspondence/documents/{pk}/transition/",
                 {"status": status},
                 format="json",
             )
             self.assertEqual(response.status_code, 200)
-        blocked = self.client.post(
-            f"/correspondence/documents/{pk}/transition/",
-            {"status": "issued"},
-            format="json",
-        )
-        self.assertEqual(blocked.status_code, 409)
-        signed = CorrespondenceDocument.objects.get(pk=pk)
-        self.assertEqual(signed.status, DocumentStatus.SIGNED)
+        issued = CorrespondenceDocument.objects.get(pk=pk)
+        self.assertEqual(issued.status, DocumentStatus.ISSUED)
+        self.assertTrue(issued.stamp_applied)
+        self.assertTrue(issued.signature_applied)
 
         internal = self.client.post(
             "/correspondence/documents/",

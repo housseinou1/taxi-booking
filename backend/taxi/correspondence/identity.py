@@ -108,9 +108,10 @@ def document_requires_company_identifiers(document) -> bool:
 
 
 def issuance_blocked_for_document(document) -> list[str]:
-    if not document_requires_company_identifiers(document):
-        return []
-    return missing_registration_identifiers()
+    # CEO directive: NIF and company registration are optional — issuance is
+    # never blocked while they are unstored. They are still saved via Company
+    # Information and rendered on the letterhead once configured.
+    return []
 
 
 def letterhead_identifier_line(identity: dict | None = None) -> str:

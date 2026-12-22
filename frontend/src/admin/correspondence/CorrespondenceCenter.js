@@ -966,7 +966,7 @@ export default function CorrespondenceCenter({ pathname }) {
               <p className="corr-hint">
                 {t("correspondence.identityLead", {
                   defaultValue:
-                    "NIF and company registration stay configurable and hidden until the official documents are available. The Founder & CEO can store them here without a new deployment. Official issuance of documents that require these numbers is blocked until both values are stored. Numbers are never invented.",
+                    "NIF and company registration stay configurable and hidden until the official documents are available. The Founder & CEO can store them here without a new deployment; once saved, they appear on issued official letters. Issuance is not blocked while they are absent. Numbers are never invented.",
                 })}
               </p>
               <form className="corr-form" onSubmit={saveIdentity}>
