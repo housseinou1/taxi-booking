@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from django.utils import timezone
 
 from correspondence.identity import (
@@ -57,12 +59,21 @@ def snapshot_document(document: CorrespondenceDocument) -> dict:
 
 REQUIRED_LETTER_FIELDS = ("recipient_name", "subject", "greeting", "body", "closing")
 
+# Square-bracketed template instructions — e.g. "[Add any programme details …]"
+# or "[date de fin]" — must never survive into an official letter.
+_BRACKET_PLACEHOLDER = re.compile(r"\[[^\]\n]{2,}\]")
+_CONTENT_FIELDS = ("subject", "greeting", "body", "closing", "attachments_note")
+
 
 def missing_document_fields(document: CorrespondenceDocument) -> list[str]:
-    """Letter fields that must be filled before official issuance."""
+    """Letter fields that must be filled before approval, signing or issuance."""
     missing = [field for field in REQUIRED_LETTER_FIELDS if not (getattr(document, field, "") or "").strip()]
-    if "[state" in (document.body or "") or "[describe" in (document.body or "") or "[indiquer" in (document.body or "") or "[صف" in (document.body or "") or "[اذكر" in (document.body or ""):
-        missing.append("body_placeholders")
+    for field in _CONTENT_FIELDS:
+        value = getattr(document, field, "") or ""
+        if _BRACKET_PLACEHOLDER.search(value):
+            missing.append(f"{field} (unresolved template instructions)")
+        if field != "attachments_note" and ("{" in value or "}" in value):
+            missing.append(f"{field} (unresolved placeholder)")
     return missing
 
 
@@ -103,6 +114,15 @@ def transition(
             raise WorkflowError("CEO authorization is required for this official document.", 403)
         if not can_approve_correspondence(user) and not can_apply_ceo_signature(user):
             raise WorkflowError("Only authorized personnel may approve or issue documents.", 403)
+        # Incomplete letters — missing fields, unresolved merge tokens or
+        # leftover [template instructions] — may never be approved, signed
+        # or issued as official correspondence.
+        incomplete = missing_document_fields(document)
+        if incomplete:
+            raise WorkflowError(
+                f"Cannot approve an incomplete document. Missing: {', '.join(incomplete)}.",
+                409,
+            )
 
     if target == DocumentStatus.PENDING_APPROVAL and not can_edit_correspondence(user):
         raise WorkflowError("You cannot submit this document.", 403)

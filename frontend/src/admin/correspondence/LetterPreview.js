@@ -1,10 +1,32 @@
 import React from "react";
+import QRCode from "react-qr-code";
 
 const META_LABELS = {
-  en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Official signature will be applied automatically upon authorized issuance", signatureApplied: "Authorized signature applied", stampReserved: "Official company stamp will be applied automatically upon approval", stampApplied: "Official company stamp applied", invalidated: "CANCELLED — INVALID DOCUMENT", footerAddress: "Address:", footerPhone: "Telephone:", footerEmail: "Email:", footerWebsite: "Website:" },
-  fr: { reference: "Référence :", date: "Date :", place: "Lieu :", to: "À l'attention de :", subject: "Objet :", attachments: "Pièces jointes :", signatureReserved: "La signature officielle sera apposée automatiquement à l'émission autorisée", signatureApplied: "Signature autorisée apposée", stampReserved: "Le cachet officiel sera apposé automatiquement à l'approbation", stampApplied: "Cachet officiel de l'entreprise apposé", invalidated: "ANNULÉ — DOCUMENT INVALIDE", footerAddress: "Adresse :", footerPhone: "Téléphone :", footerEmail: "Courriel :", footerWebsite: "Site web :" },
-  ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "سيتم تطبيق التوقيع الرسمي تلقائيًا عند الإصدار المعتمد", signatureApplied: "تم التوقيع المعتمد", stampReserved: "سيتم تطبيق ختم الشركة الرسمي تلقائيًا عند الاعتماد", stampApplied: "تم ختم الشركة الرسمي", invalidated: "ملغى — وثيقة غير صالحة", footerAddress: "العنوان:", footerPhone: "الهاتف:", footerEmail: "البريد الإلكتروني:", footerWebsite: "الموقع الإلكتروني:" },
+  en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Official signature will be applied automatically upon authorized issuance", signatureApplied: "Authorized signature applied", stampReserved: "Official company stamp will be applied automatically upon approval", stampApplied: "Official company stamp applied", invalidated: "CANCELLED — INVALID DOCUMENT", footerAddress: "Address:", footerPhone: "Telephone:", footerEmail: "Email:", footerWebsite: "Website:", verification: "Document authenticity verification",
+    statuses: { draft: "Draft", pending_approval: "Pending approval", approved: "Approved", signed: "Signed", issued: "Issued", archived: "Archived", cancelled: "Cancelled" } },
+  fr: { reference: "Référence :", date: "Date :", place: "Lieu :", to: "À l'attention de :", subject: "Objet :", attachments: "Pièces jointes :", signatureReserved: "La signature officielle sera apposée automatiquement à l'émission autorisée", signatureApplied: "Signature autorisée apposée", stampReserved: "Le cachet officiel sera apposé automatiquement à l'approbation", stampApplied: "Cachet officiel de l'entreprise apposé", invalidated: "ANNULÉ — DOCUMENT INVALIDE", footerAddress: "Adresse :", footerPhone: "Téléphone :", footerEmail: "Courriel :", footerWebsite: "Site web :", verification: "Vérification de l'authenticité du document",
+    statuses: { draft: "Brouillon", pending_approval: "En attente de validation", approved: "Approuvé", signed: "Signé", issued: "Émis", archived: "Archivé", cancelled: "Annulé" } },
+  ar: { reference: "المرجع:", date: "التاريخ:", place: "المكان:", to: "إلى:", subject: "الموضوع:", attachments: "المرفقات:", signatureReserved: "سيتم تطبيق التوقيع الرسمي تلقائيًا عند الإصدار المعتمد", signatureApplied: "تم التوقيع المعتمد", stampReserved: "سيتم تطبيق ختم الشركة الرسمي تلقائيًا عند الاعتماد", stampApplied: "تم ختم الشركة الرسمي", invalidated: "ملغى — وثيقة غير صالحة", footerAddress: "العنوان:", footerPhone: "الهاتف:", footerEmail: "البريد الإلكتروني:", footerWebsite: "الموقع الإلكتروني:", verification: "التحقق من صحة الوثيقة",
+    statuses: { draft: "مسودة", pending_approval: "في انتظار الاعتماد", approved: "معتمد", signed: "موقَّع", issued: "صادر", archived: "مؤرشف", cancelled: "ملغى" } },
 };
+
+const MONTHS = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+  ar: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+};
+
+function placeDateLine(document, lang, fallbackPlace) {
+  const iso = String(document?.issued_on || "").slice(0, 10);
+  const place = document?.place_of_issuance || fallbackPlace || "Nouakchott";
+  const parts = iso.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return `${place}, ${iso || "—"}`;
+  const [year, month, day] = parts;
+  const monthName = (MONTHS[lang] || MONTHS.en)[month - 1];
+  if (lang === "fr") return `${place}, le ${day} ${monthName} ${year}`;
+  if (lang === "ar") return `${place}، ${day} ${monthName} ${year}`;
+  return `${place}, ${monthName} ${day}, ${year}`;
+}
 
 export default function LetterPreview({ identity, document, stampUrl, signatureUrl }) {
   const rtl = document?.language === "ar";
@@ -34,20 +56,19 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
       <div className="corr-preview__body">
         {document?.status ? (
           <p className="corr-preview__status">
-            <span className={`corr-status corr-status--${document.status}`}>{document.status.replace("_", " ")}</span>
+            <span className={`corr-status corr-status--${document.status}`}>
+              {labels.statuses[document.status] || document.status.replace("_", " ")}
+            </span>
           </p>
         ) : null}
         <div className="corr-preview__meta">
           <p>
             <strong>{labels.reference}</strong>{" "}
             <span className="notranslate" translate="no">
-              {document?.reference || "Allocated on save"}
+              {document?.reference || "—"}
             </span>
           </p>
-          <p>
-            <strong>{labels.date}</strong> {document?.issued_on || "—"} · <strong>{labels.place}</strong>{" "}
-            {document?.place_of_issuance || identity?.place_of_issuance_display || "Nouakchott"}
-          </p>
+          <p>{placeDateLine(document, lang, identity?.place_of_issuance_display)}</p>
         </div>
         <div className="corr-preview__to">
           <p>
@@ -74,29 +95,40 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
           </p>
         ) : null}
         <div className="corr-preview__sign">
-          <div className="corr-preview__signatory">
-            <strong className="notranslate" translate="no">
-              {identity?.signatory_name || (lang === "ar" ? "حسينو ساغو" : "Housseinou Sakho")}
-            </strong>
-            <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_role || "Founder and Chief Executive Officer"}</div>
-            <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>
+          <div className="corr-preview__auth">
+            <div className="corr-preview__signatory">
+              <strong className="notranslate" translate="no">
+                {identity?.signatory_name || (lang === "ar" ? "حسينو ساغو" : "Housseinou Sakho")}
+              </strong>
+              <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_role || "Founder and Chief Executive Officer"}</div>
+              <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>
+            </div>
+            <div className="corr-preview__stamps">
+              {document?.stamp_applied && !invalidated && stampUrl ? (
+                <img className="corr-preview__stamp" src={stampUrl} alt="" />
+              ) : (
+                <div className="corr-preview__box corr-preview__box--stamp">
+                  {document?.stamp_applied && !invalidated ? labels.stampApplied : labels.stampReserved}
+                </div>
+              )}
+              {document?.signature_applied && !invalidated && signatureUrl ? (
+                <img className="corr-preview__signature" src={signatureUrl} alt="" />
+              ) : document?.signature_applied && !invalidated ? (
+                <div className="corr-preview__box corr-preview__box--signature">{labels.signatureApplied}</div>
+              ) : (
+                <div className="corr-preview__box corr-preview__box--signature">{labels.signatureReserved}</div>
+              )}
+            </div>
           </div>
-          <div className="corr-preview__stamps">
-            {document?.stamp_applied && !invalidated && stampUrl ? (
-              <img className="corr-preview__stamp" src={stampUrl} alt="" />
-            ) : (
-              <div className="corr-preview__box corr-preview__box--stamp">
-                {document?.stamp_applied && !invalidated ? labels.stampApplied : labels.stampReserved}
-              </div>
-            )}
-            {document?.signature_applied && !invalidated && signatureUrl ? (
-              <img className="corr-preview__signature" src={signatureUrl} alt="" />
-            ) : document?.signature_applied && !invalidated ? (
-              <div className="corr-preview__box corr-preview__box--signature">{labels.signatureApplied}</div>
-            ) : (
-              <div className="corr-preview__box corr-preview__box--signature">{labels.signatureReserved}</div>
-            )}
-          </div>
+          {document?.verification_token ? (
+            <div className="corr-preview__qr">
+              <QRCode
+                value={`${window.location.origin}/verify/document/${document.verification_token}`}
+                size={76}
+              />
+              <div className="corr-preview__qrlabel">{labels.verification}</div>
+            </div>
+          ) : null}
         </div>
       </div>
       <footer className="corr-preview__foot">

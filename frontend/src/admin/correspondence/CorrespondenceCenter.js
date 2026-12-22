@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
@@ -90,7 +90,7 @@ function emptyDraft() {
     category: "administration",
     template_key: "official_administrative_letter",
     department: "Administration",
-    language: "en",
+    language: "fr",
     direction: "outgoing",
     subject: "",
     recipient_name: "",
@@ -309,6 +309,54 @@ export default function CorrespondenceCenter({ pathname }) {
     return [...builtIn, ...customRows];
   }, [catalog, language]);
 
+  // The document language is independent from the interface language: letter
+  // content always comes from a catalog fetched in draft.language, so a French
+  // letter can never receive English template text.
+  const [docCatalog, setDocCatalog] = useState(null);
+  const [docIdentity, setDocIdentity] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchCorrespondenceCatalog(draft.language), fetchCorrespondenceIdentity(draft.language)])
+      .then(([catalogResponse, identityResponse]) => {
+        if (cancelled) return;
+        setDocCatalog(catalogResponse.data);
+        setDocIdentity(identityResponse.data);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDocCatalog(null);
+          setDocIdentity(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draft.language]);
+
+  const docTemplates = useMemo(() => {
+    const docLang = draft.language;
+    const builtIn = docCatalog?.templates || [];
+    const customRows = (docCatalog?.custom_templates || []).map((row) => ({
+      key: row.key,
+      category: row.category,
+      name: row[`name_${docLang}`] || row.name_en,
+      subject: row[`subject_${docLang}`] || row.subject_en,
+      body: row[`body_${docLang}`] || row.body_en,
+      ceo_required: row.ceo_required,
+    }));
+    return [...builtIn, ...customRows];
+  }, [docCatalog, draft.language]);
+
+  // Translated category label lookup — the interface language is independent
+  // of the document language, so labels come from the interface catalog.
+  const categoryLabels = useMemo(() => {
+    const map = {};
+    (catalog?.categories || []).forEach((item) => {
+      map[item.key] = item.label;
+    });
+    return map;
+  }, [catalog]);
+
   const recipientOptions = useMemo(() => {
     const rowsOut = [
       ...(lookups?.employees || []),
@@ -326,7 +374,9 @@ export default function CorrespondenceCenter({ pathname }) {
       })
       .map((row) => ({
         value: `${row.kind}:${row.id}`,
-        label: row.detail ? `${row.name} — ${row.detail} (${row.kind})` : `${row.name} (${row.kind})`,
+        label: row.detail
+          ? `${row.name} — ${row.detail} (${t(`correspondence.recipientKind.${row.kind}`, { defaultValue: row.kind })})`
+          : `${row.name} (${t(`correspondence.recipientKind.${row.kind}`, { defaultValue: row.kind })})`,
         name: row.name,
         kind: row.kind,
         id: row.id,
@@ -334,18 +384,23 @@ export default function CorrespondenceCenter({ pathname }) {
         phone: row.phone || "",
         city: row.city || "",
       }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lookups]);
 
   useEffect(() => {
-    if (section !== "create" || !templates.length) return;
+    if (section !== "create" || !docTemplates.length) return;
     const templateKey = new URLSearchParams(window.location.search).get("template");
     if (templateKey) applyTemplate(templateKey);
     // Apply the requested template once the catalog is available.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [section, templates.length]);
+  }, [section, docTemplates.length]);
+
+  // Text the template last auto-generated — used to regenerate those fields in
+  // the new document language while preserving anything the admin typed.
+  const appliedRef = useRef(null);
 
   const applyTemplate = (key) => {
-    const template = templates.find((item) => item.key === key);
+    const template = docTemplates.find((item) => item.key === key) || templates.find((item) => item.key === key);
     setDraft((prev) => {
       const recipient = prev.recipient_name;
       const city = prev.city_name;
@@ -353,6 +408,7 @@ export default function CorrespondenceCenter({ pathname }) {
         (text || "")
           .replace(/\{recipient_name\}/g, recipient || "—")
           .replace(/\{city\}/g, city || "Nouakchott");
+      appliedRef.current = { subject: template?.subject, greeting: template?.greeting, body: template?.body, closing: template?.closing };
       return {
         ...prev,
         template_key: key,
@@ -365,6 +421,34 @@ export default function CorrespondenceCenter({ pathname }) {
     });
   };
 
+  // When the document language changes, reload the corresponding template and
+  // replace only fields still holding auto-generated text — manually entered
+  // or customized content is preserved untouched.
+  useEffect(() => {
+    if (!docCatalog) return;
+    setDraft((prev) => {
+      const template = docTemplates.find((item) => item.key === prev.template_key);
+      if (!template) return prev;
+      const fill = (text) =>
+        (text || "")
+          .replace(/\{recipient_name\}/g, prev.recipient_name || "—")
+          .replace(/\{city\}/g, prev.city_name || "Nouakchott");
+      const applied = appliedRef.current;
+      const next = { ...prev };
+      ["subject", "greeting", "body", "closing"].forEach((field) => {
+        const fresh = fill(template[field] || "");
+        if (!applied) {
+          if (!next[field]) next[field] = fresh;
+        } else if (!next[field] || next[field] === fill(applied[field] || "")) {
+          next[field] = fresh;
+        }
+      });
+      appliedRef.current = { subject: template.subject, greeting: template.greeting, body: template.body, closing: template.closing };
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docCatalog]);
+
   const missingLetterFields = useMemo(() => {
     const doc = selected?.locked ? selected || {} : { ...(selected || {}), ...draft };
     const missing = [];
@@ -373,8 +457,10 @@ export default function CorrespondenceCenter({ pathname }) {
     if (!(doc.greeting || "").trim()) missing.push("greeting");
     if (!(doc.body || "").trim()) missing.push("body");
     if (!(doc.closing || "").trim()) missing.push("closing");
-    if (/\[(state|describe|indiquer|list|date|montant|durée|date de|intitulé|département|position|account|invoice|contract|amount|duration|start|end|venue|agenda|chairperson|capacity|registration|scope|consequences|conditions|event|payment|bank|service|training|modules|department|job|reason|activities|achievements|delay|number|address|location|reporter|cause|actions|SLA|reference|documents|sup|allowances|purpose|اسم|الوظيفة|التاريخ|المبلغ|المدة|القسم|النشاط|العنوان|المكان|السبب|الغرض)/i.test(doc.body || ""))
-      missing.push("body_placeholders");
+    ["subject", "greeting", "body", "closing", "attachments_note"].forEach((field) => {
+      if (/\[[^\]\n]{2,}\]/.test(doc[field] || "")) missing.push(`${field}_placeholders`);
+      if (field !== "attachments_note" && /[{}]/.test(doc[field] || "")) missing.push(`${field}_tokens`);
+    });
     return missing;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, selected]);
@@ -472,7 +558,6 @@ export default function CorrespondenceCenter({ pathname }) {
   };
 
   const showEditor = section === "create" || section === "detail" || section === "shared";
-  const showTable = ["incoming", "outgoing", "pending", "archives"].includes(section);
   const locked = Boolean(selected?.locked);
   const previewDoc = locked
     ? selected
@@ -687,7 +772,11 @@ export default function CorrespondenceCenter({ pathname }) {
               <td className="notranslate" translate="no">
                 {fmtDate(row.created_at)}
               </td>
-              <td>{row.template_key ? row.template_key.replace(/_/g, " ") : row.category}</td>
+              <td>
+                {templates.find((item) => item.key === row.template_key)?.name ||
+                  categoryLabels[row.category] ||
+                  row.category}
+              </td>
               <td>
                 <span className={`corr-status corr-status--${row.status}`}>
                   {t(`correspondence.statusName.${row.status}`, {
@@ -976,7 +1065,7 @@ export default function CorrespondenceCenter({ pathname }) {
               <div className="corr-grid">
                 {group.items.map((item) => (
                   <div key={item.key} className="corr-card corr-card--tpl">
-                    <span className="corr-card__cat">{item.category}</span>
+                    <span className="corr-card__cat">{categoryLabels[item.category] || item.category}</span>
                     <strong>{item.name}</strong>
                     <small>{item.subject}</small>
                     <div className="corr-card__actions">
@@ -1115,9 +1204,9 @@ export default function CorrespondenceCenter({ pathname }) {
                 value={draft.language}
                 onChange={(value) => setDraft({ ...draft, language: value })}
                 options={[
+                  { value: "fr", label: "Français" },
+                  { value: "ar", label: "العربية" },
                   { value: "en", label: "English" },
-                  { value: "fr", label: "French" },
-                  { value: "ar", label: "Arabic" },
                 ]}
               />
               <button
@@ -1184,9 +1273,17 @@ export default function CorrespondenceCenter({ pathname }) {
               />
               <SearchableSelect
                 label={t("correspondence.signatory", { defaultValue: "Authorized signatory" })}
-                value={draft.signatory_name || "Housseinou Sakho"}
+                value="ceo"
                 onChange={() => {}}
-                options={[{ value: "Housseinou Sakho", label: "Housseinou Sakho — Founder and Chief Executive Officer" }]}
+                options={[
+                  {
+                    value: "ceo",
+                    label:
+                      draft.language === "ar"
+                        ? "حسينو ساغو — المؤسس والمدير العام"
+                        : "Housseinou Sakho — Founder and Chief Executive Officer",
+                  },
+                ]}
               />
               <SearchableSelect
                 label={t("correspondence.city", { defaultValue: "City" })}
@@ -1470,7 +1567,7 @@ export default function CorrespondenceCenter({ pathname }) {
               </button>
             </div>
             <div className="corr-a4" style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}>
-              <LetterPreview identity={identity} document={previewDoc} stampUrl={stampUrl} signatureUrl={signatureUrl} />
+              <LetterPreview identity={docIdentity || identity} document={previewDoc} stampUrl={stampUrl} signatureUrl={signatureUrl} />
             </div>
           </div>
         </section>
@@ -1517,7 +1614,7 @@ export default function CorrespondenceCenter({ pathname }) {
                 </button>
               </div>
               <div className="corr-a4 corr-a4--review">
-                <LetterPreview identity={identity} document={selected} stampUrl={stampUrl} />
+                <LetterPreview identity={docIdentity || identity} document={selected} stampUrl={stampUrl} />
               </div>
             </div>
           ) : null}
@@ -1670,7 +1767,7 @@ export default function CorrespondenceCenter({ pathname }) {
             </div>
             <div className="corr-modal__previewscroll">
               <div className="corr-a4" style={{ transform: `scale(${zoom})`, transformOrigin: "top center" }}>
-                <LetterPreview identity={identity} document={previewDoc} stampUrl={stampUrl} signatureUrl={signatureUrl} />
+                <LetterPreview identity={docIdentity || identity} document={previewDoc} stampUrl={stampUrl} signatureUrl={signatureUrl} />
               </div>
             </div>
           </div>

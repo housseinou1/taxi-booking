@@ -826,6 +826,28 @@
 
 .corr-preview__sign {
   margin-top: 26px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.corr-preview__auth {
+  flex: 1;
+  min-width: 0;
+}
+
+.corr-preview__qr {
+  flex-shrink: 0;
+  text-align: center;
+  max-width: 110px;
+}
+
+.corr-preview__qrlabel {
+  font-size: 9px;
+  color: var(--corr-muted, #6b7280);
+  line-height: 1.3;
+  margin-top: 3px;
 }
 
 .corr-preview__signatory {
@@ -972,9 +994,15 @@
   .corr-preview {
     position: absolute;
     left: 0;
+    right: 0;
     top: 0;
-    width: 210mm;
-    min-height: 297mm;
+    /* Fill the printable area inside the 12mm @page margin — never the full
+       210×297mm sheet, so the official footer can never be pushed outside
+       the printer's usable area or clipped at the sheet edge. */
+    width: auto;
+    min-height: 269mm;
+    border: none;
+    overflow: visible;
   }
 }
 

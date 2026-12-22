@@ -105,7 +105,7 @@ class CorrespondenceDocument(models.Model):
     category = models.CharField(max_length=32)
     template_key = models.CharField(max_length=80, blank=True, default="")
     department = models.CharField(max_length=80, blank=True, default="")
-    language = models.CharField(max_length=2, default="en")
+    language = models.CharField(max_length=2, default="fr")
     status = models.CharField(
         max_length=24,
         choices=DocumentStatus.choices,

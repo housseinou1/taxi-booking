@@ -77,7 +77,7 @@ def _visible_queryset(user):
 @api_view(["GET", "PUT", "PATCH"])
 @permission_classes([CanConfigureCompanyIdentity])
 def identity_view(request):
-    language = request.query_params.get("language") or (request.data or {}).get("language") or "en"
+    language = request.query_params.get("language") or (request.data or {}).get("language") or "fr"
     if request.method == "GET":
         return Response(_identity_payload(request, language))
 
@@ -112,7 +112,7 @@ def identity_view(request):
 @api_view(["GET"])
 @permission_classes([CanViewCorrespondence])
 def catalog_view(request):
-    language = request.query_params.get("language") or "en"
+    language = request.query_params.get("language") or "fr"
     payload = catalog_payload(language)
     custom = CorrespondenceTemplate.objects.filter(is_active=True)
     payload["custom_templates"] = CorrespondenceTemplateSerializer(custom, many=True).data
@@ -367,7 +367,7 @@ def documents_export_view(request):
 @api_view(["GET"])
 @permission_classes([CanViewCorrespondence])
 def letterhead_pdf_view(request):
-    language = request.query_params.get("language") or "en"
+    language = request.query_params.get("language") or "fr"
     payload = render_blank_letterhead_pdf(language)
     response = HttpResponse(payload, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="yala-letterhead-{language}.pdf"'
@@ -377,7 +377,7 @@ def letterhead_pdf_view(request):
 @api_view(["GET"])
 @permission_classes([CanViewCorrespondence])
 def letterhead_word_view(request):
-    language = request.query_params.get("language") or "en"
+    language = request.query_params.get("language") or "fr"
     payload = render_blank_letterhead_word(language)
     response = HttpResponse(payload, content_type="application/msword")
     response["Content-Disposition"] = f'attachment; filename="yala-letterhead-{language}.doc"'
@@ -459,7 +459,9 @@ def documents_view(request):
     category = data.get("category") or "administration"
     template_key = data.get("template_key") or ""
     template = template_by_key(template_key)
-    language = data.get("language") or "en"
+    language = (data.get("language") or "fr").lower()[:2]
+    if language not in {"en", "fr", "ar"}:
+        language = "fr"
     from correspondence.catalog_content import compose
 
     composed = compose(template_key, language) if template else None
@@ -480,7 +482,7 @@ def documents_view(request):
         template_key=template_key,
         department=data.get("department") or "",
         language=language,
-        subject=data.get("subject") or (template["subjects"]["en"] if template else "Official letter"),
+        subject=data.get("subject") or (template["subjects"][language] if template else "Lettre officielle"),
         recipient_name=recipient_name,
         recipient_address=data.get("recipient_address") or "",
         recipient_kind=data.get("recipient_kind") or "",
@@ -715,7 +717,21 @@ def document_email_view(request, pk: int):
 @permission_classes([AllowAny])
 def verify_document_view(request, token):
     document = CorrespondenceDocument.objects.filter(verification_token=token).first()
-    if not document or document.status not in {
+    if not document:
+        return Response({"authentic": False, "detail": "Document not found."}, status=404)
+    if document.status == DocumentStatus.CANCELLED:
+        return Response(
+            {
+                "authentic": False,
+                "cancelled": True,
+                "reference": document.reference,
+                "status": document.status,
+                "language": document.language,
+                "detail": "This document has been cancelled and is no longer valid.",
+            },
+            status=410,
+        )
+    if document.status not in {
         DocumentStatus.ISSUED,
         DocumentStatus.SIGNED,
         DocumentStatus.ARCHIVED,
@@ -725,6 +741,7 @@ def verify_document_view(request, token):
         "authentic": True,
         "reference": document.reference,
         "status": document.status,
+        "language": document.language,
         "issued_on": document.issued_on_date().isoformat(),
         "company": identity_for_language(document.language)["legal_name"],
         "confidential": bool(document.confidential),

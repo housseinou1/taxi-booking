@@ -55,6 +55,67 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertTrue(first.startswith("YALA-HR-"))
         self.assertEqual(len({first, second}), 2)
 
+    def test_french_is_default_and_subject_follows_document_language(self):
+        self.client.force_authenticate(self.hr)
+        # No explicit language/subject → French is the default and the French
+        # template subject is used — never an English fallback.
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "finance",
+                "template_key": "bank_account_opening",
+                "recipient_name": "BIM Bank",
+                "body": "Contenu",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data["language"], "fr")
+        self.assertEqual(created.data["subject"], "Demande d'ouverture de compte professionnel")
+        self.assertTrue(created.data["greeting"].startswith("Madame"))
+        # Explicit Arabic → Arabic subject and content.
+        arabic = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "finance",
+                "template_key": "bank_account_opening",
+                "language": "ar",
+                "recipient_name": "بنك",
+                "body": "نص",
+            },
+            format="json",
+        )
+        self.assertEqual(arabic.data["language"], "ar")
+        self.assertEqual(arabic.data["subject"], "طلب فتح حساب مصرفي للأعمال")
+
+    def test_approval_blocked_by_unresolved_bracket_instructions(self):
+        self.client.force_authenticate(self.ceo)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "invitation_letter",
+                "subject": "Invitation",
+                "recipient_name": "Ministry",
+                "body": "Programme: [Add any programme details, dress code or confirmation instructions.]",
+            },
+            format="json",
+        )
+        pk = created.data["id"]
+        self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "pending_approval"}, format="json")
+        blocked = self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "approved"}, format="json")
+        self.assertEqual(blocked.status_code, 409)
+        self.assertIn("unresolved template instructions", blocked.data["detail"])
+
+    def test_catalog_categories_are_translated(self):
+        self.client.force_authenticate(self.hr)
+        fr = self.client.get("/correspondence/catalog/?language=fr")
+        labels = {row["key"]: row["label"] for row in fr.data["categories"]}
+        self.assertEqual(labels["finance"], "Administration bancaire et financière")
+        ar = self.client.get("/correspondence/catalog/?language=ar")
+        labels = {row["key"]: row["label"] for row in ar.data["categories"]}
+        self.assertEqual(labels["finance"], "الإدارة المصرفية والمالية")
+
     def test_catalog_includes_required_templates(self):
         keys = {item["key"] for item in TEMPLATES}
         self.assertIn("official_administrative_letter", keys)
@@ -240,6 +301,7 @@ class CorrespondenceWorkflowTests(TestCase):
                 "category": "administration",
                 "template_key": "official_administrative_letter",
                 "subject": "Secret subject",
+                "recipient_name": "Ministry",
                 "body": "Secret body",
                 "confidential": True,
             },

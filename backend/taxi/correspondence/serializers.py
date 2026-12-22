@@ -112,6 +112,12 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def validate_language(self, value):
+        code = (value or "fr").lower()[:2]
+        if code not in {"en", "fr", "ar"}:
+            raise serializers.ValidationError("Language must be one of: fr, ar, en.")
+        return code
+
     def get_created_by_name(self, obj):
         return _person_name(obj.created_by)
 

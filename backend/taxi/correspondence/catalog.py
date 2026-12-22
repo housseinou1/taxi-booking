@@ -7,15 +7,47 @@ identification codes and the company legal name stay unchanged.
 from __future__ import annotations
 
 CATEGORIES = [
-    ("administration", "General Administration", "ADM"),
-    ("hr", "Human Resources", "HR"),
-    ("finance", "Banking and Financial Administration", "FIN"),
-    ("government", "Government and Institutional Correspondence", "ADM"),
-    ("operations", "Operations Management", "OPS"),
-    ("custom", "Custom Documents", "ADM"),
+    (
+        "administration",
+        {"en": "General Administration", "fr": "Administration générale", "ar": "الإدارة العامة"},
+        "ADM",
+    ),
+    (
+        "hr",
+        {"en": "Human Resources", "fr": "Ressources humaines", "ar": "الموارد البشرية"},
+        "HR",
+    ),
+    (
+        "finance",
+        {
+            "en": "Banking and Financial Administration",
+            "fr": "Administration bancaire et financière",
+            "ar": "الإدارة المصرفية والمالية",
+        },
+        "FIN",
+    ),
+    (
+        "government",
+        {
+            "en": "Government and Institutional Correspondence",
+            "fr": "Correspondance gouvernementale et institutionnelle",
+            "ar": "المراسلات الحكومية والمؤسسية",
+        },
+        "ADM",
+    ),
+    (
+        "operations",
+        {"en": "Operations Management", "fr": "Gestion des opérations", "ar": "إدارة العمليات"},
+        "OPS",
+    ),
+    (
+        "custom",
+        {"en": "Custom Documents", "fr": "Documents personnalisés", "ar": "مستندات مخصصة"},
+        "ADM",
+    ),
 ]
 
-CATEGORY_PREFIX = {key: prefix for key, _label, prefix in CATEGORIES}
+CATEGORY_PREFIX = {key: prefix for key, _labels, prefix in CATEGORIES}
 
 
 # Internal records can be issued without NIF / company registration.
@@ -163,7 +195,13 @@ def catalog_payload(language: str = "en") -> dict:
         )
     return {
         "categories": [
-            {"key": key, "label": label, "prefix": prefix} for key, label, prefix in CATEGORIES
+            {
+                "key": key,
+                "label": labels.get(code) or labels["en"],
+                "labels": labels,
+                "prefix": prefix,
+            }
+            for key, labels, prefix in CATEGORIES
         ],
         "templates": templates,
     }

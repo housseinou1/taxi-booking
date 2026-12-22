@@ -178,6 +178,34 @@ def _qr_png(payload: str) -> bytes | None:
     return buffer.getvalue()
 
 
+_MONTHS = {
+    "en": [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+    ],
+    "fr": [
+        "janvier", "février", "mars", "avril", "mai", "juin",
+        "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+    ],
+    "ar": [
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+    ],
+}
+
+
+def _place_date_line(document: CorrespondenceDocument, identity: dict, code: str) -> str:
+    """Localized 'place, date' line — e.g. 'Nouakchott, le 21 décembre 2026'."""
+    issued = document.issued_on_date()
+    place = document.place_of_issuance or identity["place_of_issuance_display"]
+    months = _MONTHS.get(code, _MONTHS["en"])
+    if code == "fr":
+        return f"{place}, le {issued.day} {months[issued.month - 1]} {issued.year}"
+    if code == "ar":
+        return f"{place}، {issued.day} {months[issued.month - 1]} {issued.year}"
+    return f"{place}, {months[issued.month - 1]} {issued.day}, {issued.year}"
+
+
 def _wrap(pdf, text: str, font: str, size: float, max_width: float) -> list[str]:
     words = (text or "").split()
     if not words:
@@ -207,9 +235,9 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     pdf = canvas.Canvas(buffer, pagesize=A4)
     width, height = A4
     page = 1
-    left = 18 * mm
-    right = width - 18 * mm
-    max_width = width - 36 * mm
+    left = 20 * mm
+    right = width - 20 * mm
+    max_width = width - 40 * mm
 
     def draw_aligned(text: str, y: float, size: float = 10, bold: bool = False, italic: bool = False):
         face = font_bolditalic if bold and italic else font_italic if italic else font_bold if bold else font
@@ -239,7 +267,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
 
             pdf.drawImage(
                 ImageReader(str(logo)),
-                18 * mm,
+                left,
                 height - 28.5 * mm,
                 21 * mm,
                 21 * mm,
@@ -247,7 +275,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
                 preserveAspectRatio=True,
             )
         pdf.setFillColorRGB(*GREEN)
-        text_center = (39 * mm + right) / 2
+        text_center = (left + 21 * mm + right) / 2
         pdf.setFont(font_bolditalic, 11)
         pdf.drawCentredString(text_center, height - 10 * mm, identity["legal_name"])
         pdf.setFont(font, 10)
@@ -257,32 +285,34 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         pdf.setFont(font, 9)
         pdf.drawCentredString(text_center, height - 23.5 * mm, _shape("الإدارة العامة", True))
         pdf.setFillColorRGB(*GOLD)
-        pdf.rect(18 * mm, height - 27.5 * mm, width - 36 * mm, 0.8 * mm, fill=1, stroke=0)
+        pdf.rect(left, height - 27.5 * mm, width - 40 * mm, 0.8 * mm, fill=1, stroke=0)
 
     def footer(page_no: int):
         labels = identity["labels"]
         # Arabic is never artificially slanted — regular face for RTL documents.
         name_face = font_bold if rtl else font_bolditalic
         info_face = font if rtl else font_italic
+        # Every footer line stays ≥5.4mm above the paper edge so physical
+        # printers (which cannot reach the last ~5mm) never clip it.
         pdf.setFillColorRGB(*GREEN)
-        pdf.rect(18 * mm, 16.5 * mm, width - 36 * mm, 0.5 * mm, fill=1, stroke=0)
+        pdf.rect(left, 19 * mm, width - 40 * mm, 0.5 * mm, fill=1, stroke=0)
         pdf.setFont(name_face, 9)
-        pdf.drawCentredString(width / 2, 13 * mm, _shape(identity["legal_name"], rtl))
+        pdf.drawCentredString(width / 2, 15.6 * mm, _shape(identity["legal_name"], rtl))
         pdf.setFont(info_face, 8)
         mark = "\u200e" if rtl else ""
         pdf.drawCentredString(
-            width / 2, 9.5 * mm, _shape(f"{labels['footer_address']} {mark}{identity['address']['fr']}{mark}", rtl)
+            width / 2, 12.2 * mm, _shape(f"{labels['footer_address']} {mark}{identity['address']['fr']}{mark}", rtl)
         )
         pdf.drawCentredString(
             width / 2,
-            6 * mm,
+            8.8 * mm,
             _shape(f"{labels['footer_phone']} {mark}{identity['phone']}{mark}    ·    {labels['footer_email']} {mark}{identity['email']}{mark}", rtl),
         )
         pdf.drawCentredString(
-            width / 2, 2.8 * mm, _shape(f"{labels['footer_website']} {mark}{identity['website']}{mark}", rtl)
+            width / 2, 5.4 * mm, _shape(f"{labels['footer_website']} {mark}{identity['website']}{mark}", rtl)
         )
         pdf.setFont(font, 7)
-        pdf.drawRightString(width - 18 * mm, 1.2 * mm, f"Page {page_no}")
+        pdf.drawRightString(right, 5.4 * mm, f"Page {page_no}")
 
     def new_page():
         nonlocal page
@@ -296,23 +326,27 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     y = height - 105
     pdf.setFillColorRGB(*TEXT)
     labels = identity["labels"]
-    meta = [
-        (f"{labels['reference']} {document.reference}", False),
-        (
-            f"{labels['date']} {document.issued_on_date().isoformat()}    "
-            f"{labels['place']} {document.place_of_issuance or identity['place_of_issuance_display']}",
-            False,
-        ),
-        (f"{labels['to']} {document.recipient_name}", False),
-        (document.recipient_address, False),
-        (f"{labels['subject']} {document.subject}", True),
-    ]
-    for line, bold in meta:
-        if not line:
-            continue
-        draw_aligned(line, y, 10, bold=bold)
+    # Administrative information: reference on the left, localized place+date
+    # on the right (mirrored for RTL), then a separate recipient block.
+    draw_aligned(f"{labels['reference']} {document.reference}", y, 10)
+    place_date = _shape(_place_date_line(document, identity, document.language), rtl)
+    pdf.setFont(font, 10)
+    if rtl:
+        pdf.drawString(left, y, place_date)
+    else:
+        pdf.drawRightString(right, y, place_date)
+    y -= 20
+    if document.recipient_name:
+        draw_aligned(f"{labels['to']} {document.recipient_name}", y, 10)
         y -= 14
-    y -= 8
+    for address_line in (document.recipient_address or "").splitlines():
+        if not address_line.strip():
+            continue
+        draw_aligned(address_line, y, 10)
+        y -= 14
+    y -= 4
+    draw_aligned(f"{labels['subject']} {document.subject}", y, 11, bold=True)
+    y -= 20
     if document.greeting:
         draw_aligned(document.greeting, y, 11)
         y -= 18
@@ -320,7 +354,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     for paragraph in (document.body or "").splitlines() or [""]:
         shaped_source = paragraph
         for line in _wrap(pdf, shaped_source, font, 11, max_width):
-            if y < 245:
+            if y < 75:
                 new_page()
                 y = height - 100
                 pdf.setFillColorRGB(*TEXT)
@@ -336,24 +370,41 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         draw_aligned(f"{labels['attachments']} {document.attachments_note}", y, 9)
         y -= 16
 
-    if y < 245:
+    # Mauritanian administrative style: the CEO identification block follows
+    # the letter content naturally (~15–20mm after the closing formula), with
+    # the official stamp directly beneath it and the handwritten signature
+    # crossing the stamp's lower portion. The whole authentication area stays
+    # grouped on the final signing page without covering body or footer.
+    stamp_d = 42 * mm
+    sig_w = 54 * mm
+    sig_h = 11.5 * mm
+    qr_d = 22 * mm
+    footer_top = 19 * mm
+    block_gap = 10 * mm
+
+    def _block_top():
+        return y - block_gap
+
+    def _stamp_bottom(top_y):
+        # signatory name/role/profession occupy ~30pt above the stamp top
+        stamp_top = top_y - 30
+        return stamp_top - stamp_d
+
+    while _stamp_bottom(_block_top()) < footer_top + 6 * mm:
         new_page()
         y = height - 100
 
-    # Mauritanian administrative style: CEO identification block, the official
-    # stamp directly beneath it, and the handwritten signature slightly below
-    # the stamp with a small natural overlap of its lower edge.
+    sign_y = _block_top()
     pdf.setFillColorRGB(*TEXT)
     title_italic = not rtl
-    draw_aligned(identity["signatory_name"], 228, 10, bold=True)
-    draw_aligned(identity["signatory_role"], 218, 9, italic=title_italic)
-    draw_aligned(identity["signatory_profession"], 208, 9, italic=title_italic)
+    draw_aligned(identity["signatory_name"], sign_y, 10, bold=True)
+    draw_aligned(identity["signatory_role"], sign_y - 11, 9, italic=title_italic)
+    draw_aligned(identity["signatory_profession"], sign_y - 22, 9, italic=title_italic)
 
-    stamp_d = 42 * mm
-    sig_w = 54 * mm
     stamp_x = right - 4 * mm - stamp_d if rtl else left + 4 * mm
-    qr_x = left + 2 * mm if rtl else right - 22 * mm
-    stamp_y = 78
+    qr_x = left + 4 * mm if rtl else right - 4 * mm - qr_d
+    stamp_top = sign_y - 30
+    stamp_y = stamp_top - stamp_d
     # The horizontal signature crosses the stamp's lower portion: centered on
     # the stamp so it begins left of the stamp's edge and extends past the
     # right edge — drawn on top, in its original orientation even for RTL.
@@ -374,15 +425,14 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             preserveAspectRatio=True,
         )
     else:
-        pdf.setStrokeColorRGB(*GREEN)
-        pdf.rect(stamp_x + 6 * mm, stamp_y + 40, stamp_d - 12 * mm, 26, stroke=1, fill=0)
         pdf.setFillColorRGB(*TEXT)
-        pdf.setFont(font, 8)
-        pdf.drawString(
-            stamp_x + 8 * mm,
-            stamp_y + 50,
-            _shape(labels["stamp_reserved"], rtl),
-        )
+        pdf.setFont(font, 7.5)
+        for index, line in enumerate(_wrap(pdf, labels["stamp_reserved"], font, 7.5, stamp_d)[:4]):
+            pdf.drawCentredString(
+                stamp_x + stamp_d / 2,
+                stamp_y + stamp_d / 2 + 12 - index * 9,
+                _shape(line, rtl),
+            )
 
     signature_img = signature_artwork_bytes() if _signature_visible(document) else None
     if signature_img:
@@ -393,7 +443,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             sig_x,
             sig_y,
             sig_w,
-            11.5 * mm,
+            sig_h,
             mask="auto",
             preserveAspectRatio=True,
             anchor="sw",
@@ -402,17 +452,28 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         pdf.setFont(font, 8)
         pdf.drawString(sig_x + 2 * mm, sig_y + 4, _shape(labels["signature_applied"], rtl))
     else:
-        pdf.setStrokeColorRGB(*GREEN)
-        pdf.rect(sig_x, sig_y - 4, sig_w, 30, stroke=1, fill=0)
         pdf.setFillColorRGB(*TEXT)
-        pdf.setFont(font, 8)
-        pdf.drawString(sig_x + 2 * mm, sig_y + 6, _shape(labels["signature_reserved"], rtl))
+        pdf.setFont(font, 7.5)
+        for index, line in enumerate(_wrap(pdf, labels["signature_reserved"], font, 7.5, sig_w)[:3]):
+            pdf.drawCentredString(
+                sig_x + sig_w / 2,
+                sig_y + sig_h / 2 + 8 - index * 9,
+                _shape(line, rtl),
+            )
 
     qr = _qr_png(verification_url(document))
     if qr:
         from reportlab.lib.utils import ImageReader
 
-        pdf.drawImage(ImageReader(io.BytesIO(qr)), qr_x, 88, 20 * mm, 20 * mm, mask="auto")
+        qr_y = stamp_top - qr_d
+        pdf.drawImage(ImageReader(io.BytesIO(qr)), qr_x, qr_y, qr_d, qr_d, mask="auto")
+        # Readable verification label beneath the QR — opposite the auth block.
+        pdf.setFillColorRGB(*TEXT)
+        pdf.setFont(font, 6.5)
+        label_lines = _wrap(pdf, labels["verification_label"], font, 6.5, qr_d + 10 * mm)
+        label_center = qr_x + qr_d / 2
+        for index, label_line in enumerate(label_lines[:2]):
+            pdf.drawCentredString(label_center, qr_y - 8 - index * 8, _shape(label_line, rtl))
 
     pdf.setTitle(f"{document.reference} — {document.subject}")
     pdf.save()
@@ -422,6 +483,8 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
 def render_word(document: CorrespondenceDocument) -> bytes:
     identity = identity_for_language(document.language)
     labels = identity["labels"]
+    code = document.language if document.language in {"en", "fr", "ar"} else "en"
+    place_date = _place_date_line(document, identity, code)
     rtl = 'dir="rtl"' if document.language == "ar" else ""
     signature_line = labels["signature_applied"] if document.signature_applied else labels["signature_reserved"]
     title_wrap = ("", "") if document.language == "ar" else ("<em>", "</em>")
@@ -463,11 +526,22 @@ def render_word(document: CorrespondenceDocument) -> bytes:
             f'<img src="data:image/png;base64,{base64.b64encode(logo.read_bytes()).decode()}" '
             'alt="" width="62" style="float:left;margin-right:12px">'
         )
+    qr_markup = ""
+    qr = _qr_png(verification_url(document))
+    if qr:
+        import base64
+
+        qr_markup = (
+            f'<div style="float:{"left" if document.language == "ar" else "right"};text-align:center;width:30mm">'
+            f'<img src="data:image/png;base64,{base64.b64encode(qr).decode()}" alt="" width="80">'
+            f'<div style="font-size:9px;color:#374151;margin-top:2px">{escape(labels["verification_label"])}</div></div>'
+        )
     html = f"""<html {rtl}><head><meta charset="utf-8"><title>{escape(document.reference)}</title>
 <style>
 body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
 .head {{ color:#006233; padding:4px 0 7px; border-bottom:2.5px solid #FFC400; text-align:center; }}
 .head img {{ display:block; }}
+.meta td {{ font-size:11pt; vertical-align:top; padding:2px 0; }}
 .foot {{ border-top:2px solid #006233; color:#006233; padding:4px 0; text-align:center; font-size:10px; line-height:1.35; font-style:italic; }}
 </style></head>
 <body>
@@ -479,18 +553,21 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
   <div style="font-size:12px;font-style:italic">DIRECTION GÉNÉRALE</div>
   <div style="font-size:12px">الإدارة العامة</div>
 </div>
-<p><strong>{escape(labels['reference'])}</strong> {escape(document.reference)}<br>
-<strong>{escape(labels['date'])}</strong> {escape(document.issued_on_date().isoformat())} · <strong>{escape(labels['place'])}</strong> {escape(document.place_of_issuance)}</p>
+<table class="meta" style="width:100%;border-collapse:collapse"><tr>
+  <td><strong>{escape(labels['reference'])}</strong> {escape(document.reference)}</td>
+  <td style="text-align:{"left" if document.language == "ar" else "right"}">{escape(place_date)}</td>
+</tr></table>
 <p><strong>{escape(labels['to'])}</strong> {escape(document.recipient_name)}<br>{escape(document.recipient_address)}</p>
 <p><strong>{escape(labels['subject'])} {escape(document.subject)}</strong></p>
 <p>{escape(document.greeting)}</p>
 <p>{escape(document.body).replace(chr(10), '<br>')}</p>
 <p>{escape(document.closing)}</p>
 <p><strong>{escape(identity['signatory_name'])}</strong><br>{title_wrap[0]}{escape(identity['signatory_role'])}{title_wrap[1]}<br>{title_wrap[0]}{escape(identity['signatory_profession'])}{title_wrap[1]}</p>
+{qr_markup}
 <div>{stamp_markup}</div>
 <div>{signature_markup}</div>
 <div style="clear:both"></div>
-<p>Verify: {escape(verification_url(document))}</p>
+<p style="font-size:9px;color:#6b7280">{escape(verification_url(document))}</p>
 <div class="foot"><strong><em>{escape(identity['legal_name'])}</em></strong><br><em>{escape(labels['footer_address'])} {escape(identity['address']['fr'])}<br>{escape(labels['footer_phone'])} {escape(identity['phone'])} &nbsp;·&nbsp; {escape(labels['footer_email'])} {escape(identity['email'])}<br>{escape(labels['footer_website'])} {escape(identity['website'])}</em></div>
 </body></html>"""
     return html.encode("utf-8")
@@ -504,8 +581,8 @@ def render_blank_letterhead_pdf(language: str = "en") -> bytes:
     buffer = io.BytesIO()
     pdf = canvas.Canvas(buffer, pagesize=A4)
     width, height = A4
-    left = 18 * mm
-    right = width - 18 * mm
+    left = 20 * mm
+    right = width - 20 * mm
 
     labels = identity["labels"]
     font_italic = _font(italic=True)
@@ -516,7 +593,7 @@ def render_blank_letterhead_pdf(language: str = "en") -> bytes:
 
         pdf.drawImage(
             ImageReader(str(logo)),
-            18 * mm,
+            left,
             height - 28.5 * mm,
             21 * mm,
             21 * mm,
@@ -524,7 +601,7 @@ def render_blank_letterhead_pdf(language: str = "en") -> bytes:
             preserveAspectRatio=True,
         )
     pdf.setFillColorRGB(*GREEN)
-    text_center = (39 * mm + right) / 2
+    text_center = (left + 21 * mm + right) / 2
     pdf.setFont(font_bolditalic, 11)
     pdf.drawCentredString(text_center, height - 10 * mm, identity["legal_name"])
     pdf.setFont(font, 10)
@@ -534,26 +611,26 @@ def render_blank_letterhead_pdf(language: str = "en") -> bytes:
     pdf.setFont(font, 9)
     pdf.drawCentredString(text_center, height - 23.5 * mm, _shape("الإدارة العامة", True))
     pdf.setFillColorRGB(*GOLD)
-    pdf.rect(18 * mm, height - 27.5 * mm, width - 36 * mm, 0.8 * mm, fill=1, stroke=0)
+    pdf.rect(left, height - 27.5 * mm, width - 40 * mm, 0.8 * mm, fill=1, stroke=0)
 
     name_face = font_bold if language == "ar" else font_bolditalic
     info_face = font if language == "ar" else font_italic
     ar = language == "ar"
     pdf.setFillColorRGB(*GREEN)
-    pdf.rect(18 * mm, 16.5 * mm, width - 36 * mm, 0.5 * mm, fill=1, stroke=0)
+    pdf.rect(left, 19 * mm, width - 40 * mm, 0.5 * mm, fill=1, stroke=0)
     pdf.setFont(name_face, 9)
-    pdf.drawCentredString(width / 2, 13 * mm, _shape(identity["legal_name"], ar))
+    pdf.drawCentredString(width / 2, 15.6 * mm, _shape(identity["legal_name"], ar))
     pdf.setFont(info_face, 8)
     mark = "\u200e" if ar else ""
-    pdf.drawCentredString(width / 2, 9.5 * mm, _shape(f"{labels['footer_address']} {mark}{identity['address']['fr']}{mark}", ar))
+    pdf.drawCentredString(width / 2, 12.2 * mm, _shape(f"{labels['footer_address']} {mark}{identity['address']['fr']}{mark}", ar))
     pdf.drawCentredString(
         width / 2,
-        6 * mm,
+        8.8 * mm,
         _shape(f"{labels['footer_phone']} {mark}{identity['phone']}{mark}    ·    {labels['footer_email']} {mark}{identity['email']}{mark}", ar),
     )
-    pdf.drawCentredString(width / 2, 2.8 * mm, _shape(f"{labels['footer_website']} {mark}{identity['website']}{mark}", ar))
+    pdf.drawCentredString(width / 2, 5.4 * mm, _shape(f"{labels['footer_website']} {mark}{identity['website']}{mark}", ar))
     pdf.setFont(font, 7)
-    pdf.drawRightString(width - 18 * mm, 1.2 * mm, "Page 1")
+    pdf.drawRightString(right, 5.4 * mm, "Page 1")
 
     pdf.setTitle(f"{identity['legal_name']} — Official Letterhead")
     pdf.save()
