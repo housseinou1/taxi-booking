@@ -1230,3 +1230,238 @@
 }
 
 
+
+/* ── Professional document toolbar ─────────────────────────────── */
+.corr-previewbar--tools {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  border-bottom: 1px solid var(--corr-line, rgba(0, 98, 51, 0.16));
+  padding-bottom: 8px;
+}
+
+.corr-copied {
+  align-self: center;
+  margin-inline-start: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--corr-green, #006233);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.corr-missing--warn {
+  background: rgba(255, 196, 0, 0.14) !important;
+  color: #7a5b00 !important;
+  border-color: rgba(255, 196, 0, 0.55) !important;
+}
+
+.corr-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--corr-ink, #1a2b20);
+  margin-bottom: 4px;
+}
+
+/* ── Rich body editor ──────────────────────────────────────────── */
+.corr-rich {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.corr-rich__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border: 1px solid var(--corr-line, rgba(0, 98, 51, 0.18));
+  border-radius: 8px;
+  background: rgba(0, 98, 51, 0.04);
+}
+
+.corr-rich__grouplabel {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--corr-green, #006233);
+  margin-inline-end: 6px;
+  white-space: nowrap;
+}
+
+.corr-toolbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--corr-line, rgba(0, 98, 51, 0.22));
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--corr-ink, #1a2b20);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.corr-toolbtn:hover:not(:disabled) {
+  border-color: var(--corr-green, #006233);
+  background: rgba(0, 98, 51, 0.07);
+}
+
+.corr-toolbtn--active {
+  background: var(--corr-green, #006233);
+  border-color: var(--corr-green, #006233);
+  color: #ffffff;
+}
+
+.corr-toolbtn--static {
+  cursor: default;
+  font-weight: 800;
+  color: var(--corr-green, #006233);
+  letter-spacing: 0.03em;
+}
+
+.corr-toolbtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.corr-toolbtn--color {
+  position: relative;
+  overflow: hidden;
+}
+
+.corr-toolbtn--color input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.corr-toolsel {
+  height: 28px;
+  max-width: 170px;
+  padding: 0 6px;
+  border: 1px solid var(--corr-line, rgba(0, 98, 51, 0.22));
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--corr-ink, #1a2b20);
+  font-size: 0.8rem;
+}
+
+.corr-toolsel--narrow {
+  max-width: 92px;
+}
+
+.corr-toolsel:disabled,
+.corr-toolcheck input:disabled + span {
+  opacity: 0.5;
+}
+
+.corr-toolcheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--corr-line, rgba(0, 98, 51, 0.22));
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--corr-ink, #1a2b20);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.corr-rich__area {
+  min-height: 260px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.corr-rich--disabled .corr-rich__area {
+  opacity: 0.75;
+}
+
+.corr-rich__area .page-break,
+.corr-rich__area hr.page-break {
+  border: none;
+  border-top: 2px dashed var(--corr-green, #006233);
+  margin: 12px 0;
+  opacity: 0.6;
+}
+
+.corr-rich__stats {
+  font-size: 0.74rem;
+  color: var(--corr-muted, #5a6b60);
+  text-align: end;
+  padding-inline-end: 4px;
+}
+
+/* ── Public shared document page ───────────────────────────────── */
+.corr-shared {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 28px 16px 60px;
+}
+
+.corr-shared__title {
+  font-size: 1.15rem;
+  color: #006233;
+  margin: 0 0 14px;
+}
+
+.corr-shared__sheet .corr-a4 {
+  transform: none !important;
+  margin: 0 auto;
+}
+
+/* ── Dark-mode parity for the editor ───────────────────────────── */
+.admin-shell .corr-root .corr-toolbtn,
+.admin-shell .corr-root .corr-toolsel,
+.admin-shell .corr-root .corr-toolcheck {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+body.admin-dark .corr-toolbtn,
+body.admin-dark .corr-toolsel,
+body.admin-dark .corr-toolcheck {
+  background: #1d2b23;
+  color: #e8f0ea;
+}
+
+body.admin-dark .corr-rich__toolbar {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+body.admin-dark .corr-missing--warn {
+  background: rgba(255, 196, 0, 0.16) !important;
+  color: #ffd54d !important;
+}
+
+/* Page-layout preview — orientation & margins mirror the PDF renderer */
+.corr-preview--landscape {
+  min-height: 540px;
+}
+
+.corr-preview--margins-narrow .corr-preview__body {
+  padding: 16px 18px;
+}
+
+.corr-preview--margins-wide .corr-preview__body {
+  padding: 30px 44px;
+}
+
+.corr-preview__letterbody hr.page-break {
+  border: none;
+  border-top: 2px dashed var(--corr-green);
+  margin: 14px 0;
+  opacity: 0.5;
+}

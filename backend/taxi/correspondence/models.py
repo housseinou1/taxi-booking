@@ -136,6 +136,18 @@ class CorrespondenceDocument(models.Model):
     confidential = models.BooleanField(default=False)
     verification_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     share_token = models.UUIDField(null=True, blank=True, unique=True)
+    share_expires_at = models.DateTimeField(null=True, blank=True)
+    page_orientation = models.CharField(
+        max_length=12,
+        choices=[("portrait", "Portrait"), ("landscape", "Landscape")],
+        default="portrait",
+    )
+    page_margins = models.CharField(
+        max_length=12,
+        choices=[("narrow", "Narrow"), ("normal", "Normal"), ("wide", "Wide")],
+        default="normal",
+    )
+    page_numbering = models.BooleanField(default=True)
     signature_applied = models.BooleanField(default=False)
     stamp_applied = models.BooleanField(default=False)
     signed_at = models.DateTimeField(null=True, blank=True)

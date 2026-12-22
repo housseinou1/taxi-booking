@@ -99,6 +99,7 @@ import CertificateVerifyPage from "./academy/CertificateVerifyPage";
 import EmployeeCertificateVerifyPage from "./academy/EmployeeCertificateVerifyPage";
 import CorrespondenceCenter from "./admin/correspondence/CorrespondenceCenter";
 import DocumentVerifyPage from "./admin/correspondence/DocumentVerifyPage";
+import SharedDocumentPage from "./admin/correspondence/SharedDocumentPage";
 import GrowthExpansionDashboard from "./admin/growth/GrowthExpansionDashboard";
 import MultiCityOperationsCenter from "./admin/multicity/MultiCityOperationsCenter";
 import SmartPricingDispatchCenter from "./admin/pricing/SmartPricingDispatchCenter";
@@ -745,6 +746,8 @@ function App() {
     // manual entry on /academy/verify or ?number=. Must work with no session.
     else if (currentPath.match(/^\/academy\/verify/)) setPage("academy-verify");
     else if (currentPath.match(/^\/verify\/document\/[^/]+$/)) setPage("correspondence-verify");
+    // Public shared-document view — secure links land on /shared/document/<token>.
+    else if (currentPath.match(/^\/shared\/document\/[^/]+$/)) setPage("correspondence-shared");
     // Public employee certificate verification — QR scans land on
     // /employee-certificates/verify/<token>. No session required.
     else if (currentPath.match(/^\/employee-certificates\/verify/))
@@ -2376,6 +2379,10 @@ function App() {
   if (page === "correspondence-verify") {
     const token = (currentPath.split("/")[3] || "").trim();
     return <DocumentVerifyPage token={token} />;
+  }
+  if (page === "correspondence-shared") {
+    const token = (currentPath.split("/")[3] || "").trim();
+    return <SharedDocumentPage token={token} />;
   }
 
   if (page === "terms") {

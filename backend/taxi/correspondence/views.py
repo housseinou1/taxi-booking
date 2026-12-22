@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import uuid
+from datetime import timedelta
 
 from django.db.models import Q
 from django.http import HttpResponse
@@ -28,6 +29,7 @@ from correspondence.permissions import (
     can_configure_company_identity,
     can_edit_correspondence,
     can_view_confidential,
+    can_view_correspondence,
 )
 from correspondence.serializers import (
     CorrespondenceDocumentSerializer,
@@ -630,23 +632,49 @@ def document_word_view(request, pk: int):
     return response
 
 
-@api_view(["POST"])
+@api_view(["POST", "DELETE"])
 @permission_classes([CanEditCorrespondence])
 def document_share_view(request, pk: int):
     document = get_object_or_404(_visible_queryset(request.user), pk=pk)
     if document.status not in {DocumentStatus.ISSUED, DocumentStatus.ARCHIVED}:
         return Response({"detail": "Only issued documents can be shared."}, status=409)
+    if request.method == "DELETE":
+        # Revocation: the token and its expiry are cleared, so every link
+        # already distributed immediately stops resolving.
+        document.share_token = None
+        document.share_expires_at = None
+        document.save(update_fields=["share_token", "share_expires_at", "updated_at"])
+        log_audit(
+            action="admin_action",
+            entity_type="document",
+            entity_id=document.pk,
+            summary=f"Share link revoked for {document.reference}",
+            actor=request.user,
+            details={"module": "correspondence", "event": "correspondence.share.revoke", "reference": document.reference},
+        )
+        return Response({"revoked": True})
+    from django.utils import timezone
+
+    try:
+        days = int((request.data or {}).get("expires_in_days") or 30)
+    except (TypeError, ValueError):
+        days = 30
+    days = max(1, min(days, 365))
     document.share_token = uuid.uuid4()
-    document.save(update_fields=["share_token", "updated_at"])
+    document.share_expires_at = timezone.now() + timedelta(days=days)
+    document.save(update_fields=["share_token", "share_expires_at", "updated_at"])
     log_audit(
         action="admin_action",
         entity_type="document",
         entity_id=document.pk,
-        summary=f"Share token issued for {document.reference}",
+        summary=f"Share token issued for {document.reference} (expires in {days}d)",
         actor=request.user,
         details={"module": "correspondence", "event": "correspondence.share", "reference": document.reference},
     )
-    return Response({"share_path": f"/admin/correspondence/shared/{document.share_token}"})
+    return Response({
+        "share_path": f"/admin/correspondence/shared/{document.share_token}",
+        "share_expires_at": document.share_expires_at.isoformat(),
+    })
 
 
 @api_view(["POST"])
@@ -812,11 +840,46 @@ def verify_document_view(request, token):
 
 
 @api_view(["GET"])
-@permission_classes([CanViewCorrespondence])
+@permission_classes([AllowAny])
 def shared_document_view(request, token):
     document = CorrespondenceDocument.objects.filter(share_token=token).first()
     if not document or document.status not in {DocumentStatus.ISSUED, DocumentStatus.ARCHIVED}:
         return Response({"detail": "Shared document not found."}, status=404)
+    from django.utils import timezone
+
+    if document.share_expires_at and document.share_expires_at <= timezone.now():
+        return Response({"detail": "Shared document not found."}, status=404)
     if document.confidential and not can_view_confidential(request.user):
         return Response({"detail": "Shared document not found."}, status=404)
-    return Response(CorrespondenceDocumentSerializer(document).data)
+    if request.user and request.user.is_authenticated and can_view_correspondence(request.user):
+        return Response(CorrespondenceDocumentSerializer(document).data)
+    # Public payload — only the fields needed to render the letter, never
+    # internal notes, audit entries or staff identifiers.
+    return Response(
+        {
+            "reference": document.reference,
+            "subject": document.subject,
+            "language": document.language,
+            "direction": document.direction,
+            "status": document.status,
+            "issued_on": document.issued_on_date().isoformat(),
+            "recipient_name": document.recipient_name,
+            "recipient_address": document.recipient_address,
+            "greeting": document.greeting,
+            "body": document.body,
+            "closing": document.closing,
+            "signatory_name": document.signatory_name,
+            "signatory_title": document.signatory_title,
+            "city_name": document.city_name,
+            "place_of_issuance": document.place_of_issuance,
+            "stamp_applied": document.stamp_applied,
+            "signature_applied": document.signature_applied,
+            "verification_token": str(document.verification_token or ""),
+            "page_orientation": document.page_orientation,
+            "page_margins": document.page_margins,
+            "page_numbering": document.page_numbering,
+            "share_expires_at": document.share_expires_at,
+            "confidential": bool(document.confidential),
+            "identity": identity_for_language(document.language),
+        }
+    )

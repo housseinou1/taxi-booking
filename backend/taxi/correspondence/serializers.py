@@ -47,6 +47,8 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
     sent_by_name = serializers.SerializerMethodField()
     missing_letter_fields = serializers.SerializerMethodField()
     missing_letter_field_keys = serializers.SerializerMethodField()
+    duplicate_warnings = serializers.SerializerMethodField()
+    share_expires_at = serializers.DateTimeField(read_only=True)
 
     class Meta:
         model = CorrespondenceDocument
@@ -75,6 +77,11 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
             "signatory_name",
             "signatory_title",
             "share_token",
+            "share_expires_at",
+            "page_orientation",
+            "page_margins",
+            "page_numbering",
+            "duplicate_warnings",
             "ceo_required",
             "confidential",
             "verification_token",
@@ -151,8 +158,14 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
     def get_issuance_blocked(self, obj):
         return bool(self.get_missing_issuance_fields(obj))
 
+    def get_duplicate_warnings(self, obj):
+        from correspondence.services.workflow import duplicated_document_fields
+
+        return duplicated_document_fields(obj)
+
     def validate(self, attrs):
         from correspondence.recipients import sanitize_recipient_link
+        from correspondence.services.richtext import sanitize_body_html
 
         instance = self.instance
         name = attrs.get("recipient_name", getattr(instance, "recipient_name", ""))
@@ -161,6 +174,8 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
         kind, record_id = sanitize_recipient_link(kind, record_id, name)
         attrs["recipient_kind"] = kind
         attrs["recipient_record_id"] = record_id
+        if "body" in attrs:
+            attrs["body"] = sanitize_body_html(attrs["body"])
         return attrs
 
     def get_versions(self, obj):

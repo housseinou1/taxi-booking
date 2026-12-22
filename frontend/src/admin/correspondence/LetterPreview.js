@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useMemo } from "react";
 import QRCode from "react-qr-code";
+
+import { sanitizeLetterHtml } from "./letterHtml";
 
 const META_LABELS = {
   en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Official signature will be applied automatically upon authorized issuance", signatureApplied: "Authorized signature applied", stampReserved: "Official company stamp will be applied automatically upon approval", stampApplied: "Official company stamp applied", invalidated: "CANCELLED — INVALID DOCUMENT", preliminary: "DRAFT — NOT ISSUED", footerAddress: "Address:", footerPhone: "Telephone:", footerEmail: "Email:", footerWebsite: "Website:", verification: "Document authenticity verification",
@@ -34,8 +36,11 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
   const labels = META_LABELS[lang];
   const invalidated = document?.status === "cancelled";
   const preliminary = !invalidated && !["issued", "archived"].includes(document?.status || "");
+  const bodyHtml = useMemo(() => sanitizeLetterHtml(document?.body || ""), [document?.body]);
+  const orientation = document?.page_orientation === "landscape" ? "landscape" : "portrait";
+  const margins = ["narrow", "normal", "wide"].includes(document?.page_margins) ? document.page_margins : "normal";
   return (
-    <article className="corr-preview" dir={rtl ? "rtl" : "ltr"} aria-label="Letter preview">
+    <article className={`corr-preview corr-preview--${orientation} corr-preview--margins-${margins}`} dir={rtl ? "rtl" : "ltr"} aria-label="Letter preview">
       {invalidated ? <div className="corr-preview__watermark" aria-hidden="true">{labels.invalidated}</div> : null}
       {!invalidated && preliminary ? (
         <div className="corr-preview__watermark corr-preview__watermark--draft" aria-hidden="true">{labels.preliminary}</div>
@@ -91,7 +96,7 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
           </strong>
         </p>
         {document?.greeting ? <p>{document.greeting}</p> : null}
-        <p className="corr-preview__letterbody">{document?.body}</p>
+        <div className="corr-preview__letterbody" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         {document?.closing ? <p>{document.closing}</p> : null}
         {document?.attachments_note ? (
           <p className="corr-preview__attach">

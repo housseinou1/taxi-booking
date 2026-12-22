@@ -38,8 +38,10 @@ export const downloadCorrespondencePdf = (id, { preview = false } = {}) =>
   });
 export const downloadCorrespondenceWord = (id) =>
   authenticatedApi.get(`${base}/documents/${id}/word/`, { responseType: "blob" });
-export const shareCorrespondenceDocument = (id) =>
-  authenticatedApi.post(`${base}/documents/${id}/share/`);
+export const shareCorrespondenceDocument = (id, expiresInDays = 30) =>
+  authenticatedApi.post(`${base}/documents/${id}/share/`, { expires_in_days: expiresInDays });
+export const revokeCorrespondenceShare = (id) =>
+  authenticatedApi.delete(`${base}/documents/${id}/share/`);
 export const deleteCorrespondenceDocument = (id) =>
   authenticatedApi.delete(`${base}/documents/${id}/`);
 export const sendCorrespondenceEmail = (id, payload) =>

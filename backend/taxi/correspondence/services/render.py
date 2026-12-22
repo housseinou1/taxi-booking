@@ -4,15 +4,21 @@ import io
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import re
+
 from django.conf import settings
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT, TA_RIGHT
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
+from reportlab.platypus import Frame, Paragraph
 
 from correspondence.identity import identity_for_language
 from correspondence.models import CorrespondenceDocument, DocumentStatus
+from correspondence.services.richtext import body_blocks, sanitize_body_html
 
 GREEN = (0 / 255, 98 / 255, 51 / 255)
 GOLD = (1, 196 / 255, 0)
@@ -256,12 +262,16 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     font_italic = _font(italic=True)
     font_bolditalic = _font(bold=True, italic=True)
     buffer = io.BytesIO()
-    pdf = canvas.Canvas(buffer, pagesize=A4)
-    width, height = A4
+    page_size = landscape(A4) if getattr(document, "page_orientation", "portrait") == "landscape" else A4
+    pdf = canvas.Canvas(buffer, pagesize=page_size)
+    width, height = page_size
     page = 1
-    left = 20 * mm
-    right = width - 20 * mm
-    max_width = width - 40 * mm
+    margin = {"narrow": 15 * mm, "normal": 20 * mm, "wide": 25 * mm}.get(
+        getattr(document, "page_margins", "normal"), 20 * mm
+    )
+    left = margin
+    right = width - margin
+    max_width = width - 2 * margin
 
     def draw_aligned(text: str, y: float, size: float = 10, bold: bool = False, italic: bool = False):
         face = font_bolditalic if bold and italic else font_italic if italic else font_bold if bold else font
@@ -271,6 +281,13 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             pdf.drawRightString(right, y, rendered)
         else:
             pdf.drawString(left, y, rendered)
+
+    # Decode the letterhead artwork once — header() runs on every page and a
+    # fresh ImageReader would re-decompress the PNG for each continuation.
+    from reportlab.lib.utils import ImageReader
+
+    _logo = _logo_path()
+    logo_reader = ImageReader(str(_logo)) if _logo else None
 
     def header():
         if _is_invalidated(document) or _is_preliminary(document):
@@ -292,12 +309,9 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
             pdf.rotate(45)
             pdf.drawCentredString(0, 0, _shape(label, rtl))
             pdf.restoreState()
-        logo = _logo_path()
-        if logo:
-            from reportlab.lib.utils import ImageReader
-
+        if logo_reader:
             pdf.drawImage(
-                ImageReader(str(logo)),
+                logo_reader,
                 left,
                 height - 28.5 * mm,
                 21 * mm,
@@ -316,7 +330,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         pdf.setFont(font, 9)
         pdf.drawCentredString(text_center, height - 23.5 * mm, _shape("الإدارة العامة", True))
         pdf.setFillColorRGB(*GOLD)
-        pdf.rect(left, height - 27.5 * mm, width - 40 * mm, 0.8 * mm, fill=1, stroke=0)
+        pdf.rect(left, height - 27.5 * mm, right - left, 0.8 * mm, fill=1, stroke=0)
 
     def footer(page_no: int):
         labels = identity["labels"]
@@ -326,7 +340,7 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         # Every footer line keeps its glyph bottoms ≥5.5mm above the paper
         # edge (baselines ≥6.6mm) so physical printers never clip it.
         pdf.setFillColorRGB(*GREEN)
-        pdf.rect(left, 20.2 * mm, width - 40 * mm, 0.5 * mm, fill=1, stroke=0)
+        pdf.rect(left, 20.2 * mm, right - left, 0.5 * mm, fill=1, stroke=0)
         pdf.setFont(name_face, 9)
         pdf.drawCentredString(width / 2, 16.8 * mm, _shape(identity["legal_name"], rtl))
         pdf.setFont(info_face, 8)
@@ -342,8 +356,9 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         pdf.drawCentredString(
             width / 2, 6.6 * mm, _shape(f"{labels['footer_website']} {mark}{identity['website']}{mark}", rtl)
         )
-        pdf.setFont(font, 7)
-        pdf.drawRightString(right, 6.6 * mm, f"Page {page_no}")
+        if getattr(document, "page_numbering", True):
+            pdf.setFont(font, 7)
+            pdf.drawRightString(right, 6.6 * mm, f"Page {page_no}")
 
     def new_page():
         nonlocal page
@@ -382,16 +397,121 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
         draw_aligned(document.greeting, y, 11)
         y -= 18
 
-    for paragraph in (document.body or "").splitlines() or [""]:
-        shaped_source = paragraph
-        for line in _wrap(pdf, shaped_source, font, 11, max_width):
-            if y < 75:
+    # The body may carry sanitized editor markup (emphasis, colors, lists,
+    # alignment, indentation, direction, explicit page breaks). It flows
+    # through Paragraph objects so content paginates cleanly onto the next
+    # page without overlapping the letterhead, footer or signing block.
+    footer_top = 20.2 * mm
+    body_bottom = footer_top + 8 * mm
+
+    align_map = {"left": TA_LEFT, "center": TA_CENTER, "right": TA_RIGHT, "justify": TA_JUSTIFY}
+
+    def _shape_markup(markup: str) -> str:
+        # Reshape only text nodes — markup tags must not be reordered.
+        parts = re.split(r"(<[^>]+>)", markup)
+        return "".join(_shape(part, True) if not part.startswith("<") else part for part in parts)
+
+    _FACE_MAP = {
+        "georgia": "Times-Roman", "times new roman": "Times-Roman", "times": "Times-Roman",
+        "serif": "Times-Roman", "courier": "Courier", "monospace": "Courier",
+        "arial": _ARIAL, "helvetica": _ARIAL, "tahoma": _ARIAL, "verdana": _ARIAL,
+        "sans-serif": _ARIAL, "noto naskh arabic": _ARIAL, "amiri": _ARIAL,
+    }
+
+    def _safe_faces(markup: str) -> str:
+        def _sub(match):
+            requested = match.group(1).strip().lower()
+            if rtl:
+                return f'face="{_ARIAL}"'
+            return f'face="{_FACE_MAP.get(requested, _ARIAL)}"'
+
+        return re.sub(r'face="([^"]*)"', _sub, markup)
+
+    def _body_story() -> list:
+        story: list = []
+        for block in body_blocks(document.body):
+            if block["kind"] == "break":
+                story.append("PAGE_BREAK")
+                continue
+            block_rtl = (block["dir"] or ("rtl" if rtl else "ltr")) == "rtl"
+            align = align_map.get(block["align"], TA_RIGHT if block_rtl else TA_LEFT)
+            leading = round(max(1.0, block["leading"] or 1.35) * 11, 1)
+            style = ParagraphStyle(
+                "corr_body",
+                fontName=font,
+                fontSize=11,
+                leading=leading,
+                alignment=align,
+                leftIndent=block["indent"] * mm,
+                rightIndent=block["indent"] * mm if block_rtl else 0,
+                spaceBefore=block["space_before"],
+                spaceAfter=block["space_after"] + 4,
+            )
+            text = block["text"]
+            if block["kind"] == "bullet":
+                text = ("&bull;&nbsp;&nbsp;" if not block_rtl else "") + text + ("&nbsp;&nbsp;&bull;" if block_rtl else "")
+                style.leftIndent += 4 * mm
+            elif block["kind"] == "number":
+                marker = f"{block['index']}."
+                text = (f"{marker}&nbsp;&nbsp;" if not block_rtl else "") + text + (f"&nbsp;&nbsp;{marker}" if block_rtl else "")
+                style.leftIndent += 4 * mm
+            text = _safe_faces(text)
+            if block_rtl:
+                text = _shape_markup(text)
+            story.append(Paragraph(text, style))
+        return story
+
+    def _flow_segment(segment: list) -> None:
+        # Frame.addFromList never splits — a flowable that does not fit whole
+        # stays in the queue, so paragraphs crossing the frame boundary are
+        # split explicitly here (the job BaseDocTemplate normally performs).
+        nonlocal y
+        queue = list(segment)
+        pages = 0
+        while queue:
+            available = y - body_bottom
+            if available < 40:
                 new_page()
+                pages += 1
                 y = height - 100
-                pdf.setFillColorRGB(*TEXT)
-            draw_aligned(line, y, 11)
-            y -= 15
-        y -= 4
+                continue
+            frame = Frame(left, body_bottom, max_width, available,
+                          leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, showBoundary=0)
+            frame.addFromList(queue, pdf)
+            y = frame._y
+            if not queue:
+                break
+            top = queue.pop(0)
+            room = y - body_bottom
+            parts = top.split(max_width, room) if room > 0 else []
+            if len(parts) > 1:
+                head_frame = Frame(left, body_bottom, max_width, room,
+                                   leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, showBoundary=0)
+                head_frame.addFromList(parts[:1], pdf)
+                y = head_frame._y
+                queue = parts[1:] + queue
+            else:
+                # Unsplittable in the remaining space — carry it to the next page.
+                queue.insert(0, top)
+            new_page()
+            pages += 1
+            if pages > 500:
+                raise RuntimeError("Correspondence body pagination exceeded 500 pages")
+            y = height - 100
+
+    story = _body_story()
+    segments: list[list] = [[]]
+    for item in story:
+        if item == "PAGE_BREAK":
+            segments.append([])
+        else:
+            segments[-1].append(item)
+    for index, segment in enumerate(segments):
+        if index:
+            new_page()
+            y = height - 100
+        _flow_segment(segment)
+    pdf.setFillColorRGB(*TEXT)
 
     if document.closing:
         y -= 8
@@ -410,7 +530,6 @@ def render_pdf(document: CorrespondenceDocument) -> bytes:
     sig_w = 54 * mm
     sig_h = 11.5 * mm
     qr_d = 22 * mm
-    footer_top = 20.2 * mm
     block_gap = 10 * mm
 
     def _block_top():
@@ -573,6 +692,7 @@ def render_word(document: CorrespondenceDocument) -> bytes:
             f'<img src="data:image/png;base64,{base64.b64encode(qr).decode()}" alt="" width="80">'
             f'<div style="font-size:9px;color:#374151;margin-top:2px">{escape(labels["verification_label"])}</div></div>'
         )
+    body_html = sanitize_body_html(document.body)
     html = f"""<html {rtl}><head><meta charset="utf-8"><title>{escape(document.reference)}</title>
 <style>
 body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
@@ -580,6 +700,8 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
 .head img {{ display:block; }}
 .meta td {{ font-size:11pt; vertical-align:top; padding:2px 0; }}
 .foot {{ border-top:2px solid #006233; color:#006233; padding:4px 0; text-align:center; font-size:10px; line-height:1.35; font-style:italic; }}
+.body {{ font-size:11pt; line-height:1.45; }}
+.page-break {{ page-break-before: always; }}
 </style></head>
 <body>
 {invalidated_banner}
@@ -597,7 +719,7 @@ body {{ font-family: Georgia, 'Times New Roman', serif; color: #111827; }}
 <p><strong>{escape(labels['to'])}</strong> {escape(document.recipient_name)}<br>{escape(document.recipient_address)}</p>
 <p style="margin-bottom:6mm"><strong>{escape(labels['subject'])} {escape(document.subject)}</strong></p>
 <p>{escape(document.greeting)}</p>
-<p>{escape(document.body).replace(chr(10), '<br>')}</p>
+<div class="body">{body_html}</div>
 <p>{escape(document.closing)}</p>
 <p><strong>{escape(identity['signatory_name'])}</strong><br>{title_wrap[0]}{escape(identity['signatory_role'])}{title_wrap[1]}<br>{title_wrap[0]}{escape(identity['signatory_profession'])}{title_wrap[1]}</p>
 {qr_markup}

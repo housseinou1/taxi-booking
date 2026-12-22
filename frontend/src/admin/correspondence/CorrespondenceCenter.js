@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
 import CorrDropdown from "./CorrDropdown";
 import LetterPreview from "./LetterPreview";
+import RichBodyEditor from "./RichBodyEditor";
 import SearchableSelect from "./SearchableSelect";
+import { findDuplicateWarnings, letterHtmlToText } from "./letterHtml";
 import {
   createCorrespondenceDocument,
   createCustomTemplate,
@@ -25,6 +27,7 @@ import {
   fetchStampPreview,
   fetchSignaturePreview,
   fetchStampUsage,
+  revokeCorrespondenceShare,
   sendCorrespondenceEmail,
   shareCorrespondenceDocument,
   transitionCorrespondenceDocument,
@@ -119,6 +122,9 @@ function emptyDraft() {
     body: "",
     closing: "",
     attachments_note: "",
+    page_orientation: "portrait",
+    page_margins: "normal",
+    page_numbering: true,
     confidential: false,
     signatory_name: "Housseinou Sakho",
   };
@@ -195,6 +201,10 @@ export default function CorrespondenceCenter({ pathname }) {
   const [signatureUrl, setSignatureUrl] = useState("");
   const [zoom, setZoom] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [fitMode, setFitMode] = useState("width");
+  const editorRef = useRef(null);
+  const previewWrapRef = useRef(null);
   const [decision, setDecision] = useState(null);
   const [filters, setFilters] = useState({
     q: "",
@@ -485,6 +495,12 @@ export default function CorrespondenceCenter({ pathname }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, selected]);
 
+  const duplicateWarnings = useMemo(() => {
+    if (selected?.duplicate_warnings?.length) return selected.duplicate_warnings;
+    return findDuplicateWarnings(selected?.locked ? selected || {} : { ...(selected || {}), ...draft });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, selected]);
+
   const [emailForm, setEmailForm] = useState(null);
   const openEmailDialog = () => {
     setEmailForm({
@@ -590,6 +606,88 @@ export default function CorrespondenceCenter({ pathname }) {
       setError(apiErrorMessage(err, { resource: "Correspondence" }));
       setBusy(false);
     }
+  };
+
+  const flashCopied = (key) => {
+    setCopied(key);
+    setTimeout(() => setCopied(""), 2200);
+  };
+
+  const letterText = (mode) => {
+    const doc = previewDoc;
+    const bodyText = letterHtmlToText(doc.body || "");
+    if (mode === "body") return bodyText;
+    if (mode === "subject") return `${doc.subject || ""}\n\n${bodyText}`.trim();
+    const lines = [
+      `${doc.reference || ""}`,
+      `${doc.recipient_name || ""}`,
+      `${doc.subject || ""}`,
+      `${doc.greeting || ""}`,
+      bodyText,
+      `${doc.closing || ""}`,
+      `${doc.signatory_name || ""}`,
+    ];
+    return lines.filter((line) => line.trim()).join("\n\n");
+  };
+
+  const copyLetter = async (mode) => {
+    try {
+      await navigator.clipboard.writeText(letterText(mode));
+      flashCopied("copied");
+    } catch {
+      setError(t("correspondence.copyFailed", { defaultValue: "Copy failed — your browser blocked the clipboard." }));
+    }
+  };
+
+  const shareLink = async () => {
+    if (!selected?.id) return "";
+    const shared = await shareCorrespondenceDocument(selected.id, 30);
+    return `${window.location.origin}/shared/document/${shared.data.share_path.split("/").pop()}`;
+  };
+
+  const sharePdf = async () => {
+    if (!selected?.id) return;
+    const pdf = await downloadCorrespondencePdf(selected.id);
+    const file = new File([pdf.data], `${selected.reference}.pdf`, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: selected.reference });
+        return;
+      } catch {
+        // user dismissed — fall through to download
+      }
+    }
+    downloadBlob(pdf.data, `${selected.reference}.pdf`);
+  };
+
+  const shareWhatsApp = async () => {
+    const link = await shareLink();
+    const text = `${selected?.reference || ""} — ${selected?.subject || ""} · ${link}`.trim();
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  };
+
+  const copyShareLink = async () => {
+    try {
+      const link = await shareLink();
+      await navigator.clipboard.writeText(link);
+      flashCopied("link");
+    } catch {
+      setError(apiErrorMessage({ response: { status: 500 } }, { resource: "Correspondence" }));
+    }
+  };
+
+  const applyFit = (mode) => {
+    setFitMode(mode);
+    const wrap = previewWrapRef.current;
+    const paperW = 794; // 210mm at 96dpi
+    const paperH = 1123;
+    if (mode === "actual" || !wrap) {
+      setZoom(1);
+      return;
+    }
+    const w = wrap.clientWidth / paperW;
+    const h = wrap.clientHeight / paperH;
+    setZoom(mode === "width" ? Math.min(2, Math.max(0.4, w)) : Math.min(2, Math.max(0.4, Math.min(w, h))));
   };
 
   const openPendingDocument = (row) => {
@@ -1392,14 +1490,20 @@ export default function CorrespondenceCenter({ pathname }) {
                 {t("correspondence.greeting", { defaultValue: "Greeting" })}
                 <input value={draft.greeting} onChange={(event) => setDraft({ ...draft, greeting: event.target.value })} />
               </label>
-              <label className="corr-form__full">
-                {t("correspondence.body", { defaultValue: "Letter content" })}
-                <textarea
-                  className="corr-editor"
+              <div className="corr-form__full">
+                <span className="corr-label">{t("correspondence.body", { defaultValue: "Letter content" })}</span>
+                <RichBodyEditor
+                  ref={editorRef}
                   value={draft.body}
-                  onChange={(event) => setDraft({ ...draft, body: event.target.value })}
+                  onChange={(html) => setDraft((prev) => ({ ...prev, body: html }))}
+                  disabled={locked}
+                  language={draft.language}
+                  layout={draft}
+                  onLayout={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+                  fitMode={fitMode}
+                  onFitMode={applyFit}
                 />
-              </label>
+              </div>
               <label>
                 {t("correspondence.closing", { defaultValue: "Closing statement" })}
                 <input value={draft.closing} onChange={(event) => setDraft({ ...draft, closing: event.target.value })} />
@@ -1462,6 +1566,19 @@ export default function CorrespondenceCenter({ pathname }) {
                 </strong>{" "}
                 {missingLetterFields.map((field) =>
                   t(`correspondence.missing.${field}`, { defaultValue: field.replace(/_/g, " ") })
+                ).join(" · ")}
+              </p>
+            ) : null}
+            {duplicateWarnings.length ? (
+              <p className="corr-missing corr-missing--warn" role="status">
+                <strong>
+                  {t("correspondence.dupe.title", {
+                    defaultValue: "Possible duplicated information — the letter should contain each element only once",
+                  })}
+                  :
+                </strong>{" "}
+                {duplicateWarnings.map((w) =>
+                  t(`correspondence.dupe.${w}`, { defaultValue: w.replace(/_/g, " ") })
                 ).join(" · ")}
               </p>
             ) : null}
@@ -1613,16 +1730,28 @@ export default function CorrespondenceCenter({ pathname }) {
                       onClick: () => window.print(),
                     },
                     ...(["issued", "archived"].includes(selected.status)
-                      ? [{
-                          key: "share",
-                          icon: "link",
-                          disabled: busy,
-                          label: t("correspondence.share", { defaultValue: "Secure share" }),
-                          onClick: async () => {
-                            const shared = await shareCorrespondenceDocument(selected.id);
-                            window.prompt("Secure share path", shared.data.share_path);
+                      ? [
+                          {
+                            key: "share",
+                            icon: "link",
+                            disabled: busy,
+                            label: t("correspondence.editor.copyLink", { defaultValue: "Copy secure document link" }),
+                            onClick: copyShareLink,
                           },
-                        }]
+                          ...(selected.share_token
+                            ? [{
+                                key: "share-revoke",
+                                icon: "x-circle",
+                                disabled: busy,
+                                label: t("correspondence.revokeShare", { defaultValue: "Revoke share link" }),
+                                onClick: async () => {
+                                  await revokeCorrespondenceShare(selected.id);
+                                  const refreshed = await fetchCorrespondenceDocument(selected.id);
+                                  setSelected(refreshed.data);
+                                },
+                              }]
+                            : []),
+                        ]
                       : []),
                     ...(["approved", "signed", "issued", "archived"].includes(selected.status)
                       ? [{
@@ -1654,25 +1783,80 @@ export default function CorrespondenceCenter({ pathname }) {
                 </ul>
               </details>
             ) : null}
-            <div className="corr-previewbar">
-              <button type="button" className="corr-btn corr-btn--small" onClick={() => setZoom(Math.max(0.5, zoom - 0.1))}>
+            <div className="corr-previewbar corr-previewbar--tools" role="toolbar" aria-label="Document actions">
+              <a className="corr-btn corr-btn--small" href="/admin/correspondence/create" title={t("correspondence.editor.newDoc", { defaultValue: "New document" })}>
+                {t("correspondence.editor.newDoc", { defaultValue: "New" })}
+              </a>
+              {!locked ? (
+                <button type="button" className="corr-btn corr-btn--small" disabled={busy} title={t("correspondence.saveDraft", { defaultValue: "Save draft" })} onClick={() => saveDraft()}>
+                  {t("correspondence.saveDraft", { defaultValue: "Save" })}
+                </button>
+              ) : null}
+              <button type="button" className="corr-btn corr-btn--small" disabled={locked || busy} title={t("correspondence.editor.undo", { defaultValue: "Undo" })} onClick={() => editorRef.current?.undo()}>
+                ↶ {t("correspondence.editor.undo", { defaultValue: "Undo" })}
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" disabled={locked || busy} title={t("correspondence.editor.redo", { defaultValue: "Redo" })} onClick={() => editorRef.current?.redo()}>
+                ↷ {t("correspondence.editor.redo", { defaultValue: "Redo" })}
+              </button>
+              <CorrDropdown
+                id="corr-copy"
+                tone="export"
+                icon="clipboard"
+                label={t("correspondence.editor.copy", { defaultValue: "Copy" })}
+                items={[
+                  { key: "copy-body", icon: "file-text", label: t("correspondence.editor.copyBody", { defaultValue: "Copy letter body" }), onClick: () => copyLetter("body") },
+                  { key: "copy-subject", icon: "file-text", label: t("correspondence.editor.copySubjectBody", { defaultValue: "Copy subject + body" }), onClick: () => copyLetter("subject") },
+                  { key: "copy-full", icon: "clipboard", label: t("correspondence.editor.copyFull", { defaultValue: "Copy complete letter text" }), onClick: () => copyLetter("full") },
+                ]}
+              />
+              <CorrDropdown
+                id="corr-share"
+                tone="export"
+                icon="link"
+                label={t("correspondence.editor.share", { defaultValue: "Share" })}
+                items={[
+                  ...(selected?.id ? [
+                    { key: "share-pdf", icon: "download", disabled: busy, label: t("correspondence.editor.sharePdf", { defaultValue: "Share PDF" }), onClick: sharePdf },
+                  ] : []),
+                  ...(["issued", "archived"].includes(selected?.status) ? [
+                    { key: "share-link", icon: "link", disabled: busy, label: t("correspondence.editor.copyLink", { defaultValue: "Copy secure document link" }), onClick: copyShareLink },
+                    { key: "share-wa", icon: "send", disabled: busy, label: t("correspondence.editor.shareWhatsApp", { defaultValue: "Share via WhatsApp" }), onClick: shareWhatsApp },
+                  ] : []),
+                  ...(["approved", "signed", "issued", "archived"].includes(selected?.status) ? [
+                    { key: "share-email", icon: "mail", disabled: busy, label: t("correspondence.sendEmail", { defaultValue: "Send by Email" }), onClick: openEmailDialog },
+                  ] : []),
+                  ...(selected?.id ? [
+                    { key: "share-download", icon: "download", disabled: busy, label: t("correspondence.editor.downloadOfficial", { defaultValue: "Download official document" }), onClick: sharePdf },
+                  ] : []),
+                ]}
+              />
+              <button type="button" className="corr-btn corr-btn--small" disabled={!selected?.id || busy} title={t("correspondence.downloadPdf", { defaultValue: "Download PDF" })}
+                onClick={async () => { const pdf = await downloadCorrespondencePdf(selected.id); downloadBlob(pdf.data, `${selected.reference}.pdf`); }}>
+                PDF
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" disabled={!selected?.id || busy} title={t("correspondence.downloadWord", { defaultValue: "Download Word" })}
+                onClick={async () => { const word = await downloadCorrespondenceWord(selected.id); downloadBlob(word.data, `${selected.reference}.doc`); }}>
+                Word
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => window.print()} title={t("correspondence.print", { defaultValue: "Print" })}>
+                {t("correspondence.print", { defaultValue: "Print" })}
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => setFullscreen(true)} title={t("correspondence.fullscreen", { defaultValue: "Full screen" })}>
+                {t("correspondence.fullscreen", { defaultValue: "Full screen" })}
+              </button>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => { setFitMode("actual"); setZoom(Math.max(0.5, zoom - 0.1)); }} title={t("correspondence.editor.zoomOut", { defaultValue: "Zoom out" })}>
                 −
               </button>
               <span className="corr-previewbar__zoom">{Math.round(zoom * 100)}%</span>
-              <button type="button" className="corr-btn corr-btn--small" onClick={() => setZoom(Math.min(2, zoom + 0.1))}>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => { setFitMode("actual"); setZoom(Math.min(2, zoom + 0.1)); }} title={t("correspondence.editor.zoomIn", { defaultValue: "Zoom in" })}>
                 +
               </button>
-              <button type="button" className="corr-btn corr-btn--small" onClick={() => setZoom(1)}>
+              <button type="button" className="corr-btn corr-btn--small" onClick={() => { setFitMode("actual"); setZoom(1); }}>
                 {t("correspondence.zoomReset", { defaultValue: "Reset" })}
               </button>
-              <button type="button" className="corr-btn corr-btn--small" onClick={() => setFullscreen(true)}>
-                {t("correspondence.fullscreen", { defaultValue: "Full screen" })}
-              </button>
-              <button type="button" className="corr-btn corr-btn--small" onClick={() => window.print()}>
-                {t("correspondence.print", { defaultValue: "Print" })}
-              </button>
+              {copied ? <span className="corr-copied">{t(`correspondence.${copied === "link" ? "linkCopied" : "copied"}`, { defaultValue: copied === "link" ? "Secure link copied" : "Copied" })}</span> : null}
             </div>
-            <div className="corr-a4" style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}>
+            <div className="corr-a4" ref={previewWrapRef} style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}>
               <LetterPreview identity={docIdentity || identity} document={previewDoc} stampUrl={stampUrl} signatureUrl={signatureUrl} />
             </div>
           </div>
@@ -1880,6 +2064,38 @@ export default function CorrespondenceCenter({ pathname }) {
               <button type="button" className="corr-btn corr-btn--small" onClick={() => setZoom(Math.min(2, zoom + 0.1))}>
                 +
               </button>
+              <CorrDropdown
+                id="corr-copy-fs"
+                tone="export"
+                icon="clipboard"
+                label={t("correspondence.editor.copy", { defaultValue: "Copy" })}
+                items={[
+                  { key: "copy-body", icon: "file-text", label: t("correspondence.editor.copyBody", { defaultValue: "Copy letter body" }), onClick: () => copyLetter("body") },
+                  { key: "copy-subject", icon: "file-text", label: t("correspondence.editor.copySubjectBody", { defaultValue: "Copy subject + body" }), onClick: () => copyLetter("subject") },
+                  { key: "copy-full", icon: "clipboard", label: t("correspondence.editor.copyFull", { defaultValue: "Copy complete letter text" }), onClick: () => copyLetter("full") },
+                ]}
+              />
+              <CorrDropdown
+                id="corr-share-fs"
+                tone="export"
+                icon="link"
+                label={t("correspondence.editor.share", { defaultValue: "Share" })}
+                items={[
+                  ...(selected?.id ? [
+                    { key: "share-pdf", icon: "download", disabled: busy, label: t("correspondence.editor.sharePdf", { defaultValue: "Share PDF" }), onClick: sharePdf },
+                  ] : []),
+                  ...(["issued", "archived"].includes(selected?.status) ? [
+                    { key: "share-link", icon: "link", disabled: busy, label: t("correspondence.editor.copyLink", { defaultValue: "Copy secure document link" }), onClick: copyShareLink },
+                    { key: "share-wa", icon: "send", disabled: busy, label: t("correspondence.editor.shareWhatsApp", { defaultValue: "Share via WhatsApp" }), onClick: shareWhatsApp },
+                  ] : []),
+                  ...(["approved", "signed", "issued", "archived"].includes(selected?.status) ? [
+                    { key: "share-email", icon: "mail", disabled: busy, label: t("correspondence.sendEmail", { defaultValue: "Send by Email" }), onClick: openEmailDialog },
+                  ] : []),
+                  ...(selected?.id ? [
+                    { key: "share-download", icon: "download", disabled: busy, label: t("correspondence.editor.downloadOfficial", { defaultValue: "Download official document" }), onClick: sharePdf },
+                  ] : []),
+                ]}
+              />
               <button type="button" className="corr-btn corr-btn--small" onClick={() => window.print()}>
                 {t("correspondence.print", { defaultValue: "Print" })}
               </button>
