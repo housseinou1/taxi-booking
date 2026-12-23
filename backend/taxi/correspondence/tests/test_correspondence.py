@@ -91,7 +91,7 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertEqual(arabic.data["language"], "ar")
         self.assertEqual(arabic.data["subject"], "طلب فتح حساب مصرفي للأعمال")
 
-    def test_approval_blocked_by_unresolved_bracket_instructions(self):
+    def test_approval_auto_cleans_bracket_instructions(self):
         self.client.force_authenticate(self.ceo)
         created = self.client.post(
             "/correspondence/documents/",
@@ -106,9 +106,28 @@ class CorrespondenceWorkflowTests(TestCase):
         )
         pk = created.data["id"]
         self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "pending_approval"}, format="json")
+        approved = self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "approved"}, format="json")
+        self.assertEqual(approved.status_code, 200)
+        self.assertNotIn("[", approved.data["body"])
+        self.assertIn("Programme:", approved.data["body"])
+
+    def test_approval_blocked_when_body_only_instructions(self):
+        self.client.force_authenticate(self.ceo)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "invitation_letter",
+                "subject": "Invitation",
+                "recipient_name": "Ministry",
+                "body": "[Add any programme details, dress code or confirmation instructions.]",
+            },
+            format="json",
+        )
+        pk = created.data["id"]
+        self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "pending_approval"}, format="json")
         blocked = self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "approved"}, format="json")
         self.assertEqual(blocked.status_code, 409)
-        self.assertIn("unresolved template instructions", blocked.data["detail"])
 
     def test_catalog_categories_are_translated(self):
         self.client.force_authenticate(self.hr)

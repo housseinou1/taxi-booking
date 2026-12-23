@@ -66,7 +66,30 @@ REQUIRED_LETTER_FIELDS = ("recipient_name", "subject", "greeting", "body", "clos
 # Square-bracketed template instructions — e.g. "[Add any programme details …]"
 # or "[date de fin]" — must never survive into an official letter.
 _BRACKET_PLACEHOLDER = re.compile(r"\[[^\]\n]{2,}\]")
+_MERGE_TOKEN = re.compile(r"\{[^{}\n]{2,}\}")
 _CONTENT_FIELDS = ("subject", "greeting", "body", "closing", "attachments_note")
+
+
+def clean_template_instructions(document: CorrespondenceDocument) -> list[str]:
+    """Remove leftover ``[template instructions]`` and ``{merge tokens}`` from
+    the letter content before it becomes official. The cleaned fields are
+    returned so the caller can audit-log the automatic cleanup — nothing is
+    silently modified: the previous body remains in the version history and
+    the cleanup is recorded in the audit trail."""
+    cleaned: list[str] = []
+    for field in _CONTENT_FIELDS:
+        value = getattr(document, field, "") or ""
+        if not (_BRACKET_PLACEHOLDER.search(value) or _MERGE_TOKEN.search(value)):
+            continue
+        new = _MERGE_TOKEN.sub("", _BRACKET_PLACEHOLDER.sub("", value))
+        # Collapse the HTML-break / whitespace artifacts left by removed spans.
+        new = re.sub(r"(\s*<br\s*/?>\s*){3,}", "<br/><br/>", new, flags=re.IGNORECASE)
+        new = re.sub(r"^(\s*<br\s*/?>\s*)+|(\s*<br\s*/?>\s*)+$", "", new, flags=re.IGNORECASE)
+        new = re.sub(r"[ \t]{2,}", " ", new)
+        new = re.sub(r"\n{3,}", "\n\n", new).strip()
+        setattr(document, field, new)
+        cleaned.append(field)
+    return cleaned
 
 
 def missing_document_fields(document: CorrespondenceDocument) -> list[str]:
@@ -177,9 +200,28 @@ def transition(
             raise WorkflowError("CEO authorization is required for this official document.", 403)
         if not can_approve_correspondence(user) and not can_apply_ceo_signature(user):
             raise WorkflowError("Only authorized personnel may approve or issue documents.", 403)
-        # Incomplete letters — missing fields, unresolved merge tokens or
-        # leftover [template instructions] — may never be approved, signed
-        # or issued as official correspondence.
+        # Leftover [template instructions] and {merge tokens} are removed
+        # automatically at this authorized boundary — they are template
+        # boilerplate, not user content, and must never reach an official
+        # letter. The cleanup is audit-logged and the prior text survives in
+        # the version history.
+        cleaned_fields = clean_template_instructions(document)
+        if cleaned_fields:
+            log_audit(
+                action="admin_action",
+                entity_type="document",
+                entity_id=document.pk,
+                summary=f"Template instructions auto-removed from {document.reference} ({', '.join(cleaned_fields)}) by {_actor_name(user)}",
+                actor=user,
+                details={
+                    "module": "correspondence",
+                    "event": "correspondence.template_instructions.cleaned",
+                    "reference": document.reference,
+                    "fields": cleaned_fields,
+                },
+            )
+        # Letters still incomplete after cleanup — empty mandatory fields —
+        # may never be approved, signed or issued.
         incomplete = missing_document_fields(document)
         if incomplete:
             raise WorkflowError(
