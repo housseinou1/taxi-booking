@@ -108,7 +108,7 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
   }
 
   return (
-    <div className="yala-hr__table-wrap">
+    <div className="yala-hr__table-wrap hr-emp-docs">
       <table className="yala-hr__table">
         <thead>
           <tr>
@@ -131,7 +131,7 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
                 {doc.confidential ? <span title={t("rcConfidential")}> 🔒</span> : null}
               </td>
               <td>{day(doc.issued_on)}</td>
-              <td>{doc.effective_on || "—"}</td>
+              <td>{day(doc.effective_on)}</td>
               <td>
                 <StatusChip
                   label={t(`rcStatus_${doc.status}`)}

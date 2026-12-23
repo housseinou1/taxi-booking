@@ -619,19 +619,50 @@
     grid-template-columns: 1fr;
   }
 }
-/* ───────────── HR correspondence & document register ───────────── */
-
+/* ───────────── HR correspondence & document register ─────────────
+ * The admin theme catch-all (.admin-shell__main span|td|th|label|p…)
+ * repaints every text node with var(--admin-content-text). The register
+ * therefore redefines that variable inside .hr-reg so all painted text
+ * stays readable on the register's own surfaces, in BOTH themes:
+ *   dark mode  → light text on deep-green surfaces
+ *   light mode → dark text on white surfaces (no wall of green)
+ */
 .hr-reg {
+  --admin-content-text: #f8faf5;
+  --admin-content-heading: var(--hr-gold);
+  --admin-content-muted: rgba(248, 250, 245, 0.85);
+  --reg-surface: var(--hr-green-deep);
+  --reg-surface-text: #f8faf5;
+  --reg-border: rgba(255, 255, 255, 0.22);
+  --reg-muted: rgba(248, 250, 245, 0.85);
+  --reg-hover: rgba(255, 255, 255, 0.07);
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
 }
 
+[data-admin-theme="light"] .hr-reg {
+  --admin-content-text: #111827;
+  --admin-content-muted: #475569;
+  --reg-surface: #ffffff;
+  --reg-surface-text: #111827;
+  --reg-border: rgba(0, 98, 51, 0.28);
+  --reg-muted: #475569;
+  --reg-hover: rgba(0, 98, 51, 0.06);
+}
+
 .hr-reg__head {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.hr-reg__head h2.yala-hr__section {
+  margin: 0;
+  color: var(--hr-gold);
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 
 .hr-reg__folders {
@@ -645,15 +676,16 @@
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
-  border: 1px solid rgba(255, 196, 0, 0.45);
+  border: 1px solid var(--reg-border);
   border-radius: 10px;
-  background: var(--hr-green-deep);
-  color: var(--hr-white);
+  background: var(--reg-surface);
+  color: var(--reg-surface-text);
   font: inherit;
   font-size: 0.86rem;
   text-align: start;
   cursor: pointer;
   min-width: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .hr-reg__folder:hover,
@@ -667,11 +699,13 @@
   background: var(--hr-gold);
   color: var(--hr-dark);
   font-weight: 700;
+  --admin-content-text: var(--hr-dark);
 }
 
 .hr-reg__folder--active .hr-reg__folder-count {
   background: var(--hr-green-deep);
   color: var(--hr-gold);
+  --admin-content-text: var(--hr-gold);
 }
 
 .hr-reg__folder-icon {
@@ -696,6 +730,7 @@
   font-size: 0.78rem;
   font-weight: 700;
   text-align: center;
+  --admin-content-text: var(--hr-dark);
 }
 
 .hr-reg__folder-lock {
@@ -703,20 +738,99 @@
   font-size: 0.8rem;
 }
 
+/* Filters — organized card: selects grid + grouped date ranges + actions. */
 .hr-reg__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--reg-surface);
+  color: var(--reg-surface-text);
+  border: 1px solid var(--reg-border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.hr-reg__filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
   align-items: end;
 }
 
 .hr-reg__filters .admin-field,
 .hr-reg__filters .yala-hr__field {
-  min-width: 150px;
-  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.hr-reg__dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.hr-reg__dategroup {
+  margin: 0;
+  border: 1px solid var(--reg-border);
+  border-radius: 10px;
+  padding: 10px 12px 12px;
+  min-width: 0;
+}
+
+.hr-reg__dategroup legend {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--reg-muted);
+  padding: 0 6px;
+}
+
+.hr-reg__datepair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .hr-reg__filter-actions {
   display: flex;
   gap: 8px;
-  align-items: end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* Table card — readable surface with meta line + pagination. */
+.hr-reg__table-card {
+  background: var(--reg-surface);
+  border: 1px solid var(--reg-border);
+  border-radius: 12px;
+  padding: 4px 12px 12px;
+  color: var(--reg-surface-text);
+  min-width: 0;
+}
+
+.hr-reg__table-meta {
+  font-size: 0.8rem;
+  color: var(--reg-muted);
+  padding: 8px 0;
+  font-weight: 600;
+}
+
+.hr-reg .yala-hr__table th {
+  background: var(--hr-green-deep);
+  color: var(--hr-gold);
+  --admin-content-text: var(--hr-gold);
+}
+
+.hr-reg .yala-hr__table td {
+  border-bottom-color: var(--reg-border);
+}
+
+.hr-reg .yala-hr__table tbody tr:hover td {
+  background: var(--reg-hover);
+}
+
+.hr-reg__empty {
+  margin: 0;
+  padding: 24px 8px;
+  text-align: center;
 }
 
 .hr-reg__ref {
@@ -729,4 +843,52 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* Employee profile "Documents administratifs" panel — same catch-all guard:
+ * it sits on the green profile card in both themes, so painted text stays light. */
+.hr-emp-docs {
+  --admin-content-text: #f8faf5;
+  --admin-content-heading: var(--hr-gold);
+}
+
+.hr-reg__pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  font-size: 0.82rem;
+  color: var(--reg-muted);
+}
+
+/* Ghost buttons sit on the register's own surfaces now — readable both modes. */
+.hr-reg .yala-hr__btn--ghost {
+  color: var(--reg-surface-text);
+  border-color: var(--reg-border);
+}
+
+.hr-reg .yala-hr__btn--ghost:hover:not(:disabled) {
+  background: var(--reg-hover);
+  color: var(--reg-surface-text);
+  border-color: var(--hr-gold);
+}
+
+/* Beat the pinned light labels (.admin-shell .yala-hr label → near-white,
+ * invisible on the light-mode white cards) with stronger specificity. */
+[data-admin-theme="light"] .admin-shell .hr-reg label,
+[data-admin-theme="light"] .admin-shell .hr-reg .admin-field__label {
+  color: var(--reg-muted) !important;
+}
+
+/* Same for paragraphs inside register cards (empty state etc.). */
+[data-admin-theme="light"] .admin-shell .hr-reg p.hr-reg__empty,
+.admin-shell .hr-reg p.hr-reg__empty {
+  color: var(--reg-muted) !important;
+}
+
+@media (max-width: 640px) {
+  .hr-reg__datepair {
+    grid-template-columns: 1fr;
+  }
 }

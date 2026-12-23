@@ -6,7 +6,6 @@ import {
   RetryBlock,
   Select,
   StatusChip,
-  formatTimestamp,
 } from "../components/library";
 import {
   downloadBlob,
@@ -18,6 +17,7 @@ import {
 } from "../correspondence/correspondenceApi";
 import { useHrLang } from "./HrChrome";
 import { fetchRegisterCategories } from "./hrCorrespondenceApi";
+import { hrText } from "./hrCopy";
 
 const REGISTER_ICONS = {
   nominations: "📋",
@@ -74,11 +74,8 @@ const EMPTY_FILTERS = {
   status: "",
 };
 
-function day(iso) {
-  if (!iso) return "—";
-  const text = formatTimestamp(iso);
-  return text.split(",")[0] || text;
-}
+const PAGE_SIZE = 25;
+const DAY_LOCALES = { fr: "fr-FR", en: "en-GB", ar: "ar-EG" };
 
 export default function HrCorrespondence() {
   const { t, lang } = useHrLang();
@@ -86,15 +83,38 @@ export default function HrCorrespondence() {
   const [register, setRegister] = useState({ categories: [], can_edit: false });
   const [category, setCategory] = useState("");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [applied, setApplied] = useState(EMPTY_FILTERS);
   const [employees, setEmployees] = useState([]);
 
   const [documents, setDocuments] = useState(null);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [restricted, setRestricted] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
   const [shareLink, setShareLink] = useState(null);
+
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(DAY_LOCALES[lang] || "en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }),
+    [lang]
+  );
+
+  const day = useCallback(
+    (iso) => {
+      if (!iso) return "—";
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(iso)
+        ? new Date(`${iso}T00:00:00`)
+        : new Date(iso);
+      return Number.isNaN(date.getTime()) ? iso : dateFormatter.format(date);
+    },
+    [dateFormatter]
+  );
 
   const categoryLabels = useMemo(() => {
     const map = {};
@@ -142,7 +162,7 @@ export default function HrCorrespondence() {
     setError("");
     try {
       const params = Object.fromEntries(
-        Object.entries(filters).filter(([, value]) => String(value || "").trim() !== "")
+        Object.entries(applied).filter(([, value]) => String(value || "").trim() !== "")
       );
       if (category) params.register_category = category;
       const response = await fetchCorrespondenceDocuments(params);
@@ -152,17 +172,21 @@ export default function HrCorrespondence() {
         setRestricted(true);
         setDocuments([]);
       } else {
-        setError(err?.response?.data?.detail || t("rcLoadFail"));
+        setError(err?.response?.data?.detail || hrText(lang, "rcLoadFail"));
         setDocuments(null);
       }
     } finally {
       setLoading(false);
     }
-  }, [category, filters, t]);
+  }, [category, applied, lang]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [documents]);
 
   const departments = useMemo(() => {
     const seen = new Set();
@@ -179,6 +203,7 @@ export default function HrCorrespondence() {
 
   const resetFilters = () => {
     setFilters(EMPTY_FILTERS);
+    setApplied(EMPTY_FILTERS);
     setCategory("");
   };
 
@@ -270,7 +295,7 @@ export default function HrCorrespondence() {
           onClick={() => setCategory("")}
         >
           <span className="hr-reg__folder-icon" aria-hidden>📁</span>
-          <span className="hr-reg__folder-label">{t("rcAll")}</span>
+          <span className="hr-reg__folder-label">{t("rcAllDocs")}</span>
           <span className="hr-reg__folder-count">
             {register.categories.reduce((sum, row) => sum + row.count, 0)}
           </span>
@@ -298,103 +323,117 @@ export default function HrCorrespondence() {
 
       {/* Professional document register — every requested filter. */}
       <form
-        className="yala-hr__toolbar hr-reg__filters"
+        className="hr-reg__filters"
         onSubmit={(event) => {
           event.preventDefault();
-          load();
+          setApplied(filters);
         }}
       >
-        <Select
-          label={t("rcFilterCategory")}
-          value={category}
-          onChange={(value) => setCategory(value)}
-          options={register.categories.map((row) => ({ value: row.key, label: row.label }))}
-          placeholder={t("rcAll")}
-        />
-        <Select
-          label={t("rcFilterEmployee")}
-          value={filters.employee}
-          onChange={(value) => setFilters((prev) => ({ ...prev, employee: value }))}
-          options={employees.map((emp) => ({
-            value: String(emp.id),
-            label: emp.detail ? `${emp.name} — ${emp.detail}` : emp.name,
-          }))}
-          placeholder={t("rcAll")}
-        />
-        <Select
-          label={t("rcFilterDepartment")}
-          value={filters.department}
-          onChange={(value) => setFilters((prev) => ({ ...prev, department: value }))}
-          options={departments.map((dep) => ({ value: dep, label: dep }))}
-          placeholder={t("rcAll")}
-        />
-        <Select
-          label={t("rcFilterLanguage")}
-          value={filters.language}
-          onChange={(value) => setFilters((prev) => ({ ...prev, language: value }))}
-          options={LANGUAGE_OPTIONS.map((code) => ({ value: code, label: code.toUpperCase() }))}
-          placeholder={t("rcAll")}
-        />
-        <Select
-          label={t("rcFilterStatus")}
-          value={filters.status}
-          onChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
-          options={STATUS_OPTIONS.map((code) => ({ value: code, label: t(`rcStatus_${code}`) }))}
-          placeholder={t("rcAll")}
-        />
-        <div className="yala-hr__field">
-          <label htmlFor="hr-reg-recipient">{t("rcFilterRecipient")}</label>
-          <input
-            id="hr-reg-recipient"
-            type="text"
-            value={filters.recipient}
-            onChange={setField("recipient")}
+        <div className="hr-reg__filters-grid">
+          <Select
+            label={t("rcFilterCategory")}
+            value={category}
+            onChange={(value) => setCategory(value)}
+            options={register.categories.map((row) => ({ value: row.key, label: row.label }))}
+            placeholder={t("rcAllCategories")}
           />
+          <Select
+            label={t("rcFilterEmployee")}
+            value={filters.employee}
+            onChange={(value) => setFilters((prev) => ({ ...prev, employee: value }))}
+            options={employees.map((emp) => ({
+              value: String(emp.id),
+              label: emp.detail ? `${emp.name} — ${emp.detail}` : emp.name,
+            }))}
+            placeholder={t("rcAllEmployees")}
+          />
+          <Select
+            label={t("rcFilterDepartment")}
+            value={filters.department}
+            onChange={(value) => setFilters((prev) => ({ ...prev, department: value }))}
+            options={departments.map((dep) => ({ value: dep, label: dep }))}
+            placeholder={t("rcAllDepartments")}
+          />
+          <Select
+            label={t("rcFilterLanguage")}
+            value={filters.language}
+            onChange={(value) => setFilters((prev) => ({ ...prev, language: value }))}
+            options={LANGUAGE_OPTIONS.map((code) => ({ value: code, label: code.toUpperCase() }))}
+            placeholder={t("rcAllLanguages")}
+          />
+          <Select
+            label={t("rcFilterStatus")}
+            value={filters.status}
+            onChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
+            options={STATUS_OPTIONS.map((code) => ({ value: code, label: t(`rcStatus_${code}`) }))}
+            placeholder={t("rcAllStatuses")}
+          />
+          <div className="yala-hr__field">
+            <label htmlFor="hr-reg-recipient">{t("rcFilterRecipient")}</label>
+            <input
+              id="hr-reg-recipient"
+              type="text"
+              value={filters.recipient}
+              onChange={setField("recipient")}
+            />
+          </div>
+          <div className="yala-hr__field">
+            <label htmlFor="hr-reg-reference">{t("rcFilterReference")}</label>
+            <input
+              id="hr-reg-reference"
+              type="text"
+              value={filters.reference}
+              onChange={setField("reference")}
+            />
+          </div>
         </div>
-        <div className="yala-hr__field">
-          <label htmlFor="hr-reg-reference">{t("rcFilterReference")}</label>
-          <input
-            id="hr-reg-reference"
-            type="text"
-            value={filters.reference}
-            onChange={setField("reference")}
-          />
-        </div>
-        <div className="yala-hr__field">
-          <label htmlFor="hr-reg-issued-from">{t("rcIssuedFrom")}</label>
-          <input
-            id="hr-reg-issued-from"
-            type="date"
-            value={filters.issued_from}
-            onChange={setField("issued_from")}
-          />
-        </div>
-        <div className="yala-hr__field">
-          <label htmlFor="hr-reg-issued-to">{t("rcIssuedTo")}</label>
-          <input
-            id="hr-reg-issued-to"
-            type="date"
-            value={filters.issued_to}
-            onChange={setField("issued_to")}
-          />
-        </div>
-        <div className="yala-hr__field">
-          <label htmlFor="hr-reg-effective-from">{t("rcEffectiveFrom")}</label>
-          <input
-            id="hr-reg-effective-from"
-            type="date"
-            value={filters.effective_from}
-            onChange={setField("effective_from")}
-          />
-        </div>
-        <div className="yala-hr__field">
-          <label htmlFor="hr-reg-effective-to">{t("rcEffectiveTo")}</label>
-          <input
-            id="hr-reg-effective-to"
-            type="date"
-            value={filters.effective_to}
-            onChange={setField("effective_to")}
-          />
+        <div className="hr-reg__dates">
+          <fieldset className="hr-reg__dategroup">
+            <legend>{t("rcIssuedPeriod")}</legend>
+            <div className="hr-reg__datepair">
+              <div className="yala-hr__field">
+                <label htmlFor="hr-reg-issued-from">{t("rcIssuedFrom")}</label>
+                <input
+                  id="hr-reg-issued-from"
+                  type="date"
+                  value={filters.issued_from}
+                  onChange={setField("issued_from")}
+                />
+              </div>
+              <div className="yala-hr__field">
+                <label htmlFor="hr-reg-issued-to">{t("rcIssuedTo")}</label>
+                <input
+                  id="hr-reg-issued-to"
+                  type="date"
+                  value={filters.issued_to}
+                  onChange={setField("issued_to")}
+                />
+              </div>
+            </div>
+          </fieldset>
+          <fieldset className="hr-reg__dategroup">
+            <legend>{t("rcEffectivePeriod")}</legend>
+            <div className="hr-reg__datepair">
+              <div className="yala-hr__field">
+                <label htmlFor="hr-reg-effective-from">{t("rcEffectiveFrom")}</label>
+                <input
+                  id="hr-reg-effective-from"
+                  type="date"
+                  value={filters.effective_from}
+                  onChange={setField("effective_from")}
+                />
+              </div>
+              <div className="yala-hr__field">
+                <label htmlFor="hr-reg-effective-to">{t("rcEffectiveTo")}</label>
+                <input
+                  id="hr-reg-effective-to"
+                  type="date"
+                  value={filters.effective_to}
+                  onChange={setField("effective_to")}
+                />
+              </div>
+            </div>
+          </fieldset>
         </div>
         <div className="hr-reg__filter-actions">
           <button type="submit" className="yala-hr__btn">
@@ -421,10 +460,16 @@ export default function HrCorrespondence() {
       ) : error ? (
         <RetryBlock message={error} onRetry={load} />
       ) : !documents || documents.length === 0 ? (
-        <p className="yala-hr__empty">{t("rcEmpty")}</p>
+        <div className="hr-reg__table-card">
+          <p className="hr-reg__empty">{t("rcEmpty")}</p>
+        </div>
       ) : (
-        <div className="yala-hr__table-wrap">
-          <table className="yala-hr__table">
+        <div className="hr-reg__table-card">
+          <div className="hr-reg__table-meta">
+            {documents.length} {t("rcDocuments")}
+          </div>
+          <div className="yala-hr__table-wrap">
+            <table className="yala-hr__table">
             <thead>
               <tr>
                 <th>{t("reference")}</th>
@@ -440,7 +485,7 @@ export default function HrCorrespondence() {
               </tr>
             </thead>
             <tbody>
-              {documents.map((doc) => (
+              {documents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((doc) => (
                 <tr key={doc.id}>
                   <td className="hr-reg__ref">{doc.reference}</td>
                   <td>{doc.subject}</td>
@@ -457,7 +502,7 @@ export default function HrCorrespondence() {
                   </td>
                   <td>{doc.department || "—"}</td>
                   <td>{day(doc.issued_on)}</td>
-                  <td>{doc.effective_on || "—"}</td>
+                  <td>{day(doc.effective_on)}</td>
                   <td>
                     <StatusChip
                       label={t(`rcStatus_${doc.status}`)}
@@ -528,6 +573,32 @@ export default function HrCorrespondence() {
               ))}
             </tbody>
           </table>
+          </div>
+          {documents.length > PAGE_SIZE ? (
+            <div className="hr-reg__pager">
+              <span>
+                {t("rcPage")} {page} / {Math.ceil(documents.length / PAGE_SIZE)}
+              </span>
+              <button
+                type="button"
+                className="yala-hr__btn yala-hr__btn--small yala-hr__btn--ghost"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                {t("rcPrev")}
+              </button>
+              <button
+                type="button"
+                className="yala-hr__btn yala-hr__btn--small"
+                disabled={page >= Math.ceil(documents.length / PAGE_SIZE)}
+                onClick={() =>
+                  setPage((p) => Math.min(Math.ceil(documents.length / PAGE_SIZE), p + 1))
+                }
+              >
+                {t("rcNext")}
+              </button>
+            </div>
+          ) : null}
         </div>
       )}
     </div>
