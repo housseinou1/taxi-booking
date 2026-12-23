@@ -36,6 +36,22 @@ jest.mock("../permissions/topNavConfig", () => {
         icon: "settings",
         children: [{ id: "s1", module: "system", label: "System Status", path: "/admin/status", icon: "sliders" }],
       },
+      {
+        id: "sectioned",
+        label: "Sectioned Group",
+        icon: "settings",
+        children: [
+          {
+            id: "sub-bc",
+            label: "Broadcast & Notifications",
+            icon: "bell",
+            children: [
+              { id: "leaf-dash", module: "system", label: "Notifications Dashboard", path: "/admin/broadcast", icon: "layout" },
+              { id: "leaf-create", module: "system", label: "Create Broadcast", path: "/admin/broadcast/create", icon: "file-plus" },
+            ],
+          },
+        ],
+      },
     ],
   };
 });
@@ -85,10 +101,15 @@ test("localized labels render in French and Arabic (RTL)", async () => {
   const fr = localizeTopNav(TOP_NAV_GROUPS, "fr");
   expect(fr.find((g) => g.id === "national").label).toBe("Vue d'ensemble nationale");
   expect(fr.find((g) => g.id === "human-resources").label).toBe("Gestion RH");
-  expect(fr.find((g) => g.id === "administration").children.some((c) => c.label.includes("Modèles"))).toBe(true);
+  const admFr = fr.find((g) => g.id === "administration");
+  const flatFr = admFr.children.flatMap((c) => (c.children?.length ? c.children : [c]));
+  expect(flatFr.some((c) => c.label.includes("Modèles"))).toBe(true);
+  expect(admFr.children.find((c) => c.id === "adm-sub-bc").label).toBe("Diffusion et notifications");
   const ar = localizeTopNav(TOP_NAV_GROUPS, "ar");
   expect(ar.find((g) => g.id === "human-resources").label).toBe("إدارة الموارد البشرية");
-  expect(ar.find((g) => g.id === "administration").label).toBe("إدارة النظام");
+  const admAr = ar.find((g) => g.id === "administration");
+  expect(admAr.label).toBe("إدارة النظام");
+  expect(admAr.children.find((c) => c.id === "adm-sub-corr").label).toBe("المراسلات الإدارية");
 });
 
 test("nav element switches to rtl direction for Arabic", () => {
@@ -109,8 +130,29 @@ test("narrow widths move trailing groups into a More dropdown", () => {
   // Only the first group fits in 220px minus the More reserve.
   expect(screen.getByRole("button", { name: /more/i })).toBeTruthy();
   const overflowed = nav.querySelectorAll(".admin-shell__nav-mega-wrap--overflowed");
-  expect(overflowed.length).toBe(1);
+  expect(overflowed.length).toBe(2);
   // Opening More exposes the overflowed group's children as menu items.
   fireEvent.click(screen.getByRole("button", { name: /more/i }));
   expect(screen.getByRole("menuitem", { name: /system status/i })).toBeTruthy();
+});
+
+test("sub-sections stay collapsed by default and expand on click", () => {
+  render(<AdminTopNav pathname="/admin" mobileOpen={false} />);
+  fireEvent.click(screen.getByRole("button", { name: /sectioned group/i }));
+  const heading = screen.getByRole("button", { name: /broadcast & notifications/i });
+  expect(heading.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("menuitem", { name: /create broadcast/i })).toBeNull();
+  fireEvent.click(heading);
+  expect(heading.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("menuitem", { name: /create broadcast/i })).toBeTruthy();
+});
+
+test("only the exact current page is highlighted inside a sub-section", () => {
+  render(<AdminTopNav pathname="/admin/broadcast/create" mobileOpen={false} />);
+  fireEvent.click(screen.getByRole("button", { name: /sectioned group/i }));
+  // The section containing the active page auto-expands.
+  const create = screen.getByRole("menuitem", { name: /create broadcast/i });
+  const dash = screen.getByRole("menuitem", { name: /notifications dashboard/i });
+  expect(create.getAttribute("aria-current")).toBe("page");
+  expect(dash.getAttribute("aria-current")).toBeNull();
 });

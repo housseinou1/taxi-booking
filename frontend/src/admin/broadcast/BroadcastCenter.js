@@ -164,7 +164,7 @@ export default function BroadcastCenter({ pathname }) {
   const [broadcasts, setBroadcasts] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [form, setForm] = useState(emptyForm());
-  const [lang, setLang] = useState("en");
+  const [lang, setLang] = useState("fr");
   const [confirm, setConfirm] = useState(null);
   const [scheduleFor, setScheduleFor] = useState("");
   const [busy, setBusy] = useState(false);
@@ -375,8 +375,8 @@ export default function BroadcastCenter({ pathname }) {
     setUserResults([]);
   }
 
-  const title = form[`title_${lang}`] || form.title_en || "";
-  const body = form[`body_${lang}`] || form.body_en || "";
+  const title = form[`title_${lang}`] || form.title_fr || form.title_en || "";
+  const body = form[`body_${lang}`] || form.body_fr || form.body_en || "";
   const isEmergency = form.category === "emergency";
 
   const composer = (

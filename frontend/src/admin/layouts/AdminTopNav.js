@@ -24,6 +24,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
     return () => window.removeEventListener(HR_LANG_EVENT, sync);
   }, []);
   const [openId, setOpenId] = useState(null);
+  const [openSubId, setOpenSubId] = useState(null);
   const [visibleCount, setVisibleCount] = useState(groups.length);
   const [edgeAlignId, setEdgeAlignId] = useState(null);
   const navRef = useRef(null);
@@ -47,10 +48,22 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
     [pathname]
   );
 
-  const groupActive = useCallback(
-    (children) => children.some((c) => isActive(resolveNavPath(c, permissions))),
+  // Leaf items highlight only on an exact match so sibling pages never share
+  // the active state (e.g. Notifications Dashboard vs Create Broadcast).
+  const isLeafActive = useCallback(
+    (path) => !!path && normalize(pathname) === normalize(path),
+    [pathname]
+  );
+
+  const treeContainsActive = useCallback(
+    (children) =>
+      (children || []).some((c) =>
+        c.children?.length ? treeContainsActive(c.children) : isActive(resolveNavPath(c, permissions))
+      ),
     [isActive, permissions]
   );
+
+  const groupActive = useCallback((children) => treeContainsActive(children), [treeContainsActive]);
 
   const navigate = useCallback(
     (path) => {
@@ -70,11 +83,15 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
       }
       onMobileClose?.();
       setOpenId(null);
+      setOpenSubId(null);
     },
     [onMobileClose, pathname]
   );
 
-  const closePanel = useCallback(() => setOpenId(null), []);
+  const closePanel = useCallback(() => {
+    setOpenId(null);
+    setOpenSubId(null);
+  }, []);
 
   const focusGroupButton = useCallback((index) => {
     const el = groupBtnRefs.current[index];
@@ -87,9 +104,21 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
     if (el && typeof el.focus === "function") el.focus();
   }, []);
 
-  const openGroup = useCallback((groupId) => {
-    setOpenId(groupId);
-  }, []);
+  // When a group opens, auto-expand only the sub-section containing the
+  // current page; every other section stays collapsed.
+  const openGroup = useCallback(
+    (groupId) => {
+      const group = groups.find((g) => g.id === groupId);
+      const activeSection = (group?.children || []).find(
+        (c) =>
+          c.children?.length &&
+          c.children.some((leaf) => isLeafActive(resolveNavPath(leaf, permissions)))
+      );
+      setOpenSubId(activeSection?.id || null);
+      setOpenId(groupId);
+    },
+    [groups, isLeafActive, permissions]
+  );
 
   /**
    * Keep every section on one balanced row when it fits. When it does not,
@@ -149,6 +178,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
     (groupId, wrapEl) => {
       if (openId === groupId) {
         setOpenId(null);
+        setOpenSubId(null);
         return;
       }
       if (wrapEl) {
@@ -156,9 +186,9 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
         const nearEdge = isRtl ? rect.right < 320 : window.innerWidth - rect.left < 320;
         setEdgeAlignId(nearEdge ? groupId : null);
       }
-      setOpenId(groupId);
+      openGroup(groupId);
     },
-    [isRtl, openId]
+    [isRtl, openId, openGroup]
   );
 
   useEffect(() => {
@@ -298,7 +328,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
 
   const handleMenuItemKeyDown = useCallback(
     (e, idx, group, groupIndex) => {
-      const n = group.children.length;
+      const n = (menuItemRefsByGroup.current[group.id] || []).length || group.children.length;
       if (e.key === "ArrowDown") {
         e.preventDefault();
         focusMenuItem(group.id, (idx + 1) % n);
@@ -408,32 +438,62 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
                 aria-labelledby={labelId}
                 hidden={!expanded}
               >
-                {group.children.map((child, idx) => {
-                  const path = resolveNavPath(child, permissions);
-                  const childActive = isActive(path);
-                  return (
-                    <button
-                      key={child.id}
-                      ref={(el) => {
-                        if (!expanded) return;
-                        const arr = menuItemRefsByGroup.current[group.id] || (menuItemRefsByGroup.current[group.id] = []);
-                        arr[idx] = el;
-                      }}
-                      type="button"
-                      role="menuitem"
-                      tabIndex={expanded ? 0 : -1}
-                      className={`admin-shell__nav-mega-item ${childActive ? "admin-shell__nav-mega-item--active" : ""}`}
-                      aria-current={childActive ? "page" : undefined}
-                      onClick={() => navigate(path)}
-                      onKeyDown={(e) => handleMenuItemKeyDown(e, idx, group, groupIndex)}
-                    >
-                      <span className="admin-shell__nav-mega-ico" aria-hidden="true">
-                        <AdminTopNavIcon name={child.icon} />
-                      </span>
-                      <span>{child.label}</span>
-                    </button>
-                  );
-                })}
+                {(() => {
+                  let itemIndex = -1;
+                  const renderLeaf = (child, focusable) => {
+                    const path = resolveNavPath(child, permissions);
+                    const childActive = isLeafActive(path);
+                    const idx = focusable ? ++itemIndex : -1;
+                    return (
+                      <button
+                        key={child.id}
+                        ref={(el) => {
+                          if (!expanded || !focusable) return;
+                          const arr = menuItemRefsByGroup.current[group.id] || (menuItemRefsByGroup.current[group.id] = []);
+                          arr[idx] = el;
+                        }}
+                        type="button"
+                        role="menuitem"
+                        tabIndex={expanded && focusable ? 0 : -1}
+                        className={`admin-shell__nav-mega-item ${childActive ? "admin-shell__nav-mega-item--active" : ""}`}
+                        aria-current={childActive ? "page" : undefined}
+                        onClick={() => navigate(path)}
+                        onKeyDown={(e) => {
+                          if (idx >= 0) handleMenuItemKeyDown(e, idx, group, groupIndex);
+                        }}
+                      >
+                        <span className="admin-shell__nav-mega-ico" aria-hidden="true">
+                          <AdminTopNavIcon name={child.icon} />
+                        </span>
+                        <span>{child.label}</span>
+                      </button>
+                    );
+                  };
+                  return group.children.map((child) => {
+                    if (!child.children?.length) return renderLeaf(child, true);
+                    const subOpen = openSubId === child.id;
+                    return (
+                      <div className="admin-shell__nav-mega-section" key={child.id} role="group" aria-label={child.label}>
+                        <button
+                          type="button"
+                          className={`admin-shell__nav-mega-heading admin-shell__nav-mega-heading--toggle${subOpen ? " is-open" : ""}`}
+                          aria-expanded={subOpen}
+                          tabIndex={expanded ? 0 : -1}
+                          onClick={() => setOpenSubId(subOpen ? null : child.id)}
+                        >
+                          <AdminTopNavIcon name={child.icon} />
+                          <span className="admin-shell__nav-mega-heading-label">{child.label}</span>
+                          <span className="admin-shell__nav-mega-heading-caret" aria-hidden="true">
+                            {subOpen ? "▾" : "▸"}
+                          </span>
+                        </button>
+                        <div className="admin-shell__nav-mega-sub" hidden={!subOpen}>
+                          {child.children.map((leaf) => renderLeaf(leaf, subOpen))}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             </div>
           );
@@ -478,6 +538,36 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
                 if (openId === MORE_GROUP_ID) {
                   menuItemRefsByGroup.current[MORE_GROUP_ID] = [];
                 }
+                const renderMoreLeaf = (child) => {
+                  moreItemIndex += 1;
+                  const flatIndex = moreItemIndex;
+                  const path = resolveNavPath(child, permissions);
+                  const childActive = isLeafActive(path);
+                  return (
+                    <button
+                      key={child.id}
+                      ref={(el) => {
+                        if (openId !== MORE_GROUP_ID) return;
+                        const arr =
+                          menuItemRefsByGroup.current[MORE_GROUP_ID] ||
+                          (menuItemRefsByGroup.current[MORE_GROUP_ID] = []);
+                        arr[flatIndex] = el;
+                      }}
+                      type="button"
+                      role="menuitem"
+                      tabIndex={openId === MORE_GROUP_ID ? 0 : -1}
+                      className={`admin-shell__nav-mega-item ${childActive ? "admin-shell__nav-mega-item--active" : ""}`}
+                      aria-current={childActive ? "page" : undefined}
+                      onClick={() => navigate(path)}
+                      onKeyDown={(e) => handleMoreItemKeyDown(e, flatIndex)}
+                    >
+                      <span className="admin-shell__nav-mega-ico" aria-hidden="true">
+                        <AdminTopNavIcon name={child.icon} />
+                      </span>
+                      <span>{child.label}</span>
+                    </button>
+                  );
+                };
                 return overflowGroups.map((group) => (
                   <div className="admin-shell__nav-mega-section" key={group.id} role="group" aria-label={group.label}>
                     <div className="admin-shell__nav-mega-heading">
@@ -485,34 +575,15 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
                       <span>{group.label}</span>
                     </div>
                     {group.children.map((child) => {
-                      moreItemIndex += 1;
-                      const flatIndex = moreItemIndex;
-                      const path = resolveNavPath(child, permissions);
-                      const childActive = isActive(path);
-                      return (
-                        <button
-                          key={child.id}
-                          ref={(el) => {
-                            if (openId !== MORE_GROUP_ID) return;
-                            const arr =
-                              menuItemRefsByGroup.current[MORE_GROUP_ID] ||
-                              (menuItemRefsByGroup.current[MORE_GROUP_ID] = []);
-                            arr[flatIndex] = el;
-                          }}
-                          type="button"
-                          role="menuitem"
-                          tabIndex={openId === MORE_GROUP_ID ? 0 : -1}
-                          className={`admin-shell__nav-mega-item ${childActive ? "admin-shell__nav-mega-item--active" : ""}`}
-                          aria-current={childActive ? "page" : undefined}
-                          onClick={() => navigate(path)}
-                          onKeyDown={(e) => handleMoreItemKeyDown(e, flatIndex)}
-                        >
-                          <span className="admin-shell__nav-mega-ico" aria-hidden="true">
-                            <AdminTopNavIcon name={child.icon} />
-                          </span>
-                          <span>{child.label}</span>
-                        </button>
-                      );
+                      if (child.children?.length) {
+                        return (
+                          <div key={child.id} className="admin-shell__nav-mega-subsection">
+                            <div className="admin-shell__nav-mega-subheading">{child.label}</div>
+                            {child.children.map(renderMoreLeaf)}
+                          </div>
+                        );
+                      }
+                      return renderMoreLeaf(child);
                     })}
                   </div>
                 ));

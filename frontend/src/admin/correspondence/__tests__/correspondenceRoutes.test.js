@@ -26,7 +26,9 @@ describe("Administrative Correspondence routes", () => {
 
   it("exposes the module under System Administration", () => {
     const group = TOP_NAV_GROUPS.find((item) => item.id === "administration");
-    const labels = (group.children || []).map((child) => child.label);
+    const labels = (group.children || []).flatMap((child) =>
+      child.children?.length ? child.children.map((leaf) => leaf.label) : [child.label]
+    );
     expect(labels).toEqual(
       expect.arrayContaining([
         "Correspondence Dashboard",

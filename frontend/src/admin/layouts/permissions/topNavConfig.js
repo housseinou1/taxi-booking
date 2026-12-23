@@ -115,27 +115,62 @@ export const TOP_NAV_GROUPS = [
     label: "System Administration",
     icon: "settings",
     children: [
-      { id: "adm-roles", module: "employees", label: "Roles & Permissions", path: "/admin/roles", icon: "key" },
-      { id: "adm-corr", module: "system", label: "Correspondence Dashboard", path: "/admin/correspondence", icon: "scroll" },
-      { id: "adm-corr-create", module: "system", label: "Create a Letter", path: "/admin/correspondence/create", icon: "file-plus" },
-      { id: "adm-corr-templates", module: "system", label: "Document Templates", path: "/admin/correspondence/templates", icon: "folder" },
-      { id: "adm-corr-in", module: "system", label: "Incoming Correspondence", path: "/admin/correspondence/incoming", icon: "list" },
-      { id: "adm-corr-out", module: "system", label: "Outgoing Correspondence", path: "/admin/correspondence/outgoing", icon: "list" },
-      { id: "adm-corr-pending", module: "system", label: "Pending Approvals", path: "/admin/correspondence/pending", icon: "file-plus" },
-      { id: "adm-corr-archives", module: "system", label: "Document Archives", path: "/admin/correspondence/archives", icon: "folder" },
-      { id: "adm-corr-letterhead", module: "system", label: "Company Letterhead & Stamp", path: "/admin/correspondence/letterhead", icon: "scroll" },
-      { id: "adm-corr-identity", module: "system", label: "Company Information", path: "/admin/company-information", icon: "key" },
-      { id: "adm-bc-dash", module: "system", label: "Notifications Dashboard", path: "/admin/broadcast", icon: "layout" },
-      { id: "adm-bc-create", module: "system", label: "Create Broadcast", path: "/admin/broadcast/create", icon: "file-plus" },
-      { id: "adm-bc-sched", module: "system", label: "Scheduled Messages", path: "/admin/broadcast/scheduled", icon: "clock" },
-      { id: "adm-bc-emg", module: "system", label: "Emergency Alerts", path: "/admin/broadcast/emergency", icon: "shield" },
-      { id: "adm-bc-updates", module: "system", label: "Application Updates", path: "/admin/broadcast/updates", icon: "sliders" },
-      { id: "adm-bc-tpl", module: "system", label: "Message Templates", path: "/admin/broadcast/templates", icon: "folder" },
-      { id: "adm-bc-history", module: "system", label: "Message History", path: "/admin/broadcast/history", icon: "list" },
-      { id: "adm-bc-reports", module: "system", label: "Delivery Reports", path: "/admin/broadcast/reports", icon: "scroll" },
-      { id: "adm-platform", module: "system", label: "System Status", path: "/admin/status", icon: "sliders" },
-      { id: "adm-security", module: "security", label: "System Security", path: "/admin/security", icon: "shield" },
-      { id: "adm-audit", module: "security", label: "System Audit Logs", path: "/admin/security/audit", icon: "scroll" },
+      {
+        id: "adm-sub-corr",
+        label: "Administrative Correspondence",
+        icon: "scroll",
+        children: [
+          { id: "adm-corr", module: "system", label: "Correspondence Dashboard", path: "/admin/correspondence", icon: "layout" },
+          { id: "adm-corr-create", module: "system", label: "Create a Letter", path: "/admin/correspondence/create", icon: "file-plus" },
+          { id: "adm-corr-templates", module: "system", label: "Document Templates", path: "/admin/correspondence/templates", icon: "folder" },
+          { id: "adm-corr-in", module: "system", label: "Incoming Correspondence", path: "/admin/correspondence/incoming", icon: "list" },
+          { id: "adm-corr-out", module: "system", label: "Outgoing Correspondence", path: "/admin/correspondence/outgoing", icon: "list" },
+          { id: "adm-corr-pending", module: "system", label: "Pending Approvals", path: "/admin/correspondence/pending", icon: "file-plus" },
+          { id: "adm-corr-archives", module: "system", label: "Document Archives", path: "/admin/correspondence/archives", icon: "folder" },
+          { id: "adm-corr-letterhead", module: "system", label: "Company Letterhead & Stamp", path: "/admin/correspondence/letterhead", icon: "scroll" },
+          { id: "adm-corr-identity", module: "system", label: "Company Information", path: "/admin/company-information", icon: "key" },
+        ],
+      },
+      {
+        id: "adm-sub-bc",
+        label: "Broadcast & Notifications",
+        icon: "bell",
+        children: [
+          { id: "adm-bc-dash", module: "system", label: "Notifications Dashboard", path: "/admin/broadcast", icon: "layout" },
+          { id: "adm-bc-create", module: "system", label: "Create Broadcast", path: "/admin/broadcast/create", icon: "file-plus" },
+          { id: "adm-bc-sched", module: "system", label: "Scheduled Messages", path: "/admin/broadcast/scheduled", icon: "clock" },
+          { id: "adm-bc-emg", module: "system", label: "Emergency Alerts", path: "/admin/broadcast/emergency", icon: "shield" },
+          { id: "adm-bc-updates", module: "system", label: "Application Updates", path: "/admin/broadcast/updates", icon: "sliders" },
+          { id: "adm-bc-tpl", module: "system", label: "Message Templates", path: "/admin/broadcast/templates", icon: "folder" },
+          { id: "adm-bc-history", module: "system", label: "Message History", path: "/admin/broadcast/history", icon: "list" },
+          { id: "adm-bc-reports", module: "system", label: "Delivery Reports", path: "/admin/broadcast/reports", icon: "scroll" },
+        ],
+      },
+      {
+        id: "adm-sub-roles",
+        label: "Roles & Permissions",
+        icon: "key",
+        children: [
+          { id: "adm-roles", module: "employees", label: "Roles & Permissions", path: "/admin/roles", icon: "key" },
+        ],
+      },
+      {
+        id: "adm-sub-sec",
+        label: "Security Center",
+        icon: "shield",
+        children: [
+          { id: "adm-security", module: "security", label: "System Security", path: "/admin/security", icon: "shield" },
+          { id: "adm-audit", module: "security", label: "System Audit Logs", path: "/admin/security/audit", icon: "scroll" },
+        ],
+      },
+      {
+        id: "adm-sub-sys",
+        label: "System Status",
+        icon: "sliders",
+        children: [
+          { id: "adm-platform", module: "system", label: "System Status", path: "/admin/status", icon: "sliders" },
+        ],
+      },
     ],
   },
 ];
@@ -151,6 +186,14 @@ export function localizeTopNav(groups, lang = readHrLang()) {
     children: (group.children || []).map((child) => ({
       ...child,
       label: navText(lang, child.id) || child.label,
+      ...(child.children?.length
+        ? {
+            children: child.children.map((sub) => ({
+              ...sub,
+              label: navText(lang, sub.id) || sub.label,
+            })),
+          }
+        : {}),
     })),
   }));
   return localizeHrNav(translated, lang);
@@ -160,10 +203,17 @@ export function localizeTopNav(groups, lang = readHrLang()) {
  * Top-level groups the signed-in role may see (at least one visible child).
  */
 export function filterTopNavItems(permissions, lang = readHrLang()) {
+  const filterChildren = (items) =>
+    (items || []).map((item) => {
+      if (item.children?.length) {
+        if (item.featureFlag && !permissions?.feature_flags?.[item.featureFlag]) return null;
+        const children = filterChildren(item.children);
+        return children.length ? { ...item, children } : null;
+      }
+      return itemAllowed(item, permissions) ? item : null;
+    }).filter(Boolean);
   const visible = TOP_NAV_GROUPS.map((group) => {
-    const children = (group.children || []).filter((child) => {
-      return itemAllowed(child, permissions);
-    });
+    const children = filterChildren(group.children);
     if (!children.length) return null;
     return { ...group, children };
   }).filter(Boolean);
