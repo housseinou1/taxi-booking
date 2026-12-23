@@ -9,12 +9,13 @@ const EXPECTED_IDS = [
   "hr-employees",
   "hr-recruitment",
   "hr-records",
+  "hr-correspondence",
   "hr-attendance",
   "hr-payroll",
 ];
 
 describe("HR navigation restructure", () => {
-  test("one HR group exposes the six sections in order", () => {
+  test("one HR group exposes the seven sections in order", () => {
     expect(hrGroup.children.map((c) => c.id)).toEqual(EXPECTED_IDS);
   });
 
@@ -48,6 +49,7 @@ describe("HR navigation restructure", () => {
       "/admin/employees",
       "/admin/hr/recruitment",
       "/admin/hr/records",
+      "/admin/hr/correspondence",
       "/admin/attendance",
       "/admin/hr/payroll",
     ]);

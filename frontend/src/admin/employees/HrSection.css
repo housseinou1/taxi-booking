@@ -619,3 +619,114 @@
     grid-template-columns: 1fr;
   }
 }
+/* ───────────── HR correspondence & document register ───────────── */
+
+.hr-reg {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.hr-reg__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hr-reg__folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 10px;
+}
+
+.hr-reg__folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 196, 0, 0.45);
+  border-radius: 10px;
+  background: var(--hr-green-deep);
+  color: var(--hr-white);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.hr-reg__folder:hover,
+.hr-reg__folder:focus-visible {
+  border-color: var(--hr-gold);
+  outline: none;
+}
+
+.hr-reg__folder--active {
+  border-color: var(--hr-gold);
+  background: var(--hr-gold);
+  color: var(--hr-dark);
+  font-weight: 700;
+}
+
+.hr-reg__folder--active .hr-reg__folder-count {
+  background: var(--hr-green-deep);
+  color: var(--hr-gold);
+}
+
+.hr-reg__folder-icon {
+  flex: 0 0 auto;
+  font-size: 1.05rem;
+}
+
+.hr-reg__folder-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hr-reg__folder-count {
+  flex: 0 0 auto;
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--hr-gold);
+  color: var(--hr-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.hr-reg__folder-lock {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+}
+
+.hr-reg__filters {
+  align-items: end;
+}
+
+.hr-reg__filters .admin-field,
+.hr-reg__filters .yala-hr__field {
+  min-width: 150px;
+  flex: 1 1 150px;
+}
+
+.hr-reg__filter-actions {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+}
+
+.hr-reg__ref {
+  font-family: "Courier New", monospace;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.hr-reg__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

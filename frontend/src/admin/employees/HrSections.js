@@ -4,6 +4,7 @@ import { AdminShellPage } from "../layouts/AdminShell";
 import AttendanceManagementCenter from "./AttendanceManagementCenter";
 import BreakNotificationCenter from "./BreakNotificationCenter";
 import HrChrome, { useHrLang } from "./HrChrome";
+import HrCorrespondence from "./HrCorrespondence";
 import HrManagementCenter from "./HrManagementCenter";
 import { DashboardBody, LeaveBody, ReportsBody } from "./HrPages";
 import HrPayrollPage from "./HrPayroll";
@@ -115,6 +116,16 @@ export function HrAttendanceLeavePage() {
       ) : null}
       {section === "verification" ? <VerificationCenter /> : null}
       {section === "notices" ? <BreakNotificationCenter /> : null}
+    </SectionPage>
+  );
+}
+
+/* ───────────── 7. Correspondence & Documents (central document register) ───────────── */
+
+export function HrCorrespondencePage() {
+  return (
+    <SectionPage pathname="/admin/hr/correspondence" titleKey="hr-correspondence">
+      <HrCorrespondence />
     </SectionPage>
   );
 }

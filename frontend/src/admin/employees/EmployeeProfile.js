@@ -19,6 +19,7 @@ import {
 } from "./employeesApi";
 import EmployeePhotoPanel from "./EmployeePhotoPanel";
 import EmployeeSignaturePanel from "./EmployeeSignaturePanel";
+import EmployeeDocumentsPanel from "./EmployeeDocumentsPanel";
 import { useHrLang } from "./HrChrome";
 import { idCardAdminUiEnabled } from "../../config/backendFeatureGates";
 
@@ -364,6 +365,12 @@ export default function EmployeeProfile({
               </div>
             </section>
           ) : null}
+
+          {/* Documents administratifs — official letters linked to this record. */}
+          <section>
+            <h3 className="beta__section-title">{t("pf_adminDocs")}</h3>
+            <EmployeeDocumentsPanel employeeNumber={employeeNumber} />
+          </section>
 
           {idCardAdminUiEnabled() ? (
             <section>

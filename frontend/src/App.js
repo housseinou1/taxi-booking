@@ -76,6 +76,7 @@ import CityTransferApprovalsCenter from "./admin/city/CityTransferApprovalsCente
 import EmployeeManagementCenter from "./admin/employees/EmployeeManagementCenter";
 import {
   HrAttendanceLeavePage,
+  HrCorrespondencePage,
   HrDashboardPage,
   HrPayrollPage,
   HrRecordsPage,
@@ -644,6 +645,7 @@ function App() {
     else if (currentPath === "/admin/attendance") setPage("admin-attendance");
     else if (currentPath === "/admin/hr/recruitment") setPage("admin-hr-recruitment");
     else if (currentPath === "/admin/hr/records") setPage("admin-hr-records");
+    else if (currentPath === "/admin/hr/correspondence") setPage("admin-hr-correspondence");
     else if (currentPath === "/admin/hr/payroll") setPage("admin-hr-payroll");
     // Retired HR pages: each old address opens the tab of the six-section layout that now owns it.
     else if (currentPath === "/admin/employees/id-cards") window.location.replace(`/admin/hr/records?tab=cards${window.location.search ? `&${window.location.search.slice(1)}` : ""}`);
@@ -1832,6 +1834,9 @@ function App() {
   }
   if (page === "admin-hr-records") {
     return withInstall(<HrRecordsPage />);
+  }
+  if (page === "admin-hr-correspondence") {
+    return withInstall(<HrCorrespondencePage />);
   }
   if (page === "admin-hr-payroll") {
     return withInstall(<HrPayrollPage />);

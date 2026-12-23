@@ -360,6 +360,12 @@ def transition(
     document.status = target
     document.decision_reason = (reason or "").strip()
     document.save()
+    if target == DocumentStatus.ISSUED:
+        # Issue-for-employee letters land automatically on the employee's
+        # administrative record (existing StaffEmployee only — never a new row).
+        from correspondence.register import sync_employee_links
+
+        sync_employee_links(document, user)
     record_version(document, user)
     log_audit(
         action="status_change",

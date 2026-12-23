@@ -106,6 +106,7 @@ export const TOP_NAV_GROUPS = [
       { id: "hr-employees", module: "employees", label: "Employee Management", path: "/admin/employees", icon: "users" },
       { id: "hr-recruitment", module: "employees", label: "Recruitment & Onboarding", path: "/admin/hr/recruitment", icon: "layers" },
       { id: "hr-records", module: "employees", label: "Employee Records & Identification", path: "/admin/hr/records", icon: "badge" },
+      { id: "hr-correspondence", module: "employees", label: "Correspondence & Documents", path: "/admin/hr/correspondence", icon: "scroll" },
       { id: "hr-attendance", module: "employees", label: "Attendance & Leave Management", path: "/admin/attendance", icon: "clock" },
       { id: "hr-payroll", module: "employees", label: "Payroll Management", path: "/admin/hr/payroll", icon: "banknote" },
     ],

@@ -121,6 +121,11 @@ class CorrespondenceDocument(models.Model):
     city_name = models.CharField(max_length=80, blank=True, default="")
     place_of_issuance = models.CharField(max_length=80, blank=True, default="Nouakchott")
     issued_on = models.DateField(default=timezone.localdate)
+    effective_on = models.DateField(null=True, blank=True)
+    # One of the 19 HR register categories (register.REGISTER_CATEGORY_KEYS).
+    # Auto-derived from the catalog (category, subcategory) when left blank;
+    # editable afterwards for reclassification — including on issued documents.
+    register_category = models.CharField(max_length=48, blank=True, default="")
 
     def issued_on_date(self) -> date:
         value = self.issued_on
@@ -194,7 +199,21 @@ class CorrespondenceDocument(models.Model):
             models.Index(fields=["status", "direction"]),
             models.Index(fields=["category", "city_name"]),
             models.Index(fields=["reference"]),
+            models.Index(fields=["register_category", "status"]),
         ]
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if not self.register_category and (
+            update_fields is None or "register_category" in update_fields
+        ):
+            from correspondence.register import derive_register_category
+
+            self.register_category = derive_register_category(self)
+            if update_fields is not None and "register_category" not in update_fields:
+                update_fields = list(update_fields) + ["register_category"]
+                kwargs["update_fields"] = update_fields
+        super().save(*args, **kwargs)
 
     @property
     def is_locked(self) -> bool:
@@ -203,6 +222,37 @@ class CorrespondenceDocument(models.Model):
             DocumentStatus.ARCHIVED,
             DocumentStatus.CANCELLED,
         }
+
+
+class DocumentEmployeeLink(models.Model):
+    """Attachment of an official document to an existing StaffEmployee record.
+
+    The employee's administrative file lists these documents; the document
+    itself is never duplicated — the register only references it.
+    """
+
+    document = models.ForeignKey(
+        CorrespondenceDocument, on_delete=models.CASCADE, related_name="employee_links"
+    )
+    employee = models.ForeignKey(
+        "employees.StaffEmployee",
+        on_delete=models.CASCADE,
+        related_name="correspondence_documents",
+    )
+    linked_at = models.DateTimeField(auto_now_add=True)
+    linked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="correspondence_employee_links",
+    )
+
+    class Meta:
+        unique_together = ("document", "employee")
+        indexes = [
+            models.Index(fields=["employee", "linked_at"]),
+        ]
 
 
 class CorrespondenceVersion(models.Model):

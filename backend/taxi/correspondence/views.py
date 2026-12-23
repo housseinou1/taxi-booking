@@ -258,7 +258,41 @@ def _filter_documents(qs, params):
             qs = qs.filter(**{field: value})
     recipient = (params.get("recipient") or "").strip()
     if recipient:
-        qs = qs.filter(recipient_name__icontains=recipient)
+        qs = qs.filter(
+            Q(recipient_name__icontains=recipient)
+            | Q(employee_links__employee__full_name__icontains=recipient)
+        ).distinct()
+    register_category = (params.get("register_category") or "").strip()
+    if register_category:
+        if register_category == "archives":
+            # Archives documentaires covers both the archives catalog category
+            # and any document that reached the archived status.
+            qs = qs.filter(
+                Q(register_category="archives") | Q(status=DocumentStatus.ARCHIVED)
+            ).distinct()
+        else:
+            qs = qs.filter(register_category=register_category)
+    employee = (params.get("employee") or "").strip()
+    if employee:
+        qs = qs.filter(
+            Q(employee_links__employee__employee_number__iexact=employee)
+            | Q(employee_links__employee_id=employee if employee.isdigit() else -1)
+        ).distinct()
+    reference = (params.get("reference") or "").strip()
+    if reference:
+        qs = qs.filter(reference__icontains=reference)
+    issued_from = params.get("issued_from")
+    issued_to = params.get("issued_to")
+    effective_from = params.get("effective_from")
+    effective_to = params.get("effective_to")
+    if issued_from:
+        qs = qs.filter(issued_on__gte=issued_from)
+    if issued_to:
+        qs = qs.filter(issued_on__lte=issued_to)
+    if effective_from:
+        qs = qs.filter(effective_on__gte=effective_from)
+    if effective_to:
+        qs = qs.filter(effective_on__lte=effective_to)
     created_from = params.get("created_from")
     created_to = params.get("created_to")
     approved_from = params.get("approved_from")
@@ -287,6 +321,9 @@ def _filter_documents(qs, params):
         "created_at": "created_at",
         "approved_at": "approved_at",
         "issued_at": "issued_at",
+        "issued_on": "issued_on",
+        "effective_on": "effective_on",
+        "register_category": "register_category",
     }
     order = (params.get("order") or "").strip()
     field = order.lstrip("-")
@@ -467,7 +504,10 @@ def stamp_usage_view(request):
 @permission_classes([CanEditCorrespondence])
 def documents_view(request):
     if request.method == "GET":
-        qs = _filter_documents(_visible_queryset(request.user), request.query_params)
+        qs = _filter_documents(
+            _visible_queryset(request.user).prefetch_related("employee_links__employee"),
+            request.query_params,
+        )
         return Response(CorrespondenceDocumentSerializer(qs[:500], many=True).data)
 
     data = request.data or {}
@@ -524,6 +564,19 @@ def documents_view(request):
     if issued_on:
         document.issued_on = issued_on
         document.save(update_fields=["issued_on"])
+    effective_on = _parse_issued_on(data.get("effective_on"))
+    register_category = (data.get("register_category") or "").strip()
+    updates = {}
+    if effective_on:
+        updates["effective_on"] = effective_on
+        document.effective_on = effective_on
+    from correspondence.register import REGISTER_CATEGORY_KEYS
+
+    if register_category and register_category in REGISTER_CATEGORY_KEYS:
+        updates["register_category"] = register_category
+        document.register_category = register_category
+    if updates:
+        document.save(update_fields=list(updates))
     record_version(document, request.user)
     log_audit(
         action="admin_action",
@@ -884,3 +937,163 @@ def shared_document_view(request, token):
             "identity": identity_for_language(document.language),
         }
     )
+
+
+# ─────────────────────────── HR document register ───────────────────────────
+# Centralized classification over the SAME CorrespondenceDocument records —
+# no second document system. See register.py for the 19 categories.
+
+
+@api_view(["GET"])
+@permission_classes([CanViewCorrespondence])
+def register_categories_view(request):
+    from correspondence.register import register_categories_payload
+
+    language = request.query_params.get("language") or "en"
+    qs = _visible_queryset(request.user)
+    counts = {}
+    for row in qs.values("register_category", "status"):
+        key = row["register_category"]
+        if key:
+            counts[key] = counts.get(key, 0) + 1
+        if row["status"] == DocumentStatus.ARCHIVED:
+            counts["archives"] = counts.get("archives", 0) + 1
+    return Response(
+        {
+            "categories": register_categories_payload(language, counts),
+            "can_edit": can_edit_correspondence(request.user),
+            "can_view_confidential": can_view_confidential(request.user),
+        }
+    )
+
+
+@api_view(["GET"])
+@permission_classes([CanViewCorrespondence])
+def employee_documents_view(request, employee_number):
+    """Documents linked to an existing StaffEmployee administrative record."""
+    from employees.models import StaffEmployee
+
+    employee = get_object_or_404(StaffEmployee, employee_number=employee_number)
+    qs = (
+        _visible_queryset(request.user)
+        .filter(employee_links__employee=employee)
+        .prefetch_related("employee_links__employee")
+        .distinct()
+    )
+    qs = _filter_documents(qs, request.query_params)
+    return Response(
+        {
+            "employee": {
+                "id": employee.pk,
+                "employee_number": employee.employee_number,
+                "full_name": employee.full_name,
+                "department": employee.department,
+                "job_title": employee.job_title,
+            },
+            "documents": CorrespondenceDocumentSerializer(qs[:500], many=True).data,
+        }
+    )
+
+
+@api_view(["PATCH"])
+@permission_classes([CanEditCorrespondence])
+def document_register_meta_view(request, pk: int):
+    """Reclassification metadata — editable even on issued documents.
+
+    The letter body/status/signatures stay locked; only the register category
+    and effective date move. Every change is audit-logged.
+    """
+    document = get_object_or_404(_visible_queryset(request.user), pk=pk)
+    data = request.data or {}
+    from correspondence.register import REGISTER_CATEGORY_KEYS
+
+    updates = {}
+    if "register_category" in data:
+        value = (data.get("register_category") or "").strip()
+        if value and value not in REGISTER_CATEGORY_KEYS:
+            return Response({"detail": "Unknown register category."}, status=400)
+        updates["register_category"] = value
+    if "effective_on" in data:
+        raw = data.get("effective_on")
+        parsed = _parse_issued_on(raw) if raw else None
+        if raw and parsed is None:
+            return Response({"detail": "effective_on must be a valid date (YYYY-MM-DD)."}, status=400)
+        updates["effective_on"] = parsed
+    if not updates:
+        return Response({"detail": "Nothing to update."}, status=400)
+    previous = {"register_category": document.register_category, "effective_on": document.effective_on}
+    for field, value in updates.items():
+        setattr(document, field, value)
+    document.save(update_fields=list(updates))
+    log_audit(
+        action="admin_action",
+        entity_type="document",
+        entity_id=document.pk,
+        summary=f"Register classification updated for {document.reference}",
+        actor=request.user,
+        details={
+            "module": "correspondence",
+            "event": "correspondence.register.update",
+            "reference": document.reference,
+            "previous": {k: str(v) if v else "" for k, v in previous.items()},
+            "updated": {k: str(v) if v else "" for k, v in updates.items()},
+        },
+    )
+    return Response(CorrespondenceDocumentSerializer(document).data)
+
+
+@api_view(["POST", "DELETE"])
+@permission_classes([CanEditCorrespondence])
+def document_employee_links_view(request, pk: int):
+    """Attach/detach a document on an employee's administrative record."""
+    from employees.models import StaffEmployee
+    from correspondence.models import DocumentEmployeeLink
+
+    document = get_object_or_404(_visible_queryset(request.user), pk=pk)
+    number = (request.data or {}).get("employee_number") or request.query_params.get("employee_number") or ""
+    number = str(number).strip()
+    if not number:
+        return Response({"detail": "employee_number is required."}, status=400)
+    employee = StaffEmployee.objects.filter(employee_number__iexact=number).first()
+    if employee is None:
+        return Response({"detail": "Employee not found."}, status=404)
+
+    if request.method == "DELETE":
+        removed, _ = DocumentEmployeeLink.objects.filter(
+            document=document, employee=employee
+        ).delete()
+        if not removed:
+            return Response({"detail": "Document is not linked to this employee."}, status=404)
+        log_audit(
+            action="admin_action",
+            entity_type="document",
+            entity_id=document.pk,
+            summary=f"{document.reference} unlinked from {employee.employee_number}",
+            actor=request.user,
+            details={
+                "module": "correspondence",
+                "event": "correspondence.employee.unlink",
+                "reference": document.reference,
+                "employee_number": employee.employee_number,
+            },
+        )
+        return Response(status=204)
+
+    link, created = DocumentEmployeeLink.objects.get_or_create(
+        document=document, employee=employee, defaults={"linked_by": request.user}
+    )
+    if created:
+        log_audit(
+            action="admin_action",
+            entity_type="document",
+            entity_id=document.pk,
+            summary=f"{document.reference} linked to {employee.employee_number}",
+            actor=request.user,
+            details={
+                "module": "correspondence",
+                "event": "correspondence.employee.link",
+                "reference": document.reference,
+                "employee_number": employee.employee_number,
+            },
+        )
+    return Response(CorrespondenceDocumentSerializer(document).data, status=201 if created else 200)

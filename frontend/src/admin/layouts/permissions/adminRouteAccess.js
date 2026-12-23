@@ -94,6 +94,7 @@ export const PATH_MODULE_MAP = {
   "/admin/hr/leave": "employees",
   "/admin/hr/performance": "employees",
   "/admin/employees": "employees",
+  "/admin/hr/correspondence": "employees",
   "/admin/employee-recognition": "ceo",
   "/admin/employees/id-cards": "employees",
   "/admin/attendance": "employees",

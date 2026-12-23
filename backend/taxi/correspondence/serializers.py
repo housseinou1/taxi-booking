@@ -49,6 +49,7 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
     missing_letter_field_keys = serializers.SerializerMethodField()
     duplicate_warnings = serializers.SerializerMethodField()
     share_expires_at = serializers.DateTimeField(read_only=True)
+    linked_employees = serializers.SerializerMethodField()
 
     class Meta:
         model = CorrespondenceDocument
@@ -70,6 +71,9 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
             "city_name",
             "place_of_issuance",
             "issued_on",
+            "effective_on",
+            "register_category",
+            "linked_employees",
             "greeting",
             "body",
             "closing",
@@ -157,6 +161,18 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
 
     def get_issuance_blocked(self, obj):
         return bool(self.get_missing_issuance_fields(obj))
+
+    def get_linked_employees(self, obj):
+        return [
+            {
+                "id": link.employee_id,
+                "employee_number": link.employee.employee_number,
+                "full_name": link.employee.full_name,
+                "department": link.employee.department,
+                "linked_at": link.linked_at,
+            }
+            for link in obj.employee_links.all()
+        ]
 
     def get_duplicate_warnings(self, obj):
         from correspondence.services.workflow import duplicated_document_fields

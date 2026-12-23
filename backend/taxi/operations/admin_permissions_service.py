@@ -163,6 +163,7 @@ PATH_MODULE_MAP = {
     "/admin/merchant-platform": "merchants",
     # Employees & HR
     "/admin/employees": "employees",
+    "/admin/hr/correspondence": "employees",
     "/admin/roles": "employees",
     # Security
     "/admin/security": "security",

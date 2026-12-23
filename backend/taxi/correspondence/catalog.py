@@ -198,6 +198,8 @@ SUBCATEGORIES = {
         ("contrats_nominations", _s("Contracts and appointments", "Contrats et nominations", "العقود والتعيينات")),
         ("attestations_certificats", _s("Attestations and certificates", "Attestations et certificats", "الإفادات والشهادات")),
         ("conges_absences", _s("Leave and absences", "Congés et absences", "الإجازات والغيابات")),
+        ("promotions_mutations", _s("Promotions and transfers", "Promotions et mutations", "الترقيات والتحويلات")),
+        ("remuneration_attestations", _s("Remuneration and salary attestations", "Rémunération et attestations de salaire", "الأجور وإفادات الراتب")),
         ("formation_professionnelle", _s("Professional training", "Formation professionnelle", "التكوين المهني")),
         ("discipline", _s("Discipline", "Discipline", "الانضباط")),
         ("fin_contrat", _s("End of contract", "Fin de contrat", "نهاية العقد")),
