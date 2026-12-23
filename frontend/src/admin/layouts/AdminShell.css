@@ -267,36 +267,25 @@
   flex-shrink: 0;
 }
 
+/* Category headings match the existing "GESTION RH" group-heading design:
+   small uppercase gold text on the dark-green panel, small gold icon,
+   discreet caret — no card background. */
 .admin-shell__nav-mega-heading--toggle {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  gap: 10px;
+  padding: 6px 10px;
+  gap: 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   cursor: pointer;
   font-family: inherit;
   text-align: start;
-  background: #ffc400;
-  color: #006233;
-  font-size: 1rem;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+  background: transparent;
 }
 
-.admin-shell__nav-mega-heading--toggle:hover {
-  background: #ffd23f;
+.admin-shell__nav-mega-heading--toggle:hover,
+.admin-shell__nav-mega-heading--toggle:focus-visible {
+  background: var(--admin-accent-soft, rgba(245, 197, 24, 0.12));
   opacity: 1;
-}
-
-.admin-shell__nav-mega-heading--toggle.is-open {
-  background: #ffc400;
-  color: #006233;
-  box-shadow: inset 0 0 0 1.5px rgba(0, 98, 51, 0.45);
-}
-
-.admin-shell__nav-mega-heading--toggle svg {
-  width: 18px;
-  height: 18px;
 }
 
 .admin-shell__nav-mega-heading-label {
@@ -306,9 +295,9 @@
 
 .admin-shell__nav-mega-heading-caret {
   margin-inline-start: auto;
-  font-size: 1rem;
-  font-weight: 800;
-  color: #006233;
+  font-size: 0.75rem;
+  color: var(--admin-nav-accent);
+  opacity: 0.85;
   flex-shrink: 0;
 }
 
@@ -365,24 +354,9 @@
   opacity: 1;
 }
 
-/* Theme-pinned hierarchy: adminContentContrast.css repaints generic
-   .nav-mega-heading/.nav-mega-item per theme (0-3-0), so the category vs
-   item distinction is pinned at 0-4-0+ to survive both themes. */
-.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-heading--toggle {
-  background: #ffc400;
-  color: #006233;
-}
-
-.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-heading--toggle:hover,
-.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-heading--toggle:focus-visible {
-  background: #ffd23f;
-  color: #006233;
-}
-
-.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-heading-caret {
-  color: #006233;
-}
-
+/* Theme-pinned item hierarchy: adminContentContrast.css repaints generic
+   .nav-mega-item per theme (0-3-0), so the dark-green subordinate items
+   are pinned at 0-4-0+ to survive both light and dark themes. */
 .admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-sub .admin-shell__nav-mega-item {
   background: #006233;
   color: #ffffff;
