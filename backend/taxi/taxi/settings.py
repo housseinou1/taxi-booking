@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     "operations",
     "employees",
     "correspondence",
+    "broadcasts.apps.BroadcastsConfig",
     "health",
     "taxi.admin_approvals",
     "account_lifecycle",
@@ -684,6 +685,26 @@ CELERY_BEAT_SCHEDULE = {
         "task": "deliveries.tasks.remind_cash_settlement",
         "schedule": 1800,  # Every 30 minutes
     },
+    # ── Broadcast & Notifications Center ──────────────────────────────────────
+    # Idempotent: pending BroadcastRecipient rows are the work queue, so a
+    # missed or duplicated run cannot double-send a notification.
+    "broadcasts-process-scheduled": {
+        "task": "broadcasts.tasks.process_scheduled_broadcasts_task",
+        "schedule": 60,  # Every minute; only due scheduled broadcasts are dispatched
+    },
+    "broadcasts-sync-reads": {
+        "task": "broadcasts.tasks.sync_broadcast_reads_task",
+        "schedule": 3600,  # Hourly; copies real read state from NotificationHistory
+    },
+}
+
+# Latest published app versions — the broadcast center warns when an announced
+# update version does not match what is actually live on the stores. Updated
+# via env at each app-store release; empty means "not tracked yet".
+YALA_APP_LATEST_VERSIONS = {
+    "rider": os.getenv("YALA_RIDER_LATEST_VERSION", ""),
+    "driver": os.getenv("YALA_DRIVER_LATEST_VERSION", ""),
+    "delivery": os.getenv("YALA_DELIVERY_LATEST_VERSION", ""),
 }
 
 YALA_MAX_DRIVER_SPEED_KMH = int(os.getenv("YALA_MAX_DRIVER_SPEED_KMH", "180"))

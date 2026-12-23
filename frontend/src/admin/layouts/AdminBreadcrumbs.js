@@ -33,6 +33,12 @@ const LABELS = {
   directory: "Directory",
   cities: "Cities",
   correspondence: "Correspondence",
+  broadcast: "Broadcast & Notifications",
+  scheduled: "Scheduled Messages",
+  emergency: "Emergency Alerts",
+  updates: "Application Updates",
+  history: "Message History",
+  reports: "Delivery Reports",
   create: "Create a Letter",
   templates: "Document Templates",
   incoming: "Incoming Correspondence",
@@ -55,7 +61,11 @@ export function buildBreadcrumbs(pathname) {
     const label =
       segment === "archives" && !parts.includes("correspondence")
         ? "Account Archives"
-        : LABELS[segment] || segment.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        : segment === "create" && parts.includes("broadcast")
+          ? "Create Broadcast"
+          : segment === "templates" && parts.includes("broadcast")
+            ? "Message Templates"
+            : LABELS[segment] || segment.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     crumbs.push({ label, path });
   }
   return crumbs;

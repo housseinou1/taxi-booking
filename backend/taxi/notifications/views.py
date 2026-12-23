@@ -50,6 +50,7 @@ def register_fcm_token(request):
     token = request.data.get("token", "").strip()
     device_type = request.data.get("device_type", "android")
     app_type = request.data.get("app_type", "web")
+    app_version = str(request.data.get("app_version", "") or "").strip()[:32]
 
     if not token:
         return Response(
@@ -72,6 +73,7 @@ def register_fcm_token(request):
             "user": request.user,
             "device_type": device_type,
             "app_type": app_type,
+            "app_version": app_version,
             "is_active": True,
         },
     )

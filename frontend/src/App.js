@@ -98,6 +98,7 @@ import AcademyCenter from "./admin/academy/AcademyCenter";
 import CertificateVerifyPage from "./academy/CertificateVerifyPage";
 import EmployeeCertificateVerifyPage from "./academy/EmployeeCertificateVerifyPage";
 import CorrespondenceCenter from "./admin/correspondence/CorrespondenceCenter";
+import BroadcastCenter from "./admin/broadcast/BroadcastCenter";
 import DocumentVerifyPage from "./admin/correspondence/DocumentVerifyPage";
 import SharedDocumentPage from "./admin/correspondence/SharedDocumentPage";
 import GrowthExpansionDashboard from "./admin/growth/GrowthExpansionDashboard";
@@ -630,6 +631,8 @@ function App() {
       currentPath === "/admin/company-information"
     )
       setPage("admin-correspondence");
+    else if (currentPath === "/admin/broadcast" || currentPath.startsWith("/admin/broadcast/"))
+      setPage("admin-broadcast");
     else if (currentPath === "/admin/business") setPage("admin-business");
     else if (currentPath === "/admin/beta") setPage("admin-beta");
     else if (currentPath === "/admin/business-accounts") setPage("admin-business-accounts");
@@ -1479,6 +1482,14 @@ function App() {
     return withInstall(
       <AdminShellPage pathname={currentPath} title="Administrative Correspondence & Documents">
         <CorrespondenceCenter pathname={currentPath} />
+      </AdminShellPage>
+    );
+  }
+
+  if (page === "admin-broadcast") {
+    return withInstall(
+      <AdminShellPage pathname={currentPath} title="Broadcast & Notifications Center">
+        <BroadcastCenter pathname={currentPath} />
       </AdminShellPage>
     );
   }

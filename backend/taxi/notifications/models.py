@@ -71,6 +71,9 @@ class FCMToken(models.Model):
         choices=[("rider", "Rider"), ("driver", "Driver"), ("delivery", "Delivery"), ("web", "Web")],
         default="web",
     )
+    # Client-reported application version (e.g. "1.4.2") — enables the
+    # broadcast center's "specific application versions" targeting.
+    app_version = models.CharField(max_length=32, blank=True, default="")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

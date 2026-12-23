@@ -67,6 +67,7 @@ urlpatterns = [
     path("payments/", include("payments.urls")),
 
     path("notifications/", include("notifications.urls")),
+    path("broadcasts/", include("broadcasts.urls")),
 
     path("chat/", include("chat.urls")),
 
