@@ -89,3 +89,4 @@ release/device-qa*
 .agents/**
 !.agents/.gitkeep
 tmp_scripts/
+release/broadcast-center/dist/
