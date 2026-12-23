@@ -11,7 +11,6 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from notifications.services import send_push_notification
 from security.services.audit_service import log_from_request
 
 from .cache_utils import invalidate_ops_cache
@@ -102,47 +101,20 @@ def ceo_master_readiness(request):
 @api_view(["POST"])
 @permission_classes([IsCeoStaff])
 def ceo_master_action_broadcast(request):
-    """Broadcast an announcement to all users or a role segment."""
-    title = str(request.data.get("title", "Yala Announcement")).strip()
-    message = str(request.data.get("message", "")).strip()
-    segment = str(request.data.get("segment", "all")).strip().lower()
-    if not message:
-        return Response({"detail": "Message is required."}, status=status.HTTP_400_BAD_REQUEST)
+    """Superseded by the Broadcast & Notifications Center (/broadcasts/).
 
-    # NOTE: send_push_notification is expected to support a list of tokens.
-    # Fallback: push to a dummy broadcast topic if supported by your provider.
-    from django.contrib.auth import get_user_model
-    User = get_user_model()
-    user_query = User.objects.filter(is_active=True)
-    if segment == "drivers":
-        user_query = user_query.filter(user_type="driver")
-    elif segment == "riders":
-        user_query = user_query.filter(user_type="rider")
-    elif segment == "couriers":
-        user_query = user_query.filter(user_type="courier")
-    elif segment == "staff":
-        user_query = user_query.filter(is_staff=True)
-
-    tokens = list(
-        user_query.exclude(device_token="").exclude(device_token__isnull=True)
-        .values_list("device_token", flat=True)[:500]
+    The legacy implementation queried User.device_token, a field that never
+    existed — it could only raise FieldError. Kept as an explicit tombstone so
+    no caller can mistake a 500 for a functioning broadcast path and so the
+    CEO-authorized module is the single broadcast entry point.
+    """
+    return Response(
+        {
+            "detail": "This endpoint is retired. Use the Broadcast & Notifications Center (/broadcasts/), "
+            "which enforces audience resolution, deduplication, opt-outs and CEO send authorization."
+        },
+        status=status.HTTP_410_GONE,
     )
-    failed = 0
-    for token in tokens:
-        try:
-            send_push_notification(token, title, message, extra={"segment": segment})
-        except Exception:
-            failed += 1
-
-    log_from_request(
-        request,
-        action="admin_action",
-        entity_type="system",
-        entity_id="broadcast",
-        summary=f"CEO broadcast sent to {segment}",
-        details={"title": title, "message": message, "segment": segment, "recipients": len(tokens), "failed": failed},
-    )
-    return Response({"sent": len(tokens) - failed, "failed": failed, "segment": segment}, status=status.HTTP_201_CREATED)
 
 
 @api_view(["POST"])

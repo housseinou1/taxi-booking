@@ -104,11 +104,11 @@ def _set_manual_recipients(broadcast: Broadcast, user_ids: list) -> None:
 def lookups_view(request):
     """Everything the composer needs: groups, categories, cities, channels,
     declared app versions and caller capabilities."""
-    from cities.models import City
+    from cities.operating_catalog import APPROVED_OPERATING_CITIES
 
-    cities = list(
-        City.objects.filter(is_active=True).order_by("name").values_list("name", flat=True)
-    )
+    # The recipient filter offers exactly the CEO-approved operational
+    # locations (wilaya capitals + Toulel), not arbitrary City rows.
+    cities = [spec["name"] for spec in APPROVED_OPERATING_CITIES]
     latest_versions = getattr(settings, "YALA_APP_LATEST_VERSIONS", {}) or {}
     return Response(
         {

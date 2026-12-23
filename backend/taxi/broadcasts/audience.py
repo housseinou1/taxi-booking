@@ -6,6 +6,7 @@ exactly one ``BroadcastRecipient`` row (unique constraint on the pair).
 """
 from django.contrib.auth import get_user_model
 from django.db.models import Q
+from django.utils import timezone
 
 from .models import BroadcastCategory
 
@@ -33,9 +34,41 @@ _PROMO_CATEGORIES = {BroadcastCategory.PROMOTION, BroadcastCategory.REWARD}
 _ALWAYS_CATEGORIES = {BroadcastCategory.EMERGENCY, BroadcastCategory.SECURITY}
 
 
+def _eligible_users(qs):
+    """Exclude suspended / removed / deactivated / rejected accounts.
+
+    Mirrors account_lifecycle.services.resolve_status: an account is blocked
+    when its AccountRecord is removed/deactivated/rejected or under an active
+    suspension window, when the driver profile is suspended or rejected, when
+    the courier settings are suspended or rejected, or when the rider account
+    itself is rejected. Pending-approval accounts stay reachable — they are
+    not-yet-approved users, not ineligible ones.
+    """
+    now = timezone.now()
+    record_block = Q(
+        account_record__stored_status__in=["removed", "deactivated", "rejected"]
+    ) | (
+        Q(account_record__stored_status="suspended")
+        & (
+            Q(account_record__suspension_starts_at__isnull=True)
+            | Q(account_record__suspension_starts_at__lte=now)
+        )
+    )
+    profile_block = (
+        Q(driver_profile__suspension_active=True)
+        | Q(driver_profile__status="rejected")
+    )
+    courier_block = (
+        Q(delivery_settings__is_suspended=True)
+        | Q(delivery_settings__courier_status="rejected")
+    )
+    rider_block = Q(rider_status="rejected")
+    return qs.exclude(record_block | profile_block | courier_block | rider_block)
+
+
 def _group_queryset(key: str):
-    """Return the base queryset of active users for a recipient group key."""
-    qs = User.objects.filter(is_active=True)
+    """Return the base queryset of eligible users for a recipient group key."""
+    qs = _eligible_users(User.objects.filter(is_active=True))
     if key == "all_users":
         return qs
     if key == "riders":

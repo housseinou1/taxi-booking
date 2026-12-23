@@ -95,6 +95,40 @@ class AudienceResolutionTests(TestCase):
         resolved = resolve_recipient_ids(emergency)
         self.assertIn(self.driver.pk, resolved["user_ids"])
 
+    def test_ineligible_accounts_excluded(self):
+        """Removed/suspended/deactivated/rejected accounts never resolve."""
+        from account_lifecycle.models import AccountRecord
+        from taxi.drivers.models import DriverProfile
+
+        removed = _user("removed-b@test.local", user_type="rider")
+        AccountRecord.objects.create(user=removed, stored_status="removed")
+        suspended = _user("susp-b@test.local", user_type="rider")
+        AccountRecord.objects.create(user=suspended, stored_status="suspended")
+        deactivated = _user("deac-b@test.local", user_type="rider")
+        deactivated.is_active = False
+        deactivated.save(update_fields=["is_active"])
+        rejected_driver = _user("rej-b@test.local", user_type="driver")
+        DriverProfile.objects.create(user=rejected_driver, status="rejected")
+        suspended_driver = _user("sdrv-b@test.local", user_type="driver")
+        DriverProfile.objects.create(user=suspended_driver, status="approved", suspension_active=True)
+
+        resolved = resolve_recipient_ids(_broadcast(recipient_groups=["all_users"]))
+        for bad in (removed, suspended, deactivated, rejected_driver, suspended_driver):
+            self.assertNotIn(bad.pk, resolved["user_ids"])
+        self.assertIn(self.rider.pk, resolved["user_ids"])
+
+    def test_future_suspension_window_does_not_block(self):
+        from account_lifecycle.models import AccountRecord
+
+        future = _user("future-b@test.local", user_type="rider")
+        AccountRecord.objects.create(
+            user=future,
+            stored_status="suspended",
+            suspension_starts_at=timezone.now() + timezone.timedelta(days=3),
+        )
+        resolved = resolve_recipient_ids(_broadcast(recipient_groups=["riders"]))
+        self.assertIn(future.pk, resolved["user_ids"])
+
     def test_localized_prefers_recipient_language(self):
         broadcast = _broadcast(body_fr="", title_ar="")
         self.assertEqual(broadcast.localized("ar")["title"], "Maintenance tonight")
@@ -215,6 +249,24 @@ class ApiAuthorizationTests(TestCase):
         recipients = BroadcastRecipient.objects.filter(broadcast=broadcast)
         self.assertEqual(recipients.count(), 1)
         self.assertEqual(recipients.first().user, self.ceo)
+
+    def test_lookups_offer_approved_operating_cities(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.get("/broadcasts/lookups/")
+        self.assertEqual(response.status_code, 200)
+        cities = response.data["cities"]
+        self.assertEqual(len(cities), 14)
+        self.assertIn("Toulel", cities)
+        self.assertIn("Nouakchott", cities)
+
+    def test_legacy_broadcast_endpoint_is_retired(self):
+        self.client.force_authenticate(self.ceo)
+        response = self.client.post(
+            "/operations/ceo-master/actions/broadcast/",
+            {"title": "t", "message": "m"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 410)
 
     def test_preview_returns_confirmation_payload(self):
         broadcast = _broadcast(recipient_groups=["riders", "drivers"])
