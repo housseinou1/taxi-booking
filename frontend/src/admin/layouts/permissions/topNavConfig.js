@@ -139,7 +139,7 @@ export const TOP_NAV_GROUPS = [
           { id: "adm-bc-dash", module: "system", label: "Notifications Dashboard", path: "/admin/broadcast", icon: "layout" },
           { id: "adm-bc-create", module: "system", label: "Create Broadcast", path: "/admin/broadcast/create", icon: "file-plus" },
           { id: "adm-bc-sched", module: "system", label: "Scheduled Messages", path: "/admin/broadcast/scheduled", icon: "clock" },
-          { id: "adm-bc-emg", module: "system", label: "Emergency Alerts", path: "/admin/broadcast/emergency", icon: "shield" },
+          { id: "adm-bc-emg", module: "system", label: "Emergency Alerts", path: "/admin/broadcast/emergency", icon: "shield", danger: true },
           { id: "adm-bc-updates", module: "system", label: "Application Updates", path: "/admin/broadcast/updates", icon: "sliders" },
           { id: "adm-bc-tpl", module: "system", label: "Message Templates", path: "/admin/broadcast/templates", icon: "folder" },
           { id: "adm-bc-history", module: "system", label: "Message History", path: "/admin/broadcast/history", icon: "list" },

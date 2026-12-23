@@ -205,10 +205,11 @@
   position: absolute;
   inset-inline-start: 0;
   top: calc(100% + 6px);
-  min-width: 260px;
-  max-width: min(380px, 92vw);
+  min-width: 300px;
+  max-width: min(400px, 92vw);
   max-height: min(70vh, calc(100vh - 150px));
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 10px;
   border-radius: 14px;
   border: 1px solid var(--admin-border);
@@ -242,8 +243,8 @@
 }
 
 .admin-shell__nav-mega-section + .admin-shell__nav-mega-section {
-  margin-top: 6px;
-  padding-top: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid var(--admin-border);
 }
 
@@ -268,39 +269,54 @@
 
 .admin-shell__nav-mega-heading--toggle {
   width: 100%;
-  min-height: 38px;
+  min-height: 44px;
+  padding: 10px 12px;
+  gap: 10px;
   border: none;
-  background: transparent;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
   font-family: inherit;
   text-align: start;
+  background: #ffc400;
+  color: #006233;
+  font-size: 0.95rem;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
 }
 
 .admin-shell__nav-mega-heading--toggle:hover {
-  background: var(--admin-accent-soft, rgba(245, 197, 24, 0.18));
+  background: #ffd23f;
   opacity: 1;
 }
 
 .admin-shell__nav-mega-heading--toggle.is-open {
-  color: var(--admin-nav-accent);
+  background: #ffc400;
+  color: #006233;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 98, 51, 0.45);
+}
+
+.admin-shell__nav-mega-heading--toggle svg {
+  width: 18px;
+  height: 18px;
 }
 
 .admin-shell__nav-mega-heading-label {
   flex: 1;
+  min-width: 0;
 }
 
 .admin-shell__nav-mega-heading-caret {
   margin-inline-start: auto;
-  font-size: 0.85rem;
-  color: var(--admin-nav-accent);
+  font-size: 1rem;
+  font-weight: 800;
+  color: #006233;
+  flex-shrink: 0;
 }
 
 .admin-shell__nav-mega-sub {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 2px 0 4px;
+  gap: 3px;
+  padding: 6px 0 8px;
   padding-inline-start: 14px;
   margin-inline-start: 8px;
   border-inline-start: 2px solid var(--admin-border);
@@ -313,6 +329,81 @@
 .admin-shell__nav-mega-sub .admin-shell__nav-mega-item {
   min-height: 40px;
   font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--yala-mr-green, #006233);
+  color: #ffffff;
+  border-radius: 8px;
+}
+
+.admin-shell__nav-mega-sub .admin-shell__nav-mega-item:hover,
+.admin-shell__nav-mega-sub .admin-shell__nav-mega-item:focus-visible {
+  background: #00753c;
+  color: #ffffff;
+}
+
+.admin-shell__nav-mega-sub .admin-shell__nav-mega-ico {
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+}
+
+.admin-shell__nav-mega-sub .admin-shell__nav-mega-ico svg {
+  width: 14px;
+  height: 14px;
+}
+
+.admin-shell__nav-mega-sub .admin-shell__nav-mega-item--active {
+  background: var(--yala-mr-green, #006233);
+  color: #ffffff;
+  border-inline-start: 4px solid #ffc400;
+  padding-inline-start: 8px;
+  box-shadow: inset 0 0 0 1px rgba(255, 196, 0, 0.55);
+}
+
+.admin-shell__nav-mega-sub .admin-shell__nav-mega-item--danger .admin-shell__nav-mega-ico {
+  color: #ff6b6d;
+  opacity: 1;
+}
+
+/* Theme-pinned hierarchy: adminContentContrast.css repaints generic
+   .nav-mega-heading/.nav-mega-item per theme (0-3-0), so the category vs
+   item distinction is pinned at 0-4-0+ to survive both themes. */
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-heading--toggle {
+  background: #ffc400;
+  color: #006233;
+}
+
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-heading--toggle:hover,
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-heading--toggle:focus-visible {
+  background: #ffd23f;
+  color: #006233;
+}
+
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-heading-caret {
+  color: #006233;
+}
+
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-sub .admin-shell__nav-mega-item {
+  background: #006233;
+  color: #ffffff;
+}
+
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-sub .admin-shell__nav-mega-item:hover,
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-sub .admin-shell__nav-mega-item:focus-visible {
+  background: #00753c;
+  color: #ffffff;
+}
+
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-sub .admin-shell__nav-mega-item--active,
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-sub .admin-shell__nav-mega-item--active .admin-shell__nav-mega-ico {
+  background: #006233;
+  color: #ffffff;
+  box-shadow: inset 4px 0 0 #ffc400, inset 0 0 0 1px rgba(255, 196, 0, 0.55);
+}
+
+.admin-shell .admin-shell__nav-mega .admin-shell__nav-mega-section .admin-shell__nav-mega-sub .admin-shell__nav-mega-item--danger .admin-shell__nav-mega-ico {
+  color: #ff6b6d;
+  opacity: 1;
 }
 
 .admin-shell__nav-mega-subsection {

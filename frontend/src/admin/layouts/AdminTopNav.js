@@ -455,7 +455,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
                         type="button"
                         role="menuitem"
                         tabIndex={expanded && focusable ? 0 : -1}
-                        className={`admin-shell__nav-mega-item ${childActive ? "admin-shell__nav-mega-item--active" : ""}`}
+                        className={`admin-shell__nav-mega-item ${childActive ? "admin-shell__nav-mega-item--active" : ""}${child.danger ? " admin-shell__nav-mega-item--danger" : ""}`}
                         aria-current={childActive ? "page" : undefined}
                         onClick={() => navigate(path)}
                         onKeyDown={(e) => {
