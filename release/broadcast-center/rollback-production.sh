@@ -25,11 +25,12 @@ WITH_DB="${4:-}"
 
 cd "$APP_DIR"
 
-# 1) Restore previous frontend build (build.prev-<ts> kept by the deploy).
-LATEST_PREV="$(ls -1dt frontend/build.prev-* 2>/dev/null | head -1 || true)"
+# 1) Restore previous frontend build IN PLACE — the dir is bind-mounted into
+# nginx, so only its contents may change, never the directory itself.
+LATEST_PREV="$(ls -1t backups/build-prev-*.tar.gz 2>/dev/null | head -1 || true)"
 if [ -n "$LATEST_PREV" ]; then
-  rm -rf frontend/build
-  mv "$LATEST_PREV" frontend/build
+  find frontend/build -mindepth 1 -delete
+  tar -xzf "$LATEST_PREV" -C frontend/build
   echo "== Frontend restored from $LATEST_PREV"
 fi
 

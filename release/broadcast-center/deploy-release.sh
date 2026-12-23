@@ -56,11 +56,17 @@ echo "== Backend files installed in all python containers"
 # 3) Migrations (additive only: broadcasts 0001, notifications 0007).
 docker exec yala-django-1 python "$CONTAINER_APP_ROOT/manage.py" migrate --noinput
 
-# 4) Frontend build — keep previous build as build.prev-<ts> for instant revert.
+# 4) Frontend build — the directory is bind-mounted into nginx, so it must be
+# swapped IN PLACE (renaming the dir keeps the mount pointed at the old inode
+# and nginx would keep serving the previous build). The old build is tared
+# away for rollback first.
 TS="$(date -u +%Y%m%d-%H%M%S)"
+mkdir -p "$APP_DIR/backups"
+tar -czf "$APP_DIR/backups/build-prev-$TS.tar.gz" -C "$APP_DIR/frontend/build" .
 cd "$APP_DIR/frontend"
-[ -d build ] && mv build "build.prev-$TS"
-cp -r "$STAGE/frontend/build" ./build
+find build -mindepth 1 -delete
+cp -a "$STAGE/frontend/build/." build/
+echo "== Frontend installed (previous build archived to backups/build-prev-$TS.tar.gz)"
 
 # 5) Restart: python fleet then nginx.
 for container in $PYTHON_CONTAINERS "$NGINX_CONTAINER"; do

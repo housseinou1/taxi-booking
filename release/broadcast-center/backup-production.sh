@@ -25,13 +25,24 @@ if [ -n "${1:-}" ] && [ -f "$1" ]; then PASS="$(head -n1 "$1")"; fi
 
 mkdir -p "$WORK" "$BACKUP_DIR"
 
-# 1) Database — consistent dump from the postgres container.
-docker exec "$PG_CONTAINER" pg_dump -U "$PG_USER" -Fc "$PG_DB" > "$WORK/yala_db.pgdump"
+# Resolve DB credentials — the compose file wires yala_user/yala_db with
+# POSTGRES_PASSWORD from the app .env.
+if [ -f "$APP_DIR/.env" ]; then set -a; . "$APP_DIR/.env"; set +a; fi
+PG_USER="$(docker exec "$PG_CONTAINER" printenv POSTGRES_USER 2>/dev/null || echo "$PG_USER")"
+PG_DB="$(docker exec "$PG_CONTAINER" printenv POSTGRES_DB 2>/dev/null || echo "$PG_DB")"
+PGPASSWORD="${POSTGRES_PASSWORD:?POSTGRES_PASSWORD not found in $APP_DIR/.env}"
+export PGPASSWORD
+
+# 1) Database — consistent dump over TCP (peer auth inside the container maps
+# to the OS 'postgres' user, not yala_user, so socket auth would fail).
+docker exec -e PGPASSWORD "$PG_CONTAINER" pg_dump -h 127.0.0.1 -U "$PG_USER" -Fc "$PG_DB" > "$WORK/yala_db.pgdump"
+[ -s "$WORK/yala_db.pgdump" ] || { echo "pg_dump produced an empty file" >&2; exit 1; }
+# Verify the dump is restorable (lists objects without touching the DB).
+docker exec -i "$PG_CONTAINER" pg_restore --list < "$WORK/yala_db.pgdump" > /dev/null
 
 # 2) Media + current frontend build + code pointer.
 [ -d "$APP_DIR/backend/taxi/media" ] && tar -czf "$WORK/media.tar.gz" -C "$APP_DIR/backend/taxi" media || true
-BUILD_DIR="$(dirname "$(readlink -f "$APP_DIR/frontend/build" 2>/dev/null || echo "$APP_DIR/frontend/build")")"
-tar -czf "$WORK/build.tar.gz" -C "$BUILD_DIR" "$(basename "$(readlink -f "$APP_DIR/frontend/build" 2>/dev/null || echo "$APP_DIR/frontend/build")")" 2>/dev/null || true
+[ -d "$APP_DIR/frontend/build" ] && tar -czf "$WORK/build.tar.gz" -C "$APP_DIR/frontend/build" . || true
 ( cd "$APP_DIR" && git rev-parse HEAD ) > "$WORK/git-sha.txt" 2>/dev/null || true
 
 # 3) Bundle + encrypt + checksum.
