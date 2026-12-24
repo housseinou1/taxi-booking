@@ -46,6 +46,10 @@ export const deleteCorrespondenceDocument = (id) =>
   authenticatedApi.delete(`${base}/documents/${id}/`);
 export const voidCorrespondenceDocument = (id, payload) =>
   authenticatedApi.post(`${base}/documents/${id}/void/`, payload);
+export const translateCorrespondenceFields = (payload) =>
+  authenticatedApi.post(`${base}/translate/`, payload);
+export const translateCorrespondenceDocument = (id, targetLanguage) =>
+  authenticatedApi.post(`${base}/documents/${id}/translate/`, { target_language: targetLanguage });
 export const sendCorrespondenceEmail = (id, payload) =>
   authenticatedApi.post(`${base}/documents/${id}/email/`, payload);
 export const fetchSharedCorrespondence = (token) =>

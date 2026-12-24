@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from correspondence.catalog import TEMPLATES
@@ -801,3 +804,172 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertIn("private, no-store", signature["Cache-Control"])
         self.assertIn("inline", stamp["Content-Disposition"])
         self.assertIn("inline", signature["Content-Disposition"])
+
+
+class CorrespondenceTranslationTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.ceo = _user("ceo-tr@test.local", "CEO")
+        self.hr = _user("hr-tr@test.local", "HR Manager")
+        self.outsider = User.objects.create_user("out-tr@test.local", password="x", is_staff=True)
+
+    def _doc(self, **overrides):
+        defaults = dict(
+            reference=allocate_reference("hr"),
+            category="hr",
+            language="ar",
+            subject="قرار تعيين",
+            recipient_name="Mama Soumare",
+            greeting="السيدة المحترمة،",
+            body='<p dir="rtl">نحن نكرمكم بخالص التقدير</p>',
+            closing="وتفضلوا بقبول فائق الاحترام",
+            signatory_title="المؤسس والمدير العام",
+            status="draft",
+        )
+        defaults.update(overrides)
+        return CorrespondenceDocument.objects.create(**defaults)
+
+    @patch("correspondence.services.translate.translate_text")
+    def test_fields_endpoint_translates_and_preserves_markup(self, engine):
+        engine.side_effect = lambda text, source, target: f"<{target}>{text}</{target}>"
+        self.client.force_authenticate(self.hr)
+        response = self.client.post(
+            "/correspondence/translate/",
+            {
+                "source_language": "ar",
+                "target_language": "fr",
+                "fields": {
+                    "subject": "اختبار",
+                    "body": '<p dir="rtl">نص عربي</p>',
+                    "greeting": "",
+                },
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        fields = response.data["fields"]
+        self.assertEqual(fields["subject"], "<fr>اختبار</fr>")
+        self.assertIn("<p", fields["body"])
+        self.assertIn("<fr>نص عربي</fr>", fields["body"])
+        # RTL block markup follows the target language.
+        self.assertIn('dir="ltr"', fields["body"])
+        self.assertNotIn("greeting", fields)
+
+    @patch("correspondence.services.translate.translate_text")
+    def test_protected_spans_survive_translation(self, engine):
+        engine.side_effect = lambda text, source, target: text
+        self.client.force_authenticate(self.hr)
+        response = self.client.post(
+            "/correspondence/translate/",
+            {
+                "source_language": "fr",
+                "target_language": "ar",
+                "fields": {
+                    "subject": "Lettre YALA-HR-2026-000003 pour admin@yalataxi.live le 2026-12-24"
+                },
+                "protect": ["Mama Soumare"],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        subject = response.data["fields"]["subject"]
+        self.assertIn("YALA-HR-2026-000003", subject)
+        self.assertIn("admin@yalataxi.live", subject)
+        self.assertIn("2026-12-24", subject)
+
+    def test_fields_endpoint_validation_and_permissions(self):
+        self.client.force_authenticate(self.hr)
+        same = self.client.post(
+            "/correspondence/translate/",
+            {"source_language": "fr", "target_language": "fr", "fields": {}},
+            format="json",
+        )
+        self.assertEqual(same.status_code, 400)
+        bad = self.client.post(
+            "/correspondence/translate/",
+            {"source_language": "fr", "target_language": "xx", "fields": {}},
+            format="json",
+        )
+        self.assertEqual(bad.status_code, 400)
+        self.client.force_authenticate(self.outsider)
+        denied = self.client.post(
+            "/correspondence/translate/",
+            {"source_language": "fr", "target_language": "en", "fields": {"subject": "x"}},
+            format="json",
+        )
+        self.assertEqual(denied.status_code, 403)
+
+    @patch("correspondence.services.translate.translate_text")
+    def test_translate_issued_document_creates_linked_draft_copy(self, engine):
+        engine.side_effect = lambda text, source, target: f"{target}:{text}"
+        doc = self._doc(status="issued", signature_applied=True, stamp_applied=True)
+        self.client.force_authenticate(self.hr)
+        response = self.client.post(
+            f"/correspondence/documents/{doc.pk}/translate/",
+            {"target_language": "fr"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        data = response.data
+        self.assertEqual(data["status"], "draft")
+        self.assertEqual(data["language"], "fr")
+        self.assertNotEqual(data["reference"], doc.reference)
+        self.assertEqual(data["translation_of"]["id"], doc.pk)
+        self.assertTrue(data["subject"].startswith("fr:"))
+        self.assertFalse(data["signature_applied"])
+        self.assertFalse(data["stamp_applied"])
+        doc.refresh_from_db()
+        self.assertEqual(doc.language, "ar")
+        self.assertEqual(doc.status, DocumentStatus.ISSUED)
+        self.assertTrue(doc.signature_applied)
+        self.assertTrue(
+            AuditLog.objects.filter(
+                summary__icontains="correspondence.translate"
+            ).exists()
+            or AuditLog.objects.filter(details__event="correspondence.translate").exists()
+        )
+        detail = self.client.get(f"/correspondence/documents/{doc.pk}/")
+        self.assertEqual(detail.data["translations"][0]["language"], "fr")
+        self.assertEqual(detail.data["translations"][0]["status"], "draft")
+
+    @patch("correspondence.services.translate.translate_text")
+    def test_translate_document_validation(self, engine):
+        doc = self._doc()
+        self.client.force_authenticate(self.hr)
+        same = self.client.post(
+            f"/correspondence/documents/{doc.pk}/translate/",
+            {"target_language": "ar"},
+            format="json",
+        )
+        self.assertEqual(same.status_code, 400)
+        bad = self.client.post(
+            f"/correspondence/documents/{doc.pk}/translate/",
+            {"target_language": "xx"},
+            format="json",
+        )
+        self.assertEqual(bad.status_code, 400)
+        self.assertFalse(engine.called)
+
+    def test_translate_voided_document_rejected(self):
+        voided = self._doc(status="issued", voided_at=timezone.now())
+        self.client.force_authenticate(self.ceo)
+        response = self.client.post(
+            f"/correspondence/documents/{voided.pk}/translate/",
+            {"target_language": "fr"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 409)
+
+    @patch("correspondence.services.translate.translate_text")
+    def test_translate_service_outage_returns_503(self, engine):
+        from correspondence.services.translate import TranslationUnavailable
+
+        engine.side_effect = TranslationUnavailable("engine down")
+        doc = self._doc()
+        self.client.force_authenticate(self.hr)
+        response = self.client.post(
+            f"/correspondence/documents/{doc.pk}/translate/",
+            {"target_language": "fr"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 503)

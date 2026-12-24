@@ -31,6 +31,8 @@ import {
   sendCorrespondenceEmail,
   shareCorrespondenceDocument,
   transitionCorrespondenceDocument,
+  translateCorrespondenceDocument,
+  translateCorrespondenceFields,
   updateCorrespondenceDocument,
   updateCorrespondenceIdentity,
 } from "./correspondenceApi";
@@ -207,6 +209,9 @@ export default function CorrespondenceCenter({ pathname }) {
   const editorRef = useRef(null);
   const previewWrapRef = useRef(null);
   const [decision, setDecision] = useState(null);
+  const [translating, setTranslating] = useState(false);
+  const [translatedNote, setTranslatedNote] = useState("");
+  const [translateDialog, setTranslateDialog] = useState(null);
   const [filters, setFilters] = useState({
     q: "",
     category: "",
@@ -311,6 +316,9 @@ export default function CorrespondenceCenter({ pathname }) {
     if (!detailId) return;
     fetchCorrespondenceDocument(detailId)
       .then((response) => {
+        // Record the document's actual language so the translation effect
+        // knows the loaded content is already in that language.
+        pendingSourceLangRef.current = response.data.language || "fr";
         setSelected(response.data);
         setDraft({ ...emptyDraft(), ...response.data });
       })
@@ -321,6 +329,7 @@ export default function CorrespondenceCenter({ pathname }) {
     if (!shareToken) return;
     fetchSharedCorrespondence(shareToken)
       .then((response) => {
+        pendingSourceLangRef.current = response.data.language || "fr";
         setSelected(response.data);
         setDraft({ ...emptyDraft(), ...response.data });
       })
@@ -348,10 +357,13 @@ export default function CorrespondenceCenter({ pathname }) {
   const [docIdentity, setDocIdentity] = useState(null);
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchCorrespondenceCatalog(draft.language), fetchCorrespondenceIdentity(draft.language)])
+    const docLanguage = draft.language;
+    Promise.all([fetchCorrespondenceCatalog(docLanguage), fetchCorrespondenceIdentity(docLanguage)])
       .then(([catalogResponse, identityResponse]) => {
         if (cancelled) return;
-        setDocCatalog(catalogResponse.data);
+        // Wrapped with the fetched language so a later switch always
+        // produces a new object — the translation effect keys off it.
+        setDocCatalog({ language: docLanguage, data: catalogResponse.data });
         setDocIdentity(identityResponse.data);
       })
       .catch(() => {
@@ -367,8 +379,8 @@ export default function CorrespondenceCenter({ pathname }) {
 
   const docTemplates = useMemo(() => {
     const docLang = draft.language;
-    const builtIn = docCatalog?.templates || [];
-    const customRows = (docCatalog?.custom_templates || []).map((row) => ({
+    const builtIn = docCatalog?.data?.templates || [];
+    const customRows = (docCatalog?.data?.custom_templates || []).map((row) => ({
       key: row.key,
       category: row.category,
       name: row[`name_${docLang}`] || row.name_en,
@@ -522,6 +534,13 @@ export default function CorrespondenceCenter({ pathname }) {
   // Text the template last auto-generated — used to regenerate those fields in
   // the new document language while preserving anything the admin typed.
   const appliedRef = useRef(null);
+  // The language the letter content is currently written in — recorded before
+  // each language switch so the translation service knows the real source.
+  const pendingSourceLangRef = useRef(draft.language);
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
 
   const applyTemplate = (key) => {
     const template = docTemplates.find((item) => item.key === key) || templates.find((item) => item.key === key);
@@ -545,31 +564,90 @@ export default function CorrespondenceCenter({ pathname }) {
     });
   };
 
-  // When the document language changes, reload the corresponding template and
-  // replace only fields still holding auto-generated text — manually entered
-  // or customized content is preserved untouched.
+  // When the document language changes, the letter content is translated —
+  // never silently replaced by a generic template. Fields still holding
+  // auto-generated template text take the template's authored localized
+  // version (the most accurate translation available); everything the
+  // administrator typed or customized is machine-translated by the
+  // correspondence translation service. The result lands in the editor for
+  // review before saving — nothing is persisted automatically.
   useEffect(() => {
     if (!docCatalog) return;
-    setDraft((prev) => {
-      const template = docTemplates.find((item) => item.key === prev.template_key);
-      if (!template) return prev;
-      const fill = (text) =>
-        (text || "")
-          .replace(/\{recipient_name\}/g, prev.recipient_name || "—")
-          .replace(/\{city\}/g, prev.city_name || "Nouakchott");
-      const applied = appliedRef.current;
-      const next = { ...prev };
-      ["subject", "greeting", "body", "closing"].forEach((field) => {
-        const fresh = fill(template[field] || "");
-        if (!applied) {
-          if (!next[field]) next[field] = fresh;
-        } else if (!next[field] || next[field] === fill(applied[field] || "")) {
+    const prev = draftRef.current;
+    // A catalog fetched for a different language (out-of-order response) must
+    // never translate the current content.
+    if (docCatalog.language !== prev.language) return;
+    const template = docTemplates.find((item) => item.key === prev.template_key);
+    const fill = (text) =>
+      (text || "")
+        .replace(/\{recipient_name\}/g, prev.recipient_name || "—")
+        .replace(/\{city\}/g, prev.city_name || "Nouakchott");
+    const applied = appliedRef.current;
+    const next = { ...prev };
+    const needsTranslation = {};
+    ["subject", "greeting", "body", "closing"].forEach((field) => {
+      const fresh = template ? fill(template[field] || "") : "";
+      if (!applied) {
+        // Document loaded from the server (or content never generated
+        // in-session): every filled field is authored content → translate it.
+        if ((next[field] || "").trim()) {
+          needsTranslation[field] = next[field];
+        } else if (fresh) {
           next[field] = fresh;
         }
-      });
-      appliedRef.current = { subject: template.subject, greeting: template.greeting, body: template.body, closing: template.closing };
-      return next;
+      } else if (!next[field] || next[field] === fill(applied[field] || "")) {
+        // Untouched template text → authored localized template.
+        if (fresh) next[field] = fresh;
+      } else if ((next[field] || "").trim()) {
+        // Customized content → machine translation.
+        needsTranslation[field] = next[field];
+      }
     });
+    // Fields templates never provide are always administrator-authored.
+    ["attachments_note", "recipient_address", "department", "signatory_title"].forEach((field) => {
+      if ((next[field] || "").trim()) needsTranslation[field] = next[field];
+    });
+    if (template) {
+      appliedRef.current = {
+        subject: template.subject,
+        greeting: template.greeting,
+        body: template.body,
+        closing: template.closing,
+      };
+    }
+    setDraft(next);
+    const source = pendingSourceLangRef.current;
+    const target = prev.language;
+    pendingSourceLangRef.current = target;
+    if (source === target || !Object.keys(needsTranslation).length) return;
+    setTranslating(true);
+    setTranslatedNote("");
+    translateCorrespondenceFields({
+      source_language: source,
+      target_language: target,
+      fields: needsTranslation,
+      protect: [
+        prev.recipient_name,
+        prev.signatory_name,
+        selected?.reference,
+        prev.city_name,
+        prev.place_of_issuance,
+      ].filter(Boolean),
+    })
+      .then((response) => {
+        const translated = response.data?.fields || {};
+        if (Object.keys(translated).length) {
+          setDraft((current) => ({ ...current, ...translated }));
+          setTranslatedNote(
+            t("correspondence.translatedNote", {
+              defaultValue:
+                "The letter content was automatically translated — review and correct it before saving.",
+            })
+          );
+        }
+      })
+      .catch((err) => setError(apiErrorMessage(err, { resource: "Correspondence" })))
+      .finally(() => setTranslating(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docCatalog]);
 
@@ -699,6 +777,22 @@ export default function CorrespondenceCenter({ pathname }) {
     } catch (err) {
       setError(apiErrorMessage(err, { resource: "Correspondence" }));
       setBusy(false);
+    }
+  };
+
+  const submitTranslation = async () => {
+    if (!selected?.id || !translateDialog?.target) return;
+    setBusy(true);
+    setTranslating(true);
+    try {
+      const response = await translateCorrespondenceDocument(selected.id, translateDialog.target);
+      // The translated version is a new draft — open it for review before
+      // it goes through the standard approval workflow.
+      window.location.href = `/admin/correspondence/${response.data.id}`;
+    } catch (err) {
+      setError(apiErrorMessage(err, { resource: "Correspondence" }));
+      setBusy(false);
+      setTranslating(false);
     }
   };
 
@@ -1671,7 +1765,11 @@ export default function CorrespondenceCenter({ pathname }) {
               <SearchableSelect
                 label={t("correspondence.language", { defaultValue: "Language" })}
                 value={draft.language}
-                onChange={(value) => setDraft({ ...draft, language: value })}
+                onChange={(value) => {
+                  pendingSourceLangRef.current = draft.language;
+                  setTranslatedNote("");
+                  setDraft({ ...draft, language: value });
+                }}
                 options={[
                   { value: "fr", label: "Français" },
                   { value: "ar", label: "العربية" },
@@ -1861,6 +1959,16 @@ export default function CorrespondenceCenter({ pathname }) {
                 })}
               </p>
             ) : null}
+            {translating ? (
+              <p className="corr-hint" role="status">
+                {t("correspondence.translating", { defaultValue: "Translating the letter content…" })}
+              </p>
+            ) : null}
+            {translatedNote ? (
+              <p className="corr-missing corr-missing--warn" role="status">
+                {translatedNote}
+              </p>
+            ) : null}
             {!locked && missingLetterFields.length ? (
               <p className="corr-missing" role="status">
                 <strong>
@@ -1953,6 +2061,18 @@ export default function CorrespondenceCenter({ pathname }) {
                         disabled: busy,
                         label: t("correspondence.archive", { defaultValue: "Archive" }),
                         onClick: () => runTransition("archived"),
+                      }]
+                    : []),
+                  ...(selected?.id && !selected.voided
+                    ? [{
+                        key: "translate",
+                        icon: "globe",
+                        disabled: busy,
+                        label: t("correspondence.translate", { defaultValue: "Translate…" }),
+                        onClick: () =>
+                          setTranslateDialog({
+                            target: draft.language === "ar" ? "fr" : "ar",
+                          }),
                       }]
                     : []),
                   ...(selected?.id && nextActions.includes("cancelled")
@@ -2447,6 +2567,47 @@ export default function CorrespondenceCenter({ pathname }) {
                 {t("correspondence.confirmDecision", { defaultValue: "Confirm" })}
               </button>
               <button type="button" className="corr-btn" onClick={() => setDecision(null)}>
+                {t("correspondence.dismiss", { defaultValue: "Dismiss" })}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {translateDialog ? (
+        <div className="corr-modal" role="dialog" aria-modal="true">
+          <div className="corr-modal__card">
+            <h4>{t("correspondence.translateTitle", { defaultValue: "Create a translated version" })}</h4>
+            <p className="corr-hint">
+              {t("correspondence.translateHint", {
+                defaultValue:
+                  "A new draft is created in the selected language — the original {{ref}} is never modified. The translated version goes through the standard approval, signature and issuance workflow.",
+                ref: selected?.reference || "",
+              })}
+            </p>
+            <label>
+              {t("correspondence.translateTarget", { defaultValue: "Target language" })}
+              <select
+                value={translateDialog.target}
+                onChange={(event) => setTranslateDialog({ ...translateDialog, target: event.target.value })}
+              >
+                <option value="fr">Français</option>
+                <option value="ar">العربية</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <div className="corr-actions">
+              <button
+                type="button"
+                className="corr-btn corr-btn--primary"
+                disabled={busy || translating}
+                onClick={submitTranslation}
+              >
+                {translating
+                  ? t("correspondence.translating", { defaultValue: "Translating…" })
+                  : t("correspondence.translateConfirm", { defaultValue: "Translate" })}
+              </button>
+              <button type="button" className="corr-btn" onClick={() => setTranslateDialog(null)}>
                 {t("correspondence.dismiss", { defaultValue: "Dismiss" })}
               </button>
             </div>

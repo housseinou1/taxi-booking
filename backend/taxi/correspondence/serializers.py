@@ -52,6 +52,8 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
     duplicate_warnings = serializers.SerializerMethodField()
     share_expires_at = serializers.DateTimeField(read_only=True)
     linked_employees = serializers.SerializerMethodField()
+    translation_of = serializers.SerializerMethodField()
+    translations = serializers.SerializerMethodField()
 
     class Meta:
         model = CorrespondenceDocument
@@ -104,6 +106,8 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
             "sent_to",
             "sent_at",
             "sent_by_name",
+            "translation_of",
+            "translations",
             "missing_letter_fields",
             "missing_letter_field_keys",
             "created_at",
@@ -181,6 +185,18 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
                 "linked_at": link.linked_at,
             }
             for link in obj.employee_links.all()
+        ]
+
+    def get_translation_of(self, obj):
+        if not obj.translation_of_id:
+            return None
+        source = obj.translation_of
+        return {"id": source.pk, "reference": source.reference, "language": source.language, "status": source.status}
+
+    def get_translations(self, obj):
+        return [
+            {"id": row.pk, "reference": row.reference, "language": row.language, "status": row.status}
+            for row in obj.translations.all()
         ]
 
     def get_duplicate_warnings(self, obj):

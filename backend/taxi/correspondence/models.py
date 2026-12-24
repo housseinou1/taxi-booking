@@ -196,6 +196,16 @@ class CorrespondenceDocument(models.Model):
         on_delete=models.SET_NULL,
         related_name="correspondence_sent",
     )
+    # A translated version is always a separate document authored through the
+    # standard draft→approval→issuance workflow — the signed/issued original
+    # is never silently modified.
+    translation_of = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="translations",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,

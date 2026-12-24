@@ -1688,7 +1688,14 @@
     "templatesCount": "{{count}} modèles",
     "noTemplatesMatch": "Aucun modèle ne correspond aux filtres actuels.",
     "pageOf": "Page {{page}} sur {{pages}}",
-    "close": "Fermer"
+    "close": "Fermer",
+    "translate": "Traduire…",
+    "translateTitle": "Créer une version traduite",
+    "translateHint": "Un nouveau brouillon est créé dans la langue choisie — l'original {{ref}} n'est jamais modifié. La version traduite suit le circuit standard d'approbation, de signature et d'émission.",
+    "translateTarget": "Langue cible",
+    "translateConfirm": "Traduire",
+    "translating": "Traduction du contenu de la lettre…",
+    "translatedNote": "Le contenu de la lettre a été traduit automatiquement — veuillez le vérifier et le corriger avant d'enregistrer."
   },
   "driverDocuments": {
     "title": "Documents des chauffeurs",

@@ -23,6 +23,8 @@ jest.mock("../correspondenceApi", () => ({
   fetchSharedCorrespondence: jest.fn(),
   shareCorrespondenceDocument: jest.fn(),
   transitionCorrespondenceDocument: jest.fn(),
+  translateCorrespondenceDocument: jest.fn(),
+  translateCorrespondenceFields: jest.fn(),
   updateCorrespondenceIdentity: jest.fn(),
   fetchStampUsage: jest.fn(),
   fetchStampPreview: jest.fn(),
@@ -40,8 +42,11 @@ import {
   fetchCorrespondenceDashboard,
   fetchCorrespondenceDocuments,
   createCorrespondenceDocument,
+  fetchCorrespondenceDocument,
   fetchStampPreview,
   fetchSignaturePreview,
+  translateCorrespondenceDocument,
+  translateCorrespondenceFields,
 } from "../correspondenceApi";
 
 const CATALOG = {
@@ -207,5 +212,48 @@ describe("CorrespondenceCenter create view", () => {
     const items = await screen.findAllByRole("menuitem");
     expect(items.map((el) => el.textContent).join(" ")).toMatch(/Save draft/);
     expect(items.length).toBe(1);
+  });
+
+  it("translates the letter content when the document language changes", async () => {
+    translateCorrespondenceFields.mockResolvedValue({
+      data: { fields: { subject: "موضوع مترجم", department: "الإدارة" } },
+    });
+    render(<CorrespondenceCenter pathname="/admin/correspondence/create" />);
+    await waitFor(() => expect(screen.getByText(/Letter type/i)).toBeInTheDocument());
+    const subject = screen.getByLabelText(/^Subject$/i);
+    fireEvent.change(subject, { target: { value: "Sujet personnalisé" } });
+    const docLangOption = document.querySelector('.corr-form option[value="ar"]');
+    fireEvent.change(docLangOption.closest("select"), { target: { value: "ar" } });
+    await waitFor(() => expect(translateCorrespondenceFields).toHaveBeenCalled());
+    const call = translateCorrespondenceFields.mock.calls[0][0];
+    expect(call.source_language).toBe("fr");
+    expect(call.target_language).toBe("ar");
+    expect(call.fields.subject).toBe("Sujet personnalisé");
+    await waitFor(() => expect(subject).toHaveValue("موضوع مترجم"));
+  });
+
+  it("creates a translated draft copy for a saved document", async () => {
+    fetchCorrespondenceDocument.mockResolvedValue({
+      data: {
+        id: 5,
+        reference: "YALA-ADM-2026-000001",
+        status: "issued",
+        locked: true,
+        language: "fr",
+        subject: "Lettre officielle",
+        versions: [],
+      },
+    });
+    translateCorrespondenceDocument.mockResolvedValue({ data: { id: 9 } });
+    render(<CorrespondenceCenter pathname="/admin/correspondence/5" />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Document Actions/i })).toBeInTheDocument()
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Document Actions/i }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Translate/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Translate$/i }));
+    await waitFor(() =>
+      expect(translateCorrespondenceDocument).toHaveBeenCalledWith(5, "ar")
+    );
   });
 });

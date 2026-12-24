@@ -1688,7 +1688,14 @@
     "templatesCount": "{{count}} templates",
     "noTemplatesMatch": "No templates match the current filters.",
     "pageOf": "Page {{page}} of {{pages}}",
-    "close": "Close"
+    "close": "Close",
+    "translate": "Translate…",
+    "translateTitle": "Create a translated version",
+    "translateHint": "A new draft is created in the selected language — the original {{ref}} is never modified. The translated version goes through the standard approval, signature and issuance workflow.",
+    "translateTarget": "Target language",
+    "translateConfirm": "Translate",
+    "translating": "Translating the letter content…",
+    "translatedNote": "The letter content was automatically translated — review and correct it before saving."
   },
   "driverDocuments": {
     "title": "Driver Documents",

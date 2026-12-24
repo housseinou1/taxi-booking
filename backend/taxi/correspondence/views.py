@@ -742,6 +742,98 @@ def document_void_view(request, pk: int):
 
 @api_view(["POST"])
 @permission_classes([CanEditCorrespondence])
+def translate_fields_view(request):
+    """Stateless field translation for the letter editor.
+
+    The administrator changes the document language, the editor sends the
+    current (unsaved) field values, and the translated text comes back for
+    review — nothing is persisted here. Personal names, company names,
+    references, identifiers and dates are preserved verbatim.
+    """
+    from correspondence.services.translate import (
+        LANGUAGES,
+        TRANSLATABLE_FIELDS,
+        TranslationUnavailable,
+        translate_html,
+        translate_protected,
+    )
+
+    data = request.data or {}
+    source = str(data.get("source_language") or "").lower()[:2]
+    target = str(data.get("target_language") or "").lower()[:2]
+    if target not in LANGUAGES or source not in LANGUAGES:
+        return Response({"detail": "Languages must be two of: fr, ar, en."}, status=400)
+    if source == target:
+        return Response({"detail": "Source and target languages are identical."}, status=400)
+    fields = data.get("fields") or {}
+    if not isinstance(fields, dict):
+        return Response({"detail": "fields must be an object."}, status=400)
+    protect = data.get("protect") or []
+    if not isinstance(protect, list):
+        protect = []
+    extra = [str(value).strip() for value in protect if str(value or "").strip()][:20]
+    try:
+        translated = {}
+        for field in TRANSLATABLE_FIELDS:
+            value = fields.get(field)
+            if not isinstance(value, str) or not value.strip():
+                continue
+            if field == "body":
+                translated[field] = translate_html(value, source, target, extra)
+            else:
+                translated[field] = translate_protected(value, source, target, extra)
+    except TranslationUnavailable as exc:
+        return Response({"detail": f"Translation service unavailable: {exc}"}, status=503)
+    return Response({"source_language": source, "target_language": target, "fields": translated})
+
+
+@api_view(["POST"])
+@permission_classes([CanEditCorrespondence])
+def document_translate_view(request, pk: int):
+    """Author a translated version of a document through the standard
+    workflow — mandatory for signed/issued/archived originals, which are
+    never silently modified. The translated copy is created as a new draft
+    linked to its source; it goes through approval, stamping, signature and
+    issuance like any official letter."""
+    from correspondence.services.translate import (
+        LANGUAGES,
+        TranslationUnavailable,
+        create_translated_copy,
+    )
+
+    document = get_object_or_404(_accessible_queryset(request.user), pk=pk)
+    if document.is_voided:
+        return Response({"detail": "Voided documents cannot be translated."}, status=409)
+    target = str((request.data or {}).get("target_language") or "").lower()[:2]
+    if target not in LANGUAGES:
+        return Response({"detail": "target_language must be one of: fr, ar, en."}, status=400)
+    if target == document.language:
+        return Response({"detail": "The document is already in that language."}, status=400)
+    try:
+        copy = create_translated_copy(document, target, request.user)
+    except TranslationUnavailable as exc:
+        return Response({"detail": f"Translation service unavailable: {exc}"}, status=503)
+    record_version(copy, request.user)
+    log_audit(
+        action="admin_action",
+        entity_type="document",
+        entity_id=copy.pk,
+        summary=f"Translated {document.reference} ({document.language} → {target}) as {copy.reference}",
+        actor=request.user,
+        details={
+            "module": "correspondence",
+            "event": "correspondence.translate",
+            "reference": copy.reference,
+            "source_reference": document.reference,
+            "source_language": document.language,
+            "target_language": target,
+        },
+    )
+    return Response(CorrespondenceDocumentSerializer(copy).data, status=201)
+
+
+@api_view(["POST"])
+@permission_classes([CanEditCorrespondence])
 def document_transition_view(request, pk: int):
     document = get_object_or_404(_visible_queryset(request.user), pk=pk)
     target = (request.data or {}).get("status")
