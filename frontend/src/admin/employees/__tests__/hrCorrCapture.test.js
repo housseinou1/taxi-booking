@@ -155,6 +155,7 @@ function categoriesFor(lang) {
       })),
       can_edit: true,
       can_view_confidential: true,
+      can_void: true,
     },
   };
 }

@@ -1142,3 +1142,9 @@
 .hr-act__confirm > span {
   color: #991b1b !important;
 }
+
+.hr-reg__voided-note {
+  font-size: 0.72rem;
+  color: #991b1b;
+  margin-top: 2px;
+}

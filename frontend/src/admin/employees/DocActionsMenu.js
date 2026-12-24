@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 
-// Draft/pending/cancelled letters are permanently removable; anything that
-// became official (approved/signed/issued/archived) goes through the
-// CEO-authorized void flow — never a hard delete.
-const DELETABLE = new Set(["draft", "pending_approval", "cancelled"]);
-const VOIDABLE = new Set(["approved", "signed", "issued", "archived"]);
+// Permanent deletion is restricted to letters that never became official
+// (drafts and pending submissions). Everything else — approved, signed,
+// issued, archived and previously cancelled — goes through the
+// CEO-authorized void flow: never a hard delete.
+const DELETABLE = new Set(["draft", "pending_approval"]);
+const VOIDABLE = new Set(["approved", "signed", "issued", "archived", "cancelled"]);
 const SHAREABLE = new Set(["issued", "archived"]);
 
 /**
@@ -25,6 +26,7 @@ const SHAREABLE = new Set(["issued", "archived"]);
 export default function DocActionsMenu({
   doc,
   canEdit,
+  canVoid,
   t,
   busy,
   openMenu,
@@ -109,7 +111,8 @@ export default function DocActionsMenu({
   if (SHAREABLE.has(doc.status)) {
     items.push({ key: "share", icon: "🔗", label: t("rcShare"), onClick: run(() => onShare(doc)) });
   }
-  const deletable = canEdit && (DELETABLE.has(doc.status) || VOIDABLE.has(doc.status));
+  const deletable =
+    (canEdit && DELETABLE.has(doc.status)) || (canVoid && VOIDABLE.has(doc.status));
   if (deletable) {
     items.push({ key: "__divider", divider: true });
     items.push({

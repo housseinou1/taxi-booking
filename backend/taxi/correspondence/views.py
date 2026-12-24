@@ -83,6 +83,22 @@ def _visible_queryset(user):
     return qs
 
 
+def _accessible_queryset(user):
+    """Visible queryset plus the protected archive for approver-tier users.
+
+    Voided documents stay hidden from regular correspondence viewers; only
+    CEO / Super Admin / Administrator may open them — for direct access to
+    the original content, references, removal reasons and audit history.
+    """
+    if can_approve_correspondence(user):
+        qs = CorrespondenceDocument.objects.all()
+    else:
+        qs = CorrespondenceDocument.objects.filter(voided_at__isnull=True)
+    if not can_view_confidential(user):
+        qs = qs.filter(confidential=False)
+    return qs
+
+
 @api_view(["GET", "PUT", "PATCH"])
 @permission_classes([CanConfigureCompanyIdentity])
 def identity_view(request):
@@ -269,10 +285,14 @@ def _filter_documents(qs, params):
     register_category = (params.get("register_category") or "").strip()
     if register_category:
         if register_category == "archives":
-            # Archives documentaires covers both the archives catalog category
-            # and any document that reached the archived status.
+            # Archives documentaires covers the archives catalog category,
+            # any document that reached the archived status, and voided
+            # documents (voided rows only reach this filter for approver-tier
+            # users — regular viewers never see them in the base queryset).
             qs = qs.filter(
-                Q(register_category="archives") | Q(status=DocumentStatus.ARCHIVED)
+                Q(register_category="archives")
+                | Q(status=DocumentStatus.ARCHIVED)
+                | Q(voided_at__isnull=False)
             ).distinct()
         else:
             qs = qs.filter(register_category=register_category)
@@ -508,8 +528,16 @@ def stamp_usage_view(request):
 @permission_classes([CanEditCorrespondence])
 def documents_view(request):
     if request.method == "GET":
+        base = _visible_queryset(request.user)
+        # Approver-tier users browsing Archives documentaires also see the
+        # voided (invalidated) documents preserved in the protected archive.
+        if (
+            request.query_params.get("register_category") == "archives"
+            and can_approve_correspondence(request.user)
+        ):
+            base = _accessible_queryset(request.user)
         qs = _filter_documents(
-            _visible_queryset(request.user).prefetch_related("employee_links__employee"),
+            base.prefetch_related("employee_links__employee"),
             request.query_params,
         )
         return Response(CorrespondenceDocumentSerializer(qs[:500], many=True).data)
@@ -596,21 +624,26 @@ def documents_view(request):
 @api_view(["GET", "PATCH", "DELETE"])
 @permission_classes([CanEditCorrespondence])
 def document_detail_view(request, pk: int):
-    document = get_object_or_404(_visible_queryset(request.user), pk=pk)
+    document = get_object_or_404(_accessible_queryset(request.user), pk=pk)
     if request.method == "GET":
         return Response(CorrespondenceDocumentSerializer(document).data)
+    if document.is_voided:
+        return Response(
+            {"detail": "Voided documents are preserved in the protected archive and cannot be modified or deleted."},
+            status=409,
+        )
     if request.method == "DELETE":
-        # Only letters that never became official may be removed. Issued,
-        # signed, approved and archived documents carry the stamp/signature
-        # and QR verification — they are protected records.
+        # Permanent deletion is restricted to letters that never became
+        # official — drafts and pending submissions. Signed, issued,
+        # archived and cancelled documents go through the CEO-authorized
+        # void workflow (protected archival) instead.
         deletable = {
             DocumentStatus.DRAFT,
             DocumentStatus.PENDING_APPROVAL,
-            DocumentStatus.CANCELLED,
         }
         if document.status not in deletable:
             return Response(
-                {"detail": "Only draft, pending or cancelled documents can be deleted."},
+                {"detail": "Only drafts and pending documents can be permanently deleted; official documents use the archival workflow."},
                 status=409,
             )
         reference = document.reference
@@ -665,10 +698,9 @@ def document_void_view(request, pk: int):
     if document.status in {
         DocumentStatus.DRAFT,
         DocumentStatus.PENDING_APPROVAL,
-        DocumentStatus.CANCELLED,
     }:
         return Response(
-            {"detail": "Draft, pending or cancelled documents use the standard deletion workflow."},
+            {"detail": "Drafts and pending documents use the standard deletion workflow."},
             status=409,
         )
     if not can_apply_ceo_signature(request.user):
@@ -724,7 +756,7 @@ def document_transition_view(request, pk: int):
 @api_view(["GET"])
 @permission_classes([CanViewCorrespondence])
 def document_pdf_view(request, pk: int):
-    document = get_object_or_404(_visible_queryset(request.user), pk=pk)
+    document = get_object_or_404(_accessible_queryset(request.user), pk=pk)
     payload = render_pdf(document)
     response = HttpResponse(payload, content_type="application/pdf")
     preview = str(request.GET.get("preview") or "").strip().lower() in {"1", "true", "yes"}
@@ -739,7 +771,7 @@ def document_pdf_view(request, pk: int):
 @api_view(["GET"])
 @permission_classes([CanViewCorrespondence])
 def document_word_view(request, pk: int):
-    document = get_object_or_404(_visible_queryset(request.user), pk=pk)
+    document = get_object_or_404(_accessible_queryset(request.user), pk=pk)
     payload = render_word(document)
     response = HttpResponse(payload, content_type="application/msword")
     response["Content-Disposition"] = f'attachment; filename="{document.reference}.doc"'
@@ -1038,11 +1070,18 @@ def register_categories_view(request):
             counts[key] = counts.get(key, 0) + 1
         if row["status"] == DocumentStatus.ARCHIVED:
             counts["archives"] = counts.get("archives", 0) + 1
+    if can_approve_correspondence(request.user):
+        # The protected archive holds invalidated documents too — the CEO
+        # and approver tier see them inside Archives documentaires.
+        counts["archives"] = counts.get("archives", 0) + (
+            CorrespondenceDocument.objects.filter(voided_at__isnull=False).count()
+        )
     return Response(
         {
             "categories": register_categories_payload(language, counts),
             "can_edit": can_edit_correspondence(request.user),
             "can_view_confidential": can_view_confidential(request.user),
+            "can_void": can_apply_ceo_signature(request.user),
         }
     )
 

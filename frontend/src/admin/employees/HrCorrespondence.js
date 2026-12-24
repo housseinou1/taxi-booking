@@ -503,7 +503,15 @@ export default function HrCorrespondence() {
               {documents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((doc) => (
                 <tr key={doc.id}>
                   <td className="hr-reg__ref">{doc.reference}</td>
-                  <td>{doc.subject}</td>
+                  <td>
+                    {doc.subject}
+                    {doc.voided ? (
+                      <div className="hr-reg__voided-note">
+                        {t("rcRemovedTag")}
+                        {doc.void_reason ? ` — ${doc.void_reason}` : ""}
+                      </div>
+                    ) : null}
+                  </td>
                   <td>
                     {doc.register_category
                       ? categoryLabels[doc.register_category] || doc.register_category
@@ -529,6 +537,7 @@ export default function HrCorrespondence() {
                     <DocActionsMenu
                       doc={doc}
                       canEdit={register.can_edit}
+                      canVoid={register.can_void}
                       t={t}
                       busy={busy}
                       openMenu={openMenu}

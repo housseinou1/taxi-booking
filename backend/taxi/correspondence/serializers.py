@@ -36,6 +36,8 @@ def _person_name(user) -> str:
 
 class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
     locked = serializers.BooleanField(source="is_locked", read_only=True)
+    voided = serializers.BooleanField(source="is_voided", read_only=True)
+    voided_by_name = serializers.SerializerMethodField()
     versions = serializers.SerializerMethodField()
     issued_on = IssuedOnField()
     requires_company_identifiers = serializers.SerializerMethodField()
@@ -95,6 +97,10 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
             "approved_at",
             "issued_at",
             "decision_reason",
+            "voided",
+            "voided_at",
+            "voided_by_name",
+            "void_reason",
             "sent_to",
             "sent_at",
             "sent_by_name",
@@ -142,6 +148,9 @@ class CorrespondenceDocumentSerializer(serializers.ModelSerializer):
 
     def get_sent_by_name(self, obj):
         return _person_name(obj.sent_by)
+
+    def get_voided_by_name(self, obj):
+        return _person_name(obj.voided_by)
 
     def get_missing_letter_fields(self, obj):
         from correspondence.services.workflow import missing_document_fields

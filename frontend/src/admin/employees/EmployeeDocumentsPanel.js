@@ -44,6 +44,7 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
   const [restricted, setRestricted] = useState(false);
   const [labels, setLabels] = useState({});
   const [canEdit, setCanEdit] = useState(false);
+  const [canVoid, setCanVoid] = useState(false);
   const [busy, setBusy] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [openMenu, setOpenMenu] = useState(null);
@@ -83,6 +84,8 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
         });
         setLabels(map);
         setCanEdit(Boolean(response.data?.can_edit));
+        setCanVoid(Boolean(response.data?.can_void));
+        setCanVoid(Boolean(response.data?.can_void));
       })
       .catch(() => {});
     return () => {
@@ -211,7 +214,15 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
           {docs.map((doc) => (
             <tr key={doc.id}>
               <td className="hr-reg__ref">{doc.reference}</td>
-              <td>{doc.subject}</td>
+              <td>
+                {doc.subject}
+                {doc.voided ? (
+                  <div className="hr-reg__voided-note">
+                    {t("rcRemovedTag")}
+                    {doc.void_reason ? ` — ${doc.void_reason}` : ""}
+                  </div>
+                ) : null}
+              </td>
               <td>
                 {doc.register_category ? labels[doc.register_category] || doc.register_category : "—"}
                 {doc.confidential ? <span title={t("rcConfidential")}> 🔒</span> : null}
@@ -228,6 +239,7 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
                 <DocActionsMenu
                   doc={doc}
                   canEdit={canEdit}
+                  canVoid={canVoid}
                   t={t}
                   busy={busy}
                   openMenu={openMenu}

@@ -312,7 +312,7 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertTrue(issued.data["stamp_applied"])
         self.assertEqual(issued.data["status"], "issued")
 
-    def test_delete_allowed_for_draft_pending_cancelled_but_not_issued(self):
+    def test_delete_allowed_for_draft_pending_but_not_official(self):
         self.client.force_authenticate(self.ceo)
         payload = {
             "category": "administration",
@@ -330,6 +330,14 @@ class CorrespondenceWorkflowTests(TestCase):
         self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "pending_approval"}, format="json")
         self.assertEqual(self.client.delete(f"/correspondence/documents/{pk}/").status_code, 204)
         self.assertFalse(CorrespondenceDocument.objects.filter(pk=pk).exists())
+
+        # Cancelled documents are historical records — they must be voided
+        # (archived), not permanently deleted.
+        cancelled = self.client.post("/correspondence/documents/", payload, format="json")
+        pk = cancelled.data["id"]
+        self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "cancelled"}, format="json")
+        self.assertEqual(self.client.delete(f"/correspondence/documents/{pk}/").status_code, 409)
+        self.assertTrue(CorrespondenceDocument.objects.filter(pk=pk).exists())
 
         self._configure_identity()
         issued = self.client.post("/correspondence/documents/", payload, format="json")
@@ -396,11 +404,18 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertEqual(doc.void_reason, "Issued in error")
         self.assertEqual(doc.status, DocumentStatus.ISSUED)
 
-        # Removed from the active register but preserved in the archive.
+        # Removed from the active register but still reachable by the CEO
+        # through Archives documentaires with its reason and audit metadata.
         listing = self.client.get("/correspondence/documents/")
         self.assertNotIn(pk, [d["id"] for d in listing.data])
+        archives = self.client.get("/correspondence/documents/?register_category=archives")
+        rows = [d for d in archives.data if d["id"] == pk]
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["voided"])
+        self.assertEqual(rows[0]["void_reason"], "Issued in error")
         detail = self.client.get(f"/correspondence/documents/{pk}/")
-        self.assertEqual(detail.status_code, 404)
+        self.assertEqual(detail.status_code, 200)
+        self.assertTrue(detail.data["voided"])
 
         verify = self.client.get(f"/correspondence/verify/{token}/")
         self.assertEqual(verify.status_code, 410)
@@ -422,6 +437,104 @@ class CorrespondenceWorkflowTests(TestCase):
             ).status_code,
             409,
         )
+        self.client.post(
+            f"/correspondence/documents/{pk}/transition/",
+            {"status": "pending_approval"},
+            format="json",
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/correspondence/documents/{pk}/void/",
+                {"reason": "why", "confirm": True},
+                format="json",
+            ).status_code,
+            409,
+        )
+
+    def test_voided_document_visible_only_to_approvers_in_archives(self):
+        self.client.force_authenticate(self.ceo)
+        self._configure_identity()
+        pk = self._issue_doc()
+        doc = CorrespondenceDocument.objects.get(pk=pk)
+        share = self.client.post(f"/correspondence/documents/{pk}/share/", {}, format="json")
+        self.assertEqual(share.status_code, 200)
+        share_token = doc.share_token or CorrespondenceDocument.objects.get(pk=pk).share_token
+
+        response = self.client.post(
+            f"/correspondence/documents/{pk}/void/",
+            {"reason": "Issued in error", "confirm": True},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        # CEO sees the voided document inside Archives documentaires with
+        # its removal reason and audit metadata.
+        archives = self.client.get("/correspondence/documents/?register_category=archives")
+        rows = [d for d in archives.data if d["id"] == pk]
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["voided"])
+        self.assertEqual(rows[0]["void_reason"], "Issued in error")
+        self.assertIsNotNone(rows[0]["voided_at"])
+        self.assertTrue(rows[0]["voided_by_name"])
+
+        # The original content remains downloadable for authorized staff.
+        self.assertEqual(self.client.get(f"/correspondence/documents/{pk}/pdf/").status_code, 200)
+
+        # But it is gone from the active register and employee records.
+        active = self.client.get("/correspondence/documents/")
+        self.assertNotIn(pk, [d["id"] for d in active.data])
+
+        # Non-approver staff cannot see it even in Archives documentaires.
+        self.client.force_authenticate(self.hr)
+        archives = self.client.get("/correspondence/documents/?register_category=archives")
+        self.assertNotIn(pk, [d["id"] for d in archives.data])
+        self.assertEqual(self.client.get(f"/correspondence/documents/{pk}/").status_code, 404)
+
+        # Revoked share links no longer serve the document.
+        if share_token:
+            self.client.force_authenticate(None)
+            self.assertEqual(
+                self.client.get(f"/correspondence/shared/{share_token}/").status_code, 404
+            )
+
+    def test_voided_document_removed_from_employee_record(self):
+        self.client.force_authenticate(self.ceo)
+        self._configure_identity()
+        from employees.models import StaffEmployee
+
+        employee = StaffEmployee.objects.create(
+            employee_number="YALA-EMP-000900",
+            full_name="Archive Employee",
+            department="Direction Générale",
+        )
+        created = self.client.post(
+            "/correspondence/documents/",
+            {
+                "category": "administration",
+                "template_key": "official_administrative_letter",
+                "subject": "Void me",
+                "recipient_name": employee.full_name,
+                "recipient_kind": "employee",
+                "recipient_record_id": str(employee.pk),
+                "body": "Body",
+            },
+            format="json",
+        )
+        pk = created.data["id"]
+        for status in ("pending_approval", "approved", "issued"):
+            self.client.post(
+                f"/correspondence/documents/{pk}/transition/", {"status": status}, format="json"
+            )
+        docs = self.client.get(f"/correspondence/employees/{employee.employee_number}/documents/")
+        self.assertIn(pk, [d["id"] for d in docs.data["documents"]])
+
+        self.client.post(
+            f"/correspondence/documents/{pk}/void/",
+            {"reason": "Issued in error", "confirm": True},
+            format="json",
+        )
+        docs = self.client.get(f"/correspondence/employees/{employee.employee_number}/documents/")
+        self.assertNotIn(pk, [d["id"] for d in docs.data["documents"]])
 
     def test_signature_is_not_applied_on_create(self):
         self.client.force_authenticate(self.ceo)

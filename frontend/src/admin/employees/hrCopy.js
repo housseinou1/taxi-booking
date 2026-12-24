@@ -238,6 +238,7 @@ export const HR_COPY = {
     rcVoidReasonPh: "State the reason for invalidating this document…",
     rcVoidConfirm: "I confirm the invalidation of this official document under CEO authorization.",
     rcVoided: "Document invalidated and archived.",
+    rcRemovedTag: "Invalidated",
     rcRestrictedCat: "Restricted category — authorized personnel only",
     rcRestricted:
       "Access restricted. This register requires the administrative correspondence permission.",
@@ -518,6 +519,7 @@ export const HR_COPY = {
     rcVoidReasonPh: "Indiquez le motif d'invalidation de ce document…",
     rcVoidConfirm: "Je confirme l'invalidation de ce document officiel sous autorisation du CEO.",
     rcVoided: "Document invalidé et archivé.",
+    rcRemovedTag: "Invalidé",
     rcRestrictedCat: "Catégorie restreinte — personnel autorisé uniquement",
     rcRestricted:
       "Accès restreint. Ce registre requiert la permission de correspondance administrative.",
@@ -798,6 +800,7 @@ export const HR_COPY = {
     rcVoidReasonPh: "اذكر سبب إبطال هذه الوثيقة…",
     rcVoidConfirm: "أؤكد إبطال هذه الوثيقة الرسمية بتفويض من المدير العام.",
     rcVoided: "تم إبطال الوثيقة وأرشفتها.",
+    rcRemovedTag: "أُبطلت",
     rcRestrictedCat: "فئة مقيدة — للموظفين المخولين فقط",
     rcRestricted: "الوصول مقيد. يتطلب هذا السجل صلاحية المراسلات الإدارية.",
     rcLoadFail: "تعذر تحميل سجل الوثائق.",
