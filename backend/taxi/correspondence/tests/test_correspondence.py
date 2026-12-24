@@ -338,6 +338,13 @@ class CorrespondenceWorkflowTests(TestCase):
         self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": "cancelled"}, format="json")
         self.assertEqual(self.client.delete(f"/correspondence/documents/{pk}/").status_code, 409)
         self.assertTrue(CorrespondenceDocument.objects.filter(pk=pk).exists())
+        voided = self.client.post(
+            f"/correspondence/documents/{pk}/void/",
+            {"reason": "Withdrawn in error", "confirm": True},
+            format="json",
+        )
+        self.assertEqual(voided.status_code, 200)
+        self.assertTrue(CorrespondenceDocument.objects.get(pk=pk).is_voided)
 
         self._configure_identity()
         issued = self.client.post("/correspondence/documents/", payload, format="json")
@@ -420,6 +427,10 @@ class CorrespondenceWorkflowTests(TestCase):
         verify = self.client.get(f"/correspondence/verify/{token}/")
         self.assertEqual(verify.status_code, 410)
         self.assertFalse(verify.data["authentic"])
+
+        # A previously issued share link is revoked along with the document.
+        share = self.client.post(f"/correspondence/documents/{pk}/share/", {}, format="json")
+        self.assertEqual(share.status_code, 404)
 
     def test_void_rejects_draft_like_statuses(self):
         self.client.force_authenticate(self.ceo)
