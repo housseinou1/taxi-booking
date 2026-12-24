@@ -7,6 +7,7 @@ import {
   downloadCorrespondencePdf,
   downloadCorrespondenceWord,
   shareCorrespondenceDocument,
+  voidCorrespondenceDocument,
 } from "../correspondence/correspondenceApi";
 import { useHrLang } from "./HrChrome";
 import DocActionsMenu from "./DocActionsMenu";
@@ -167,10 +168,14 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
     }
   };
 
-  const deleteDoc = async (doc) => {
+  const deleteDoc = async (doc, opts) => {
     setBusy(`delete-${doc.id}`);
     try {
-      await deleteCorrespondenceDocument(doc.id);
+      if (opts?.voided) {
+        await voidCorrespondenceDocument(doc.id, { reason: opts.reason, confirm: true });
+      } else {
+        await deleteCorrespondenceDocument(doc.id);
+      }
       setDocs((prev) => (prev || []).filter((row) => row.id !== doc.id));
     } catch {
       setError(t("rcActionFail"));

@@ -339,6 +339,90 @@ class CorrespondenceWorkflowTests(TestCase):
         self.assertEqual(self.client.delete(f"/correspondence/documents/{pk}/").status_code, 409)
         self.assertTrue(CorrespondenceDocument.objects.filter(pk=pk).exists())
 
+    def _issue_doc(self, subject="Void me"):
+        payload = {
+            "category": "administration",
+            "template_key": "official_administrative_letter",
+            "subject": subject,
+            "recipient_name": "Ministry",
+            "body": "Body",
+        }
+        created = self.client.post("/correspondence/documents/", payload, format="json")
+        pk = created.data["id"]
+        for status in ("pending_approval", "approved", "issued"):
+            self.client.post(f"/correspondence/documents/{pk}/transition/", {"status": status}, format="json")
+        return pk
+
+    def test_void_requires_reason_confirm_and_ceo(self):
+        self.client.force_authenticate(self.ceo)
+        self._configure_identity()
+        pk = self._issue_doc()
+        url = f"/correspondence/documents/{pk}/void/"
+
+        self.assertEqual(self.client.post(url, {}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url, {"reason": "x"}, format="json").status_code, 400)
+        self.assertEqual(
+            self.client.post(url, {"confirm": True}, format="json").status_code, 400
+        )
+
+        # A non-CEO editor cannot invalidate an official document.
+        self.client.force_authenticate(self.hr)
+        self.assertEqual(
+            self.client.post(
+                url, {"reason": "mistake", "confirm": True}, format="json"
+            ).status_code,
+            403,
+        )
+        doc = CorrespondenceDocument.objects.get(pk=pk)
+        self.assertIsNone(doc.voided_at)
+
+    def test_void_issued_document_preserves_record_and_revokes_qr(self):
+        self.client.force_authenticate(self.ceo)
+        self._configure_identity()
+        pk = self._issue_doc()
+        doc = CorrespondenceDocument.objects.get(pk=pk)
+        token = str(doc.verification_token)
+
+        response = self.client.post(
+            f"/correspondence/documents/{pk}/void/",
+            {"reason": "Issued in error", "confirm": True},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        doc.refresh_from_db()
+        self.assertIsNotNone(doc.voided_at)
+        self.assertEqual(doc.voided_by, self.ceo)
+        self.assertEqual(doc.void_reason, "Issued in error")
+        self.assertEqual(doc.status, DocumentStatus.ISSUED)
+
+        # Removed from the active register but preserved in the archive.
+        listing = self.client.get("/correspondence/documents/")
+        self.assertNotIn(pk, [d["id"] for d in listing.data])
+        detail = self.client.get(f"/correspondence/documents/{pk}/")
+        self.assertEqual(detail.status_code, 404)
+
+        verify = self.client.get(f"/correspondence/verify/{token}/")
+        self.assertEqual(verify.status_code, 410)
+        self.assertFalse(verify.data["authentic"])
+
+    def test_void_rejects_draft_like_statuses(self):
+        self.client.force_authenticate(self.ceo)
+        created = self.client.post(
+            "/correspondence/documents/",
+            {"category": "administration", "subject": "Draft", "recipient_name": "X"},
+            format="json",
+        )
+        pk = created.data["id"]
+        self.assertEqual(
+            self.client.post(
+                f"/correspondence/documents/{pk}/void/",
+                {"reason": "why", "confirm": True},
+                format="json",
+            ).status_code,
+            409,
+        )
+
     def test_signature_is_not_applied_on_create(self):
         self.client.force_authenticate(self.ceo)
         created = self.client.post(

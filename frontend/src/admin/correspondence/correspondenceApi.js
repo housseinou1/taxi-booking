@@ -44,6 +44,8 @@ export const revokeCorrespondenceShare = (id) =>
   authenticatedApi.delete(`${base}/documents/${id}/share/`);
 export const deleteCorrespondenceDocument = (id) =>
   authenticatedApi.delete(`${base}/documents/${id}/`);
+export const voidCorrespondenceDocument = (id, payload) =>
+  authenticatedApi.post(`${base}/documents/${id}/void/`, payload);
 export const sendCorrespondenceEmail = (id, payload) =>
   authenticatedApi.post(`${base}/documents/${id}/email/`, payload);
 export const fetchSharedCorrespondence = (token) =>

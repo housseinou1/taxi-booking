@@ -15,6 +15,7 @@ urlpatterns = [
     path("correspondence/stamp/preview/", views.stamp_preview_view),
     path("correspondence/signature/preview/", views.signature_preview_view),
     path("correspondence/documents/<int:pk>/", views.document_detail_view),
+    path("correspondence/documents/<int:pk>/void/", views.document_void_view),
     path("correspondence/documents/<int:pk>/transition/", views.document_transition_view),
     path("correspondence/documents/<int:pk>/pdf/", views.document_pdf_view),
     path("correspondence/documents/<int:pk>/word/", views.document_word_view),

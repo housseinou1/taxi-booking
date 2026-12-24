@@ -1060,3 +1060,85 @@
   border-color: var(--hr-red) !important;
   color: var(--hr-white) !important;
 }
+
+/* ── Status chips inside the register / employee-docs panel ────────────────
+ * The theme catch-all repaints every span with !important, so each tone is
+ * pinned explicitly. Register tables keep their white/light row surfaces in
+ * BOTH themes, so the chips always use the light-tint + dark-text palette. */
+.admin-shell .hr-reg .admin-chip,
+.admin-shell .hr-emp-docs .admin-chip {
+  font-weight: 700;
+}
+.admin-shell .hr-reg .admin-chip--info,
+.admin-shell .hr-emp-docs .admin-chip--info {
+  background: #dbeafe !important;
+  color: #1e40af !important;
+}
+.admin-shell .hr-reg .admin-chip--success,
+.admin-shell .hr-emp-docs .admin-chip--success {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+}
+.admin-shell .hr-reg .admin-chip--warning,
+.admin-shell .hr-emp-docs .admin-chip--warning {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+.admin-shell .hr-reg .admin-chip--danger,
+.admin-shell .hr-emp-docs .admin-chip--danger {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+}
+.admin-shell .hr-reg .admin-chip--neutral,
+.admin-shell .hr-emp-docs .admin-chip--neutral {
+  background: #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+/* Void-dialog fields (official-document invalidation). */
+.hr-act__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155 !important;
+}
+.hr-act__field > span {
+  color: #334155 !important;
+}
+.hr-act__reason {
+  width: 100%;
+  border: 1px solid rgba(0, 98, 51, 0.3);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: #111827;
+  background: #fff;
+  resize: vertical;
+}
+.hr-act__reason:focus {
+  outline: none;
+  border-color: var(--hr-gold);
+  box-shadow: 0 0 0 2px rgba(242, 201, 76, 0.25);
+}
+.hr-act__confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 2px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: #991b1b !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hr-act__confirm input {
+  margin-top: 2px;
+  accent-color: var(--hr-red);
+}
+.hr-act__confirm > span {
+  color: #991b1b !important;
+}

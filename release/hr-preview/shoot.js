@@ -22,6 +22,7 @@ const CASES = [
   { src: "emp-docs-fr.html", out: "08-emp-docs-fr.png", theme: "dark", width: 1100, height: 620 },
   { src: "reg-menu.html", out: "09-reg-menu-light.png", theme: "light", width: 1500, height: 1250 },
   { src: "reg-delete.html", out: "10-reg-delete-light.png", theme: "light", width: 1500, height: 1250 },
+  { src: "reg-void.html", out: "11-reg-void-light.png", theme: "light", width: 1500, height: 1250 },
 ];
 
 (async () => {

@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -73,7 +74,10 @@ def _identity_payload(request, language: str) -> dict:
 
 
 def _visible_queryset(user):
-    qs = CorrespondenceDocument.objects.all()
+    # Voided documents are preserved in the protected administrative archive
+    # (record + files + audit history stay in the database) but never appear
+    # in any active register, list or employee record.
+    qs = CorrespondenceDocument.objects.filter(voided_at__isnull=True)
     if not can_view_confidential(user):
         qs = qs.filter(confidential=False)
     return qs
@@ -646,6 +650,66 @@ def document_detail_view(request, pk: int):
 
 @api_view(["POST"])
 @permission_classes([CanEditCorrespondence])
+def document_void_view(request, pk: int):
+    """CEO-authorized invalidation of an official document.
+
+    Draft/pending/cancelled documents are permanently removable through the
+    standard DELETE workflow. Everything that ever became official —
+    approved, signed, issued or archived — is never hard-deleted: it is
+    voided instead. The record, rendered files, signatures, stamps and audit
+    history are preserved in the protected administrative archive; the
+    document leaves every active register and its QR/share verification
+    reports it as revoked.
+    """
+    document = get_object_or_404(_visible_queryset(request.user), pk=pk)
+    if document.status in {
+        DocumentStatus.DRAFT,
+        DocumentStatus.PENDING_APPROVAL,
+        DocumentStatus.CANCELLED,
+    }:
+        return Response(
+            {"detail": "Draft, pending or cancelled documents use the standard deletion workflow."},
+            status=409,
+        )
+    if not can_apply_ceo_signature(request.user):
+        return Response(
+            {"detail": "Only the CEO or a Super Admin may invalidate an official document."},
+            status=403,
+        )
+    data = request.data or {}
+    reason = (data.get("reason") or "").strip()
+    if not reason:
+        return Response({"detail": "A reason is required to invalidate an official document."}, status=400)
+    if data.get("confirm") is not True:
+        return Response({"detail": "Explicit confirmation is required."}, status=400)
+    document.voided_at = timezone.now()
+    document.voided_by = request.user
+    document.void_reason = reason
+    document.save(update_fields=["voided_at", "voided_by", "void_reason", "updated_at"])
+    log_audit(
+        action="admin_action",
+        entity_type="document",
+        entity_id=document.pk,
+        summary=f"Voided {document.reference} ({document.status}) — {reason}",
+        actor=request.user,
+        details={
+            "module": "correspondence",
+            "event": "correspondence.void",
+            "reference": document.reference,
+            "status": document.status,
+            "reason": reason,
+        },
+    )
+    return Response(
+        {
+            "detail": "Document invalidated and moved to the protected administrative archive.",
+            "reference": document.reference,
+        }
+    )
+
+
+@api_view(["POST"])
+@permission_classes([CanEditCorrespondence])
 def document_transition_view(request, pk: int):
     document = get_object_or_404(_visible_queryset(request.user), pk=pk)
     target = (request.data or {}).get("status")
@@ -861,6 +925,18 @@ def verify_document_view(request, token):
     document = CorrespondenceDocument.objects.filter(verification_token=token).first()
     if not document:
         return Response({"authentic": False, "detail": "Document not found."}, status=404)
+    if document.is_voided:
+        return Response(
+            {
+                "authentic": False,
+                "voided": True,
+                "reference": document.reference,
+                "status": document.status,
+                "language": document.language,
+                "detail": "This document has been invalidated and is no longer valid.",
+            },
+            status=410,
+        )
     if document.status == DocumentStatus.CANCELLED:
         return Response(
             {
@@ -897,7 +973,11 @@ def verify_document_view(request, token):
 @permission_classes([AllowAny])
 def shared_document_view(request, token):
     document = CorrespondenceDocument.objects.filter(share_token=token).first()
-    if not document or document.status not in {DocumentStatus.ISSUED, DocumentStatus.ARCHIVED}:
+    if (
+        not document
+        or document.is_voided
+        or document.status not in {DocumentStatus.ISSUED, DocumentStatus.ARCHIVED}
+    ):
         return Response({"detail": "Shared document not found."}, status=404)
     from django.utils import timezone
 

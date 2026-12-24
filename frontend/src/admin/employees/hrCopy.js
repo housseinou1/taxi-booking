@@ -231,6 +231,13 @@ export const HR_COPY = {
       "This permanently deletes the document. The action is recorded in the administrative audit log.",
     rcCancel: "Cancel",
     rcDeleted: "Document deleted.",
+    rcVoidTitle: "Invalidate official document",
+    rcVoidMsg:
+      "This invalidates the official document and revokes its QR verification. The original is preserved in the protected administrative archive with its full audit history.",
+    rcVoidReason: "Reason (required)",
+    rcVoidReasonPh: "State the reason for invalidating this document…",
+    rcVoidConfirm: "I confirm the invalidation of this official document under CEO authorization.",
+    rcVoided: "Document invalidated and archived.",
     rcRestrictedCat: "Restricted category — authorized personnel only",
     rcRestricted:
       "Access restricted. This register requires the administrative correspondence permission.",
@@ -504,6 +511,13 @@ export const HR_COPY = {
       "Cette action supprime définitivement le document. L'opération est consignée dans le journal d'audit administratif.",
     rcCancel: "Annuler",
     rcDeleted: "Document supprimé.",
+    rcVoidTitle: "Invalider le document officiel",
+    rcVoidMsg:
+      "Cette action invalide le document officiel et révoque sa vérification QR. L'original est conservé dans les archives administratives protégées avec tout son historique d'audit.",
+    rcVoidReason: "Motif (obligatoire)",
+    rcVoidReasonPh: "Indiquez le motif d'invalidation de ce document…",
+    rcVoidConfirm: "Je confirme l'invalidation de ce document officiel sous autorisation du CEO.",
+    rcVoided: "Document invalidé et archivé.",
     rcRestrictedCat: "Catégorie restreinte — personnel autorisé uniquement",
     rcRestricted:
       "Accès restreint. Ce registre requiert la permission de correspondance administrative.",
@@ -777,6 +791,13 @@ export const HR_COPY = {
       "يؤدي هذا إلى حذف الوثيقة نهائيًا. يتم تسجيل العملية في سجل التدقيق الإداري.",
     rcCancel: "إلغاء",
     rcDeleted: "تم حذف الوثيقة.",
+    rcVoidTitle: "إبطال الوثيقة الرسمية",
+    rcVoidMsg:
+      "يؤدي هذا إلى إبطال الوثيقة الرسمية وإلغاء التحقق برمز QR. يُحفظ الأصل في الأرشيف الإداري المحمي مع كامل سجل التدقيق.",
+    rcVoidReason: "السبب (إلزامي)",
+    rcVoidReasonPh: "اذكر سبب إبطال هذه الوثيقة…",
+    rcVoidConfirm: "أؤكد إبطال هذه الوثيقة الرسمية بتفويض من المدير العام.",
+    rcVoided: "تم إبطال الوثيقة وأرشفتها.",
     rcRestrictedCat: "فئة مقيدة — للموظفين المخولين فقط",
     rcRestricted: "الوصول مقيد. يتطلب هذا السجل صلاحية المراسلات الإدارية.",
     rcLoadFail: "تعذر تحميل سجل الوثائق.",

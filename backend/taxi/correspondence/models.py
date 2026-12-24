@@ -174,6 +174,19 @@ class CorrespondenceDocument(models.Model):
     )
     issued_at = models.DateTimeField(null=True, blank=True)
     decision_reason = models.TextField(blank=True, default="")
+    # CEO-authorized invalidation of an official (signed/issued/archived)
+    # document. The record, files and audit history are preserved — the
+    # document simply leaves the active register and its QR verification
+    # reports it as revoked. Never a hard delete.
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="correspondence_voided",
+    )
+    void_reason = models.TextField(blank=True, default="")
     sent_to = models.EmailField(blank=True, default="")
     sent_at = models.DateTimeField(null=True, blank=True)
     sent_by = models.ForeignKey(
@@ -214,6 +227,10 @@ class CorrespondenceDocument(models.Model):
                 update_fields = list(update_fields) + ["register_category"]
                 kwargs["update_fields"] = update_fields
         super().save(*args, **kwargs)
+
+    @property
+    def is_voided(self) -> bool:
+        return self.voided_at is not None
 
     @property
     def is_locked(self) -> bool:

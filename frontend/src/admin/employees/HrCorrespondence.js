@@ -9,6 +9,7 @@ import {
 } from "../components/library";
 import {
   deleteCorrespondenceDocument,
+  voidCorrespondenceDocument,
   downloadBlob,
   downloadCorrespondencePdf,
   downloadCorrespondenceWord,
@@ -279,11 +280,16 @@ export default function HrCorrespondence() {
       copyText(url, "rcShareCopied");
     });
 
-  const deleteDoc = (doc) =>
+  const deleteDoc = (doc, opts) =>
     runAction(`delete-${doc.id}`, async () => {
-      await deleteCorrespondenceDocument(doc.id);
+      if (opts?.voided) {
+        await voidCorrespondenceDocument(doc.id, { reason: opts.reason, confirm: true });
+        setNotice(t("rcVoided"));
+      } else {
+        await deleteCorrespondenceDocument(doc.id);
+        setNotice(t("rcDeleted"));
+      }
       setDocuments((prev) => (prev || []).filter((row) => row.id !== doc.id));
-      setNotice(t("rcDeleted"));
     });
 
   if (restricted) {

@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 
+// Draft/pending/cancelled letters are permanently removable; anything that
+// became official (approved/signed/issued/archived) goes through the
+// CEO-authorized void flow — never a hard delete.
 const DELETABLE = new Set(["draft", "pending_approval", "cancelled"]);
+const VOIDABLE = new Set(["approved", "signed", "issued", "archived"]);
 const SHAREABLE = new Set(["issued", "archived"]);
 
 /**
@@ -35,8 +39,11 @@ export default function DocActionsMenu({
 }) {
   const [pos, setPos] = useState(null);
   const [confirming, setConfirming] = useState(false);
+  const [voidReason, setVoidReason] = useState("");
+  const [voidConfirmed, setVoidConfirmed] = useState(false);
   const rootRef = useRef(null);
   const open = openMenu === doc.id;
+  const isVoid = VOIDABLE.has(doc.status);
 
   const close = () => setOpenMenu(null);
 
@@ -102,7 +109,7 @@ export default function DocActionsMenu({
   if (SHAREABLE.has(doc.status)) {
     items.push({ key: "share", icon: "🔗", label: t("rcShare"), onClick: run(() => onShare(doc)) });
   }
-  const deletable = canEdit && DELETABLE.has(doc.status);
+  const deletable = canEdit && (DELETABLE.has(doc.status) || VOIDABLE.has(doc.status));
   if (deletable) {
     items.push({ key: "__divider", divider: true });
     items.push({
@@ -164,15 +171,41 @@ export default function DocActionsMenu({
             className="hr-act__dialog"
             role="alertdialog"
             aria-modal="true"
-            aria-label={t("rcDeleteTitle")}
+            aria-label={isVoid ? t("rcVoidTitle") : t("rcDeleteTitle")}
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 className="hr-act__dialog-title">{t("rcDeleteTitle")}</h3>
-            <p className="hr-act__dialog-text">{t("rcDeleteMsg")}</p>
+            <h3 className="hr-act__dialog-title">
+              {isVoid ? t("rcVoidTitle") : t("rcDeleteTitle")}
+            </h3>
+            <p className="hr-act__dialog-text">
+              {isVoid ? t("rcVoidMsg") : t("rcDeleteMsg")}
+            </p>
             <div className="hr-act__dialog-doc">
               <strong>{doc.subject || "—"}</strong>
               <span className="hr-reg__ref">{doc.reference}</span>
             </div>
+            {isVoid ? (
+              <>
+                <label className="hr-act__field">
+                  <span>{t("rcVoidReason")}</span>
+                  <textarea
+                    className="hr-act__reason"
+                    rows={3}
+                    value={voidReason}
+                    placeholder={t("rcVoidReasonPh")}
+                    onChange={(event) => setVoidReason(event.target.value)}
+                  />
+                </label>
+                <label className="hr-act__confirm">
+                  <input
+                    type="checkbox"
+                    checked={voidConfirmed}
+                    onChange={(event) => setVoidConfirmed(event.target.checked)}
+                  />
+                  <span>{t("rcVoidConfirm")}</span>
+                </label>
+              </>
+            ) : null}
             <div className="hr-act__dialog-actions">
               <button
                 type="button"
@@ -184,10 +217,18 @@ export default function DocActionsMenu({
               <button
                 type="button"
                 className="yala-hr__btn yala-hr__btn--danger"
-                disabled={busy === `delete-${doc.id}`}
+                disabled={
+                  busy === `delete-${doc.id}` ||
+                  (isVoid && (!voidReason.trim() || !voidConfirmed))
+                }
                 onClick={async () => {
-                  await onDeleted(doc);
+                  await onDeleted(
+                    doc,
+                    isVoid ? { voided: true, reason: voidReason.trim() } : undefined
+                  );
                   setConfirming(false);
+                  setVoidReason("");
+                  setVoidConfirmed(false);
                 }}
               >
                 {busy === `delete-${doc.id}` ? "…" : t("rcDelete")}

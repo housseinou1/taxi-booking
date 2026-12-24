@@ -9,12 +9,14 @@ import EmployeeDocumentsPanel from "../EmployeeDocumentsPanel";
 import { writeHrLang } from "../hrCopy";
 
 jest.mock("../../correspondence/correspondenceApi", () => ({
+  deleteCorrespondenceDocument: jest.fn(),
   downloadBlob: jest.fn(),
   downloadCorrespondencePdf: jest.fn(),
   downloadCorrespondenceWord: jest.fn(),
   fetchCorrespondenceDocuments: jest.fn(),
   fetchCorrespondenceLookups: jest.fn(),
   shareCorrespondenceDocument: jest.fn(),
+  voidCorrespondenceDocument: jest.fn(),
 }));
 jest.mock("../hrCorrespondenceApi", () => ({
   fetchRegisterCategories: jest.fn(),
@@ -259,6 +261,25 @@ describe("HR correspondence capture", () => {
     });
     fs.writeFileSync(
       path.join(OUT, "reg-delete.html"),
+      container.querySelector(".yala-hr").outerHTML
+    );
+
+    // Issued-document menu now also offers Supprimer — its dialog requires a
+    // reason and explicit confirmation (CEO-authorized void, never hard delete).
+    fireEvent.click(container.querySelector(".hr-act__dialog-actions .yala-hr__btn--ghost"));
+    await waitFor(() => {
+      if (container.querySelector(".hr-act__dialog")) throw new Error("waiting");
+    });
+    fireEvent.click(triggers[0]);
+    await waitFor(() => {
+      if (!container.querySelector(".hr-act__item--danger")) throw new Error("waiting");
+    });
+    fireEvent.click(container.querySelector(".hr-act__item--danger"));
+    await waitFor(() => {
+      if (!container.querySelector(".hr-act__reason")) throw new Error("waiting");
+    });
+    fs.writeFileSync(
+      path.join(OUT, "reg-void.html"),
       container.querySelector(".yala-hr").outerHTML
     );
   });
