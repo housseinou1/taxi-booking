@@ -207,8 +207,6 @@ export const HR_COPY = {
     "hr-correspondence": "Correspondence & Documents",
     pf_adminDocs: "Administrative documents",
     rcTitle: "Correspondence & document register",
-    rcLead:
-      "Central register of official letters and administrative documents, classified into the nineteen official categories. Every document remains stored in the Administrative Correspondence & Documents module.",
     rcAllDocs: "All documents",
     rcAllCategories: "All categories",
     rcAllEmployees: "All employees",
@@ -482,8 +480,6 @@ export const HR_COPY = {
     "hr-correspondence": "Correspondances et documents",
     pf_adminDocs: "Documents administratifs",
     rcTitle: "Registre des correspondances et documents",
-    rcLead:
-      "Registre central des lettres officielles et documents administratifs, classés selon les dix-neuf catégories officielles. Chaque document reste conservé dans le module Correspondance administrative et documents.",
     rcAllDocs: "Tous les documents",
     rcAllCategories: "Toutes les catégories",
     rcAllEmployees: "Tous les employés",
@@ -757,8 +753,6 @@ export const HR_COPY = {
     "hr-correspondence": "المراسلات والوثائق",
     pf_adminDocs: "الوثائق الإدارية",
     rcTitle: "سجل المراسلات والوثائق",
-    rcLead:
-      "السجل المركزي للرسائل الرسمية والوثائق الإدارية، المصنفة وفق الفئات التسع عشرة الرسمية. تبقى كل وثيقة محفوظة في وحدة المراسلات الإدارية والوثائق.",
     rcAllDocs: "جميع الوثائق",
     rcAllCategories: "جميع الفئات",
     rcAllEmployees: "جميع الموظفين",

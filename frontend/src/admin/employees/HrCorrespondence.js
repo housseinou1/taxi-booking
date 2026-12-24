@@ -294,7 +294,6 @@ export default function HrCorrespondence() {
     <div className="hr-reg">
       <header className="hr-reg__head">
         <h2 className="yala-hr__section">{t("rcTitle")}</h2>
-        <p className="yala-hr__lead">{t("rcLead")}</p>
       </header>
 
       {/* The 19 official register categories — organized document folders. */}
