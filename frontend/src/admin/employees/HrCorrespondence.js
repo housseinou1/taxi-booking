@@ -8,6 +8,7 @@ import {
   StatusChip,
 } from "../components/library";
 import {
+  deleteCorrespondenceDocument,
   downloadBlob,
   downloadCorrespondencePdf,
   downloadCorrespondenceWord,
@@ -16,6 +17,7 @@ import {
   shareCorrespondenceDocument,
 } from "../correspondence/correspondenceApi";
 import { useHrLang } from "./HrChrome";
+import DocActionsMenu from "./DocActionsMenu";
 import { fetchRegisterCategories } from "./hrCorrespondenceApi";
 import { hrText } from "./hrCopy";
 
@@ -94,6 +96,7 @@ export default function HrCorrespondence() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
   const [shareLink, setShareLink] = useState(null);
+  const [openMenu, setOpenMenu] = useState(null);
 
   const dateFormatter = useMemo(
     () =>
@@ -274,6 +277,13 @@ export default function HrCorrespondence() {
       const url = `${window.location.origin}/shared/document/${token}`;
       setShareLink({ url, reference: doc.reference });
       copyText(url, "rcShareCopied");
+    });
+
+  const deleteDoc = (doc) =>
+    runAction(`delete-${doc.id}`, async () => {
+      await deleteCorrespondenceDocument(doc.id);
+      setDocuments((prev) => (prev || []).filter((row) => row.id !== doc.id));
+      setNotice(t("rcDeleted"));
     });
 
   if (restricted) {
@@ -472,7 +482,7 @@ export default function HrCorrespondence() {
             <table className="yala-hr__table">
             <thead>
               <tr>
-                <th>{t("reference")}</th>
+                <th>{t("rcDocReference")}</th>
                 <th>{t("documentTitle")}</th>
                 <th>{t("category")}</th>
                 <th>{t("rcEmployee")}</th>
@@ -511,63 +521,21 @@ export default function HrCorrespondence() {
                   </td>
                   <td>{(doc.language || "").toUpperCase()}</td>
                   <td>
-                    <div className="hr-reg__row-actions">
-                      <button
-                        type="button"
-                        className="yala-hr__btn yala-hr__btn--small"
-                        title={t("rcPreview")}
-                        disabled={busy === `pdf-${doc.id}`}
-                        onClick={() => openPdf(doc, { preview: true })}
-                      >
-                        {t("rcPreview")}
-                      </button>
-                      <button
-                        type="button"
-                        className="yala-hr__btn yala-hr__btn--small"
-                        title={t("rcDownload")}
-                        disabled={busy === `pdf-${doc.id}`}
-                        onClick={() => openPdf(doc, { preview: false })}
-                      >
-                        {t("rcDownload")}
-                      </button>
-                      <button
-                        type="button"
-                        className="yala-hr__btn yala-hr__btn--small"
-                        title={t("rcDownloadWord")}
-                        disabled={busy === `word-${doc.id}`}
-                        onClick={() => downloadWord(doc)}
-                      >
-                        {t("rcDownloadWord")}
-                      </button>
-                      <button
-                        type="button"
-                        className="yala-hr__btn yala-hr__btn--small"
-                        title={t("rcPrint")}
-                        disabled={busy === `print-${doc.id}`}
-                        onClick={() => printDoc(doc)}
-                      >
-                        {t("rcPrint")}
-                      </button>
-                      <button
-                        type="button"
-                        className="yala-hr__btn yala-hr__btn--small"
-                        title={t("rcCopyRef")}
-                        onClick={() => copyText(doc.reference, "rcCopied")}
-                      >
-                        {t("rcCopyRef")}
-                      </button>
-                      {doc.status === "issued" || doc.status === "archived" ? (
-                        <button
-                          type="button"
-                          className="yala-hr__btn yala-hr__btn--small"
-                          title={t("rcShare")}
-                          disabled={busy === `share-${doc.id}`}
-                          onClick={() => shareDoc(doc)}
-                        >
-                          {t("rcShare")}
-                        </button>
-                      ) : null}
-                    </div>
+                    <DocActionsMenu
+                      doc={doc}
+                      canEdit={register.can_edit}
+                      t={t}
+                      busy={busy}
+                      openMenu={openMenu}
+                      setOpenMenu={setOpenMenu}
+                      onPreview={(d) => openPdf(d, { preview: true })}
+                      onDownloadPdf={(d) => openPdf(d, { preview: false })}
+                      onDownloadWord={downloadWord}
+                      onPrint={printDoc}
+                      onCopyRef={(d) => copyText(d.reference, "rcCopied")}
+                      onShare={shareDoc}
+                      onDeleted={deleteDoc}
+                    />
                   </td>
                 </tr>
               ))}

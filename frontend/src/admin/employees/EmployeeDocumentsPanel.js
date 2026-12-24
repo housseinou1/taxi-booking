@@ -2,10 +2,14 @@ import React, { useEffect, useState } from "react";
 
 import { AlertBanner, CardSkeleton, RetryBlock, StatusChip, formatTimestamp } from "../components/library";
 import {
+  deleteCorrespondenceDocument,
   downloadBlob,
   downloadCorrespondencePdf,
+  downloadCorrespondenceWord,
+  shareCorrespondenceDocument,
 } from "../correspondence/correspondenceApi";
 import { useHrLang } from "./HrChrome";
+import DocActionsMenu from "./DocActionsMenu";
 import { fetchEmployeeDocuments, fetchRegisterCategories } from "./hrCorrespondenceApi";
 
 const STATUS_TONE = {
@@ -38,8 +42,10 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
   const [error, setError] = useState("");
   const [restricted, setRestricted] = useState(false);
   const [labels, setLabels] = useState({});
+  const [canEdit, setCanEdit] = useState(false);
   const [busy, setBusy] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [openMenu, setOpenMenu] = useState(null);
 
   useEffect(() => {
     let live = true;
@@ -75,6 +81,7 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
           map[row.key] = row.label;
         });
         setLabels(map);
+        setCanEdit(Boolean(response.data?.can_edit));
       })
       .catch(() => {});
     return () => {
@@ -98,6 +105,80 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
     }
   };
 
+  const downloadWord = async (doc) => {
+    setBusy(doc.id);
+    try {
+      const response = await downloadCorrespondenceWord(doc.id);
+      downloadBlob(response.data, `${doc.reference}.doc`);
+    } catch {
+      setError(t("rcActionFail"));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const printDoc = async (doc) => {
+    setBusy(doc.id);
+    try {
+      const response = await downloadCorrespondencePdf(doc.id, { preview: true });
+      const url = URL.createObjectURL(response.data);
+      const frame = document.createElement("iframe");
+      frame.style.display = "none";
+      frame.src = url;
+      frame.onload = () => {
+        try {
+          frame.contentWindow?.focus();
+          frame.contentWindow?.print();
+        } finally {
+          setTimeout(() => {
+            frame.remove();
+            URL.revokeObjectURL(url);
+          }, 60000);
+        }
+      };
+      document.body.appendChild(frame);
+    } catch {
+      setError(t("rcActionFail"));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const copyRef = async (doc) => {
+    try {
+      await navigator.clipboard.writeText(doc.reference);
+    } catch {
+      window.prompt(t("rcCopyManual"), doc.reference);
+    }
+  };
+
+  const shareDoc = async (doc) => {
+    setBusy(doc.id);
+    try {
+      const shared = await shareCorrespondenceDocument(doc.id, 30);
+      const token = (shared.data.share_path || "").split("/").pop();
+      const url = `${window.location.origin}/shared/document/${token}`;
+      await navigator.clipboard.writeText(url).catch(() => window.prompt(t("rcCopyManual"), url));
+      window.prompt(t("rcShareReady"), url);
+    } catch {
+      setError(t("rcActionFail"));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const deleteDoc = async (doc) => {
+    setBusy(`delete-${doc.id}`);
+    try {
+      await deleteCorrespondenceDocument(doc.id);
+      setDocs((prev) => (prev || []).filter((row) => row.id !== doc.id));
+    } catch {
+      setError(t("rcActionFail"));
+    } finally {
+      setBusy("");
+    }
+  };
+
   if (restricted) {
     return <AlertBanner tone="warning">{t("rcRestricted")}</AlertBanner>;
   }
@@ -112,7 +193,7 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
       <table className="yala-hr__table">
         <thead>
           <tr>
-            <th>{t("reference")}</th>
+            <th>{t("rcDocReference")}</th>
             <th>{t("documentTitle")}</th>
             <th>{t("category")}</th>
             <th>{t("rcIssuedOn")}</th>
@@ -139,24 +220,21 @@ export default function EmployeeDocumentsPanel({ employeeNumber }) {
                 />
               </td>
               <td>
-                <div className="hr-reg__row-actions">
-                  <button
-                    type="button"
-                    className="yala-hr__btn yala-hr__btn--small"
-                    disabled={busy === doc.id}
-                    onClick={openPdf(doc, true)}
-                  >
-                    {t("rcPreview")}
-                  </button>
-                  <button
-                    type="button"
-                    className="yala-hr__btn yala-hr__btn--small"
-                    disabled={busy === doc.id}
-                    onClick={openPdf(doc, false)}
-                  >
-                    {t("rcDownload")}
-                  </button>
-                </div>
+                <DocActionsMenu
+                  doc={doc}
+                  canEdit={canEdit}
+                  t={t}
+                  busy={busy}
+                  openMenu={openMenu}
+                  setOpenMenu={setOpenMenu}
+                  onPreview={(d) => openPdf(d, true)}
+                  onDownloadPdf={(d) => openPdf(d, false)}
+                  onDownloadWord={downloadWord}
+                  onPrint={printDoc}
+                  onCopyRef={copyRef}
+                  onShare={shareDoc}
+                  onDeleted={deleteDoc}
+                />
               </td>
             </tr>
           ))}

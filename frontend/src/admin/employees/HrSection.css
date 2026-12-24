@@ -850,6 +850,11 @@
 .hr-emp-docs {
   --admin-content-text: #f8faf5;
   --admin-content-heading: var(--hr-gold);
+  --reg-surface: var(--hr-green-deep);
+  --reg-surface-text: #f8faf5;
+  --reg-border: rgba(255, 255, 255, 0.22);
+  --reg-muted: rgba(248, 250, 245, 0.85);
+  --reg-hover: rgba(255, 255, 255, 0.07);
 }
 
 .hr-reg__pager {
@@ -887,8 +892,171 @@
   color: var(--reg-muted) !important;
 }
 
+/* Dialog paragraphs sit on the register/employee-card surfaces — the pinned
+   .yala-hr p rule would paint near-white text on the light-mode white dialog. */
+[data-admin-theme="light"] .admin-shell .hr-act__dialog p,
+.admin-shell .hr-act__dialog p.hr-act__dialog-text {
+  color: var(--reg-surface-text) !important;
+}
+
 @media (max-width: 640px) {
   .hr-reg__datepair {
     grid-template-columns: 1fr;
   }
+}
+
+/* ── Per-row "Actions" dropdown (register + employee documents) ── */
+.hr-act {
+  position: relative;
+  display: inline-block;
+}
+
+.hr-act__trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid var(--reg-border);
+  border-radius: 8px;
+  background: var(--hr-green-deep);
+  color: #f8faf5;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hr-act__trigger:hover:not(:disabled),
+.hr-act__trigger[aria-expanded="true"] {
+  border-color: var(--hr-gold);
+}
+
+.hr-act__trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hr-act__caret {
+  font-size: 0.7rem;
+  color: var(--hr-gold);
+  --admin-content-text: var(--hr-gold);
+}
+
+.hr-act__menu {
+  z-index: 1200;
+  min-width: 230px;
+  max-width: 92vw;
+  padding: 6px;
+  background: var(--reg-surface);
+  color: var(--reg-surface-text);
+  border: 1px solid var(--reg-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+}
+
+.hr-act__item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--reg-surface-text);
+  font: inherit;
+  font-size: 0.84rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hr-act__item:hover,
+.hr-act__item:focus-visible {
+  background: var(--reg-hover);
+  outline: none;
+}
+
+.hr-act__icon {
+  flex: 0 0 auto;
+  width: 18px;
+  text-align: center;
+}
+
+.hr-act__divider {
+  margin: 6px 4px;
+  border-top: 1px solid var(--reg-border);
+}
+
+.hr-act__item--danger {
+  color: var(--hr-red);
+  font-weight: 700;
+  --admin-content-text: var(--hr-red);
+}
+
+.hr-act__item--danger:hover,
+.hr-act__item--danger:focus-visible {
+  background: rgba(208, 28, 31, 0.12);
+}
+
+/* Deletion confirmation dialog */
+.hr-act__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 16px;
+}
+
+.hr-act__dialog {
+  width: min(92vw, 430px);
+  background: var(--reg-surface);
+  color: var(--reg-surface-text);
+  border: 1px solid var(--reg-border);
+  border-top: 4px solid var(--hr-red);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
+  --admin-content-heading: var(--hr-red);
+}
+
+.hr-act__dialog-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.hr-act__dialog-text {
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.hr-act__dialog-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--reg-border);
+  border-radius: 10px;
+  background: var(--reg-hover);
+}
+
+.hr-act__dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Keep the confirm button solidly red — the theme softens *-danger buttons. */
+.admin-shell .hr-act__dialog .yala-hr__btn--danger {
+  background: var(--hr-red) !important;
+  border-color: var(--hr-red) !important;
+  color: var(--hr-white) !important;
 }

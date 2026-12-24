@@ -1,5 +1,5 @@
 import React from "react";
-import { render, waitFor } from "@testing-library/react";
+import { render, waitFor, fireEvent } from "@testing-library/react";
 import fs from "fs";
 import path from "path";
 
@@ -67,6 +67,7 @@ const DOCUMENTS = [
     department: "Direction Générale",
     language: "fr",
     status: "issued",
+    locked: true,
     issued_on: "2027-01-15",
     effective_on: "2027-01-15",
     confidential: false,
@@ -84,6 +85,7 @@ const DOCUMENTS = [
     department: "Direction Générale",
     language: "fr",
     status: "issued",
+    locked: true,
     issued_on: "2027-01-15",
     effective_on: "2027-01-15",
     confidential: false,
@@ -101,6 +103,7 @@ const DOCUMENTS = [
     department: "Operations",
     language: "ar",
     status: "signed",
+    locked: false,
     issued_on: "2027-01-16",
     effective_on: null,
     confidential: false,
@@ -116,9 +119,26 @@ const DOCUMENTS = [
     department: "Finance",
     language: "fr",
     status: "issued",
+    locked: true,
     issued_on: "2027-01-12",
     effective_on: null,
     confidential: true,
+  },
+  {
+    id: 15,
+    reference: "YALA-HR-2027-0021",
+    subject: "Attestation de stage",
+    category: "hr",
+    register_category: "attestations",
+    recipient_name: "Mariam Ba",
+    linked_employees: [],
+    department: "Human Resources",
+    language: "fr",
+    status: "draft",
+    locked: false,
+    issued_on: null,
+    effective_on: null,
+    confidential: false,
   },
 ];
 
@@ -200,5 +220,46 @@ describe("HR correspondence capture", () => {
       lang: "fr",
       waitText: "Nomination au poste",
     });
+  });
+
+  test("actions menu and delete dialog", async () => {
+    writeHrLang("fr");
+    setupMocks("fr");
+    const { container } = render(<HrChrome><HrCorrespondence /></HrChrome>);
+    await waitFor(() => {
+      if (!container.querySelector(".hr-act__trigger")) throw new Error("waiting");
+    });
+
+    // Open a mid-table row's menu and re-anchor the fixed menu under its
+    // trigger so the static capture shows all items.
+    const triggers = container.querySelectorAll(".hr-act__trigger");
+    fireEvent.click(triggers[1]);
+    await waitFor(() => {
+      if (!container.querySelector(".hr-act__menu")) throw new Error("waiting");
+    });
+    const menu = container.querySelector(".hr-act__menu");
+    menu.style.top = "100%";
+    menu.style.bottom = "";
+    menu.style.insetInlineEnd = "";
+    menu.style.right = "0";
+    menu.style.position = "absolute";
+    fs.writeFileSync(
+      path.join(OUT, "reg-menu.html"),
+      container.querySelector(".yala-hr").outerHTML
+    );
+
+    // Open the draft row's menu and trigger the deletion confirmation.
+    fireEvent.click(triggers[triggers.length - 1]);
+    await waitFor(() => {
+      if (!container.querySelector(".hr-act__item--danger")) throw new Error("waiting");
+    });
+    fireEvent.click(container.querySelector(".hr-act__item--danger"));
+    await waitFor(() => {
+      if (!container.querySelector(".hr-act__dialog")) throw new Error("waiting");
+    });
+    fs.writeFileSync(
+      path.join(OUT, "reg-delete.html"),
+      container.querySelector(".yala-hr").outerHTML
+    );
   });
 });
