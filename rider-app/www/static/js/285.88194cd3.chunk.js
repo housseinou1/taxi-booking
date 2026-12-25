@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkfrontend=globalThis.webpackChunkfrontend||[]).push([[285],{9285(n,e,s){s.r(e),s.d(e,{default:()=>t});const t={}}}]);

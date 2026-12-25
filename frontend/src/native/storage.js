@@ -15,7 +15,7 @@ let secureStoragePromise = null;
 
 function loadSecureStoragePlugin() {
   if (!isNative()) {
-    return Promise.resolve(null);
+    return Promise.resolve({ plugin: null });
   }
 
   if (!secureStoragePromise) {
