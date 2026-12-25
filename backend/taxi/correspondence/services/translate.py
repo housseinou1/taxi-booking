@@ -147,6 +147,13 @@ _PROTECTED_PATTERNS = (
     r"\+\d[\d\s().-]{6,}\d",
     r"\b\d{4}-\d{2}-\d{2}\b",
     r"\b\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}\b",
+    # Financial amounts — digits with thousand separators and/or currency.
+    r"\b\d{1,3}(?:[ ., ]\d{3})+(?:[.,]\d+)?\s*(?:MRU|EUR|USD|MAD|XOF|DZD|ouguiya|أوقية|درهم|دولار|يورو|€|\$)?\b",
+    r"\b(?:MRU|EUR|USD|MAD|XOF|DZD|ouguiya|أوقية|€|\$)\s*\d+(?:[.,]\d+)?\b",
+    r"\b\d+(?:[.,]\d+)?\s*(?:MRU|EUR|USD|MAD|XOF|DZD|ouguiya|أوقية|درهم|دولار|يورو|€|\$)\b",
+    # IBAN / long identifiers — NIF, registration, account and ID numbers.
+    r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b",
+    r"\b\d{5,}\b",
     r"\{[^{}\n]{1,}\}",
 )
 
@@ -182,11 +189,13 @@ def protect_text(text: str, extra: list[str] | None = None) -> tuple[str, list[s
         return stash(match.group(0))
 
     result = _PROTECTED_RE.sub(_sub, text)
-    for value in list(_ALWAYS_PROTECTED) + [v for v in (extra or []) if v]:
-        for match in list(re.finditer(re.escape(value), result, flags=re.IGNORECASE)):
-            if _SENTINEL_RE.search(match.group(0)):
-                continue
-            # Skip occurrences already inside a sentinel region.
+    # Longest values first — a long company name must be protected whole,
+    # not partially shadowed by its shorter prefix.
+    values = sorted(set(_ALWAYS_PROTECTED) | {v for v in (extra or []) if v}, key=len, reverse=True)
+    for value in values:
+        matches = list(re.finditer(re.escape(value), result, flags=re.IGNORECASE))
+        # Replace right-to-left so earlier offsets stay valid while splicing.
+        for match in reversed(matches):
             result = result[: match.start()] + stash(match.group(0)) + result[match.end() :]
     return result, spans
 

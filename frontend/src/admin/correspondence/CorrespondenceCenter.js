@@ -626,6 +626,7 @@ export default function CorrespondenceCenter({ pathname }) {
       source_language: source,
       target_language: target,
       fields: needsTranslation,
+      confidential: Boolean(prev.confidential),
       protect: [
         prev.recipient_name,
         prev.signatory_name,

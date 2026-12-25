@@ -973,3 +973,78 @@ class CorrespondenceTranslationTests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 503)
+
+    def test_confidential_documents_never_leave_the_platform(self):
+        """Confidential documents must never be sent to an external MT provider."""
+        self.client.force_authenticate(self.hr)
+        fields_resp = self.client.post(
+            "/correspondence/translate/",
+            {
+                "source_language": "fr",
+                "target_language": "ar",
+                "confidential": True,
+                "fields": {"subject": "x"},
+            },
+            format="json",
+        )
+        self.assertEqual(fields_resp.status_code, 403)
+        doc = self._doc(confidential=True)
+        # Approver-tier users can see confidential documents but the
+        # translation endpoint still refuses them.
+        self.client.force_authenticate(self.ceo)
+        copy_resp = self.client.post(
+            f"/correspondence/documents/{doc.pk}/translate/",
+            {"target_language": "fr"},
+            format="json",
+        )
+        self.assertEqual(copy_resp.status_code, 403)
+        self.assertEqual(CorrespondenceDocument.objects.count(), 1)
+
+    @patch("correspondence.services.translate.translate_text")
+    def test_names_amounts_and_identifiers_survive(self, engine):
+        """Personal names, financial amounts, NIF/ID numbers and references
+        are restored verbatim after translation."""
+        engine.side_effect = lambda text, source, target: text
+        self.client.force_authenticate(self.hr)
+        response = self.client.post(
+            "/correspondence/translate/",
+            {
+                "source_language": "fr",
+                "target_language": "ar",
+                "fields": {
+                    "body": (
+                        "Mama Soumare percevra 125 000 MRU par mois, "
+                        "NIF 12345678, compte MR1300000123456789012345, "
+                        "référence YALA-HR-2026-000003, téléphone +222 22 11 43 73."
+                    ),
+                },
+                "protect": ["Mama Soumare"],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.data["fields"]["body"]
+        for expected in (
+            "Mama Soumare",
+            "125 000 MRU",
+            "12345678",
+            "MR1300000123456789012345",
+            "YALA-HR-2026-000003",
+            "+222 22 11 43 73",
+        ):
+            self.assertIn(expected, body)
+
+    @patch("correspondence.services.translate.translate_text")
+    def test_recipient_name_is_protected_inside_translated_body(self, engine):
+        """The stored recipient/signatory names are automatically protected
+        inside the body — a name must never be altered by the engine."""
+        engine.side_effect = lambda text, source, target: f"{target}:{text}"
+        doc = self._doc(body="<p>Nous informons Mama Soumare de sa nomination.</p>", language="fr")
+        self.client.force_authenticate(self.hr)
+        response = self.client.post(
+            f"/correspondence/documents/{doc.pk}/translate/",
+            {"target_language": "ar"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertIn("Mama Soumare", response.data["body"])

@@ -765,6 +765,13 @@ def translate_fields_view(request):
         return Response({"detail": "Languages must be two of: fr, ar, en."}, status=400)
     if source == target:
         return Response({"detail": "Source and target languages are identical."}, status=400)
+    if data.get("confidential"):
+        # Confidential documents are never sent to an external translation
+        # provider — manual translation only.
+        return Response(
+            {"detail": "Confidential documents cannot be translated by an external service."},
+            status=403,
+        )
     fields = data.get("fields") or {}
     if not isinstance(fields, dict):
         return Response({"detail": "fields must be an object."}, status=400)
@@ -804,6 +811,13 @@ def document_translate_view(request, pk: int):
     document = get_object_or_404(_accessible_queryset(request.user), pk=pk)
     if document.is_voided:
         return Response({"detail": "Voided documents cannot be translated."}, status=409)
+    if document.confidential:
+        # Confidential documents are never sent to an external translation
+        # provider — manual translation only.
+        return Response(
+            {"detail": "Confidential documents cannot be translated by an external service."},
+            status=403,
+        )
     target = str((request.data or {}).get("target_language") or "").lower()[:2]
     if target not in LANGUAGES:
         return Response({"detail": "target_language must be one of: fr, ar, en."}, status=400)
