@@ -1315,7 +1315,7 @@
     "suggestSharePoint": "Share my confirmed map point with the reviewer only"
   },
   "updates": {
-    "title": "A new update is available",
+    "title": "New update available",
     "versionLabel": "Version {{version}}",
     "important": "Recommended update",
     "critical": "Required security update",

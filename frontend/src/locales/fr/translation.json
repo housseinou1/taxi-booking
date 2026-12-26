@@ -1315,7 +1315,7 @@
     "suggestSharePoint": "Partager mon point confirmé avec le vérificateur uniquement"
   },
   "updates": {
-    "title": "Une nouvelle mise à jour est disponible",
+    "title": "Nouvelle mise à jour disponible",
     "versionLabel": "Version {{version}}",
     "important": "Mise à jour recommandée",
     "critical": "Mise à jour de sécurité requise",
