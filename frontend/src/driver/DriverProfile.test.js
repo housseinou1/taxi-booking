@@ -82,8 +82,8 @@ describe("DriverProfile", () => {
     expect(screen.getByLabelText("Driver level: Gold")).toBeInTheDocument();
 
     // Online status
-    expect(screen.getByText("Online")).toBeInTheDocument();
-    expect(screen.getByLabelText("Online")).toBeInTheDocument();
+    expect(screen.getByText("ONLINE")).toBeInTheDocument();
+    expect(screen.getByLabelText("ONLINE")).toBeInTheDocument();
 
     // Photo
     const photo = screen.getByAltText("Ahmed Ould Mohamed");
@@ -195,9 +195,9 @@ describe("DriverProfile", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Offline")).toBeInTheDocument();
+      expect(screen.getByText("OFFLINE")).toBeInTheDocument();
     });
 
-    expect(screen.getByLabelText("Offline")).toBeInTheDocument();
+    expect(screen.getByLabelText("OFFLINE")).toBeInTheDocument();
   });
 });

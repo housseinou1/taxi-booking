@@ -17,7 +17,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  EXPECTED_CERT_SHA256: '2C246D5FF2FC21A18D439F7FA89347621FF5DE0ABE5046EABE6294246C2856B1'
+  # Delivery upload key was reset on 2026-12-07 (yala-delivery-upload-new.jks,
+  # alias yala_delivery_upload) — the original key could no longer be unlocked.
+  # The YALA_DELIVERY_ANDROID_KEYSTORE_BASE64 secret must contain the reset
+  # keystore or CI signing will fail.
+  EXPECTED_CERT_SHA256: '8E9556AAFE5566612FDFAE69CFE5B234A26AB24374C3AF10AC760116B3915387'
 
 jobs:
   build:
