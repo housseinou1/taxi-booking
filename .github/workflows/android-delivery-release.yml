@@ -143,9 +143,13 @@ jobs:
           # Delivery uses its own Play upload key, not the Rider/Driver certificate.
           Write-Output "Delivery upload certificate SHA256: $sha256"
 
+      - name: Sanitize ref for artifact name
+        shell: pwsh
+        run: Add-Content $env:GITHUB_ENV "SAFE_REF=$($env:GITHUB_REF_NAME -replace '[\\/]','-')"
+
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Yala-Delivery-${{ github.ref_name }}.aab
+          name: Yala-Delivery-${{ env.SAFE_REF }}.aab
           path: delivery-app/android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
