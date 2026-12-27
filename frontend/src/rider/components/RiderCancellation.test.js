@@ -6,7 +6,7 @@ import { RideProvider } from '../context/RideContext';
 // ─── Mock react-i18next ──────────────────────────────────────────────────────
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key, fallback) => fallback || key,
+    t: (key, arg) => (typeof arg === 'string' ? arg : arg?.defaultValue) || key,
     i18n: { language: 'en', changeLanguage: jest.fn() },
   }),
 }));
@@ -54,6 +54,17 @@ jest.mock('../services/wsService', () => ({
   joinRideGroup: (...args) => mockJoinRideGroup(...args),
 }));
 
+// The accept-ride legal checklist is ticked inside RiderHome's confirm flow; without
+// this mock the real client performs a network call that fails in jsdom.
+// fetchLegalStatus() is mocked for the same reason (it drives the compliance banner).
+const mockAcceptRideLegal = jest.fn();
+const mockFetchLegalStatus = jest.fn();
+jest.mock('../../legal/legalApi', () => ({
+  __esModule: true,
+  acceptRideLegal: (...args) => mockAcceptRideLegal(...args),
+  fetchLegalStatus: (...args) => mockFetchLegalStatus(...args),
+}));
+
 const mockGetRoute = jest.fn();
 jest.mock('../services/routeService', () => ({
   __esModule: true,
@@ -68,6 +79,7 @@ const mockGetRideById = jest.fn();
 const mockCancelRide = jest.fn();
 const mockValidatePromo = jest.fn();
 const mockEstimateFare = jest.fn();
+const mockAddRideStop = jest.fn();
 
 jest.mock('../services/apiService', () => ({
   __esModule: true,
@@ -79,7 +91,7 @@ jest.mock('../services/apiService', () => ({
     cancelRide: (...args) => mockCancelRide(...args),
     validatePromo: (...args) => mockValidatePromo(...args),
     estimateFare: (...args) => mockEstimateFare(...args),
-    addRideStop: jest.fn(),
+    addRideStop: (...args) => mockAddRideStop(...args),
   },
   requestRide: (...args) => mockRequestRide(...args),
   getRiderProfile: (...args) => mockGetRiderProfile(...args),
@@ -88,6 +100,7 @@ jest.mock('../services/apiService', () => ({
   cancelRide: (...args) => mockCancelRide(...args),
   validatePromo: (...args) => mockValidatePromo(...args),
   estimateFare: (...args) => mockEstimateFare(...args),
+  addRideStop: (...args) => mockAddRideStop(...args),
 }));
 
 // ─── Mock marketConfig ───────────────────────────────────────────────────────
@@ -128,6 +141,7 @@ jest.mock('../../marketConfig', () => ({
     return Math.round((p.base + (distanceKm || 0) * p.perKm) * 100) / 100;
   },
   calculateDistanceKm: () => 5,
+  formatMoney: (amount) => `${Number(amount || 0).toFixed(2)} MRU`,
   isPointInServiceArea: () => true,
 }));
 
@@ -185,28 +199,12 @@ const ACCEPTED_RIDE = {
 };
 
 // ─── Test suite ──────────────────────────────────────────────────────────────
-// TODO: These integration tests are BLOCKED by pre-existing mock issues in the RiderHome component:
-//
-// 1. `useFareEstimates` hook calls `estimateFare()` from apiService on mount.
-//    Even with `estimateFare` mocked at the top level, the hook imports it directly
-//    via `import { estimateFare } from '../services/apiService'` which requires
-//    a module-level mock that matches the exact named export path.
-//
-// 2. The RiderHome component's `getActiveRide → dispatch → tracking` flow
-//    requires the full component tree to mount successfully (including fare estimates,
-//    legal status checks, etc.) before the ride tracking UI renders.
-//
-// These are the same issues blocking RiderHome.test.js (all 6 tests failing there
-// for the same reasons). The mock infrastructure needs to be updated to:
-//   - Mock `../hooks/useFareEstimates` as a standalone module mock
-//   - Or mock `../services/apiService` with ALL named exports including `estimateFare`
-//     at the module factory level (not just default export)
-//
-// Once those mocks are fixed, these tests should pass as-is.
-// The RIDE_CANCELLED reducer tests below validate the state clearing logic directly.
+// The mock infrastructure mirrors RiderHome.test.js: legalApi is mocked (the real
+// client performs a network call that fails in jsdom) and estimateFare returns a
+// per-ride-type implementation, since useFareEstimates() requests one estimate per
+// category on mount and an unhandled throw prevents the tracking UI from rendering.
 describe('Rider cancellation flow — end-to-end', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
     jest.clearAllMocks();
 
     mockGetRiderProfile.mockResolvedValue({
@@ -214,6 +212,10 @@ describe('Rider cancellation flow — end-to-end', () => {
       profile_picture: null,
     });
     mockGetActiveRide.mockResolvedValue(null);
+    mockFetchLegalStatus.mockResolvedValue({ ride: { compliance_current: true } });
+    mockAcceptRideLegal.mockResolvedValue({});
+    mockGetRideById.mockResolvedValue(null);
+    mockAddRideStop.mockResolvedValue({});
     mockGetRoute.mockResolvedValue({
       points: [[18.1002, -15.9631], [18.0466, -15.9657]],
       distanceKm: 5,
@@ -222,18 +224,32 @@ describe('Rider cancellation flow — end-to-end', () => {
     mockSubscribeRideUpdates.mockImplementation(() => jest.fn());
     mockSubscribeDriverPosition.mockImplementation(() => jest.fn());
     mockCancelRide.mockResolvedValue({ status: 'cancelled' });
-    mockEstimateFare.mockResolvedValue({ ride_type: 'regular', estimated_fare: 275 });
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
+    // useFareEstimates() requests a backend estimate per ride type; without this
+    // implementation every fare lookup throws and the tracking UI cannot render.
+    mockEstimateFare.mockImplementation(({ ride_type, distance_km } = {}) => {
+      const pricing = {
+        regular: { base: 175, perKm: 20 },
+        xl: { base: 225, perKm: 25 },
+        comfort: { base: 275, perKm: 30 },
+        share: { base: 150, perKm: 15 },
+      };
+      const p = pricing[ride_type] || pricing.regular;
+      const d = Number(distance_km) || 0;
+      return Promise.resolve({
+        ride_type,
+        distance_km: d,
+        base_fare: p.base,
+        per_km: p.perKm,
+        estimated_fare: Math.round((p.base + d * p.perKm) * 100) / 100,
+      });
+    });
   });
 
   // ─────────────────────────────────────────────────────────────────────────
   // Test Case 1: Rider cancels before driver accepts
-  // BLOCKED: useFareEstimates hook import not intercepted by current mock setup
+  
   // ─────────────────────────────────────────────────────────────────────────
-  it.skip('CASE 1: Rider cancels before driver accepts — resets to clean home', async () => {
+  it('CASE 1: Rider cancels before driver accepts — resets to clean home', async () => {
     const rideUpdateCallbacks = [];
     mockSubscribeRideUpdates.mockImplementation((cb) => {
       rideUpdateCallbacks.push(cb);
@@ -243,11 +259,11 @@ describe('Rider cancellation flow — end-to-end', () => {
     // Simulate an active ride in "requested" state (searching for driver)
     mockGetActiveRide.mockResolvedValue(REQUESTED_RIDE);
 
-    renderRiderHome();
+    await act(async () => { renderRiderHome(); });
 
     // Wait for the ride to be loaded in searching/tracking state
     await waitFor(() => {
-      expect(screen.getByText(/Looking for a nearby driver|Finding Driver/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Looking for a nearby driver|Finding Driver/i).length).toBeGreaterThan(0);
     });
 
     // Click cancel button
@@ -278,12 +294,10 @@ describe('Rider cancellation flow — end-to-end', () => {
     // Verify: No ETA displayed
     expect(screen.queryByText(/Arriving in.*min/)).not.toBeInTheDocument();
 
-    // Verify: Banner auto-dismisses after ~3 seconds
-    act(() => { jest.advanceTimersByTime(3500); });
-
+    // Verify: banner auto-dismisses (notifyRideCancelled clears it after 5s)
     await waitFor(() => {
       expect(screen.queryByText('Ride cancelled')).not.toBeInTheDocument();
-    });
+    }, { timeout: 7000 });
 
     // Verify: Home screen is clean — shows destination search
     expect(screen.getAllByText('Where to?').length).toBeGreaterThan(0);
@@ -291,9 +305,9 @@ describe('Rider cancellation flow — end-to-end', () => {
 
   // ─────────────────────────────────────────────────────────────────────────
   // Test Case 2: Rider cancels after driver accepts
-  // BLOCKED: useFareEstimates hook import not intercepted by current mock setup
+  
   // ─────────────────────────────────────────────────────────────────────────
-  it.skip('CASE 2: Rider cancels after driver accepts — clears driver info and route', async () => {
+  it('CASE 2: Rider cancels after driver accepts — clears driver info and route', async () => {
     const rideUpdateCallbacks = [];
     mockSubscribeRideUpdates.mockImplementation((cb) => {
       rideUpdateCallbacks.push(cb);
@@ -303,7 +317,7 @@ describe('Rider cancellation flow — end-to-end', () => {
     // Simulate active ride with driver assigned
     mockGetActiveRide.mockResolvedValue(ACCEPTED_RIDE);
 
-    renderRiderHome();
+    await act(async () => { renderRiderHome(); });
 
     // Wait for the driver info to appear
     await waitFor(() => {
@@ -312,7 +326,7 @@ describe('Rider cancellation flow — end-to-end', () => {
 
     // Verify driver info and ETA are showing
     expect(screen.getByText('NKC-4521')).toBeInTheDocument();
-    expect(screen.getByText(/7 min/)).toBeInTheDocument();
+    expect(screen.getByText(/Arriving in \d+ min/)).toBeInTheDocument();
 
     // Click cancel
     const cancelBtn = screen.getByLabelText('Cancel ride');
@@ -337,15 +351,13 @@ describe('Rider cancellation flow — end-to-end', () => {
     expect(screen.queryByText('Toyota Corolla')).not.toBeInTheDocument();
 
     // Verify: ETA is gone
-    expect(screen.queryByText(/7 min/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ min/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Arriving in/)).not.toBeInTheDocument();
 
-    // Verify: Banner auto-dismisses
-    act(() => { jest.advanceTimersByTime(3500); });
-
+    // Verify: banner auto-dismisses (notifyRideCancelled clears it after 5s)
     await waitFor(() => {
       expect(screen.queryByText('Ride cancelled')).not.toBeInTheDocument();
-    });
+    }, { timeout: 7000 });
 
     // Verify: Rider can request a new ride (home screen is clean)
     expect(screen.getAllByText('Where to?').length).toBeGreaterThan(0);
@@ -353,9 +365,9 @@ describe('Rider cancellation flow — end-to-end', () => {
 
   // ─────────────────────────────────────────────────────────────────────────
   // Test Case 3: Driver cancels after accepting
-  // BLOCKED: useFareEstimates hook import not intercepted by current mock setup
+  
   // ─────────────────────────────────────────────────────────────────────────
-  it.skip('CASE 3: Driver cancels — rider sees cancellation notice and returns to home', async () => {
+  it('CASE 3: Driver cancels — rider sees cancellation notice and returns to home', async () => {
     const rideUpdateCallbacks = [];
     mockSubscribeRideUpdates.mockImplementation((cb) => {
       rideUpdateCallbacks.push(cb);
@@ -370,7 +382,7 @@ describe('Rider cancellation flow — end-to-end', () => {
     // When getRideById is called for the ended ride, return cancelled
     mockGetRideById.mockResolvedValue({ ...ACCEPTED_RIDE, status: 'cancelled' });
 
-    renderRiderHome();
+    await act(async () => { renderRiderHome(); });
 
     // Wait for driver info
     await waitFor(() => {
@@ -392,14 +404,12 @@ describe('Rider cancellation flow — end-to-end', () => {
     expect(screen.queryByText('NKC-4521')).not.toBeInTheDocument();
 
     // Verify: ETA is gone
-    expect(screen.queryByText(/7 min/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ min/)).not.toBeInTheDocument();
 
-    // Verify: Banner auto-dismisses after 3 seconds
-    act(() => { jest.advanceTimersByTime(3500); });
-
+    // Verify: banner auto-dismisses (notifyRideCancelled clears it after 5s)
     await waitFor(() => {
       expect(screen.queryByText('Ride cancelled')).not.toBeInTheDocument();
-    });
+    }, { timeout: 7000 });
 
     // Verify: Home screen is clean
     expect(screen.getAllByText('Where to?').length).toBeGreaterThan(0);
@@ -407,9 +417,9 @@ describe('Rider cancellation flow — end-to-end', () => {
 
   // ─────────────────────────────────────────────────────────────────────────
   // Test Case 4: Cancel while driver is arriving (mid-tracking)
-  // BLOCKED: useFareEstimates hook import not intercepted by current mock setup
+  
   // ─────────────────────────────────────────────────────────────────────────
-  it.skip('CASE 4: Rider cancels while driver is arriving — full state reset', async () => {
+  it('CASE 4: Rider cancels while driver is arriving — full state reset', async () => {
     const rideUpdateCallbacks = [];
     mockSubscribeRideUpdates.mockImplementation((cb) => {
       rideUpdateCallbacks.push(cb);
@@ -419,7 +429,7 @@ describe('Rider cancellation flow — end-to-end', () => {
     // Active ride with driver en route
     mockGetActiveRide.mockResolvedValue(ACCEPTED_RIDE);
 
-    renderRiderHome();
+    await act(async () => { renderRiderHome(); });
 
     // Wait for driver arriving state
     await waitFor(() => {
@@ -450,18 +460,16 @@ describe('Rider cancellation flow — end-to-end', () => {
     expect(screen.queryByText('NKC-4521')).not.toBeInTheDocument();
     // - No ETA
     expect(screen.queryByText(/Arriving in/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/7 min/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ min/)).not.toBeInTheDocument();
     // - No progress timeline (Driver Arriving, Arrived, In Progress, Completed)
     expect(screen.queryByText('Driver Arriving')).not.toBeInTheDocument();
     // - No PIN
     expect(screen.queryByText('1234')).not.toBeInTheDocument();
 
-    // Verify: Banner auto-dismisses
-    act(() => { jest.advanceTimersByTime(3500); });
-
+    // Verify: banner auto-dismisses (notifyRideCancelled clears it after 5s)
     await waitFor(() => {
       expect(screen.queryByText('Ride cancelled')).not.toBeInTheDocument();
-    });
+    }, { timeout: 7000 });
 
     // Verify: Rider can immediately request a new ride
     expect(screen.getAllByText('Where to?').length).toBeGreaterThan(0);
@@ -469,9 +477,9 @@ describe('Rider cancellation flow — end-to-end', () => {
 
   // ─────────────────────────────────────────────────────────────────────────
   // Test Case 5: Cancelled ride data never reappears after navigation/refresh
-  // BLOCKED: useFareEstimates hook import not intercepted by current mock setup
+  
   // ─────────────────────────────────────────────────────────────────────────
-  it.skip('CASE 5: After cancellation, old ride data never reappears on re-render', async () => {
+  it('CASE 5: After cancellation, old ride data never reappears on re-render', async () => {
     const rideUpdateCallbacks = [];
     mockSubscribeRideUpdates.mockImplementation((cb) => {
       rideUpdateCallbacks.push(cb);
@@ -482,7 +490,10 @@ describe('Rider cancellation flow — end-to-end', () => {
     mockGetActiveRide.mockResolvedValueOnce(ACCEPTED_RIDE);
     mockGetRideById.mockResolvedValue({ ...ACCEPTED_RIDE, status: 'cancelled' });
 
-    const { unmount } = renderRiderHome();
+    let unmount;
+    await act(async () => {
+      ({ unmount } = renderRiderHome());
+    });
 
     // Wait for tracking mode
     await waitFor(() => {
@@ -498,12 +509,10 @@ describe('Rider cancellation flow — end-to-end', () => {
       expect(screen.getByText('Ride cancelled')).toBeInTheDocument();
     });
 
-    // Dismiss the banner
-    act(() => { jest.advanceTimersByTime(3500); });
-
+    // Wait for the banner to auto-dismiss (cleared after 5s)
     await waitFor(() => {
       expect(screen.queryByText('Ride cancelled')).not.toBeInTheDocument();
-    });
+    }, { timeout: 7000 });
 
     // Unmount and re-mount (simulating navigation/refresh)
     unmount();
@@ -511,7 +520,7 @@ describe('Rider cancellation flow — end-to-end', () => {
     // On re-mount, there should be no active ride
     mockGetActiveRide.mockResolvedValue(null);
 
-    renderRiderHome();
+    await act(async () => { renderRiderHome(); });
 
     // Verify: Clean home screen with no leftover ride data
     await waitFor(() => {
