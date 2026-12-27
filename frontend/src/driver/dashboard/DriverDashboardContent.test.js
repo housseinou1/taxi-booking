@@ -203,7 +203,8 @@ describe("DriverDashboardContent", () => {
     fireEvent.click(grip);
     expect(sheet.classList.contains("is-expanded")).toBe(true);
     expect(screen.getByText("Today's performance")).toBeInTheDocument();
-    expect(screen.getByText("Acceptance")).toBeInTheDocument();
+    // "Acceptance" also appears in the always-visible top summary strip.
+    expect(screen.getAllByText("Acceptance").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Completion")).toBeInTheDocument();
     expect(screen.getByText("Quick actions")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "GO OFFLINE" })).toBeInTheDocument();

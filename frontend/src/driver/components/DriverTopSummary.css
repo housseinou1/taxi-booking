@@ -1,0 +1,65 @@
+/* Driver top earnings strip — visually identical to Delivery's
+   .cce-top-summary (glass card over the map, four tiles).
+   In-flow directly under the topbar; RTL-safe via symmetric grid. */
+.driver-top-summary {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(76px + env(safe-area-inset-top, 0px));
+  inset-inline-start: 16px;
+  inset-inline-end: 16px;
+  z-index: 12;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04)),
+    rgba(8, 18, 24, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.driver-top-summary.is-online {
+  border-color: rgba(34, 197, 94, 0.22);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(34, 197, 94, 0.08);
+}
+
+.driver-top-summary__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.driver-top-summary__value {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.driver-top-summary__value small {
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.driver-top-summary__label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.driver-top-summary__item--accent .driver-top-summary__value {
+  color: #ffb366;
+}

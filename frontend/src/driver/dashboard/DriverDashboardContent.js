@@ -15,6 +15,7 @@ import {
   DriverErrorState,
 } from "../ui/DriverAppStates";
 import NotificationCenter from "../../components/NotificationCenter";
+import DriverTopSummary from "../components/DriverTopSummary";
 import GoOnlineButton from "../components/GoOnlineButton";
 import MonthlyRewardCard from "../components/MonthlyRewardCard";
 import { formatMoney } from "../../marketConfig";
@@ -217,6 +218,16 @@ export default function DriverDashboardContent({
             </div>
           </div>
         </header>
+
+        {!tripActive ? (
+          <DriverTopSummary
+            todayEarnings={todayEarnings}
+            tripsToday={todayTripsCount}
+            rating={rating}
+            acceptanceRate={acceptanceRate}
+            statusOnline={isOnline}
+          />
+        ) : null}
 
         {documentAlert && documentAlert.message ? (
           <div
