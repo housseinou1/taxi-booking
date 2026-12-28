@@ -19,7 +19,7 @@ import {
 } from "../auth/session";
 import { navigateInApp } from "../navigation/inAppNavigation";
 import { MARKET, isPointInServiceArea } from "../marketConfig";
-import { subscribeRideUpdates } from "../socket";
+import { joinRideUpdates, leaveRideUpdates, subscribeRideUpdates } from "../socket";
 import { preloadNotificationSound, prepareRideRequestAudio, stopRideRequestAlert } from "../native/sound";
 import { driverDocumentsBlockOnline, getDriverApprovalNotice, getDriverDocumentsAlertLevel } from "./utils/documentReview";
 import {
@@ -416,6 +416,12 @@ function DriverDashboardContentView() {
       activeRideSnapshotRef.current = null;
     }
   }, [activeRide]);
+
+  useEffect(() => {
+    if (!activeRide?.id) return undefined;
+    joinRideUpdates(activeRide.id);
+    return () => leaveRideUpdates(activeRide.id);
+  }, [activeRide?.id]);
 
 
   // Build a route preview path for DriverMapView, including intermediate stops.
