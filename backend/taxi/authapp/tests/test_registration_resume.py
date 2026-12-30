@@ -85,7 +85,9 @@ class RegistrationResumeTests(APITestCase):
         user = User.objects.get(email="driver@example.com")
         self.client.force_authenticate(user)
         with patch("authapp.phone_views.send_sms", side_effect=RuntimeError("provider down")):
-            response = self.client.post("/auth/phone/request-code/", {})
+            response = self.client.post(
+                "/auth/phone/request-code/", {"purpose": "phone_ownership"}
+            )
         self.assertEqual(response.status_code, 503)
         self.assertTrue(response.data["sms_failed"])
         user.refresh_from_db()

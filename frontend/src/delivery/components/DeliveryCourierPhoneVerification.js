@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { API_URL } from "../../apiConfig";
 import { apiRequest } from "../DeliveryShared";
@@ -6,10 +7,14 @@ import { apiRequest } from "../DeliveryShared";
 /**
  * Courier phone OTP — uses existing /auth/phone/* endpoints.
  * Does not mark a number verified without a successful OTP check.
+ * While the server-side waiver is active (phone_verification_required=false)
+ * the screen shows verification as optional — it never marks the step done.
  */
 export default function DeliveryCourierPhoneVerification() {
+  const { t } = useTranslation();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [verified, setVerified] = useState(false);
+  const [verificationRequired, setVerificationRequired] = useState(true);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [code, setCode] = useState("");
@@ -24,12 +29,13 @@ export default function DeliveryCourierPhoneVerification() {
       const me = await apiRequest(`${API_URL}/auth/me/`);
       setPhoneNumber(me.phone_number || "");
       setVerified(Boolean(me.phone_verified || me.is_phone_verified));
+      setVerificationRequired(me.phone_verification_required !== false);
     } catch (err) {
-      setError(err.message || "Could not load phone status.");
+      setError(err.message || t("delivery.phoneVerification.loadError"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadStatus();
@@ -47,21 +53,19 @@ export default function DeliveryCourierPhoneVerification() {
       });
       setCodeSent(true);
       if (data.sms_failed) {
-        setError(
-          "A verification code was prepared, but SMS delivery failed. Try again later or contact Yala support."
-        );
+        setError(t("delivery.phoneVerification.smsFailed"));
       } else if (data.message && String(data.message).toLowerCase().includes("already verified")) {
         setVerified(true);
         setMessage(data.message);
         await loadStatus();
       } else {
-        setMessage(data.message || "Verification code sent. Check your phone.");
+        setMessage(data.message || t("delivery.phoneVerification.codeSent"));
       }
       if (data.debug_code) {
         setMessage((prev) => `${prev} (debug code: ${data.debug_code})`);
       }
     } catch (err) {
-      setError(err.message || "Could not send verification code.");
+      setError(err.message || t("delivery.phoneVerification.sendError"));
     } finally {
       setBusy("");
     }
@@ -70,7 +74,7 @@ export default function DeliveryCourierPhoneVerification() {
   const verifyCode = async () => {
     const trimmed = String(code || "").trim();
     if (trimmed.length !== 6) {
-      setError("Enter the six-digit verification code.");
+      setError(t("delivery.phoneVerification.enterCode"));
       return;
     }
     setBusy("verify");
@@ -85,7 +89,7 @@ export default function DeliveryCourierPhoneVerification() {
       if (data.phone_verified) {
         setVerified(true);
         setCode("");
-        setMessage(data.message || "Phone number verified.");
+        setMessage(data.message || t("delivery.phoneVerification.verified"));
         try {
           const user = JSON.parse(localStorage.getItem("user") || "{}");
           localStorage.setItem(
@@ -100,12 +104,10 @@ export default function DeliveryCourierPhoneVerification() {
         // The code verified the registered EMAIL (SMS fallback) — that does
         // not prove phone ownership, so the step must stay pending.
         setCode("");
-        setError(
-          "That code verified your email address, but phone verification still requires an SMS code sent to your phone. If SMS is not arriving, contact Yala support."
-        );
+        setError(t("delivery.phoneVerification.emailCodeNote"));
       }
     } catch (err) {
-      setError(err.message || "Phone verification failed.");
+      setError(err.message || t("delivery.phoneVerification.verifyFailed"));
     } finally {
       setBusy("");
     }
@@ -114,23 +116,26 @@ export default function DeliveryCourierPhoneVerification() {
   if (loading) {
     return (
       <div className="delivery-uber-card">
-        <p>Loading phone verification…</p>
+        <p>{t("delivery.phoneVerification.loading")}</p>
       </div>
     );
   }
 
   return (
     <div className="delivery-uber-card" data-testid="courier-phone-verification">
-      <h2>Verify phone number</h2>
+      <h2>{t("delivery.phoneVerification.title")}</h2>
+      <p>{t("delivery.phoneVerification.description")}</p>
+      {!verificationRequired && !verified ? (
+        <p className="delivery-uber-trip__notes" data-testid="courier-phone-optional-note">
+          {t("delivery.phoneVerification.optionalNote")}
+        </p>
+      ) : null}
       <p>
-        Confirm your phone so customers and support can reach you. This step stays pending until
-        you enter a valid SMS code.
-      </p>
-      <p>
-        <strong>Phone:</strong> {phoneNumber || "Not set — add a phone in Courier profile first."}
+        <strong>{t("delivery.phoneVerification.phoneLabel")}:</strong>{" "}
+        {phoneNumber || t("delivery.phoneVerification.phoneNotSet")}
       </p>
       {verified ? (
-        <p data-testid="courier-phone-verified">Phone verified.</p>
+        <p data-testid="courier-phone-verified">{t("delivery.phoneVerification.verified")}</p>
       ) : (
         <div className="delivery-uber-offer__actions" style={{ flexWrap: "wrap", gap: 8 }}>
           <button
@@ -139,13 +144,17 @@ export default function DeliveryCourierPhoneVerification() {
             disabled={!phoneNumber || busy === "request"}
             onClick={requestCode}
           >
-            {busy === "request" ? "Sending…" : codeSent ? "Resend code" : "Send SMS code"}
+            {busy === "request"
+              ? t("delivery.phoneVerification.sending")
+              : codeSent
+                ? t("delivery.phoneVerification.resend")
+                : t("delivery.phoneVerification.sendSms")}
           </button>
           <input
-            aria-label="Six-digit verification code"
+            aria-label={t("delivery.phoneVerification.enterCode")}
             inputMode="numeric"
             autoComplete="one-time-code"
-            placeholder="6-digit code"
+            placeholder={t("delivery.phoneVerification.codePlaceholder")}
             value={code}
             onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
             disabled={!phoneNumber}
@@ -156,7 +165,7 @@ export default function DeliveryCourierPhoneVerification() {
             disabled={!phoneNumber || busy === "verify" || code.length !== 6}
             onClick={verifyCode}
           >
-            {busy === "verify" ? "Verifying…" : "Verify"}
+            {busy === "verify" ? t("delivery.phoneVerification.verifying") : t("delivery.phoneVerification.verify")}
           </button>
         </div>
       )}

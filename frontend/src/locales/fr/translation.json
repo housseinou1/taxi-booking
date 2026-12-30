@@ -179,7 +179,9 @@
     "nationalIdDocumentHelp": "Ajoutez une photo ou un PDF de l'identite nationale pour la verification admin.",
     "creatingAccount": "Creation du compte...",
     "alreadyHaveAccount": "J'ai deja un compte",
-    "registrationFailed": "Inscription echouee. Verifiez vos informations."
+    "registrationFailed": "Inscription echouee. Verifiez vos informations.",
+    "codeSentToEmail": "Nous avons envoyé un code à six chiffres à {{email}}. Saisissez-le pour terminer la création de votre compte.",
+    "verificationFailed": "La vérification a échoué."
   },
   "dashboard": {
     "riderDashboard": "Tableau client",
@@ -1217,6 +1219,28 @@
       "medium": "Moyen",
       "large": "Grand",
       "notEnoughRequests": "Pas encore assez de demandes"
+    },
+    "phoneVerification": {
+      "title": "Vérifier le numéro de téléphone",
+      "description": "Confirmez votre téléphone pour que les clients et le support puissent vous joindre.",
+      "optionalNote": "La vérification du téléphone est actuellement facultative. Vous pouvez tout de même vérifier votre numéro ici — il restera marqué comme non vérifié tant qu'un code SMS valide n'aura pas été saisi.",
+      "phoneLabel": "Téléphone",
+      "phoneNotSet": "Non défini — ajoutez d’abord un téléphone dans le profil coursier.",
+      "verified": "Téléphone vérifié.",
+      "sendSms": "Envoyer le code SMS",
+      "resend": "Renvoyer le code",
+      "sending": "Envoi…",
+      "verify": "Vérifier",
+      "verifying": "Vérification…",
+      "enterCode": "Saisissez le code de vérification à six chiffres.",
+      "codePlaceholder": "Code à 6 chiffres",
+      "codeSent": "Code de vérification envoyé. Vérifiez votre téléphone.",
+      "smsFailed": "Un code de vérification a été préparé, mais l'envoi du SMS a échoué. Réessayez plus tard ou contactez le support Yala.",
+      "sendError": "Impossible d'envoyer le code de vérification.",
+      "loadError": "Impossible de charger le statut du téléphone.",
+      "verifyFailed": "La vérification du téléphone a échoué.",
+      "emailCodeNote": "Ce code a vérifié votre adresse e-mail, mais la vérification du téléphone nécessite un code SMS envoyé à votre téléphone. Si le SMS n'arrive pas, contactez le support Yala.",
+      "loading": "Chargement de la vérification du téléphone…"
     }
   },
   "riderHome": {
@@ -1312,7 +1336,11 @@
     "suggestLimit": "Vous avez atteint la limite quotidienne de propositions.",
     "suggestFailed": "La proposition n'a pas été envoyée.",
     "suggestSignIn": "Connectez-vous avant d'envoyer un lieu pour vérification.",
-    "suggestSharePoint": "Partager mon point confirmé avec le vérificateur uniquement"
+    "suggestSharePoint": "Partager mon point confirmé avec le vérificateur uniquement",
+    "sendCode": "Envoyer le code",
+    "codeSent": "Code de vérification envoyé.",
+    "verificationCode": "Code de vérification",
+    "verifyPhone": "Vérifier le téléphone"
   },
   "updates": {
     "title": "Nouvelle mise à jour disponible",

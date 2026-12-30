@@ -179,7 +179,9 @@
     "nationalIdDocumentHelp": "Upload a photo or PDF of the rider National ID for admin review.",
     "creatingAccount": "Creating account...",
     "alreadyHaveAccount": "Already have an account",
-    "registrationFailed": "Registration failed. Please check your information."
+    "registrationFailed": "Registration failed. Please check your information.",
+    "codeSentToEmail": "We sent a six-digit code to {{email}}. Enter it to finish creating your account.",
+    "verificationFailed": "Verification failed."
   },
   "dashboard": {
     "riderDashboard": "Rider Dashboard",
@@ -1217,6 +1219,28 @@
       "medium": "Medium",
       "large": "Large",
       "notEnoughRequests": "Not enough requests yet"
+    },
+    "phoneVerification": {
+      "title": "Verify phone number",
+      "description": "Confirm your phone so customers and support can reach you.",
+      "optionalNote": "Phone verification is currently optional. You can still verify your number here — it stays marked as unverified until you enter a valid SMS code.",
+      "phoneLabel": "Phone",
+      "phoneNotSet": "Not set — add a phone in Courier profile first.",
+      "verified": "Phone verified.",
+      "sendSms": "Send SMS code",
+      "resend": "Resend code",
+      "sending": "Sending…",
+      "verify": "Verify",
+      "verifying": "Verifying…",
+      "enterCode": "Enter the six-digit verification code.",
+      "codePlaceholder": "6-digit code",
+      "codeSent": "Verification code sent. Check your phone.",
+      "smsFailed": "A verification code was prepared, but SMS delivery failed. Try again later or contact Yala support.",
+      "sendError": "Could not send verification code.",
+      "loadError": "Could not load phone status.",
+      "verifyFailed": "Phone verification failed.",
+      "emailCodeNote": "That code verified your email address, but phone verification requires an SMS code sent to your phone. If SMS is not arriving, contact Yala support.",
+      "loading": "Loading phone verification…"
     }
   },
   "riderHome": {
@@ -1312,7 +1336,11 @@
     "suggestLimit": "You have reached the daily suggestion limit.",
     "suggestFailed": "The suggestion was not sent.",
     "suggestSignIn": "Sign in before sending a place for review.",
-    "suggestSharePoint": "Share my confirmed map point with the reviewer only"
+    "suggestSharePoint": "Share my confirmed map point with the reviewer only",
+    "sendCode": "Send code",
+    "codeSent": "Verification code sent.",
+    "verificationCode": "Verification code",
+    "verifyPhone": "Verify phone"
   },
   "updates": {
     "title": "New update available",

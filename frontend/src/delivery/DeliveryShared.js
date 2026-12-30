@@ -64,13 +64,23 @@ async function refreshAccessToken() {
 }
 
 async function fetchWithAuth(url, options = {}, allowRefresh = true) {
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      ...authHeaders(options.body instanceof FormData ? false : true),
-      ...(options.headers || {}),
-    },
-  });
+  // Bound every request — on weak networks a hanging fetch would leave
+  // buttons stuck on "Sending…" forever.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45000);
+  let response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      signal: options.signal || controller.signal,
+      headers: {
+        ...authHeaders(options.body instanceof FormData ? false : true),
+        ...(options.headers || {}),
+      },
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (response.status !== 401 || !allowRefresh) {
     return response;

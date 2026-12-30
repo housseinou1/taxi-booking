@@ -697,12 +697,15 @@ def _rider_account_status_label(user):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def me(request):
+    from .phone_views import phone_verification_required
+
     return Response({
         **build_user_response(request.user),
         "national_id_document": file_url(request, request.user.national_id_document),
         "has_national_id_document": bool(request.user.national_id_document),
         "profile_picture": file_url(request, request.user.profile_picture),
         "has_profile_picture": bool(request.user.profile_picture),
+        "phone_verification_required": phone_verification_required(),
     })
 
 @api_view(["GET"])

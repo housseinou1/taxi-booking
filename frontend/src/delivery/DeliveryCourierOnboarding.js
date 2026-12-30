@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 import { getAppType, isDeliveryUberUI } from "../native/platform";
 import { getCourierApprovalNotice } from "./deliveryDocumentReview";
@@ -28,6 +29,7 @@ function getStepActionLabel(step) {
 }
 
 export default function DeliveryCourierOnboarding({ state, onRefresh }) {
+  const { t } = useTranslation();
   const steps = state?.steps || [];
   const completedCount = steps.filter((step) => step.complete).length;
   const progress = steps.length ? Math.round((completedCount / steps.length) * 100) : 0;
@@ -89,7 +91,7 @@ export default function DeliveryCourierOnboarding({ state, onRefresh }) {
             <div className={uberUI ? undefined : "delivery-onboarding-step-body"}>
               <strong>
                 {step.title}
-                {step.blocking === false && !step.complete ? " — optional" : ""}
+                {step.blocking === false && !step.complete ? ` — ${t("delivery.review.optional")}` : ""}
               </strong>
               <p>{step.description}</p>
             </div>

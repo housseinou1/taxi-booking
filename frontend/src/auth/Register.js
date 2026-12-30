@@ -406,6 +406,34 @@ function Register() {
         localStorage.removeItem("needs_vehicle_setup");
       }
 
+      // While the server-side waiver is active
+      // (YALA_PHONE_VERIFICATION_REQUIRED=false) driver and courier sign-ups
+      // skip the code step — verification stays available in Settings.
+      if (formData.user_type === "driver") {
+        try {
+          let meData = null;
+          for (const endpoint of getApiCandidates("/auth/me/")) {
+            try {
+              const meResponse = await axios.get(endpoint, {
+                headers: { Authorization: `Bearer ${loginResponse.data.access}` },
+              });
+              meData = meResponse.data;
+              break;
+            } catch (meError) {
+              if (meError?.response) {
+                throw meError;
+              }
+            }
+          }
+          if (meData && meData.phone_verification_required === false) {
+            finishRegistration();
+            return;
+          }
+        } catch (_meError) {
+          // Fall through to the normal code step on any lookup failure.
+        }
+      }
+
       const codeResponse = await postWithFallback(
         "/auth/email/request-code/",
         {},
@@ -535,7 +563,7 @@ function Register() {
       finishRegistration();
     } catch (error) {
       const response = error.response?.data || {};
-      setErrorMessage(response.error || response.detail || "Phone verification failed.");
+      setErrorMessage(response.error || response.detail || t("auth.verificationFailed"));
     } finally {
       setLoading(false);
     }
@@ -624,8 +652,7 @@ function Register() {
         {verificationStep ? (
           <>
             <p className="auth-register-verification-copy">
-              We sent a six-digit code to {formData.phone_number}. Verify it before
-              Yala sends your application to admin review.
+              {t("auth.codeSentToEmail", { email: formData.email })}
             </p>
             {debugCode && (
               <div className="auth-register-debug-code">
