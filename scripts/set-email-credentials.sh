@@ -10,9 +10,9 @@
 # Supports two providers:
 #   1) SendGrid  — host smtp.sendgrid.net, port 2525, user "apikey",
 #      password = a SendGrid API key that starts with "SG."
-#   2) Mailbox SMTP (e.g. Namecheap Private Email for noreply@yalataxi.live) —
-#      host smtp.privateemail.com, port 587, user = full mailbox address,
-#      password = the mailbox password.
+#   2) Mailbox SMTP (Namecheap Private Email) — host mail.privateemail.com,
+#      port 587, user = mailbox address (sakho@yalataxi.live). The sender
+#      alias noreply@yalataxi.live is separate from the auth user.
 #
 # The secret is read with a hidden prompt (nothing is echoed). The previous
 # env file is saved to a root-only backup first, and a real test message is
@@ -42,12 +42,12 @@ case "$CHOICE" in
     esac
     ;;
   2)
-    read -r -p "SMTP host [smtp.privateemail.com]: " NEW_HOST
-    NEW_HOST="${NEW_HOST:-smtp.privateemail.com}"
+    read -r -p "SMTP host [mail.privateemail.com]: " NEW_HOST
+    NEW_HOST="${NEW_HOST:-mail.privateemail.com}"
     read -r -p "SMTP port [587]: " NEW_PORT
     NEW_PORT="${NEW_PORT:-587}"
-    read -r -p "SMTP user (full mailbox address) [noreply@yalataxi.live]: " NEW_USER
-    NEW_USER="${NEW_USER:-noreply@yalataxi.live}"
+    read -r -p "SMTP auth user [sakho@yalataxi.live]: " NEW_USER
+    NEW_USER="${NEW_USER:-sakho@yalataxi.live}"
     read -r -s -p "Mailbox/SMTP password (hidden), then press Enter: " NEW_PASS
     echo
     [ -n "$NEW_PASS" ] || { echo "Refusing: empty password." >&2; exit 1; }
@@ -95,8 +95,10 @@ vals = {
     "EMAIL_HOST": os.environ["NEW_HOST"],
     "EMAIL_PORT": os.environ["NEW_PORT"],
     "EMAIL_USE_TLS": "True",
+    "EMAIL_USE_SSL": "False",
     "EMAIL_HOST_USER": os.environ["NEW_USER"],
     "EMAIL_HOST_PASSWORD": os.environ["NEW_PASS"],
+    "DEFAULT_FROM_EMAIL": "noreply@yalataxi.live",
 }
 lines = open(path).read().splitlines()
 out, seen = [], set()
