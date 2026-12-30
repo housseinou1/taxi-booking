@@ -2,6 +2,7 @@ import json
 import logging
 import secrets
 from datetime import timedelta
+from urllib import error as urllib_error
 from urllib import request as urllib_request
 
 from django.conf import settings
@@ -21,6 +22,16 @@ from .models import PhoneVerificationCode
 logger = logging.getLogger(__name__)
 
 
+def phone_verification_required() -> bool:
+    """Single control point for the temporary SMS-verification waiver.
+
+    While False, driver/courier activation gates skip the verified-phone
+    requirement (CEO-authorized Moorsyl outage exception). Rider/customer
+    gates and Settings verification are unaffected either way.
+    """
+    return getattr(settings, "YALA_PHONE_VERIFICATION_REQUIRED", True)
+
+
 def phone_otp_language(accept_language=""):
     primary = str(accept_language or "").split(",")[0].split(";")[0].strip().lower()
     if primary.startswith("ar"):
@@ -38,7 +49,7 @@ def phone_otp_message(code, accept_language=""):
     return f"Votre code de vérification YALA est {code}. Il expire dans 10 minutes."
 
 
-def send_sms(phone_number, message):
+def send_sms(phone_number, message, idempotency_key=None):
     provider = settings.YALA_SMS_PROVIDER
     if provider == "console":
         logger.info("Yala SMS queued")
@@ -79,9 +90,10 @@ def send_sms(phone_number, message):
             raise RuntimeError("Moorsyl SMS provider requires YALA_SMS_API_KEY.")
         api_url = settings.YALA_SMS_API_URL or "https://api.moorsyl.com/api/sms"
         sender = settings.YALA_SMS_SENDER or "moorsyl"
-        payload = json.dumps(
-            {"to": phone_number, "from": sender, "body": message}
-        ).encode("utf-8")
+        request_body = {"to": phone_number, "from": sender, "body": message}
+        if idempotency_key:
+            request_body["idempotencyKey"] = idempotency_key
+        payload = json.dumps(request_body).encode("utf-8")
         req = urllib_request.Request(
             api_url,
             data=payload,
@@ -94,10 +106,37 @@ def send_sms(phone_number, message):
             },
             method="POST",
         )
-        with urllib_request.urlopen(req, timeout=10) as response:
-            body = json.loads(response.read() or b"{}")
-            if response.status >= 400 or not body.get("accepted"):
-                raise RuntimeError("Moorsyl rejected the message.")
+        try:
+            with urllib_request.urlopen(req, timeout=10) as response:
+                body = json.loads(response.read() or b"{}")
+                if response.status >= 400 or not body.get("accepted"):
+                    raise RuntimeError("Moorsyl rejected the message.")
+        except urllib_error.HTTPError as exc:
+            # The provider returns {"code", "message"} — surface the machine
+            # code (UNAUTHORIZED, INSUFFICIENT_BALANCE, PLAN_REQUIRED, …) so
+            # config/billing outages are distinguishable from carrier failures.
+            provider_code = ""
+            try:
+                provider_code = json.loads(exc.read() or b"{}").get("code") or ""
+            except (ValueError, AttributeError):
+                pass
+            logger.warning(
+                "Moorsyl send failed: http=%s code=%s", exc.code, provider_code
+            )
+            raise RuntimeError(
+                f"Moorsyl rejected the message ({provider_code or exc.code})."
+            ) from exc
+        notice = body.get("notice") or {}
+        if notice.get("code"):
+            logger.warning(
+                "Moorsyl notice: %s (requested sender %r, sent as %r)",
+                notice["code"],
+                notice.get("requestedFrom"),
+                body.get("from"),
+            )
+        logger.info(
+            "Moorsyl accepted message %s for %s", body.get("messageId"), phone_number
+        )
         return
 
     raise RuntimeError("SMS provider is not configured.")
@@ -122,6 +161,11 @@ def request_phone_verification(request):
             status=status.HTTP_429_TOO_MANY_REQUESTS,
         )
 
+    # Arm the throttle BEFORE attempting delivery — previously the
+    # phone_ownership failure path returned without setting it, letting
+    # callers generate a new code every few seconds.
+    cache.set(throttle_key, True, timeout=60)
+
     PhoneVerificationCode.objects.filter(user=user, consumed_at__isnull=True).update(
         consumed_at=timezone.now()
     )
@@ -136,6 +180,7 @@ def request_phone_verification(request):
         send_sms(
             user.phone_number,
             phone_otp_message(code, request.META.get("HTTP_ACCEPT_LANGUAGE", "")),
+            idempotency_key=f"pvc-{verification.id}",
         )
     except Exception:
         logger.exception("Could not send phone verification code by SMS")
@@ -164,7 +209,6 @@ def request_phone_verification(request):
         # calls this same endpoint, so verification keeps working without an
         # app update. The code is stored in EmailVerificationCode and a match
         # marks email_verified (never phone_verified_at).
-        cache.set(throttle_key, True, timeout=60)
         try:
             from .email_views import send_email_otp
 
@@ -207,7 +251,6 @@ def request_phone_verification(request):
             }
         )
 
-    cache.set(throttle_key, True, timeout=60)
     log_from_request(
         request,
         action="verification_event",

@@ -15,6 +15,7 @@ import datetime
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
+from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -291,3 +292,115 @@ class AccountSecurityTests(APITestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("already registered", str(response.data).lower())
+
+
+class PhoneVerificationWaiverTests(APITestCase):
+    """CEO-authorized temporary exception (reversible): while
+    YALA_PHONE_VERIFICATION_REQUIRED is False, approved drivers and couriers
+    activate and receive work without a verified phone. Unverified numbers
+    stay unverified; documents, signature and admin approval still apply."""
+
+    def setUp(self):
+        from cities.models import City, Region
+        from payments.models import DriverPayoutMethod
+        from taxi.drivers.models import DriverDocument
+
+        region, _ = Region.objects.get_or_create(name="Nouakchott")
+        city, _ = City.objects.get_or_create(
+            region=region,
+            name="Nouakchott",
+            defaults={"latitude": 18.0735, "longitude": -15.9582},
+        )
+        self.user = _make_user(
+            "courier-noverify@example.com",
+            user_type="driver",
+            phone_verified_at=None,
+            city=city,
+        )
+        self.user.profile_picture.save(
+            "photo.jpg", ContentFile(b"\x89PNG\r\n\x1a\n" + b"0" * 64), save=False
+        )
+        self.user.save()
+        self.profile = _make_profile(self.user, status="approved")
+        self.profile.terms_accepted = True
+        self.profile.signature_image = "legal/courier_signatures/test.png"
+        self.profile.signed_full_name = "Test User"
+        self.profile.legal_declaration_accepted = True
+        self.profile.terms_version = "v1.0"
+        self.profile.save()
+        self.settings = DriverDeliverySettings.objects.create(
+            driver=self.user,
+            delivery_vehicle_type="bicycle",
+            courier_status="approved",
+        )
+        blob = ContentFile(b"\x89PNG\r\n\x1a\n" + b"0" * 64, name="doc.png")
+        for doc_type in ("national_id_front", "national_id_back"):
+            DriverDocument.objects.create(
+                driver=self.profile, document_type=doc_type, file=blob, status="approved"
+            )
+        DriverPayoutMethod.objects.create(driver=self.user)
+        self.client.force_authenticate(self.user)
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=True)
+    def test_phone_step_blocks_ready_when_required(self):
+        from deliveries.courier_onboarding import build_courier_onboarding_state
+
+        state = build_courier_onboarding_state(self.user)
+        self.assertFalse(state["ready"])
+        self.assertFalse(state["can_deliver"])
+        self.assertTrue(state["phone_verification_required"])
+        self.assertEqual(state["message"], "Verify your phone number to continue.")
+        phone_step = next(s for s in state["steps"] if s["id"] == "phone")
+        self.assertFalse(phone_step["complete"])
+        self.assertTrue(phone_step["blocking"])
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=False)
+    def test_waiver_lets_approved_courier_go_online(self):
+        from deliveries.courier_onboarding import (
+            build_courier_onboarding_state,
+            courier_delivery_blocked_message,
+        )
+
+        state = build_courier_onboarding_state(self.user)
+        self.assertTrue(state["ready"])
+        self.assertTrue(state["can_deliver"])
+        self.assertFalse(state["phone_verification_required"])
+        self.assertEqual(courier_delivery_blocked_message(self.user), "")
+        # Still honestly unverified — the step stays pending and non-blocking.
+        phone_step = next(s for s in state["steps"] if s["id"] == "phone")
+        self.assertFalse(phone_step["complete"])
+        self.assertFalse(phone_step["blocking"])
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_phone_verified)
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=False)
+    def test_waiver_unblocks_driver_ride_gate(self):
+        from taxi.rides.views import approved_driver_error
+
+        self.assertEqual(approved_driver_error(self.user), "")
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=True)
+    def test_driver_ride_gate_still_enforced_when_required(self):
+        from taxi.rides.views import approved_driver_error
+
+        self.assertIn("Verify your phone number", approved_driver_error(self.user))
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=False)
+    def test_bootstrap_pending_profile_does_not_block_approved_courier(self):
+        # Courier 38 case: profile left "pending" by courier bootstrap while
+        # courier_status is approved — the courier approval governs delivery.
+        from deliveries.courier_onboarding import courier_delivery_blocked_message
+
+        self.profile.status = "pending"
+        self.profile.save(update_fields=["status"])
+        self.assertEqual(courier_delivery_blocked_message(self.user), "")
+
+    def test_submitted_driver_application_still_blocks_courier(self):
+        from deliveries.courier_onboarding import courier_delivery_blocked_message
+
+        self.profile.status = "pending_review"
+        self.profile.save(update_fields=["status"])
+        self.assertEqual(
+            courier_delivery_blocked_message(self.user),
+            "This account is pending approval.",
+        )

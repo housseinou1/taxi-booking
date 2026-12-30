@@ -710,7 +710,9 @@ def register_driver(request):
             status=400,
         )
 
-    if not request.user.is_phone_verified:
+    from authapp.phone_views import phone_verification_required
+
+    if phone_verification_required() and not request.user.is_phone_verified:
         return Response(
             {
                 "error": "Verify your phone number before going online.",

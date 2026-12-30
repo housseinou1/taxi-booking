@@ -419,7 +419,9 @@ def _has_payout_method(user) -> bool:
     return DriverPayoutMethod.objects.filter(driver=user).exists()
 
 
-def _build_step(step_id, title, description, complete, action_path="", status="pending"):
+def _build_step(
+    step_id, title, description, complete, action_path="", status="pending", blocking=True
+):
     return {
         "id": step_id,
         "title": title,
@@ -427,6 +429,7 @@ def _build_step(step_id, title, description, complete, action_path="", status="p
         "complete": complete,
         "status": "complete" if complete else status,
         "action_path": action_path,
+        "blocking": blocking,
     }
 
 
@@ -484,6 +487,13 @@ def build_courier_onboarding_state(user, request=None) -> dict:
     has_account = bool(user and user.is_authenticated)
     courier_approval = getattr(settings, "courier_status", "") or "pending"
     phone_verified = bool(user.is_phone_verified)
+    # Temporary CEO-authorized exception (reversible via settings, see
+    # taxi.settings.YALA_PHONE_VERIFICATION_REQUIRED): while the Moorsyl SMS
+    # outage lasts, phone verification stays in the checklist but does not
+    # block courier activation.
+    from authapp.phone_views import phone_verification_required
+
+    phone_required = phone_verification_required()
     profile_complete = _profile_fields_complete(user, delivery_vehicle_type)
     walking_registration = {}
     if profile and is_walking_courier(delivery_vehicle_type):
@@ -588,6 +598,7 @@ def build_courier_onboarding_state(user, request=None) -> dict:
             COURIER_STEP_DEFINITIONS[6][2],
             phone_verified,
             "/delivery/settings",
+            blocking=phone_required,
         ),
         _build_step(
             "payout",
@@ -598,7 +609,15 @@ def build_courier_onboarding_state(user, request=None) -> dict:
         ),
     ]
 
-    ready = all(step["complete"] for step in steps) and approved and not is_suspended
+    ready = (
+        all(
+            step["complete"]
+            for step in steps
+            if phone_required or step["id"] != "phone"
+        )
+        and approved
+        and not is_suspended
+    )
     signature_complete = courier_has_complete_signature(profile)
     requires_resign = courier_requires_resign(profile) or (
         approved and not courier_terms_version_current(profile)
@@ -639,7 +658,7 @@ def build_courier_onboarding_state(user, request=None) -> dict:
         message = "Sign the courier agreement electronically before submitting your application."
     elif not application_submitted:
         message = "Submit your courier application for admin approval."
-    elif not phone_verified:
+    elif phone_required and not phone_verified:
         message = "Verify your phone number to continue."
     elif not payout_complete:
         message = "Add a withdrawal account to receive earnings."
@@ -672,6 +691,7 @@ def build_courier_onboarding_state(user, request=None) -> dict:
         "expired_document_types": documents_state["expired_document_types"],
         "is_suspended": is_suspended,
         "suspension_reason": settings.suspension_reason if settings and is_suspended else "",
+        "phone_verification_required": phone_required,
         "steps": steps,
         "wizard_steps": _build_wizard_steps(steps, light_courier),
     }
@@ -683,7 +703,23 @@ def courier_delivery_blocked_message(user) -> str:
 
     restricted = restriction_message(user, "delivery_accept")
     if restricted:
-        return restricted
+        # A "pending" DriverProfile on an approved courier is the courier
+        # bootstrap record — it was never submitted for taxi approval, so the
+        # courier approval on DriverDeliverySettings governs delivery work
+        # (multi-role independence). A submitted application
+        # (pending_review) or a rejection still blocks.
+        if restricted == "This account is pending approval.":
+            courier = DriverDeliverySettings.objects.filter(driver=user).first()
+            profile = DriverProfile.objects.filter(user=user).first()
+            if not (
+                courier
+                and courier.courier_status == "approved"
+                and profile
+                and profile.status == "pending"
+            ):
+                return restricted
+        else:
+            return restricted
     state = build_courier_onboarding_state(user)
     if state["ready"]:
         return ""

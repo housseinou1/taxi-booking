@@ -87,7 +87,10 @@ export default function DeliveryCourierOnboarding({ state, onRefresh }) {
               {STEP_ICONS[step.id] || "•"}
             </div>
             <div className={uberUI ? undefined : "delivery-onboarding-step-body"}>
-              <strong>{step.title}</strong>
+              <strong>
+                {step.title}
+                {step.blocking === false && !step.complete ? " — optional" : ""}
+              </strong>
               <p>{step.description}</p>
             </div>
             <button

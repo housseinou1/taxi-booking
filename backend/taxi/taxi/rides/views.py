@@ -171,7 +171,9 @@ def approved_driver_error(user):
     if getattr(user, "user_type", "") != "driver":
         return "Only driver accounts can view or accept ride requests."
 
-    if not user.is_phone_verified:
+    from authapp.phone_views import phone_verification_required
+
+    if phone_verification_required() and not user.is_phone_verified:
         return "Verify your phone number before viewing or accepting ride requests."
 
     if not DriverProfile.objects.filter(user=user, status="approved").exists():

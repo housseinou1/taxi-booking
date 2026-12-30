@@ -200,6 +200,16 @@ EMPLOYEE_SIGNATURE_MAX_DIMENSION = int(os.getenv("EMPLOYEE_SIGNATURE_MAX_DIMENSI
 # Founder/CEO authorization plus an approved provider adapter (none is implemented).
 YALA_SMS_PROVIDER = os.getenv("YALA_SMS_PROVIDER", "mock")
 
+# Temporary, reversible exception (CEO authorization, 2026-12-30) while the
+# Moorsyl SMS provider is being restored: when False, drivers and couriers may
+# register, activate, go online and receive ride/delivery requests without
+# completing SMS phone verification. Verification stays available in Settings
+# and unverified numbers remain unverified. Rider/customer gates are NOT
+# affected. Re-enable once SMS delivery is verified working.
+YALA_PHONE_VERIFICATION_REQUIRED = env_bool(
+    "YALA_PHONE_VERIFICATION_REQUIRED", True
+)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "authapp.User"

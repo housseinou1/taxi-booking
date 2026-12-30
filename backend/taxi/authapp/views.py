@@ -213,9 +213,11 @@ def _onboarding_state(user, profile, role):
             "resume_step": resume_step,
         }
 
+    from .phone_views import phone_verification_required
+
     if not user.email_verified:
         resume_step = "verify_email"
-    elif not user.is_phone_verified:
+    elif not user.is_phone_verified and phone_verification_required():
         resume_step = "verify_phone"
     elif role == "driver":
         status_value = profile.status if profile else None
@@ -231,7 +233,10 @@ def _onboarding_state(user, profile, role):
     return {
         "phone_verified": user.is_phone_verified,
         "email_verified": user.email_verified,
-        "registration_complete": bool(user.is_phone_verified),
+        "registration_complete": bool(
+            user.is_phone_verified
+            or (user.email_verified and not phone_verification_required())
+        ),
         "driver_status": profile.status if profile else None,
         "resume_step": resume_step,
     }

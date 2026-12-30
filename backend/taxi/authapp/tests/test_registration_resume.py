@@ -91,6 +91,25 @@ class RegistrationResumeTests(APITestCase):
         user.refresh_from_db()
         self.assertFalse(user.is_phone_verified)
 
+    def test_phone_ownership_failure_is_still_throttled(self):
+        # Regression: the 503 phone_ownership path used to skip the resend
+        # throttle, so a stuck courier could mint a new code every few seconds.
+        self._register()
+        user = User.objects.get(email="driver@example.com")
+        self.client.force_authenticate(user)
+        with patch("authapp.phone_views.send_sms", side_effect=RuntimeError("provider down")):
+            first = self.client.post(
+                "/auth/phone/request-code/", {"purpose": "phone_ownership"}, format="json"
+            )
+            second = self.client.post(
+                "/auth/phone/request-code/", {"purpose": "phone_ownership"}, format="json"
+            )
+        self.assertEqual(first.status_code, 503)
+        self.assertEqual(second.status_code, 429)
+        self.assertEqual(
+            PhoneVerificationCode.objects.filter(user=user).count(), 1
+        )
+
     # --- Mandatory: interrupted before OTP → resume via sign-in ------------
     def test_interrupted_registration_resumes_at_verify_phone(self):
         self._register()
