@@ -4,6 +4,7 @@
    centering via left + translateX, logical ordering inside flex. */
 .driver-top-summary {
   pointer-events: auto;
+  font-family: var(--yds-font, "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif);
   position: absolute;
   top: calc(76px + env(safe-area-inset-top, 0px));
   left: 50%;
@@ -44,15 +45,17 @@
 }
 
 .driver-top-summary__amount {
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
   color: #ffb366;
   white-space: nowrap;
 }
 
 .driver-top-summary__amount small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: rgba(255, 179, 102, 0.75);
 }

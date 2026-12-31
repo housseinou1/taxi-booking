@@ -20,11 +20,19 @@ const CSS = [
   }
 }).join("\n");
 
-const MAP_BG = `body{margin:0;background:
-  linear-gradient(rgba(15,35,25,.30),rgba(15,35,25,.30)),
-  repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.08) 40px),
-  repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,.08) 40px),
-  linear-gradient(160deg,#3d5a45 0%,#2f4a3a 45%,#264032 100%);height:100vh;position:relative}`;
+// Real Nouakchott OSM tiles (zoom 14, city centre) — stitched png.
+// Falls back to the synthetic grid if the file is missing.
+let mapUri = "";
+try {
+  mapUri = "data:image/png;base64," + fs.readFileSync(
+    path.join(__dirname, "../map-tiles/nouakchott.png")).toString("base64");
+} catch {}
+const MAP_BG = `body{margin:0;background:${mapUri
+  ? `linear-gradient(rgba(10,20,15,.12),rgba(10,20,15,.12)),url('${mapUri}') center/cover no-repeat`
+  : `linear-gradient(rgba(15,35,25,.30),rgba(15,35,25,.30)),
+     repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.08) 40px),
+     repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,.08) 40px),
+     linear-gradient(160deg,#3d5a45 0%,#2f4a3a 45%,#264032 100%)`};height:100vh;position:relative}`;
 
 const SHOTS = [
   { html: "driver-home-online.html", name: "04-driver-online", dir: "ltr", vp: [390, 380] },
