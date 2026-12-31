@@ -3,7 +3,12 @@ import {
   getDashboardPath,
   getSafeRedirectPath,
   getUserRole,
+  resolveWebLoginPath,
 } from "./roleRouting";
+import {
+  clearDeliveryCourierSession,
+  markDeliveryCourierSession,
+} from "../native/platform";
 
 const admin = { user_type: "rider", is_staff: true, is_superuser: true };
 const driver = { user_type: "driver", is_driver: true, is_staff: false };
@@ -41,4 +46,40 @@ test("allows only the correct role to access protected dashboards", () => {
   expect(canAccessPage(driver, "driver-documents")).toBe(true);
   expect(canAccessPage(driver, "driver-code")).toBe(true);
   expect(canAccessPage(driver, "rider-dashboard")).toBe(false);
+});
+
+describe("resolveWebLoginPath — post-login app routing", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/login?next=%2Fdriver");
+  });
+  afterEach(() => clearDeliveryCourierSession());
+
+  it("honours the explicit Driver selection — even with a sticky courier session", () => {
+    markDeliveryCourierSession();
+    expect(resolveWebLoginPath(driver, "/driver")).toBe("/driver");
+  });
+
+  it("keeps a courier session on the courier dashboard when nothing was requested", () => {
+    markDeliveryCourierSession();
+    expect(resolveWebLoginPath(driver, "")).toBe("/delivery/courier");
+  });
+
+  it("sends a driver with no session context to the Driver dashboard", () => {
+    expect(resolveWebLoginPath(driver, "")).toBe("/driver");
+  });
+
+  it("honours an explicit courier selection", () => {
+    expect(resolveWebLoginPath(driver, "/delivery/courier")).toBe("/delivery/courier");
+  });
+
+  it("rejects a rider aiming at /driver and falls back to the rider dashboard", () => {
+    markDeliveryCourierSession();
+    expect(resolveWebLoginPath(rider, "/driver")).toBe("/rider-dashboard");
+  });
+
+  it("sends admin to /admin regardless of session flags", () => {
+    markDeliveryCourierSession();
+    expect(resolveWebLoginPath(admin, "")).toBe("/admin");
+  });
 });

@@ -1,4 +1,10 @@
-import { getAppType } from "../native/platform";
+import {
+  getAppType,
+  hasDeliveryCourierSession,
+  isDeliveryAppInstall,
+  isNativeMobilityApp,
+  normalizeRoutePath,
+} from "../native/platform";
 
 const ADMIN_PAGES = new Set(["admin", "admin-share-analytics", "delivery-admin", "admin-payments", "admin-executive", "admin-operations", "admin-ai-operations", "admin-status", "admin-correspondence", "admin-launch", "admin-beta", "admin-fleet", "admin-finance-ops", "admin-command", "admin-growth", "admin-multi-city", "admin-smart-pricing", "admin-trust-safety", "admin-incentives", "admin-merchant-platform", "admin-partner-platform", "admin-customer-growth", "admin-ceo-master", "admin-board-reports", "admin-compliance-governance", "admin-bi", "admin-academy", "admin-business-accounts", "admin-support", "admin-beta-feedback"]);
 
@@ -210,4 +216,29 @@ export function getSafeRedirectPath(user, requestedPath) {
   return isSafeRoleRedirect(user, requestedPath)
     ? requestedPath
     : getDashboardPath(user);
+}
+
+/**
+ * Final post-login landing for the web app.
+ *
+ * The previously selected application decides the destination (the website
+ * Connexion links carry ?next=/driver, /delivery/courier, …). A courier
+ * session only claims the user when they arrived with NO requested
+ * destination — a sticky `yala_delivery_courier` flag must never override an
+ * explicit "Connexion chauffeur".
+ *
+ * This replaces an `isTaxiDriverContext()` check that read the *current*
+ * path — still /login at decision time — which forced every web driver
+ * login onto /delivery/courier.
+ */
+export function resolveWebLoginPath(user, requestedPath) {
+  const safe = getSafeRedirectPath(user, requestedPath || getDashboardPath(user));
+  if (safe !== "/driver") return safe;
+
+  if (normalizeRoutePath(requestedPath) === "/driver") return safe;
+
+  const courierContext =
+    !isNativeMobilityApp() &&
+    (isDeliveryAppInstall() || hasDeliveryCourierSession());
+  return courierContext ? "/delivery/courier" : safe;
 }

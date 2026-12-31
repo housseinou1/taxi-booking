@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import Login from "./auth/Login";
 import Register from "./auth/Register";
-import { canAccessPage, getDashboardPath, getSafeRedirectPath, getUserRole, isPublicPage } from "./auth/roleRouting";
+import { canAccessPage, getDashboardPath, getSafeRedirectPath, getUserRole, isPublicPage, resolveWebLoginPath } from "./auth/roleRouting";
 import {
   clearAuthSession,
   getRequiredRoleForApp,
@@ -167,6 +167,7 @@ import { API_URL } from "./apiConfig";
 import { MARKET } from "./marketConfig";
 import riderApi from "./rider/services/authenticatedApi";
 import {
+  clearDeliveryCourierSession,
   getAppHomePath,
   getAppType,
   isDeliveryCourierApp,
@@ -1086,14 +1087,12 @@ function App() {
       params.get("next") ||
       localStorage.getItem("sx_login_redirect") ||
       "";
-    const dashPath = getSafeRedirectPath(
-      userData,
-      nextPath || getDashboardPath(userData)
-    );
-    const resolvedPath =
-      dashPath === "/driver" && !isTaxiDriverContext()
-        ? "/delivery/courier"
-        : dashPath;
+    // resolveWebLoginPath: an explicit destination (?next=/driver from
+    // "Connexion chauffeur") always wins over a sticky courier session.
+    const resolvedPath = resolveWebLoginPath(userData, nextPath);
+    if (resolvedPath === "/driver") {
+      clearDeliveryCourierSession();
+    }
     if (resolvedPath.startsWith("/delivery/")) {
       markDeliveryCourierSession();
     }
