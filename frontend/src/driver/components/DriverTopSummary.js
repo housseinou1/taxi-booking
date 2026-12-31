@@ -4,17 +4,17 @@ import { formatMoney, MARKET } from "../../marketConfig";
 import "./DriverTopSummary.css";
 
 /**
- * Pinned earnings summary for the Driver home — mirrors the Delivery
- * CourierTopSummary strip (same glass-card design, four tiles):
- * today's earnings (MRU) · completed trips · rating · acceptance.
+ * Compact floating earnings card for the Driver home — Lyft-style:
+ * today's earnings (MRU) large and centered, today's completed trips
+ * beside it behind a divider. Rating and acceptance moved off the home
+ * screen. Hidden by the parent while a trip is active.
  *
- * Hidden by the parent while a trip is active; restored automatically.
+ * Values refresh automatically: the parent polls rides/stats and the
+ * ride-updates WebSocket refetches stats on every ride event.
  */
 export default function DriverTopSummary({
   todayEarnings = 0,
   tripsToday = 0,
-  rating = 0,
-  acceptanceRate = 0,
   statusOnline = false,
 }) {
   const { t } = useTranslation();
@@ -25,32 +25,26 @@ export default function DriverTopSummary({
     ? formatted.slice(0, -(currency.length + 1))
     : formatted;
   const trips = Number(tripsToday ?? 0);
-  const ratingLabel = Number(rating || 0) > 0 ? Number(rating).toFixed(1) : "—";
-  const arLabel = `${Math.round(Number(acceptanceRate ?? 0))}%`;
+  const tripsLabel = trips === 1 ? t("driverHome.trip") : t("driverHome.trips");
 
   return (
     <section
       className={`driver-top-summary${statusOnline ? " is-online" : ""}`}
       aria-label={t("driverHome.todaysPerformance")}
     >
-      <div className="driver-top-summary__item driver-top-summary__item--accent">
-        <span className="driver-top-summary__value">
+      <div className="driver-top-summary__earnings">
+        <span className="driver-top-summary__amount">
           {earned}
           <small> {currency}</small>
         </span>
-        <span className="driver-top-summary__label">{t("driverHome.today")}</span>
+        <span className="driver-top-summary__label">
+          {t("driverHome.todaysEarnings")}
+        </span>
       </div>
-      <div className="driver-top-summary__item">
+      <span className="driver-top-summary__divider" aria-hidden="true" />
+      <div className="driver-top-summary__rides">
         <span className="driver-top-summary__value">{trips}</span>
-        <span className="driver-top-summary__label">{t("driverHome.trips")}</span>
-      </div>
-      <div className="driver-top-summary__item driver-top-summary__item--rating">
-        <span className="driver-top-summary__value">★ {ratingLabel}</span>
-        <span className="driver-top-summary__label">{t("driverHome.rating")}</span>
-      </div>
-      <div className="driver-top-summary__item driver-top-summary__item--ar">
-        <span className="driver-top-summary__value">{arLabel}</span>
-        <span className="driver-top-summary__label">{t("driverHome.acceptance")}</span>
+        <span className="driver-top-summary__label">{tripsLabel}</span>
       </div>
     </section>
   );

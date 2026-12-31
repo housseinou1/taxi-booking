@@ -223,8 +223,6 @@ export default function DriverDashboardContent({
           <DriverTopSummary
             todayEarnings={todayEarnings}
             tripsToday={todayTripsCount}
-            rating={rating}
-            acceptanceRate={acceptanceRate}
             statusOnline={isOnline}
           />
         ) : null}

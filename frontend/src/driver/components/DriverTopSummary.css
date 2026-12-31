@@ -1,18 +1,22 @@
-/* Driver top earnings strip — visually identical to Delivery's
-   .cce-top-summary (glass card over the map, four tiles).
-   In-flow directly under the topbar; RTL-safe via symmetric grid. */
+/* Driver floating earnings card — compact, centered pill over the map
+   (Lyft-style). Same YALA glass treatment as before: dark translucent
+   card, blur, amber accent for the earnings figure. RTL-safe: physical
+   centering via left + translateX, logical ordering inside flex. */
 .driver-top-summary {
   pointer-events: auto;
   position: absolute;
   top: calc(76px + env(safe-area-inset-top, 0px));
-  inset-inline-start: 16px;
-  inset-inline-end: 16px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 12;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  padding: 10px 8px;
-  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: fit-content;
+  max-width: min(84vw, 340px);
+  padding: 10px 20px;
+  border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04)),
@@ -29,27 +33,36 @@
     0 0 0 1px rgba(34, 197, 94, 0.08);
 }
 
-.driver-top-summary__item {
+.driver-top-summary__earnings,
+.driver-top-summary__rides {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
   text-align: center;
 }
 
+.driver-top-summary__amount {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ffb366;
+  white-space: nowrap;
+}
+
+.driver-top-summary__amount small {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 179, 102, 0.75);
+}
+
 .driver-top-summary__value {
-  font-size: 15px;
+  font-size: 22px;
   font-weight: 800;
   line-height: 1.1;
   color: #fff;
   white-space: nowrap;
-}
-
-.driver-top-summary__value small {
-  font-size: 10px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.72);
 }
 
 .driver-top-summary__label {
@@ -58,8 +71,11 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.58);
+  white-space: nowrap;
 }
 
-.driver-top-summary__item--accent .driver-top-summary__value {
-  color: #ffb366;
+.driver-top-summary__divider {
+  align-self: stretch;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.14);
 }

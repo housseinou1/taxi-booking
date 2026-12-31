@@ -1197,7 +1197,10 @@ function DriverDashboardContentView() {
 
   // Poll rides every 5s; skip available-ride poll while on an active trip.
   useEffect(() => {
-    const statusInterval = setInterval(fetchDriverStatus, 15000);
+    const statusInterval = setInterval(() => {
+      fetchDriverStatus();
+      fetchDriverStats();
+    }, 15000);
     const ridesInterval = setInterval(() => {
       fetchDriverRides();
       if (!activeRideRef.current && (isOnlineRef.current || serverOnlineRef.current)) {
@@ -1208,7 +1211,7 @@ function DriverDashboardContentView() {
       clearInterval(statusInterval);
       clearInterval(ridesInterval);
     };
-  }, [fetchDriverStatus, fetchAvailableRides, fetchDriverRides]);
+  }, [fetchDriverStatus, fetchAvailableRides, fetchDriverRides, fetchDriverStats]);
 
   // WebSocket subscription
   useEffect(() => {

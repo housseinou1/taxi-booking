@@ -34,31 +34,28 @@ const baseProps = {
 };
 
 describe("DriverTopSummary", () => {
-  it("renders the four tiles: earnings (MRU), trips, rating, acceptance", () => {
+  it("renders the compact earnings card: earnings (MRU) and trips — no rating/acceptance", () => {
     render(
       <DriverTopSummary
         todayEarnings={1240}
         tripsToday={8}
-        rating={4.9}
-        acceptanceRate={92}
         statusOnline
       />
     );
-    const strip = screen.getByRole("region", { name: /performance/i });
-    expect(strip).toHaveClass("driver-top-summary", "is-online");
-    expect(strip).toHaveTextContent("1,240");
-    expect(strip).toHaveTextContent("MRU");
-    expect(strip).toHaveTextContent("8");
-    expect(strip).toHaveTextContent("★ 4.9");
-    expect(strip).toHaveTextContent("92%");
+    const card = screen.getByRole("region", { name: /performance/i });
+    expect(card).toHaveClass("driver-top-summary", "is-online");
+    expect(card).toHaveTextContent("1,240");
+    expect(card).toHaveTextContent("MRU");
+    expect(card).toHaveTextContent("8");
+    expect(card).not.toHaveTextContent("★");
+    expect(card).not.toHaveTextContent("%");
   });
 
   it("falls back to zero values without crashing", () => {
     render(<DriverTopSummary />);
-    const strip = screen.getByRole("region", { name: /performance/i });
-    expect(strip).toHaveTextContent("0");
-    expect(strip).toHaveTextContent("0%");
-    expect(strip).not.toHaveClass("is-online");
+    const card = screen.getByRole("region", { name: /performance/i });
+    expect(card).toHaveTextContent("0");
+    expect(card).not.toHaveClass("is-online");
   });
 });
 
