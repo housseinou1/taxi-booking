@@ -6,6 +6,7 @@ import {
   fetchTrustedContacts,
   saveTrustedContact,
 } from "./safetyApi";
+import { tr } from "../i18nText";
 
 export default function TrustedContactsSection({ compact = false }) {
   const [contacts, setContacts] = useState([]);
@@ -29,7 +30,7 @@ export default function TrustedContactsSection({ compact = false }) {
   const handleSave = async (event) => {
     event.preventDefault();
     if (contacts.length >= MAX_TRUSTED_CONTACTS) {
-      setMessage(`You can save up to ${MAX_TRUSTED_CONTACTS} trusted contacts.`);
+      setMessage(tr("ui.you_can_save_up_to_max_trusted_contacts", "You can save up to {{max}} trusted contacts.").replace("{{max}}", String(MAX_TRUSTED_CONTACTS)));
       return;
     }
     setBusy(true);
@@ -37,7 +38,7 @@ export default function TrustedContactsSection({ compact = false }) {
     try {
       await saveTrustedContact(form);
       setForm({ name: "", phone_number: "", relationship: "" });
-      setMessage("Trusted contact saved.");
+      setMessage(tr("ui.trusted_contact_saved", "Trusted contact saved."));
       await load();
     } catch (error) {
       setMessage(error.message);
@@ -80,8 +81,8 @@ export default function TrustedContactsSection({ compact = false }) {
         .trusted-contacts__message { color: #0f766e; font-weight: 700; }
       `}</style>
       <div>
-        <h3>Trusted contacts</h3>
-        <p>Add up to {MAX_TRUSTED_CONTACTS} people who can receive your live trip link.</p>
+        <h3>{tr("ui.trusted_contacts", "Trusted contacts")}</h3>
+        <p>{tr("ui.add_up_to_max_people_who_can_receive_your_live_trip_link", "Add up to {{max}} people who can receive your live trip link.").replace("{{max}}", String(MAX_TRUSTED_CONTACTS))}</p>
       </div>
       <div className="trusted-contacts__list">
         {contacts.map((contact) => (
@@ -92,7 +93,7 @@ export default function TrustedContactsSection({ compact = false }) {
               {contact.relationship ? <small>{contact.relationship}</small> : null}
             </div>
             <button type="button" onClick={() => handleDelete(contact.id)} disabled={busy}>
-              Remove
+              {tr("ui.remove", "Remove")}
             </button>
           </div>
         ))}
@@ -101,23 +102,23 @@ export default function TrustedContactsSection({ compact = false }) {
         <form onSubmit={handleSave}>
           <input
             required
-            placeholder="Contact name"
+            placeholder={tr("ui.contact_name", "Contact name")}
             value={form.name}
             onChange={(event) => setForm({ ...form, name: event.target.value })}
           />
           <input
             required
-            placeholder="Phone number"
+            placeholder={tr("ui.phone_number", "Phone number")}
             value={form.phone_number}
             onChange={(event) => setForm({ ...form, phone_number: event.target.value })}
           />
           <input
-            placeholder="Relationship (optional)"
+            placeholder={tr("ui.relationship_optional", "Relationship (optional)")}
             value={form.relationship}
             onChange={(event) => setForm({ ...form, relationship: event.target.value })}
           />
           <button type="submit" disabled={busy}>
-            {busy ? "Saving..." : "Add trusted contact"}
+            {busy ? tr("ui.saving", "Saving...") : tr("ui.add_trusted_contact", "Add trusted contact")}
           </button>
         </form>
       ) : null}

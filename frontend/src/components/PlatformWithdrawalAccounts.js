@@ -81,7 +81,7 @@ export default function PlatformWithdrawalAccounts({
   }, [activeMethod, onSelectMethod, selectedMethodId]);
 
   if (loading) {
-    return <p className="platform-withdrawal-accounts__loading">Loading withdrawal accounts...</p>;
+    return <p className="platform-withdrawal-accounts__loading">{tr("ui.loading_withdrawal_accounts", "Loading withdrawal accounts...")}</p>;
   }
 
   if (error) {
@@ -89,7 +89,7 @@ export default function PlatformWithdrawalAccounts({
   }
 
   if (!methods.length) {
-    return <div className="platform-withdrawal-accounts__error">Withdrawal accounts are not configured yet.</div>;
+    return <div className="platform-withdrawal-accounts__error">{tr("ui.withdrawal_accounts_are_not_configured_yet", "Withdrawal accounts are not configured yet.")}</div>;
   }
 
   return (

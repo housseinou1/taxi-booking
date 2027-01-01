@@ -89,7 +89,7 @@ function DriverSignup() {
           <span style={statusDotStyle} />
           <div>
             <strong>{tr("ui.after_registration", "After registration")}</strong>
-            <small>Upload documents from Dashboard → Documents to get approved.</small>
+            <small>{tr("ui.upload_documents_from_dashboard_documents_to_get_approved", "Upload documents from Dashboard → Documents to get approved.")}</small>
           </div>
         </div>
 

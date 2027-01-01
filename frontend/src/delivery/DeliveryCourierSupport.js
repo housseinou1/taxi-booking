@@ -47,7 +47,7 @@ export default function DeliveryCourierSupport() {
         <div className="delivery-courier-emergency-grid">
           {MARKET.emergencyNumbers.map((contact) => (
             <a key={contact.number} href={`tel:${contact.number}`} className="delivery-courier-emergency-link">
-              <strong>{contact.label}</strong>
+              <strong>{tr(contact.labelKey, contact.label)}</strong>
               <span>{contact.number}</span>
             </a>
           ))}

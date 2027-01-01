@@ -199,7 +199,7 @@ const buildDriverReceiptHtml = (ride) => {
       <div class="row"><span>${tr("riderHistory.pickup", "Pickup")}</span><strong>${escapeReceiptText(pickup)}</strong></div>
       <div class="row"><span>${tr("riderHistory.destination", "Destination")}</span><strong>${escapeReceiptText(destination)}</strong></div>
       <div class="row"><span>${tr("riderHistory.fare", "Fare")}</span><strong>${escapeReceiptText(formatMoney(fare))}</strong></div>
-      <div class="row"><span>Tip</span><strong>${escapeReceiptText(formatMoney(tip))}</strong></div>
+      <div class="row"><span>{tr("ui.tip", "Tip")}</span><strong>${escapeReceiptText(formatMoney(tip))}</strong></div>
       <div class="row"><span>${tr("dashboard.payment", "Payment")}</span><strong>${escapeReceiptText(paymentStatus.replace(/_/g, " "))}</strong></div>
       <div class="total"><span>${tr("riderPayments.total", "Total")}</span><strong>${escapeReceiptText(formatMoney(total))}</strong></div>
       <p class="note">${tr("ui.shared_by_yala_driver_app", "Shared by Yala Driver App")}</p>
@@ -395,7 +395,7 @@ function RideDashboard({ rides = [], availableRides = [], isOnline, fetchRides }
           {cancelledRides.slice(0, 3).map((ride) => (
             <Card key={ride.id} ride={ride} tag="Cancelled" tagColor="#ef4444">
               <Route ride={ride} />
-              <div style={S.refund}>Authorization released · No charge</div>
+              <div style={S.refund}>{tr("ui.authorization_released_no_charge", "Authorization released · No charge")}</div>
             </Card>
           ))}
         </Section>

@@ -154,7 +154,7 @@ export default function DriverShareView({ sessionId }) {
       <div style={styles.container}>
         <div style={styles.loadingContainer}>
           <div style={styles.spinner} />
-          <p style={styles.loadingText}>Loading session...</p>
+          <p style={styles.loadingText}>{tr("ui.loading_session", "Loading session...")}</p>
         </div>
       </div>
     );
@@ -182,7 +182,7 @@ export default function DriverShareView({ sessionId }) {
     <div style={styles.container}>
       {/* Header */}
       <div style={styles.header}>
-        <h1 style={styles.title}>Share Session</h1>
+        <h1 style={styles.title}>{tr("ui.share_session", "Share Session")}</h1>
         <div style={styles.headerBadge}>
           <span style={styles.badgeText}>
             {passengersCount} passenger{passengersCount !== 1 ? "s" : ""}
@@ -192,7 +192,7 @@ export default function DriverShareView({ sessionId }) {
 
       {/* Earnings card */}
       <div style={styles.earningsCard}>
-        <span style={styles.earningsLabel}>Session Earnings</span>
+        <span style={styles.earningsLabel}>{tr("ui.session_earnings", "Session Earnings")}</span>
         <span style={styles.earningsValue}>
           {formatMoney(session?.driver_earnings || 0)}
         </span>
@@ -207,7 +207,7 @@ export default function DriverShareView({ sessionId }) {
 
       {/* Stop list */}
       <div style={styles.stopsList}>
-        <h3 style={styles.stopsTitle}>Stops</h3>
+        <h3 style={styles.stopsTitle}>{tr("ui.stops", "Stops")}</h3>
         {stops.map((stop, index) => {
           const isCompleted = !!stop.completed_at;
           const isCurrent = currentStop && currentStop.stop_order === stop.stop_order;
@@ -261,9 +261,9 @@ export default function DriverShareView({ sessionId }) {
                   {isCompleted ? (
                     <span style={styles.completedBadge}>✓</span>
                   ) : isCurrent ? (
-                    <span style={styles.currentBadge}>Current</span>
+                    <span style={styles.currentBadge}>{tr("ui.current", "Current")}</span>
                   ) : (
-                    <span style={styles.pendingBadge}>Pending</span>
+                    <span style={styles.pendingBadge}>{tr("ui.pending", "Pending")}</span>
                   )}
                 </div>
               </div>

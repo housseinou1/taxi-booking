@@ -354,7 +354,7 @@ export default function DeliveryChatSheet({
 
         <div className="dcc-sheet__messages">
           {loading && messages.length === 0 ? (
-            <p className="dcc-sheet__empty">Loading messages…</p>
+            <p className="dcc-sheet__empty">{tr("ui.loading_messages", "Loading messages…")}</p>
           ) : null}
           {!loading && messages.length === 0 ? (
             <p className="dcc-sheet__empty">

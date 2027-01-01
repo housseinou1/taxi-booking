@@ -89,7 +89,7 @@ export default function DeliveryCourierOnboardingDocCard({
           )}
         </div>
       ) : (
-        <p className="delivery-courier-doc-card__hint">JPEG, PNG, or PDF · max 10 MB</p>
+        <p className="delivery-courier-doc-card__hint">{tr("ui.jpeg_png_or_pdf_max_10_mb", "JPEG, PNG, or PDF · max 10 MB")}</p>
       )}
     </article>
   );

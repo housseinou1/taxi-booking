@@ -218,7 +218,7 @@ export default function ShareBookingFlow() {
       <div style={styles.container}>
         <div style={styles.content}>
           <div style={styles.successIcon}>✓</div>
-          <h2 style={styles.successTitle}>Ride Requested!</h2>
+          <h2 style={styles.successTitle}>{tr("ui.ride_requested", "Ride Requested!")}</h2>
           <p style={styles.successText}>
             Looking for riders on a similar route...
           </p>
@@ -269,8 +269,8 @@ export default function ShareBookingFlow() {
           transform: step === 0 ? "translateX(0)" : "translateX(-100%)",
         }}
       >
-        <h2 style={styles.stepTitle}>Where are you?</h2>
-        <p style={styles.stepSubtitle}>Enter your pickup location</p>
+        <h2 style={styles.stepTitle}>{tr("ui.where_are_you", "Where are you?")}</h2>
+        <p style={styles.stepSubtitle}>{tr("ui.enter_your_pickup_location", "Enter your pickup location")}</p>
         <input
           type="text"
           value={pickup}
@@ -315,8 +315,8 @@ export default function ShareBookingFlow() {
               : "translateX(-100%)",
         }}
       >
-        <h2 style={styles.stepTitle}>Where to?</h2>
-        <p style={styles.stepSubtitle}>Enter your destination</p>
+        <h2 style={styles.stepTitle}>{tr("ui.where_to", "Where to?")}</h2>
+        <p style={styles.stepSubtitle}>{tr("ui.enter_your_destination", "Enter your destination")}</p>
         <input
           type="text"
           value={destination}
@@ -361,7 +361,7 @@ export default function ShareBookingFlow() {
               : "translateX(-100%)",
         }}
       >
-        <h2 style={styles.stepTitle}>Choose your ride</h2>
+        <h2 style={styles.stepTitle}>{tr("ui.choose_your_ride", "Choose your ride")}</h2>
         <p style={styles.stepSubtitle}>
           {pickupLocation?.label} → {destinationLocation?.label}
         </p>
@@ -424,19 +424,19 @@ export default function ShareBookingFlow() {
               : "translateX(-100%)",
         }}
       >
-        <h2 style={styles.stepTitle}>Review your Share ride</h2>
+        <h2 style={styles.stepTitle}>{tr("ui.review_your_share_ride", "Review your Share ride")}</h2>
 
         <div style={styles.reviewCard}>
           <div style={styles.reviewRow}>
-            <span style={styles.reviewLabel}>From</span>
+            <span style={styles.reviewLabel}>{tr("ui.from", "From")}</span>
             <span style={styles.reviewValue}>{pickupLocation?.label}</span>
           </div>
           <div style={styles.reviewRow}>
-            <span style={styles.reviewLabel}>To</span>
+            <span style={styles.reviewLabel}>{tr("ui.to_2", "To")}</span>
             <span style={styles.reviewValue}>{destinationLocation?.label}</span>
           </div>
           <div style={styles.reviewRow}>
-            <span style={styles.reviewLabel}>Distance</span>
+            <span style={styles.reviewLabel}>{tr("ui.distance", "Distance")}</span>
             <span style={styles.reviewValue}>{distance} km</span>
           </div>
           <div style={styles.reviewRow}>
@@ -445,7 +445,7 @@ export default function ShareBookingFlow() {
           </div>
           <div style={styles.reviewDivider} />
           <div style={styles.reviewRow}>
-            <span style={styles.reviewLabel}>Share Fare</span>
+            <span style={styles.reviewLabel}>{tr("ui.share_fare", "Share Fare")}</span>
             <span style={{ ...styles.reviewValue, fontWeight: 700 }}>
               {formatMoney(fares.share * seats)}
             </span>
@@ -461,7 +461,7 @@ export default function ShareBookingFlow() {
 
         {/* Seat selector */}
         <div style={styles.seatSelector}>
-          <span style={styles.seatLabel}>Seats</span>
+          <span style={styles.seatLabel}>{tr("ui.seats", "Seats")}</span>
           <div style={styles.seatButtons}>
             {[1, 2].map((s) => (
               <button

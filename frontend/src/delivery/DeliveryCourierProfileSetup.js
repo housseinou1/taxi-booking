@@ -767,7 +767,7 @@ export default function DeliveryCourierProfileSetup() {
           <div className="delivery-uber-card delivery-profile-setup__hero-card">
             <span className="delivery-profile-setup__eyebrow">{tr("ui.step_1_of_4", "Step 1 of 4")}</span>
             <h2>{tr("ui.how_will_you_deliver", "How will you deliver?")}</h2>
-            <p>Choose bicycle, motorcycle, or vehicle/car. We tailor every next step to your courier type.</p>
+            <p>{tr("ui.choose_bicycle_motorcycle_or_vehicle_car_we_tailor_every_nex", "Choose bicycle, motorcycle, or vehicle/car. We tailor every next step to your courier type.")}</p>
           </div>
           <div className="delivery-uber-card delivery-courier-form-card delivery-profile-setup__type-card">
             <DeliveryCourierTypeSelect

@@ -2,6 +2,7 @@ import React from "react";
 
 import { getAppDisplayName, getAppVersionLabel } from "../brand/appInfo";
 import { getBrandLogoSrc } from "../brand/logo";
+import { tr } from "../i18nText";
 
 /**
  * About footer: logo, app name, version, copyright — shown on settings screens.
@@ -30,7 +31,7 @@ export default function YalaAppFooter({ showLegalLinks = true }) {
             Privacy
           </a>
           <span aria-hidden="true">·</span>
-          <a href="/terms">Terms</a>
+          <a href="/terms">{tr("ui.terms", "Terms")}</a>
           <span aria-hidden="true">·</span>
           <a
             href="https://yalataxi.live/account-deletion/"

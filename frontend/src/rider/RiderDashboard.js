@@ -1398,7 +1398,7 @@ export default function RiderDashboard() {
               <div style={etaCardStyle}>
                 <span style={etaValueStyle}>
                   {liveTrackingEta || routeInfo?.etaMinutes || "--"}{" "}
-                  <span style={etaSubtextStyle}>min</span>
+                  <span style={etaSubtextStyle}>{tr("ui.min", "min")}</span>
                 </span>
                 <span style={etaSubtextStyle}>
                   {liveTrackingDistance
@@ -1671,7 +1671,7 @@ export default function RiderDashboard() {
               {!gpsLoading && !gpsError && gpsPosition && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4, fontSize: 11, color: "#22c55e" }}>
                   <span>📍</span>
-                  <span>GPS location detected</span>
+                  <span>{tr("ui.gps_location_detected", "GPS location detected")}</span>
                 </div>
               )}
               <input

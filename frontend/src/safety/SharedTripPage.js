@@ -37,20 +37,20 @@ export default function SharedTripPage({ token }) {
   return (
     <main style={pageStyle}>
       <section style={cardStyle}>
-        <span style={eyebrowStyle}>Yala secure live trip</span>
+        <span style={eyebrowStyle}>{tr("ui.yala_secure_live_trip", "Yala secure live trip")}</span>
         <h1 style={titleStyle}>{error ? "Trip link unavailable" : "Trip in progress"}</h1>
         {error && <p style={errorStyle}>{error}</p>}
-        {!trip && !error && <p>Loading the latest trip information...</p>}
+        {!trip && !error && <p>{tr("ui.loading_the_latest_trip_information", "Loading the latest trip information...")}</p>}
         {trip && (
           <>
             <div style={statusStyle}>{String(trip.status || "active").replaceAll("_", " ")}</div>
             <dl style={detailsStyle}>
-              <div><dt>Pickup</dt><dd>{trip.pickup}</dd></div>
-              <div><dt>Destination</dt><dd>{trip.destination}</dd></div>
-              <div><dt>Driver</dt><dd>{trip.driver_name || tr("ui.driver_assignment_pending", "Driver assignment pending")}</dd></div>
-              <div><dt>City</dt><dd>{trip.city || tr("ui.yala_service_area", "Yala service area")}</dd></div>
-              <div><dt>Last update</dt><dd>{new Date(data.last_updated).toLocaleString()}</dd></div>
-              <div><dt>Link expires</dt><dd>{new Date(data.expires_at).toLocaleString()}</dd></div>
+              <div><dt>{tr("ui.pickup", "Pickup")}</dt><dd>{trip.pickup}</dd></div>
+              <div><dt>{tr("ui.destination", "Destination")}</dt><dd>{trip.destination}</dd></div>
+              <div><dt>{tr("ui.driver", "Driver")}</dt><dd>{trip.driver_name || tr("ui.driver_assignment_pending", "Driver assignment pending")}</dd></div>
+              <div><dt>{tr("ui.city_2", "City")}</dt><dd>{trip.city || tr("ui.yala_service_area", "Yala service area")}</dd></div>
+              <div><dt>{tr("ui.last_update", "Last update")}</dt><dd>{new Date(data.last_updated).toLocaleString()}</dd></div>
+              <div><dt>{tr("ui.link_expires", "Link expires")}</dt><dd>{new Date(data.expires_at).toLocaleString()}</dd></div>
             </dl>
             {driverLocation && (
               <a

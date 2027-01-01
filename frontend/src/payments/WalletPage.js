@@ -155,7 +155,7 @@ export default function WalletPage({ onBack }) {
 
       <section className="yala-wallet__balance" aria-label={t("riderWallet.available")}>
         <div className="yala-wallet__balance-top">
-          <span>YALA Wallet</span>
+          <span>{tr("ui.yala_wallet", "YALA Wallet")}</span>
           <button type="button" onClick={refresh} disabled={refreshing}>
             {refreshing ? "…" : t("riderWallet.refresh")}
           </button>

@@ -534,7 +534,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
               </p>
             )}
             <p className={`dp-hero-availability ${isOnline ? "is-online" : "is-offline"}`} role="status">
-              {isOnline ? "ONLINE" : "OFFLINE"}
+              {isOnline ? tr("ui.online", "ONLINE") : tr("ui.offline", "OFFLINE")}
             </p>
           </div>
         </section>}
@@ -769,7 +769,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
         </button>
         <button type="button" className="dp-nav-tab" onClick={() => handleMenuAction("/driver")}>
           <span className="dp-nav-icon"><Icon name="home" size="20px" /></span>
-          <span className="dp-nav-label">{isOnline ? "ONLINE" : "OFFLINE"}</span>
+          <span className="dp-nav-label">{isOnline ? tr("ui.online", "ONLINE") : tr("ui.offline", "OFFLINE")}</span>
         </button>
         <button type="button" className="dp-nav-tab" onClick={() => handleMenuAction("/driver/earnings")}>
           <span className="dp-nav-icon"><Icon name="earnings" size="20px" /></span>

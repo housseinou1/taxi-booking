@@ -156,7 +156,7 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
       {expanded ? (
         <div id={detailId} className="drh-detail" aria-live="polite">
           {loading ? (
-            <div className="drh-detail-loading">Loading details…</div>
+            <div className="drh-detail-loading">{tr("ui.loading_details", "Loading details…")}</div>
           ) : error ? (
             <div className="drh-detail-error" role="alert">
               <p>{error}</p>

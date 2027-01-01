@@ -32,7 +32,7 @@ export default function TripSafetyPrompt({ event, onSafe, onNeedHelp, busy = fal
         .trip-safety-prompt__safe { background: #16a34a; color: #fff; }
         .trip-safety-prompt__help { background: #dc2626; color: #fff; }
       `}</style>
-      <h3 id="trip-safety-title">Are you safe?</h3>
+      <h3 id="trip-safety-title">{tr("ui.are_you_safe", "Are you safe?")}</h3>
       <p>{event.message || tr("ui.we_noticed_an_unusual_stop_or_route_change_on_your_trip", "We noticed an unusual stop or route change on your trip.")}</p>
       <div className="trip-safety-prompt__actions">
         <button type="button" className="trip-safety-prompt__safe" disabled={busy} onClick={() => onSafe?.()}>

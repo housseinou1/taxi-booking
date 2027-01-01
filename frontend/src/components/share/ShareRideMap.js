@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import GoogleTripMap from "../../maps/GoogleTripMap";
 import { WS_URL } from "../../apiConfig";
+import { tr } from "../../i18nText";
 
 const DRIVER_UPDATE_INTERVAL = 5000; // 5 seconds
 
@@ -180,15 +181,15 @@ export default function ShareRideMap({ driverLocation, stops, myRideId }) {
       <div style={styles.legend}>
         <div style={styles.legendItem}>
           <span style={{ ...styles.legendDot, backgroundColor: "#111827" }} />
-          <span style={styles.legendText}>Driver</span>
+          <span style={styles.legendText}>{tr("ui.driver", "Driver")}</span>
         </div>
         <div style={styles.legendItem}>
           <span style={{ ...styles.legendDot, backgroundColor: "#16a34a" }} />
-          <span style={styles.legendText}>Pickup</span>
+          <span style={styles.legendText}>{tr("ui.pickup", "Pickup")}</span>
         </div>
         <div style={styles.legendItem}>
           <span style={{ ...styles.legendDot, backgroundColor: "#dc2626" }} />
-          <span style={styles.legendText}>Drop-off</span>
+          <span style={styles.legendText}>{tr("ui.drop_off", "Drop-off")}</span>
         </div>
       </div>
     </div>

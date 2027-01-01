@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { tr } from "../../i18nText";
 
 const MATCHING_DURATION = 120; // seconds
 
@@ -87,12 +88,12 @@ export default function ShareMatchingStatus({
               </svg>
               <div style={styles.timerText}>
                 <span style={styles.timerSeconds}>{timeLeft}</span>
-                <span style={styles.timerLabel}>sec</span>
+                <span style={styles.timerLabel}>{tr("ui.sec", "sec")}</span>
               </div>
             </div>
 
             {/* Pulsing text */}
-            <h2 style={styles.matchingTitle}>Finding riders...</h2>
+            <h2 style={styles.matchingTitle}>{tr("ui.finding_riders", "Finding riders...")}</h2>
             <p style={styles.matchingSubtitle}>
               Looking for passengers on a similar route
             </p>
@@ -108,14 +109,14 @@ export default function ShareMatchingStatus({
           <>
             {/* Match found */}
             <div style={styles.matchIcon}>🎉</div>
-            <h2 style={styles.matchTitle}>Matched!</h2>
+            <h2 style={styles.matchTitle}>{tr("ui.matched", "Matched!")}</h2>
             <p style={styles.matchSubtitle}>
               {otherPassenger
                 ? `Matched with ${otherPassenger}!`
                 : "Matched with another passenger!"}
             </p>
             <div style={styles.matchBadge}>
-              <span style={styles.matchBadgeText}>Sharing your ride</span>
+              <span style={styles.matchBadgeText}>{tr("ui.sharing_your_ride", "Sharing your ride")}</span>
             </div>
           </>
         )}

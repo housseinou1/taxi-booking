@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL } from "../apiConfig";
 import { subscribeRideUpdates } from "../socket";
+import { tr } from "../i18nText";
 
 export default function RideChat({ rideId, onClose }) {
   const [messages, setMessages] = useState([]);
@@ -98,14 +99,14 @@ export default function RideChat({ rideId, onClose }) {
       <div style={S.container}>
         {/* Header */}
         <div style={S.header}>
-          <h3 style={S.title}>Chat</h3>
+          <h3 style={S.title}>{tr("ui.chat", "Chat")}</h3>
           <button onClick={onClose} style={S.closeBtn}>✕</button>
         </div>
 
         {/* Messages */}
         <div style={S.messageList}>
           {messages.length === 0 && (
-            <div style={S.empty}>No messages yet. Tap a quick message below!</div>
+            <div style={S.empty}>{tr("ui.no_messages_yet_tap_a_quick_message_below", "No messages yet. Tap a quick message below!")}</div>
           )}
           {messages.map((msg) => (
             <div key={msg.id} style={{ ...S.bubble, ...(msg.is_mine ? S.mine : S.theirs) }}>

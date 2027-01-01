@@ -84,7 +84,9 @@ export default function DeliveryCourierCityTransfer() {
         }),
       });
       setMessage(
-        `Request #${data.id || ""} submitted. Your authorized city stays ${currentCityName} until the CEO decides.`
+        tr("ui.request_id_submitted_your_authorized_city_stays_city_until_t", "Request #{{id}} submitted. Your authorized city stays {{city}} until the CEO decides.")
+          .replace("{{id}}", String(data.id || ""))
+          .replace("{{city}}", String(currentCityName))
       );
       setReason("");
       setToCityId("");
@@ -98,7 +100,7 @@ export default function DeliveryCourierCityTransfer() {
   if (loading) {
     return (
       <div className="delivery-uber-card">
-        <p>Loading city transfer…</p>
+        <p>{tr("ui.loading_city_transfer", "Loading city transfer…")}</p>
       </div>
     );
   }
@@ -107,11 +109,10 @@ export default function DeliveryCourierCityTransfer() {
     <div className="delivery-uber-card" data-testid="courier-city-transfer">
       <h2>{tr("ui.change_working_city", "Change working city")}</h2>
       <p>
-        Your registered city is your authorized delivery area. To work elsewhere, submit a request
-        for CEO approval. Pending requests do not change where you receive deliveries.
+        {tr("ui.your_registered_city_is_your_authorized_delivery_area_to_work", "Your registered city is your authorized delivery area. To work elsewhere, submit a request for CEO approval. Pending requests do not change where you receive deliveries.")}
       </p>
       <p>
-        Only Mauritania’s principal regional cities can be selected.
+        {tr("ui.only_mauritania_s_principal_regional_cities_can_be_selected", "Only Mauritania’s principal regional cities can be selected.")}
       </p>
       <p>
         <strong>{tr("ui.current_authorized_city", "Current authorized city:")}</strong> {currentCityName}
@@ -123,7 +124,7 @@ export default function DeliveryCourierCityTransfer() {
             onChange={(e) => setToCityId(e.target.value)}
             disabled={busy}
           >
-            <option value="">Select city…</option>
+            <option value="">{tr("ui.select_city", "Select city…")}</option>
             {cityOptions
               .filter((opt) => opt.disabled)
               .map((opt) => (
@@ -148,7 +149,7 @@ export default function DeliveryCourierCityTransfer() {
           />
         </label>
         <button type="submit" className="delivery-uber__btn" disabled={busy}>
-          {busy ? "Submitting…" : "Submit city transfer request"}
+          {busy ? tr("ui.submitting", "Submitting…") : tr("ui.submit_city_transfer_request", "Submit city transfer request")}
         </button>
       </form>
       {message ? <p className="delivery-uber-trip__notes">{message}</p> : null}

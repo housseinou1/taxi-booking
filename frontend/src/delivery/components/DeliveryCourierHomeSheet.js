@@ -109,7 +109,7 @@ export default function DeliveryCourierHomeSheet({
         </button>
       </div>
 
-      {loading ? <p className="cce-empty cce-empty--loading">Loading deliveries…</p> : null}
+      {loading ? <p className="cce-empty cce-empty--loading">{tr("ui.loading_deliveries_2", "Loading deliveries…")}</p> : null}
 
       {!loading && tab === "requests" ? (
         <>

@@ -76,8 +76,8 @@ export default function EmployeeCertificateVerifyPage() {
           Y
         </span>
         <div>
-          <h1 className="acad-verify__title">YALA Technologies – Mauritania</h1>
-          <p className="acad-verify__subtitle">Employee Certificate Verification</p>
+          <h1 className="acad-verify__title">{tr("ui.yala_technologies_mauritania", "YALA Technologies – Mauritania")}</h1>
+          <p className="acad-verify__subtitle">{tr("ui.employee_certificate_verification", "Employee Certificate Verification")}</p>
         </div>
       </header>
 
@@ -119,27 +119,27 @@ export default function EmployeeCertificateVerifyPage() {
           {result.status !== "not_found" ? (
             <dl className="acad-verify__details">
               <div>
-                <dt>Recipient</dt>
+                <dt>{tr("ui.recipient", "Recipient")}</dt>
                 <dd>{result.recipient_name}</dd>
               </div>
               <div>
-                <dt>Recognition</dt>
+                <dt>{tr("ui.recognition", "Recognition")}</dt>
                 <dd>{result.category_label}</dd>
               </div>
               <div>
-                <dt>Position</dt>
+                <dt>{tr("ui.position", "Position")}</dt>
                 <dd>{result.position}</dd>
               </div>
               <div>
-                <dt>Department</dt>
+                <dt>{tr("ui.department", "Department")}</dt>
                 <dd>{result.department}</dd>
               </div>
               <div>
-                <dt>Certificate number</dt>
+                <dt>{tr("ui.certificate_number", "Certificate number")}</dt>
                 <dd>{result.certificate_number}</dd>
               </div>
               <div>
-                <dt>Issue date</dt>
+                <dt>{tr("ui.issue_date", "Issue date")}</dt>
                 <dd>{result.issue_date}</dd>
               </div>
             </dl>

@@ -266,9 +266,9 @@ export function DeliveryCard({ delivery, children }) {
       <DeliveryStatus status={delivery.status} />
       <DeliveryRoute delivery={delivery} />
       <div className="delivery-metrics">
-        <span><strong>{delivery.fare} MRU</strong> fare</span>
-        <span><strong>{delivery.distance_km} km</strong> distance</span>
-        <span><strong>{delivery.recipient_name}</strong> recipient</span>
+        <span><strong>{delivery.fare} MRU</strong>{tr("ui.fare", "fare")}</span>
+        <span><strong>{delivery.distance_km} km</strong>{tr("ui.distance_2", "distance")}</span>
+        <span><strong>{delivery.recipient_name}</strong>{tr("ui.recipient_2", "recipient")}</span>
       </div>
       {delivery.package_description && <p className="delivery-panel-copy">{delivery.package_description}</p>}
       {children}

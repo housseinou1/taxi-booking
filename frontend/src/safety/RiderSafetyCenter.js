@@ -286,7 +286,7 @@ export default function RiderSafetyCenter({ activeRide: activeRideProp, onBack }
           <div className="rider-safety-center__links">
             {MARKET.emergencyNumbers.map((item) => (
               <a key={item.number} href={`tel:${item.number}`} className="rider-safety-center__link">
-                <strong>{item.label}</strong>
+                <strong>{tr(item.labelKey, item.label)}</strong>
                 <span>{item.number}</span>
               </a>
             ))}
@@ -308,7 +308,7 @@ export default function RiderSafetyCenter({ activeRide: activeRideProp, onBack }
         </section>
 
         <section className="rider-safety-center__card">
-          <h3>Report safety incident</h3>
+          <h3>{tr("ui.report_safety_incident", "Report safety incident")}</h3>
           <form className="rider-safety-center__report" onSubmit={submitIncidentReport}>
             <div className="rider-safety-center__categories">
               {RIDER_INCIDENT_CATEGORIES.map((category) => (
@@ -336,9 +336,9 @@ export default function RiderSafetyCenter({ activeRide: activeRideProp, onBack }
         </section>
 
         <section className="rider-safety-center__card">
-          <h3>Your safety reports</h3>
+          <h3>{tr("ui.your_safety_reports", "Your safety reports")}</h3>
           {incidents.length === 0 ? (
-            <p className="rider-safety-center__empty">No safety reports yet.</p>
+            <p className="rider-safety-center__empty">{tr("ui.no_safety_reports_yet", "No safety reports yet.")}</p>
           ) : (
             <div className="rider-safety-center__incidents">
               {incidents.slice(0, 8).map((item) => (

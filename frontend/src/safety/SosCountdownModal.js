@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./SosCountdownModal.css";
+import { tr } from "../i18nText";
 
 const DEFAULT_SECONDS = 5;
 
@@ -50,8 +51,8 @@ export default function SosCountdownModal({
   return createPortal(
     <div className="sos-countdown" role="alertdialog" aria-labelledby="sos-countdown-title">
       <div className="sos-countdown__card">
-        <span className="sos-countdown__eyebrow">Emergency SOS</span>
-        <h2 id="sos-countdown-title">Send emergency alert?</h2>
+        <span className="sos-countdown__eyebrow">{tr("ui.emergency_sos", "Emergency SOS")}</span>
+        <h2 id="sos-countdown-title">{tr("ui.send_emergency_alert", "Send emergency alert?")}</h2>
         <p>
           Yala operations will be notified with your ride ID and GPS location. Call local emergency
           services if you are in immediate danger.

@@ -4,10 +4,10 @@ import { navigateInApp } from "../navigation/inAppNavigation";
 import { tr } from "../i18nText";
 
 const TABS = [
-  { key: "dashboard", label: "Home", path: "/driver", icon: "home" },
-  { key: "earnings", label: "Earnings", path: "/driver/earnings", icon: "earnings" },
-  { key: "history", label: "History", path: "/driver/history", icon: "history" },
-  { key: "profile", label: "Profile", path: "/driver/profile", icon: "profile" },
+  { key: "dashboard", labelKey: "ui.home", label: "Home", path: "/driver", icon: "home" },
+  { key: "earnings", labelKey: "dashboard.earnings", label: "Earnings", path: "/driver/earnings", icon: "earnings" },
+  { key: "history", labelKey: "ui.history", label: "History", path: "/driver/history", icon: "history" },
+  { key: "profile", labelKey: "ui.profile", label: "Profile", path: "/driver/profile", icon: "profile" },
 ];
 
 function getActiveTab(pathname) {
@@ -34,13 +34,13 @@ export default function DriverNavigation() {
             type="button"
             className="yds-bottom-nav__item"
             aria-current={isActive ? "page" : undefined}
-            aria-label={tab.label}
+            aria-label={tr(tab.labelKey, tab.label)}
             onClick={() => {
               if (currentPath !== tab.path) navigateInApp(tab.path);
             }}
           >
             <Icon name={tab.icon} size={22} />
-            <span>{tab.label}</span>
+            <span>{tr(tab.labelKey, tab.label)}</span>
           </button>
         );
       })}

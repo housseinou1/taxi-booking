@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 
 import { MARKET } from "../marketConfig";
 import "./privacyPolicy.css";
+import { tr } from "../i18nText";
 
 /**
  * Public Privacy Policy for Yala Technologies.
@@ -72,8 +73,8 @@ export default function PrivacyPolicy() {
 
       <main className="yala-privacy__main">
         <article className="yala-privacy__card">
-          <p className="yala-privacy__eyebrow">Public legal document</p>
-          <h1 className="yala-privacy__title">Privacy Policy</h1>
+          <p className="yala-privacy__eyebrow">{tr("ui.public_legal_document", "Public legal document")}</p>
+          <h1 className="yala-privacy__title">{tr("ui.privacy_policy", "Privacy Policy")}</h1>
           <p className="yala-privacy__meta">
             Effective date: {POLICY_UPDATED} · Applies to the Yala Rider, Yala
             Driver, and Yala Delivery applications for Android
@@ -89,7 +90,7 @@ export default function PrivacyPolicy() {
 
           <div className="yala-privacy__sections">
             <section className="yala-privacy__section">
-              <h2>Information We Collect</h2>
+              <h2>{tr("ui.information_we_collect", "Information We Collect")}</h2>
               <ul>
                 <li>
                   <strong>Personal information:</strong> Name, phone number, email
@@ -122,7 +123,7 @@ export default function PrivacyPolicy() {
             </section>
 
             <section className="yala-privacy__section">
-              <h2>How We Use Your Information</h2>
+              <h2>{tr("ui.how_we_use_your_information", "How We Use Your Information")}</h2>
               <ul>
                 <li>
                   <strong>Ride matching:</strong> Connecting riders with nearby
@@ -153,7 +154,7 @@ export default function PrivacyPolicy() {
             </section>
 
             <section className="yala-privacy__section yala-privacy__section--wide">
-              <h2>Location and Background Location</h2>
+              <h2>{tr("ui.location_and_background_location", "Location and Background Location")}</h2>
               <p>
                 Yala Rider uses your location only while the app is open, to show
                 nearby drivers, set your pickup point, and follow your trip. Yala
@@ -174,7 +175,7 @@ export default function PrivacyPolicy() {
             </section>
 
             <section className="yala-privacy__section">
-              <h2>Data Sharing</h2>
+              <h2>{tr("ui.data_sharing", "Data Sharing")}</h2>
               <ul>
                 <li>
                   <strong>Riders see:</strong> Driver name, photo, vehicle details,
@@ -190,14 +191,14 @@ export default function PrivacyPolicy() {
                   payments
                 </li>
                 <li>
-                  <strong>We do not sell</strong> your personal data to third
+                  <strong>{tr("ui.we_do_not_sell", "We do not sell")}</strong> your personal data to third
                   parties for advertising or marketing purposes
                 </li>
               </ul>
             </section>
 
             <section className="yala-privacy__section">
-              <h2>Data Retention</h2>
+              <h2>{tr("ui.data_retention", "Data Retention")}</h2>
               <p>
                 We retain your account data for as long as your account is active.
                 Ride history and payment records are kept for 3 years for
@@ -208,7 +209,7 @@ export default function PrivacyPolicy() {
             </section>
 
             <section className="yala-privacy__section">
-              <h2>Your Rights</h2>
+              <h2>{tr("ui.your_rights", "Your Rights")}</h2>
               <ul>
                 <li>
                   <strong>Access:</strong> Request a copy of all personal data we
@@ -234,7 +235,7 @@ export default function PrivacyPolicy() {
             </section>
 
             <section className="yala-privacy__section">
-              <h2>Account Deletion</h2>
+              <h2>{tr("ui.account_deletion", "Account Deletion")}</h2>
               <p>
                 You can request deletion of your Yala account at any time by
                 visiting{" "}
@@ -247,7 +248,7 @@ export default function PrivacyPolicy() {
             </section>
 
             <section className="yala-privacy__section">
-              <h2>Security</h2>
+              <h2>{tr("ui.security", "Security")}</h2>
               <p>
                 We protect your information with encryption in transit, secure
                 storage of access credentials on your device, and role-based access
@@ -259,7 +260,7 @@ export default function PrivacyPolicy() {
             </section>
 
             <section className="yala-privacy__section">
-              <h2>Children</h2>
+              <h2>{tr("ui.children", "Children")}</h2>
               <p>
                 The Yala applications are intended for adults. We do not knowingly
                 collect personal information from children, and accounts found to
@@ -268,7 +269,7 @@ export default function PrivacyPolicy() {
             </section>
 
             <section className="yala-privacy__section">
-              <h2>Changes to This Privacy Policy</h2>
+              <h2>{tr("ui.changes_to_this_privacy_policy", "Changes to This Privacy Policy")}</h2>
               <p>
                 We may update this policy as the service evolves or as the law
                 requires. Material changes are announced in the applications, and
@@ -277,7 +278,7 @@ export default function PrivacyPolicy() {
             </section>
 
             <section className="yala-privacy__section">
-              <h2>Contact Us</h2>
+              <h2>{tr("ui.contact_us", "Contact Us")}</h2>
               <p>
                 For privacy questions, data requests, or concerns, contact us at:
               </p>
@@ -288,7 +289,7 @@ export default function PrivacyPolicy() {
                 <li>Support: {SUPPORT_SITE}</li>
                 <li>
                   Account deletion:{" "}
-                  <a href={ACCOUNT_DELETION_URL}>Request account deletion</a>
+                  <a href={ACCOUNT_DELETION_URL}>{tr("ui.request_account_deletion", "Request account deletion")}</a>
                 </li>
                 <li>Phone: {MARKET.phonePrefix}45000001</li>
               </ul>

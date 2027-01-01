@@ -381,7 +381,7 @@ const LazyDriverWallet = React.lazy(() => import("./driver/DriverWallet"));
 const LazyDriverNotificationsPage = React.lazy(() => import("./driver/DriverNotificationsPage"));
 
 const driverPageFallback = (
-  <div className="driver-shell-loading">Loading...</div>
+  <div className="driver-shell-loading">{tr("ui.loading", "Loading...")}</div>
 );
 
 function wrapDriverSecondaryPage(title, node, { backTo = "/driver", withProvider = true } = {}) {
@@ -1230,7 +1230,7 @@ function App() {
 
   if (page === "rider-profile") {
     return withInstall(
-      <RiderShell title="Profile" backTo="/rider-dashboard">
+      <RiderShell title={tr("ui.shell_profile", "Profile")} backTo="/rider-dashboard">
         <RiderProfilePage />
       </RiderShell>
     );
@@ -1238,7 +1238,7 @@ function App() {
 
   if (page === "rider-profile-edit") {
     return withInstall(
-      <RiderShell title="Personal information" backTo="/rider-profile">
+      <RiderShell title={tr("ui.shell_personal_information", "Personal information")} backTo="/rider-profile">
         <RiderProfileEditPage />
       </RiderShell>
     );
@@ -1246,7 +1246,7 @@ function App() {
 
   if (page === "rider-ride-history") {
     return withInstall(
-      <RiderShell title="Trip history" backTo="/rider-dashboard">
+      <RiderShell title={tr("ui.shell_trip_history", "Trip history")} backTo="/rider-dashboard">
         <RiderRideHistory />
       </RiderShell>
     );
@@ -1254,7 +1254,7 @@ function App() {
 
   if (page === "rider-reviews") {
     return withInstall(
-      <RiderShell title="Your reviews" backTo="/rider-dashboard">
+      <RiderShell title={tr("ui.shell_your_reviews", "Your reviews")} backTo="/rider-dashboard">
         <RiderReviews />
       </RiderShell>
     );
@@ -1262,7 +1262,7 @@ function App() {
 
   if (page === "saved-places") {
     return withInstall(
-      <RiderShell title="Saved places" backTo="/rider-dashboard">
+      <RiderShell title={tr("ui.shell_saved_places", "Saved places")} backTo="/rider-dashboard">
         <SavedPlaces />
       </RiderShell>
     );
@@ -2090,10 +2090,10 @@ function App() {
 
   if (page === "payment-setup") {
     return withInstall(
-      <RiderShell title="Payment setup" backTo="/rider-dashboard">
+      <RiderShell title={tr("ui.shell_payment_setup", "Payment setup")} backTo="/rider-dashboard">
         <div style={setupPageStyle}>
           <div style={setupCardStyle}>
-            <h1 style={setupTitleStyle}>Add your payment method</h1>
+            <h1 style={setupTitleStyle}>{tr("ui.add_your_payment_method", "Add your payment method")}</h1>
 
             <p style={setupSubtitleStyle}>
               Add Card, Bank Account, Bankily, Masravi, Seddad, or Cash before
@@ -2212,7 +2212,7 @@ function App() {
   }
 
   if (page === "driver-code") {
-    return withInstall(wrapDriverSecondaryPage("Driver Code", <LazyDriverCodePage />));
+    return withInstall(wrapDriverSecondaryPage(tr("ui.shell_driver_code", "Driver Code"), <LazyDriverCodePage />));
   }
 
   if (page === "driver-profile-edit") {
@@ -2224,43 +2224,43 @@ function App() {
   }
 
   if (page === "driver-earnings") {
-    return withInstall(wrapDriverSecondaryPage("Earnings", <LazyDriverEarnings />));
+    return withInstall(wrapDriverSecondaryPage(tr("ui.shell_earnings", "Earnings"), <LazyDriverEarnings />));
   }
 
   if (page === "driver-wallet") {
-    return withInstall(wrapDriverSecondaryPage("Driver Wallet", <LazyDriverWallet />));
+    return withInstall(wrapDriverSecondaryPage(tr("ui.shell_driver_wallet", "Driver Wallet"), <LazyDriverWallet />));
   }
 
   if (page === "driver-wallet-withdraw") {
     return withInstall(
-      wrapDriverSecondaryPage("Cash Out", <LazyDriverWallet withdrawMode />, {
+      wrapDriverSecondaryPage(tr("ui.shell_cash_out", "Cash Out"), <LazyDriverWallet withdrawMode />, {
         backTo: "/driver/wallet",
       })
     );
   }
 
   if (page === "driver-hall-of-fame") {
-    return withInstall(wrapDriverSecondaryPage("Hall of Fame", <LazyDriverHallOfFame />));
+    return withInstall(wrapDriverSecondaryPage(tr("ui.shell_hall_of_fame", "Hall of Fame"), <LazyDriverHallOfFame />));
   }
 
   if (page === "driver-feedback") {
-    return withInstall(wrapDriverSecondaryPage("Ratings", <LazyDriverFeedback />));
+    return withInstall(wrapDriverSecondaryPage(tr("ui.shell_ratings", "Ratings"), <LazyDriverFeedback />));
   }
 
   if (page === "driver-support") {
-    return withInstall(wrapDriverSecondaryPage("Help", <LazyDriverSupport />));
+    return withInstall(wrapDriverSecondaryPage(tr("ui.shell_help", "Help"), <LazyDriverSupport />));
   }
 
   if (page === "driver-achievements") {
-    return withInstall(wrapDriverSecondaryPage("Achievements", <LazyDriverAchievements />));
+    return withInstall(wrapDriverSecondaryPage(tr("ui.shell_achievements", "Achievements"), <LazyDriverAchievements />));
   }
 
   if (page === "driver-history") {
-    return withInstall(wrapDriverSecondaryPage("Ride History", <LazyDriverRideHistory />));
+    return withInstall(wrapDriverSecondaryPage(tr("ui.shell_ride_history", "Ride History"), <LazyDriverRideHistory />));
   }
 
   if (page === "driver-notifications") {
-    return withInstall(wrapDriverSecondaryPage("Notifications", <LazyDriverNotificationsPage />));
+    return withInstall(wrapDriverSecondaryPage(tr("ui.shell_notifications", "Notifications"), <LazyDriverNotificationsPage />));
   }
 
   if (page === "driver-profile") {
@@ -2341,7 +2341,7 @@ function App() {
         <div className="admin-module-layout">
           <p>
             No dedicated screen is registered for <code>{currentPath}</code>. Open the{" "}
-            <a href="/admin">admin home</a> or use the top navigation.
+            <a href="/admin">{tr("ui.admin_home", "admin home")}</a> or use the top navigation.
           </p>
         </div>
       </AdminShellPage>
@@ -2354,10 +2354,10 @@ function App() {
       return null;
     }
     if (getAppType() === "driver") {
-      return withInstall(wrapDriverSecondaryPage("Settings", <LazyDriverSettings />));
+      return withInstall(wrapDriverSecondaryPage(tr("ui.shell_settings", "Settings"), <LazyDriverSettings />));
     }
     return withInstall(
-      <RiderShell title="Settings" backTo="/rider-dashboard">
+      <RiderShell title={tr("ui.shell_settings", "Settings")} backTo="/rider-dashboard">
         <SettingsPageView riderMode onLogout={logout} />
       </RiderShell>
     );
@@ -2368,7 +2368,7 @@ function App() {
       return withInstall(<DeliveryCourierSupport />);
     }
     return withInstall(
-      <RiderShell title="Help" backTo="/rider-dashboard">
+      <RiderShell title={tr("ui.shell_help", "Help")} backTo="/rider-dashboard">
         <SupportCenter variant="rider" />
       </RiderShell>
     );
@@ -2376,7 +2376,7 @@ function App() {
 
   if (page === "services") {
     return withInstall(
-      <RiderShell title="Services" backTo="/rider-dashboard">
+      <RiderShell title={tr("ui.shell_services", "Services")} backTo="/rider-dashboard">
         <LaunchServices embedded />
       </RiderShell>
     );
@@ -2619,7 +2619,7 @@ function StartupRetryScreen({ reason, actionHref = "/login", actionLabel = "Open
         <h1 style={startupRetryTitleStyle}>{MARKET.brandName}</h1>
         <p style={startupRetryTextStyle}>{message}</p>
         {(reason === "timeout" || reason === "network") && (
-          <p style={startupRetryHintStyle}>Your session is still saved on this device.</p>
+          <p style={startupRetryHintStyle}>{tr("ui.your_session_is_still_saved_on_this_device", "Your session is still saved on this device.")}</p>
         )}
         <button
           type="button"
@@ -3014,7 +3014,7 @@ function PhoneMockup() {
       <div className="sx-mini-phone sx-mini-driver">
         <span>{t("common.driver")}</span>
         <strong>7,278 MRU</strong>
-        <small>Today online</small>
+        <small>{tr("ui.today_online", "Today online")}</small>
         <div className="sx-mini-bars">
           <i />
           <i />
@@ -3026,7 +3026,7 @@ function PhoneMockup() {
       <div className="sx-phone">
         <div className="sx-phone-top">
           <span>9:41</span>
-          <strong>Online</strong>
+          <strong>{tr("ui.online", "Online")}</strong>
         </div>
         <div className="sx-map-preview">
           <div className="sx-road sx-road-one" />
@@ -3040,9 +3040,9 @@ function PhoneMockup() {
         <div className="sx-phone-sheet">
           <span className="sx-sheet-handle" />
           <strong>3 min pickup</strong>
-          <p>Arafat to Tevragh Zeina</p>
+          <p>{tr("ui.arafat_to_tevragh_zeina", "Arafat to Tevragh Zeina")}</p>
           <div className="sx-fare-row">
-            <span>Regular</span>
+            <span>{tr("ui.regular", "Regular")}</span>
             <strong>330 MRU</strong>
           </div>
           <button onClick={() => (window.location.href = "/rider-dashboard")}>
@@ -3053,8 +3053,8 @@ function PhoneMockup() {
 
       <div className="sx-mini-phone sx-mini-admin">
         <span>{t("common.admin")}</span>
-        <strong>Live ops</strong>
-        <small>Approve drivers, monitor rides</small>
+        <strong>{tr("ui.live_ops", "Live ops")}</strong>
+        <small>{tr("ui.approve_drivers_monitor_rides", "Approve drivers, monitor rides")}</small>
         <div className="sx-mini-status">
           <i />
           <i />
@@ -4274,8 +4274,8 @@ function SettingsPage({ logout }) {
 
       <section className="settings-hero">
         <div>
-          <span className="settings-kicker">Account center</span>
-          <h1>Settings</h1>
+          <span className="settings-kicker">{tr("ui.account_center", "Account center")}</span>
+          <h1>{tr("ui.settings", "Settings")}</h1>
           <p>
             Manage your Yala profile, language, safety, notifications, payments,
             privacy, and support preferences from one professional control center.
@@ -4293,14 +4293,14 @@ function SettingsPage({ logout }) {
       <section className="settings-grid">
         <article className="settings-panel settings-control-panel">
           <div className="settings-panel-heading">
-            <span>Preferences</span>
-            <h2>App experience</h2>
+            <span>{tr("ui.preferences", "Preferences")}</span>
+            <h2>{tr("ui.app_experience", "App experience")}</h2>
           </div>
 
           <div className="settings-control">
             <div>
-              <strong>Language</strong>
-              <span>Choose the language used in the app.</span>
+              <strong>{tr("ui.language", "Language")}</strong>
+              <span>{tr("ui.choose_the_language_used_in_the_app", "Choose the language used in the app.")}</span>
             </div>
             <div className="settings-segmented">
               {["English", "French", "Arabic"].map((item) => (
@@ -4317,8 +4317,8 @@ function SettingsPage({ logout }) {
 
           <div className="settings-control">
             <div>
-              <strong>Theme</strong>
-              <span>Switch between a bright or dark app style.</span>
+              <strong>{tr("ui.theme", "Theme")}</strong>
+              <span>{tr("ui.switch_between_a_bright_or_dark_app_style", "Switch between a bright or dark app style.")}</span>
             </div>
             <div className="settings-segmented compact">
               {["Light", "Dark"].map((item) => (
@@ -4335,8 +4335,8 @@ function SettingsPage({ logout }) {
 
           <div className="settings-control">
             <div>
-              <strong>Notifications</strong>
-              <span>Ride requests, trip updates, payments, and support alerts.</span>
+              <strong>{tr("ui.notifications", "Notifications")}</strong>
+              <span>{tr("ui.ride_requests_trip_updates_payments_and_support_alerts", "Ride requests, trip updates, payments, and support alerts.")}</span>
             </div>
             <button
               className={`settings-toggle ${notificationsEnabled ? "on" : ""}`}
@@ -4350,8 +4350,8 @@ function SettingsPage({ logout }) {
 
         <article className="settings-panel">
           <div className="settings-panel-heading">
-            <span>Quick access</span>
-            <h2>Manage account</h2>
+            <span>{tr("ui.quick_access", "Quick access")}</span>
+            <h2>{tr("ui.manage_account", "Manage account")}</h2>
           </div>
           <div className="settings-list">
             {settingsOptions.map((item) => (
@@ -4370,8 +4370,8 @@ function SettingsPage({ logout }) {
       <section className="settings-emergency">
         <div>
           <span className="settings-kicker">Safety & Emergency</span>
-          <h2>Fast help when it matters.</h2>
-          <p>Emergency numbers stay close for riders, drivers, and admin operations.</p>
+          <h2>{tr("ui.fast_help_when_it_matters", "Fast help when it matters.")}</h2>
+          <p>{tr("ui.emergency_numbers_stay_close_for_riders_drivers_and_admin_op", "Emergency numbers stay close for riders, drivers, and admin operations.")}</p>
         </div>
         <div className="settings-emergency-links">
           {MARKET.emergencyNumbers.map((item) => (
@@ -4385,10 +4385,10 @@ function SettingsPage({ logout }) {
 
       <section className="settings-logout-panel">
         <div>
-          <strong>Logout</strong>
-          <span>Sign out from this device and return to the landing page.</span>
+          <strong>{tr("ui.logout", "Logout")}</strong>
+          <span>{tr("ui.sign_out_from_this_device_and_return_to_the_landing_page", "Sign out from this device and return to the landing page.")}</span>
         </div>
-        <button onClick={logout}>Log out</button>
+        <button onClick={logout}>{tr("ui.log_out", "Log out")}</button>
         <button
           type="button"
           onClick={async () => {
@@ -5087,7 +5087,7 @@ function TopBar({ title, goHome, logout, minimalActions = false, menuMode = "aut
         <div style={safetyDropdownStyle}>
           <div style={safetyHeaderStyle}>
             <strong>{t("settings.emergency")}</strong>
-            <span>Tap a number to call</span>
+            <span>{tr("ui.tap_a_number_to_call", "Tap a number to call")}</span>
           </div>
 
           {MARKET.emergencyNumbers.map((item) => (
@@ -5169,7 +5169,7 @@ function TopBar({ title, goHome, logout, minimalActions = false, menuMode = "aut
           <BrandLogo />
           <div>
             <h2 style={topTitleStyle}>{title}</h2>
-            <span style={topSubtitleStyle}>Mauritania mobility platform</span>
+            <span style={topSubtitleStyle}>{tr("ui.mauritania_mobility_platform", "Mauritania mobility platform")}</span>
           </div>
         </div>
       </div>

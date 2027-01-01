@@ -244,7 +244,7 @@ export default function ActionPanel({ onRideAction, onError, driverPosition = nu
       )}
 
       {activeRide?.status === "driver_arrived" && pinVerified && (
-        <div style={pickupPinHelpStyle}>PIN verified — tap Start Ride when ready.</div>
+        <div style={pickupPinHelpStyle}>{tr("ui.pin_verified_tap_start_ride_when_ready", "PIN verified — tap Start Ride when ready.")}</div>
       )}
 
       <div style={panelContentStyle}>

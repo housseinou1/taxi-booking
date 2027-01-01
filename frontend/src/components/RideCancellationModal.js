@@ -200,7 +200,7 @@ export default function RideCancellationModal({
         onClick={(event) => event.stopPropagation()}
       >
         <span className="ride-cancel-eyebrow">Ride #{ride?.id}</span>
-        <h2>Cancel this ride?</h2>
+        <h2>{tr("ui.cancel_this_ride", "Cancel this ride?")}</h2>
         <p>Select a reason:</p>
         <div className={`ride-cancel-fee${selectedNoShow && noShowGate?.unlocked ? " is-waived" : ""}`}>
           {fee}
@@ -208,7 +208,7 @@ export default function RideCancellationModal({
 
         {role === "driver" && noShowGate ? (
           <div className={`ride-cancel-gate${noShowGate.unlocked ? " ride-cancel-gate--unlocked" : ""}`} aria-live="polite">
-            <div className="ride-cancel-gate__title">Rider no-show checklist</div>
+            <div className="ride-cancel-gate__title">{tr("ui.rider_no_show_checklist", "Rider no-show checklist")}</div>
             <ul className="ride-cancel-gate__list">
               <li className={noShowGate.statusOk ? "is-done" : ""}>
                 Arrived at pickup {noShowGate.statusOk ? "✓" : ""}
@@ -281,7 +281,7 @@ export default function RideCancellationModal({
                 <span className="ride-cancel-reason__label">
                   {item}
                   {isNoShow ? (
-                    <span className="ride-cancel-reason__tag">No-show</span>
+                    <span className="ride-cancel-reason__tag">{tr("ui.no_show", "No-show")}</span>
                   ) : null}
                 </span>
                 {disabled ? (
@@ -300,7 +300,7 @@ export default function RideCancellationModal({
 
         {isOther ? (
           <div className="ride-cancel-other">
-            <label htmlFor="ride-cancel-other-details">Tell us the reason</label>
+            <label htmlFor="ride-cancel-other-details">{tr("ui.tell_us_the_reason", "Tell us the reason")}</label>
             <textarea
               id="ride-cancel-other-details"
               value={reasonDetails}

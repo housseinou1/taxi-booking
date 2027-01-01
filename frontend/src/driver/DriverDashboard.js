@@ -378,7 +378,7 @@ export default function DriverDashboard() {
         <div style={mauritaniaAccentBarStyle} />
         <div style={gpsErrorCardStyle}>
           <div style={gpsErrorIconStyle}>📍</div>
-          <h2 style={gpsErrorTitleStyle}>GPS Unavailable</h2>
+          <h2 style={gpsErrorTitleStyle}>{tr("ui.gps_unavailable_2", "GPS Unavailable")}</h2>
           <p style={gpsErrorTextStyle}>
             Location access is required to use the Yala Driver App.
             Please enable location services in your device settings to

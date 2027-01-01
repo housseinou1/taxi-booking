@@ -165,11 +165,11 @@ export default function AmbassadorDashboard() {
         </div>
         {qr ? <div className="ambassador__qr" dangerouslySetInnerHTML={{ __html: qr }} /> : null}
         <div className="ambassador__share">
-          <button type="button" onClick={() => share("whatsapp")}>WhatsApp</button>
-          <button type="button" onClick={() => share("facebook")}>Facebook</button>
+          <button type="button" onClick={() => share("whatsapp")}>{tr("ui.whatsapp", "WhatsApp")}</button>
+          <button type="button" onClick={() => share("facebook")}>{tr("ui.facebook", "Facebook")}</button>
           <button type="button" onClick={() => share("sms")}>SMS</button>
-          <button type="button" onClick={() => share("email")}>Email</button>
-          <button type="button" onClick={() => share("copy")}>Copy link</button>
+          <button type="button" onClick={() => share("email")}>{tr("ui.email", "Email")}</button>
+          <button type="button" onClick={() => share("copy")}>{tr("ui.copy_link", "Copy link")}</button>
           <button type="button" onClick={() => share("native")}>{copy.share}</button>
         </div>
       </section>
@@ -200,9 +200,9 @@ export default function AmbassadorDashboard() {
         <strong>{copy.withdraw}</strong>
         <label>{copy.method}
           <select value={form.method} onChange={(event) => setForm({ ...form, method: event.target.value })}>
-            <option value="bankily">Bankily</option>
-            <option value="masrvi">Masrvi</option>
-            <option value="sedad">Sedad (manual payout)</option>
+            <option value="bankily">{tr("ui.bankily", "Bankily")}</option>
+            <option value="masrvi">{tr("ui.masrvi", "Masrvi")}</option>
+            <option value="sedad">{tr("ui.sedad_manual_payout", "Sedad (manual payout)")}</option>
           </select>
         </label>
         <label>{copy.destination}

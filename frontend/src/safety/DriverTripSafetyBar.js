@@ -2,6 +2,7 @@ import React from "react";
 
 import { navigateInApp } from "../navigation/inAppNavigation";
 import "./DriverTripSafetyBar.css";
+import { tr } from "../i18nText";
 
 export default function DriverTripSafetyBar({
   ride,
@@ -26,26 +27,26 @@ export default function DriverTripSafetyBar({
   return (
     <section className={`driver-trip-safety${compact ? " driver-trip-safety--compact" : ""}`}>
       <div className="driver-trip-safety__header">
-        <span className="driver-trip-safety__badge">Active trip safety</span>
+        <span className="driver-trip-safety__badge">{tr("ui.active_trip_safety", "Active trip safety")}</span>
         <span className="driver-trip-safety__gps">GPS ± {accuracyLabel}</span>
       </div>
       <div className="driver-trip-safety__grid">
         <div>
-          <span className="driver-trip-safety__label">Passenger</span>
+          <span className="driver-trip-safety__label">{tr("ui.passenger", "Passenger")}</span>
           <strong>{riderName}</strong>
         </div>
         <div>
-          <span className="driver-trip-safety__label">Trip</span>
+          <span className="driver-trip-safety__label">{tr("ui.trip", "Trip")}</span>
           <strong>#{rideId}</strong>
         </div>
       </div>
       <div className="driver-trip-safety__route">
         <div>
-          <span className="driver-trip-safety__label">Pickup</span>
+          <span className="driver-trip-safety__label">{tr("ui.pickup", "Pickup")}</span>
           <p>{pickup}</p>
         </div>
         <div>
-          <span className="driver-trip-safety__label">Destination</span>
+          <span className="driver-trip-safety__label">{tr("ui.destination", "Destination")}</span>
           <p>{destination}</p>
         </div>
       </div>

@@ -112,7 +112,7 @@ export default function DeliveryRequestScreen({
         </button>
         <div>
           <h2>{t("delivery.home.reviewDelivery", "Delivery details")}</h2>
-          <p>{categoryMeta.description}</p>
+          <p>{tr(`ui.delivery_cat_${categoryMeta.key}_desc`, categoryMeta.description)}</p>
         </div>
       </div>
 

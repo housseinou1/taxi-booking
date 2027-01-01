@@ -8,9 +8,14 @@
  * Accept on a stale offer.
  */
 
-export const DRIVER_CITY_MISSING_MESSAGE =
-  "Your working city isn't set, so ride requests can't be offered to you. " +
-  "Contact YALA support to have your operating city assigned.";
+import { tr } from "../i18nText";
+
+export function getDriverCityMissingMessage() {
+  return tr(
+    "ui.driver_city_missing_banner",
+    "Your working city isn't set, so ride requests can't be offered to you. Contact YALA support to have your operating city assigned."
+  );
+}
 
 /**
  * True when the driver has no registered operating (working) city.

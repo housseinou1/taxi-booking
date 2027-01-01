@@ -1,4 +1,5 @@
 import React from "react";
+import { tr } from "../i18nText";
 import {
   GoogleMap,
   useJsApiLoader,
@@ -356,7 +357,7 @@ export default function GoogleTripMap({
   }
 
   if (!isLoaded) {
-    return <div style={{ ...missingMapStyle, ...style }}>Loading Google Map...</div>;
+    return <div style={{ ...missingMapStyle, ...style }}>{tr("ui.loading_google_map", "Loading Google Map...")}</div>;
   }
 
   const mapCenter = toLatLng(center) || { lat: 18.0735, lng: -15.9582 };

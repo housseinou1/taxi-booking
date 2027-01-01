@@ -163,7 +163,7 @@ export default function DeliveryAdminPanel({ embedded = false }) {
         <header className="delivery-admin-uber__header">
           <div>
             <h1>{tr("ui.yala_delivery_admin", "Yala Delivery Admin")}</h1>
-            <p>Operations dashboard · Revenue, couriers, merchants, and analytics</p>
+            <p>{tr("ui.operations_dashboard_revenue_couriers_merchants_and_analytic", "Operations dashboard · Revenue, couriers, merchants, and analytics")}</p>
           </div>
           <button type="button" className="delivery-admin-uber__back" onClick={() => (window.location.href = "/admin")}>{tr("ui.back_to_admin", "Back to admin")}</button>
         </header>

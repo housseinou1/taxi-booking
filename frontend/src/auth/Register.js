@@ -753,7 +753,7 @@ function Register() {
             disabled={citiesLoading}
           >
             <option value="">
-              {citiesLoading ? "Loading cities..." : "Select your city"}
+              {citiesLoading ? tr("ui.loading_cities", "Loading cities...") : tr("ui.select_your_city", "Select your city")}
             </option>
             {Object.entries(citiesByRegion).map(([regionName, regionCities]) => (
               <optgroup key={regionName} label={regionName}>

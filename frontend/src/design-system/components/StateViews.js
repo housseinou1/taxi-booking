@@ -6,11 +6,12 @@ import ErrorState from "./ErrorState";
 import OfflineState from "./OfflineState";
 import Skeleton from "./Skeleton";
 import Icon from "./Icon";
+import { tr } from "../../i18nText";
 
 export function LoadingSkeleton({ lines = 3, className, ...rest }) {
   return (
     <div className={cx("yds-loading-skeleton", className)} role="status" aria-live="polite" {...rest}>
-      <span className="yds-visually-hidden">Loading</span>
+      <span className="yds-visually-hidden">{tr("ui.loading_2", "Loading")}</span>
       {Array.from({ length: lines }).map((_, index) => (
         <Skeleton key={index} height={14} style={{ marginBottom: 10, width: `${90 - index * 10}%` }} />
       ))}

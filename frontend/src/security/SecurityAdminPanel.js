@@ -119,7 +119,7 @@ function LegalSignatureBlock({ signature, label = tr("ui.electronic_signature", 
     <div className="delivery-admin__doc-section">
       <strong>{label}</strong>
       {!signature.signature_complete ? (
-        <p className="delivery-admin__danger-text">Signature incomplete — cannot approve until signed.</p>
+        <p className="delivery-admin__danger-text">{tr("ui.signature_incomplete_cannot_approve_until_signed", "Signature incomplete — cannot approve until signed.")}</p>
       ) : null}
       {signature.requires_resign || (signature.terms_version && !signature.terms_version_current) ? (
         <p className="delivery-admin__danger-text">
@@ -541,7 +541,7 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = tr
 
       {tab === "legal" ? (
         <div className="delivery-admin__list">
-          {legalLoading ? <p>Loading compliance data…</p> : null}
+          {legalLoading ? <p>{tr("ui.loading_compliance_data", "Loading compliance data…")}</p> : null}
           <section className="delivery-admin__card">
             <h4>{tr("ui.current_legal_versions", "Current legal versions")}</h4>
             <p className="delivery-admin__muted">

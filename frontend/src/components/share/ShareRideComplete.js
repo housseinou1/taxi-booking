@@ -61,7 +61,7 @@ export default function ShareRideComplete({ rideId, fare, savings }) {
       <div style={styles.container}>
         <div style={styles.content}>
           <div style={styles.thankYouIcon}>🎉</div>
-          <h2 style={styles.thankYouTitle}>Thank you!</h2>
+          <h2 style={styles.thankYouTitle}>{tr("ui.thank_you", "Thank you!")}</h2>
           <p style={styles.thankYouText}>
             Your feedback helps improve Yala Share for everyone.
           </p>
@@ -75,29 +75,29 @@ export default function ShareRideComplete({ rideId, fare, savings }) {
       {/* Header */}
       <div style={styles.header}>
         <div style={styles.checkIcon}>✓</div>
-        <h1 style={styles.title}>Ride Complete!</h1>
+        <h1 style={styles.title}>{tr("ui.ride_complete", "Ride Complete!")}</h1>
       </div>
 
       {/* Savings summary */}
       {savings > 0 && (
         <div style={styles.savingsCard}>
-          <p style={styles.savingsLabel}>You saved</p>
+          <p style={styles.savingsLabel}>{tr("ui.you_saved", "You saved")}</p>
           <p style={styles.savingsAmount}>{formatMoney(savings)}</p>
-          <p style={styles.savingsSubtext}>by choosing Yala Share</p>
+          <p style={styles.savingsSubtext}>{tr("ui.by_choosing_yala_share", "by choosing Yala Share")}</p>
         </div>
       )}
 
       {/* Fare paid */}
       <div style={styles.fareCard}>
         <div style={styles.fareRow}>
-          <span style={styles.fareLabel}>Fare paid</span>
+          <span style={styles.fareLabel}>{tr("ui.fare_paid", "Fare paid")}</span>
           <span style={styles.fareValue}>{formatMoney(fare)}</span>
         </div>
       </div>
 
       {/* Rating */}
       <div style={styles.ratingSection}>
-        <p style={styles.ratingPrompt}>How was your ride?</p>
+        <p style={styles.ratingPrompt}>{tr("ui.how_was_your_ride", "How was your ride?")}</p>
         <div style={styles.starsContainer} role="radiogroup" aria-label="Rating">
           {[1, 2, 3, 4, 5].map((star) => (
             <button

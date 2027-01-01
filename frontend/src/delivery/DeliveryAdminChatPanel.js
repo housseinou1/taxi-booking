@@ -147,7 +147,7 @@ export default function DeliveryAdminChatPanel({ initialDeliveryId = null }) {
             <button type="button" onClick={loadCases}>{tr("common.refresh", "Refresh")}</button>
           </div>
 
-          {loading ? <p className="delivery-admin-uber__empty">Loading cases…</p> : null}
+          {loading ? <p className="delivery-admin-uber__empty">{tr("ui.loading_cases", "Loading cases…")}</p> : null}
           {!loading && cases.length === 0 ? (
             <p className="delivery-admin-uber__empty">{tr("ui.no_chat_cases_requiring_review", "No chat cases requiring review.")}</p>
           ) : null}
@@ -192,7 +192,7 @@ export default function DeliveryAdminChatPanel({ initialDeliveryId = null }) {
             <p className="delivery-admin-uber__empty">{tr("ui.select_a_delivery_to_review_chat_history", "Select a delivery to review chat history.")}</p>
           ) : null}
 
-          {historyLoading ? <p className="delivery-admin-uber__empty">Loading chat…</p> : null}
+          {historyLoading ? <p className="delivery-admin-uber__empty">{tr("ui.loading_chat", "Loading chat…")}</p> : null}
 
           {history?.case ? (
             <>

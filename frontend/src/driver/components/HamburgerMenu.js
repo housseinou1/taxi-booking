@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import Icon from "../../design-system/components/Icon";
+import { tr } from "../../i18nText";
 import MauritaniaFlag from "../../admin/employees/MauritaniaFlag";
 import DriverAvatar from "./DriverAvatar";
 import DriverLevelBadge from "./DriverLevelBadge";
@@ -146,7 +147,7 @@ export default function HamburgerMenu({
               </div>
               <span className={`hm-status ${is_online ? "online" : ""}`}>
                 <span className="hm-status-dot" aria-hidden="true" />
-                {is_online ? "ONLINE" : "OFFLINE"}
+                {is_online ? tr("ui.online", "ONLINE") : tr("ui.offline", "OFFLINE")}
               </span>
             </div>
           </div>

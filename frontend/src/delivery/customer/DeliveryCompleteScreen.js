@@ -29,7 +29,7 @@ export default function DeliveryCompleteScreen({ delivery, onContinue, busy = fa
         </div>
         {delivery.tip_amount ? (
           <div className="delivery-track__summary-row">
-            <span>Tip</span>
+            <span>{tr("ui.tip", "Tip")}</span>
             <strong>{Number(delivery.tip_amount || 0).toFixed(2)} MRU</strong>
           </div>
         ) : null}

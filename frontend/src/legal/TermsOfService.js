@@ -1,5 +1,6 @@
 import React from "react";
 import { MARKET } from "../marketConfig";
+import { tr } from "../i18nText";
 
 /**
  * Standalone Terms of Service page for Yala.
@@ -11,7 +12,7 @@ function TermsOfService() {
     <main style={pageStyle}>
       <section style={cardStyle}>
         <span style={brandPillStyle}>{MARKET.brandName}</span>
-        <h1 style={titleStyle}>Terms of Service</h1>
+        <h1 style={titleStyle}>{tr("ui.terms_of_service", "Terms of Service")}</h1>
         <p style={subtitleStyle}>
           By using Yala Rider or Yala Driver, you agree to these terms. These
           terms govern your use of the Yala ride-hailing platform in{" "}

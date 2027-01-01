@@ -76,8 +76,8 @@ export default function CertificateVerifyPage() {
           Y
         </span>
         <div>
-          <h1 className="acad-verify__title">YALA Technologies – Mauritania</h1>
-          <p className="acad-verify__subtitle">YALA Academy · Certificate Verification</p>
+          <h1 className="acad-verify__title">{tr("ui.yala_technologies_mauritania", "YALA Technologies – Mauritania")}</h1>
+          <p className="acad-verify__subtitle">{tr("ui.yala_academy_certificate_verification", "YALA Academy · Certificate Verification")}</p>
         </div>
       </header>
 
@@ -119,24 +119,24 @@ export default function CertificateVerifyPage() {
           {result.status !== "not_found" ? (
             <dl className="acad-verify__details">
               <div>
-                <dt>Certificate holder</dt>
+                <dt>{tr("ui.certificate_holder", "Certificate holder")}</dt>
                 <dd>{result.learner_name}</dd>
               </div>
               <div>
-                <dt>Course</dt>
+                <dt>{tr("ui.course", "Course")}</dt>
                 <dd>{result.course_title}</dd>
               </div>
               <div>
-                <dt>Certificate number</dt>
+                <dt>{tr("ui.certificate_number", "Certificate number")}</dt>
                 <dd>{result.certificate_number}</dd>
               </div>
               <div>
-                <dt>Completion date</dt>
+                <dt>{tr("ui.completion_date", "Completion date")}</dt>
                 <dd>{result.issue_date}</dd>
               </div>
               {typeof result.final_score_pct === "number" ? (
                 <div>
-                  <dt>Final assessment score</dt>
+                  <dt>{tr("ui.final_assessment_score", "Final assessment score")}</dt>
                   <dd>{result.final_score_pct}%</dd>
                 </div>
               ) : null}

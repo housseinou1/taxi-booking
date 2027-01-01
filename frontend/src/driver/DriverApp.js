@@ -2130,7 +2130,7 @@ export default function DriverApp() {
             {openMenuSections.support &&
               MARKET.emergencyNumbers.map((item) => (
                 <a key={item.number} href={`tel:${item.number}`} style={menuEmergencyRowStyle}>
-                  <span>{item.label}</span>
+                  <span>{tr(item.labelKey, item.label)}</span>
                   <strong>{item.number}</strong>
                 </a>
               ))}

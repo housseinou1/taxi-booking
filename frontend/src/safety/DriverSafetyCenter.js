@@ -213,7 +213,7 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
         </button>
         <div>
           <span className="driver-safety-center__eyebrow">Yala Driver</span>
-          <h1>Safety Center</h1>
+          <h1>{tr("ui.safety_center", "Safety Center")}</h1>
         </div>
         <button type="button" className="driver-safety-center__refresh" onClick={refreshAll} disabled={loading}>
           ↻
@@ -221,7 +221,7 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
       </header>
 
       <div className="driver-safety-center__content">
-        {offline ? <div className="driver-safety-center__banner driver-safety-center__banner--warn">You are offline. SOS and reports will retry when connection returns.</div> : null}
+        {offline ? <div className="driver-safety-center__banner driver-safety-center__banner--warn">{tr("ui.you_are_offline_sos_and_reports_will_retry_when_connection_r", "You are offline. SOS and reports will retry when connection returns.")}</div> : null}
         {error ? <div className="driver-safety-center__banner driver-safety-center__banner--error">{error}</div> : null}
         {message ? <div className="driver-safety-center__banner driver-safety-center__banner--success">{message}</div> : null}
 
@@ -241,8 +241,8 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
 
         <section className="driver-safety-center__sos-card">
           <div>
-            <h2>Emergency SOS</h2>
-            <p>Alerts operations, shares your GPS, and records the event immediately.</p>
+            <h2>{tr("ui.emergency_sos", "Emergency SOS")}</h2>
+            <p>{tr("ui.alerts_operations_shares_your_gps_and_records_the_event_imme", "Alerts operations, shares your GPS, and records the event immediately.")}</p>
           </div>
           <button
             type="button"
@@ -256,11 +256,11 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
 
         <section className="driver-safety-center__grid">
           <article className="driver-safety-center__card">
-            <h3>Emergency services</h3>
+            <h3>{tr("ui.emergency_services", "Emergency services")}</h3>
             <div className="driver-safety-center__links">
               {MARKET.emergencyNumbers.map((item) => (
                 <a key={item.number} href={`tel:${item.number}`} className="driver-safety-center__link">
-                  <strong>{item.label}</strong>
+                  <strong>{tr(item.labelKey, item.label)}</strong>
                   <span>{item.number}</span>
                 </a>
               ))}
@@ -268,18 +268,18 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
           </article>
 
           <article className="driver-safety-center__card">
-            <h3>Company support</h3>
+            <h3>{tr("ui.company_support", "Company support")}</h3>
             <div className="driver-safety-center__links">
               <button type="button" className="driver-safety-center__link" onClick={() => navigateInApp("/driver/support?tab=contact")}>
-                <strong>Contact support</strong>
+                <strong>{tr("ui.contact_support", "Contact support")}</strong>
                 <span>24/7 driver help</span>
               </button>
               <button type="button" className="driver-safety-center__link" onClick={() => navigateInApp("/driver/support?tab=faq")}>
-                <strong>Safety FAQ</strong>
-                <span>Common safety questions</span>
+                <strong>{tr("ui.safety_faq", "Safety FAQ")}</strong>
+                <span>{tr("ui.common_safety_questions", "Common safety questions")}</span>
               </button>
               <a href={`tel:${MARKET.emergencyNumbers[3]?.number || MARKET.privateCallNumber}`} className="driver-safety-center__link">
-                <strong>Roadside assistance</strong>
+                <strong>{tr("ui.roadside_assistance", "Roadside assistance")}</strong>
                 <span>{MARKET.emergencyNumbers[3]?.number || MARKET.privateCallNumber}</span>
               </a>
             </div>
@@ -287,12 +287,12 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
         </section>
 
         <section className="driver-safety-center__card">
-          <h3>Emergency contacts</h3>
+          <h3>{tr("ui.emergency_contacts", "Emergency contacts")}</h3>
           <TrustedContactsSection compact showQuickCall />
         </section>
 
         <section className="driver-safety-center__card">
-          <h3>Report an incident</h3>
+          <h3>{tr("ui.report_an_incident", "Report an incident")}</h3>
           <form className="driver-safety-center__report" onSubmit={submitIncidentReport}>
             <div className="driver-safety-center__categories">
               {DRIVER_INCIDENT_CATEGORIES.map((category) => (
@@ -321,12 +321,12 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
 
         <section className="driver-safety-center__card">
           <div className="driver-safety-center__card-header">
-            <h3>Incident history</h3>
-            <button type="button" onClick={refreshIncidents}>Refresh</button>
+            <h3>{tr("ui.incident_history", "Incident history")}</h3>
+            <button type="button" onClick={refreshIncidents}>{tr("ui.refresh", "Refresh")}</button>
           </div>
-          {loading ? <p className="driver-safety-center__empty">Loading incidents...</p> : null}
+          {loading ? <p className="driver-safety-center__empty">{tr("ui.loading_incidents", "Loading incidents...")}</p> : null}
           {!loading && incidents.length === 0 ? (
-            <p className="driver-safety-center__empty">No safety incidents reported yet.</p>
+            <p className="driver-safety-center__empty">{tr("ui.no_safety_incidents_reported_yet", "No safety incidents reported yet.")}</p>
           ) : null}
           <div className="driver-safety-center__incidents">
             {incidents.slice(0, 12).map((incident) => (
@@ -344,7 +344,7 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
         </section>
 
         <section className="driver-safety-center__card">
-          <h3>Safety tips</h3>
+          <h3>{tr("ui.safety_tips", "Safety tips")}</h3>
           <div className="driver-safety-center__tips">
             {DRIVER_SAFETY_TIPS.map((tip) => (
               <article key={tip.id}>
@@ -356,12 +356,12 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
         </section>
 
         <section className="driver-safety-center__card">
-          <h3>Safety guidelines</h3>
+          <h3>{tr("ui.safety_guidelines", "Safety guidelines")}</h3>
           <ul className="driver-safety-center__guidelines">
-            <li>Keep your vehicle documents valid and up to date.</li>
-            <li>Use SOS only for genuine emergencies.</li>
-            <li>Report unsafe rider behavior immediately after stopping safely.</li>
-            <li>Share your live trip with a trusted contact on long or late-night rides.</li>
+            <li>{tr("ui.keep_your_vehicle_documents_valid_and_up_to_date", "Keep your vehicle documents valid and up to date.")}</li>
+            <li>{tr("ui.use_sos_only_for_genuine_emergencies", "Use SOS only for genuine emergencies.")}</li>
+            <li>{tr("ui.report_unsafe_rider_behavior_immediately_after_stopping_safe", "Report unsafe rider behavior immediately after stopping safely.")}</li>
+            <li>{tr("ui.share_your_live_trip_with_a_trusted_contact_on_long_or_late_", "Share your live trip with a trusted contact on long or late-night rides.")}</li>
           </ul>
         </section>
       </div>
@@ -369,13 +369,13 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
       {showSosConfirm ? (
         <div className="driver-safety-center__modal" role="dialog" aria-modal="true">
           <div className="driver-safety-center__modal-card">
-            <h3>Send emergency SOS?</h3>
+            <h3>{tr("ui.send_emergency_sos", "Send emergency SOS?")}</h3>
             <p>
               Yala operations will be notified with your GPS
               {activeRide ? `, trip #${activeRide.id || activeRide.ride_id}, and passenger details` : ""}.
             </p>
             <div className="driver-safety-center__modal-actions">
-              <button type="button" onClick={() => setShowSosConfirm(false)}>Cancel</button>
+              <button type="button" onClick={() => setShowSosConfirm(false)}>{tr("ui.cancel", "Cancel")}</button>
               <button type="button" className="driver-safety-center__sos-btn" onClick={sendSos}>
                 Send SOS now
               </button>

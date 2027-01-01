@@ -10,10 +10,10 @@ export default function DeliveryCustomerHome({ onSelectCategory }) {
       <section className="delivery-home__hero">
         <div className="delivery-home__hero-content">
           <span className="delivery-home__hero-badge">{tr("ui.yala_delivery", "Yala Delivery")}</span>
-          <h1 className="delivery-home__hero-title">{tr("ui.what_would_you_like", "What would you like")}<br />delivered?
+          <h1 className="delivery-home__hero-title">{tr("ui.what_would_you_like_delivered", "What would you like delivered?")}
           </h1>
           <p className="delivery-home__hero-sub">
-            Food, groceries, pharmacy, parcels — delivered to your door in minutes.
+            {tr("ui.food_groceries_pharmacy_parcels_delivered_to_your_door", "Food, groceries, pharmacy, parcels — delivered to your door in minutes.")}
           </p>
         </div>
         <div className="delivery-home__hero-art" aria-hidden="true">
@@ -25,7 +25,7 @@ export default function DeliveryCustomerHome({ onSelectCategory }) {
       <section className="delivery-home__section">
         <div className="delivery-home__section-head">
           <h2>{tr("website.hf2", "Delivery services")}</h2>
-          <span className="delivery-home__section-count">{HOME_DELIVERY_CATEGORIES.length} services</span>
+          <span className="delivery-home__section-count">{HOME_DELIVERY_CATEGORIES.length} {tr("ui.services", "services")}</span>
         </div>
         <div className="delivery-home__grid">
           {HOME_DELIVERY_CATEGORIES.map((cat) => (
@@ -36,8 +36,8 @@ export default function DeliveryCustomerHome({ onSelectCategory }) {
               onClick={() => onSelectCategory(cat.key)}
             >
               <span className="delivery-home__card-icon">{cat.icon}</span>
-              <strong className="delivery-home__card-label">{cat.label}</strong>
-              <span className="delivery-home__card-desc">{cat.description}</span>
+              <strong className="delivery-home__card-label">{tr(`ui.delivery_cat_${cat.key}`, cat.label)}</strong>
+              <span className="delivery-home__card-desc">{tr(`ui.delivery_cat_${cat.key}_desc`, cat.description)}</span>
             </button>
           ))}
         </div>
@@ -59,8 +59,8 @@ export default function DeliveryCustomerHome({ onSelectCategory }) {
               >
                 <span className="delivery-home__list-icon">{cat.icon}</span>
                 <div className="delivery-home__list-body">
-                  <strong>{cat.label}</strong>
-                  <span>{cat.description}</span>
+                  <strong>{tr(`ui.delivery_cat_${cat.key}`, cat.label)}</strong>
+                  <span>{tr(`ui.delivery_cat_${cat.key}_desc`, cat.description)}</span>
                 </div>
                 <span className="delivery-home__list-arrow" aria-hidden>›</span>
               </button>

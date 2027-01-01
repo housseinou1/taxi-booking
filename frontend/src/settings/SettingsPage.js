@@ -59,7 +59,7 @@ function SettingsPage({ onLogout, riderMode = false }) {
     {
       title: t("settings.safetyEmergency"),
       description: t("settings.safetyDescription"),
-      value: "Police 117",
+      value: `${tr("ui.emergency_police", "Police")} 117`,
       action: () => (window.location.href = "/support"),
     },
     {
@@ -75,9 +75,9 @@ function SettingsPage({ onLogout, riderMode = false }) {
       action: () => window.open("https://yalataxi.live/privacy", "_blank", "noopener,noreferrer"),
     },
     {
-      title: "Delete account",
-      description: "Request deletion of your Yala account and associated personal data.",
-      value: "Deletion request",
+      title: t("settings.deleteAccount"),
+      description: t("settings.deleteAccountDescription"),
+      value: t("settings.deletionRequest"),
       action: () => window.open("https://yalataxi.live/account-deletion/", "_blank", "noopener,noreferrer"),
     },
     {
@@ -218,7 +218,7 @@ function SettingsPage({ onLogout, riderMode = false }) {
         <div className="settings-emergency-grid">
           {MARKET.emergencyNumbers.map((contact) => (
             <a key={contact.number} href={`tel:${contact.number}`}>
-              <strong>{contact.label}</strong>
+              <strong>{tr(contact.labelKey, contact.label)}</strong>
               <span>{contact.number}</span>
             </a>
           ))}

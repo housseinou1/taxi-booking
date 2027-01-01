@@ -213,7 +213,7 @@ export default function DeliveryCart({
       <section className="delivery-cart__summary">
         <div className="delivery-cart__row"><span>{tr("ui.subtotal", "Subtotal")}</span><span>{totals.subtotal || 0} MRU</span></div>
         <div className="delivery-cart__row"><span>{tr("ui.delivery_fee", "Delivery fee")}</span><span>{totals.delivery_fee || 0} MRU</span></div>
-        {totals.tax_amount ? <div className="delivery-cart__row"><span>Tax</span><span>{totals.tax_amount} MRU</span></div> : null}
+        {totals.tax_amount ? <div className="delivery-cart__row"><span>{tr("ui.tax", "Tax")}</span><span>{totals.tax_amount} MRU</span></div> : null}
         {totals.discount ? <div className="delivery-cart__row is-discount"><span>{tr("ui.discount", "Discount")}</span><span>-{totals.discount} MRU</span></div> : null}
         <div className="delivery-cart__row is-total"><span>{tr("riderPayments.total", "Total")}</span><span>{totals.total || 0} MRU</span></div>
       </section>

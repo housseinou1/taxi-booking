@@ -135,7 +135,7 @@ export function DeliveryCourierShell({
             </strong>
           </button>
           <span className={`cce-availability ${statusOnline ? "is-online" : "is-offline"}`} role="status">
-            {statusOnline ? "ONLINE" : "OFFLINE"}
+            {statusOnline ? tr("ui.online", "ONLINE") : tr("ui.offline", "OFFLINE")}
           </span>
         </div>
 
@@ -207,7 +207,7 @@ export function DeliveryCourierShell({
         >
           {panelExpanded ? (
             <>
-              <p className="cce-panel-status" role="status">ONLINE</p>
+              <p className="cce-panel-status" role="status">{tr("ui.online", "ONLINE")}</p>
               {children}
             </>
           ) : null}

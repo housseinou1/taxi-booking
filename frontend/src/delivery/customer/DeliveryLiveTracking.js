@@ -35,7 +35,7 @@ export default function DeliveryLiveTracking({
         {etaMinutes ? (
           <div className={`delivery-track__eta ${delivery.arriving_soon ? "is-arriving" : ""}`}>
             <strong>{etaMinutes}</strong>
-            <span>min</span>
+            <span>{tr("ui.min", "min")}</span>
           </div>
         ) : null}
         <div className="delivery-track__head-copy">
@@ -52,7 +52,7 @@ export default function DeliveryLiveTracking({
       {hasDeliveryException ? (
         <div className="delivery-track__exception" role="status">
           <strong>{tr("ui.delivery_confirmation_issue", "Delivery confirmation issue")}</strong>
-          <p>Yala support is reviewing the courier proof photo and recipient confirmation issue.</p>
+          <p>{tr("ui.yala_support_is_reviewing_the_courier_proof_photo_and_recipi", "Yala support is reviewing the courier proof photo and recipient confirmation issue.")}</p>
         </div>
       ) : null}
 

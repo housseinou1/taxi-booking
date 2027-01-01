@@ -179,7 +179,7 @@ export default function DeliveryNationalIdCaptureCard({
         ) : null}
       </div>
 
-      {analyzing ? <p className="delivery-courier-doc-card__hint">Checking photo quality…</p> : null}
+      {analyzing ? <p className="delivery-courier-doc-card__hint">{tr("ui.checking_photo_quality", "Checking photo quality…")}</p> : null}
 
       {previewUrl ? (
         <div className="delivery-courier-doc-card__preview">

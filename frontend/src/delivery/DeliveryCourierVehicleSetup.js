@@ -347,7 +347,7 @@ export default function DeliveryCourierVehicleSetup() {
       >
         <div className="delivery-uber-card">
           <h2>{tr("ui.how_will_you_deliver", "How will you deliver?")}</h2>
-          <p>Select walking, bicycle, motorcycle, or vehicle/car. We only ask for details that match your courier type.</p>
+          <p>{tr("ui.select_walking_bicycle_motorcycle_or_vehicle_car_we_only_ask", "Select walking, bicycle, motorcycle, or vehicle/car. We only ask for details that match your courier type.")}</p>
         </div>
         {form}
       </DeliveryUberPage>
@@ -360,7 +360,7 @@ export default function DeliveryCourierVehicleSetup() {
       <section className="delivery-onboarding-hero">
         <span className="delivery-onboarding-eyebrow">{tr("ui.courier_vehicle", "Courier vehicle")}</span>
         <h1>{tr("ui.how_will_you_deliver", "How will you deliver?")}</h1>
-        <p>Select bicycle, motorcycle, or vehicle/car. We only ask for details that match your courier type.</p>
+        <p>{tr("ui.select_bicycle_motorcycle_or_vehicle_car_we_only_ask_for_det", "Select bicycle, motorcycle, or vehicle/car. We only ask for details that match your courier type.")}</p>
       </section>
       {form}
     </div>

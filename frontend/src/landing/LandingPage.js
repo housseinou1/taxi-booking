@@ -317,7 +317,7 @@ export default function LandingPage() {
             <div className="delivery-status">
               <span className="delivery-kicker">{tr("ui.active_delivery", "Active delivery")}</span>
               <strong>{tr("ui.package_on_the_way", "Package on the way")}</strong>
-              <span>Nouakchott · 12 min</span>
+              <span>{tr("ui.nouakchott_12_min", "Nouakchott · 12 min")}</span>
             </div>
             <div className="delivery-route">
               <div><span className="route-dot pickup" /><p><strong>{tr("ui.pickup_confirmed", "Pickup confirmed")}</strong><small>{tr("ui.package_collected_securely", "Package collected securely")}</small></p></div>
@@ -468,7 +468,7 @@ export default function LandingPage() {
               <h4>{tr("common.support", "Support")}</h4>
               <button onClick={() => go("/support")}>{tr("ui.support_center", "Support Center")}</button>
               <a href="mailto:support@yalataxi.live">{tr("ui.contact_us", "Contact Us")}</a>
-              <span className="footer-email">support@yalataxi.live</span>
+              <span className="footer-email">{tr("ui.support_yalataxi_live", "support@yalataxi.live")}</span>
             </div>
           </div>
         </div>
@@ -499,7 +499,7 @@ function CourierAction() {
       <span className="delivery-action-icon" aria-hidden="true">🚚</span>
       <div>
         <h2>{tr("ui.yala_delivery_courier", "Yala Delivery Courier")}</h2>
-        <p>Deliver by Bicycle, Motorcycle, or Car across Food, Courier, Packages, and Pharmacy runs.</p>
+        <p>{tr("ui.deliver_by_bicycle_motorcycle_or_car_across_food_courier_pac", "Deliver by Bicycle, Motorcycle, or Car across Food, Courier, Packages, and Pharmacy runs.")}</p>
       </div>
       <button className="download-button" onClick={() => go("/login?next=%2Fdelivery%2Fcourier")}>{tr("ui.open_courier_app", "Open courier app")}<span aria-hidden="true">→</span>
       </button>
@@ -527,7 +527,7 @@ function AdminAction() {
       <img src={ASSETS.adminLogo} alt="" />
       <div>
         <h2>{tr("ui.yala_admin", "Yala Admin")}</h2>
-        <p>Approve accounts, monitor operations, manage safety, and track platform performance.</p>
+        <p>{tr("ui.approve_accounts_monitor_operations_manage_safety_and_track_", "Approve accounts, monitor operations, manage safety, and track platform performance.")}</p>
       </div>
       <button className="download-button" onClick={() => go("/login?next=%2Fadmin")}>{tr("ui.open_admin_console", "Open Admin Console")}<span aria-hidden="true">→</span></button>
     </article>

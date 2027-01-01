@@ -60,7 +60,7 @@ export default function RiderLegalAccept({ onAccepted, onBack }) {
           ←
         </button>
         <div>
-          <strong>Yala Ride Legal</strong>
+          <strong>{tr("ui.yala_ride_legal", "Yala Ride Legal")}</strong>
           <p>Terms &amp; Privacy acceptance required</p>
         </div>
       </header>

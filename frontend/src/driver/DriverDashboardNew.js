@@ -31,7 +31,7 @@ import {
 } from "./utils/driverLegalGate";
 import { formatAvailabilityApiError } from "./utils/availabilityErrors";
 import {
-  DRIVER_CITY_MISSING_MESSAGE,
+  getDriverCityMissingMessage,
   isDriverCityMissing,
 } from "./driverCityGuidance";
 import { isDeliveryAppInstall, isDriverYalaUI, isNative } from "../native/platform";
@@ -1685,7 +1685,7 @@ function DriverDashboardContentView() {
           // city-scoped rides (accept would be rejected), so explain it here
           // instead of letting the driver discover it by tapping Accept.
           banners.push({
-            msg: DRIVER_CITY_MISSING_MESSAGE,
+            msg: getDriverCityMissingMessage(),
             bg: "rgba(245,158,11,0.95)",
             alert: true,
           });
@@ -1696,8 +1696,8 @@ function DriverDashboardContentView() {
         if (!activeRide && !driverPosition && (gpsUnavailable || locationPermissionDenied)) {
           banners.push({
             msg: locationPermissionDenied
-              ? "Location permission denied. Enable GPS in phone settings."
-              : "Location unavailable. Enable GPS to navigate.",
+              ? tr("ui.location_permission_denied_banner", "Location permission denied. Enable GPS in phone settings.")
+              : tr("ui.location_unavailable_banner", "Location unavailable. Enable GPS to navigate."),
             bg: "rgba(239,68,68,0.92)",
             alert: true,
           });
@@ -1705,7 +1705,7 @@ function DriverDashboardContentView() {
         if (cancellationWarning && !activeRide) banners.push({ msg: cancellationWarning, bg: "rgba(245,158,11,0.95)" });
         if (documentsBlockOnline && !activeRide) {
           banners.push({
-            msg: "Required documents have expired. Upload renewed documents before going online.",
+            msg: tr("ui.documents_expired_banner", "Required documents have expired. Upload renewed documents before going online."),
             bg: "rgba(239,68,68,0.92)",
             alert: true,
           });
@@ -1715,8 +1715,8 @@ function DriverDashboardContentView() {
           banners.push({
             msg:
               days !== undefined && days !== null
-                ? `A required document expires in ${days} day${days === 1 ? "" : "s"}. Open Documents to renew.`
-                : "A required document is expiring soon. Open Documents to renew.",
+                ? tr("ui.document_expires_days_banner", "A required document expires in {days} day(s). Open Documents to renew.").replace("{days}", String(days))
+                : tr("ui.document_expiring_soon_banner", "A required document is expiring soon. Open Documents to renew."),
             bg: "rgba(245,158,11,0.95)",
           });
         }

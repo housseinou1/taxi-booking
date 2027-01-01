@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { MERCHANT_TYPES, BUSINESS_TYPES, merchantRegister } from "./merchantApi";
 import "../delivery/delivery-uber.css";
+import { tr } from "../i18nText";
 
 const initialForm = {
   email: "",
@@ -53,25 +54,25 @@ export default function MerchantRegister({ onSuccess }) {
 
   return (
     <div className="delivery-uber__panel" style={{ maxWidth: 640, margin: "0 auto" }}>
-      <h2 style={{ marginBottom: 8 }}>Join Yala Delivery as a Merchant</h2>
-      <p className="delivery-uber__muted">Register your store to sell on Yala Delivery.</p>
+      <h2 style={{ marginBottom: 8 }}>{tr("ui.join_yala_delivery_as_a_merchant", "Join Yala Delivery as a Merchant")}</h2>
+      <p className="delivery-uber__muted">{tr("ui.register_your_store_to_sell_on_yala_delivery", "Register your store to sell on Yala Delivery.")}</p>
       {error ? <div className="delivery-uber__toast is-error">{error}</div> : null}
       {message ? <div className="delivery-uber__toast">{message}</div> : null}
       <form className="delivery-uber__form" onSubmit={handleSubmit}>
         <fieldset>
-          <legend>Account</legend>
-          <label>Email<input required type="email" value={form.email} onChange={(e) => update("email", e.target.value)} /></label>
-          <label>Password<input required type="password" minLength={8} value={form.password} onChange={(e) => update("password", e.target.value)} /></label>
-          <label>First name<input required value={form.first_name} onChange={(e) => update("first_name", e.target.value)} /></label>
-          <label>Last name<input required value={form.last_name} onChange={(e) => update("last_name", e.target.value)} /></label>
+          <legend>{tr("ui.account", "Account")}</legend>
+          <label>{tr("ui.email", "Email")}<input required type="email" value={form.email} onChange={(e) => update("email", e.target.value)} /></label>
+          <label>{tr("ui.password", "Password")}<input required type="password" minLength={8} value={form.password} onChange={(e) => update("password", e.target.value)} /></label>
+          <label>{tr("ui.first_name_2", "First name")}<input required value={form.first_name} onChange={(e) => update("first_name", e.target.value)} /></label>
+          <label>{tr("ui.last_name_2", "Last name")}<input required value={form.last_name} onChange={(e) => update("last_name", e.target.value)} /></label>
         </fieldset>
         <fieldset>
-          <legend>Business</legend>
-          <label>Business name<input required value={form.business_name} onChange={(e) => update("business_name", e.target.value)} /></label>
-          <label>Owner name<input required value={form.owner_name} onChange={(e) => update("owner_name", e.target.value)} /></label>
-          <label>Phone<input required value={form.phone_number} onChange={(e) => update("phone_number", e.target.value)} /></label>
-          <label>Address<textarea required value={form.address} onChange={(e) => update("address", e.target.value)} /></label>
-          <label>City<input required value={form.city} onChange={(e) => update("city", e.target.value)} /></label>
+          <legend>{tr("ui.business", "Business")}</legend>
+          <label>{tr("ui.business_name", "Business name")}<input required value={form.business_name} onChange={(e) => update("business_name", e.target.value)} /></label>
+          <label>{tr("ui.owner_name", "Owner name")}<input required value={form.owner_name} onChange={(e) => update("owner_name", e.target.value)} /></label>
+          <label>{tr("ui.phone_2", "Phone")}<input required value={form.phone_number} onChange={(e) => update("phone_number", e.target.value)} /></label>
+          <label>{tr("ui.address", "Address")}<textarea required value={form.address} onChange={(e) => update("address", e.target.value)} /></label>
+          <label>{tr("ui.city_2", "City")}<input required value={form.city} onChange={(e) => update("city", e.target.value)} /></label>
           <label>
             Merchant type
             <select value={form.merchant_type} onChange={(e) => update("merchant_type", e.target.value)}>
@@ -90,7 +91,7 @@ export default function MerchantRegister({ onSuccess }) {
           </label>
         </fieldset>
         <fieldset>
-          <legend>Documents</legend>
+          <legend>{tr("ui.documents", "Documents")}</legend>
           {["business_license", "national_id", "tax_document", "logo", "store_cover_image"].map((field) => (
             <label key={field}>
               {field.replace(/_/g, " ")}
@@ -99,14 +100,14 @@ export default function MerchantRegister({ onSuccess }) {
           ))}
         </fieldset>
         <fieldset>
-          <legend>Payment</legend>
-          <label>Bank account<input value={form.bank_account} onChange={(e) => update("bank_account", e.target.value)} /></label>
-          <label>Mobile wallet<input value={form.mobile_wallet} onChange={(e) => update("mobile_wallet", e.target.value)} /></label>
+          <legend>{tr("ui.payment_2", "Payment")}</legend>
+          <label>{tr("ui.bank_account_2", "Bank account")}<input value={form.bank_account} onChange={(e) => update("bank_account", e.target.value)} /></label>
+          <label>{tr("ui.mobile_wallet", "Mobile wallet")}<input value={form.mobile_wallet} onChange={(e) => update("mobile_wallet", e.target.value)} /></label>
           <label>
             Payout method
             <select value={form.payout_method} onChange={(e) => update("payout_method", e.target.value)}>
-              <option value="mobile_wallet">Mobile Wallet</option>
-              <option value="bank_account">Bank Account</option>
+              <option value="mobile_wallet">{tr("ui.mobile_wallet_2", "Mobile Wallet")}</option>
+              <option value="bank_account">{tr("ui.bank_account", "Bank Account")}</option>
             </select>
           </label>
         </fieldset>

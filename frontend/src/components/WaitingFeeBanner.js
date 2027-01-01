@@ -6,6 +6,7 @@ import {
 } from "../utils/waitingFee";
 import { formatMoney } from "../marketConfig";
 import "./WaitingFeeBanner.css";
+import { tr } from "../i18nText";
 
 function WaitingFeeBanner({ ride, audience = "rider" }) {
   const waitingStatus = useLiveWaitingStatus(ride);
@@ -76,7 +77,7 @@ function WaitingFeeBanner({ ride, audience = "rider" }) {
       {/* Driver: no-show ready indicator */}
       {audience === "driver" && isNoShowUnlocked && (
         <p className="waiting-fee-banner__fee">
-          Max wait ended — tap <strong>Cancel ride → Rider no-show</strong> if near pickup.
+          Max wait ended — tap <strong>{tr("ui.cancel_ride_rider_no_show", "Cancel ride → Rider no-show")}</strong> if near pickup.
         </p>
       )}
     </section>

@@ -37,7 +37,7 @@ export default function DeliveryChatReportMenu({ deliveryId, messageId = null, o
     <div className="dcc-report" role="dialog" aria-label={tr("ui.report_message", "Report message")}>
       <div className="dcc-report__card">
         <strong>Report {messageId ? "message" : "chat"}</strong>
-        <p>Yala support will review this only if there is a dispute, safety issue, or refund case.</p>
+        <p>{tr("ui.yala_support_will_review_this_only_if_there_is_a_dispute_saf", "Yala support will review this only if there is a dispute, safety issue, or refund case.")}</p>
 
         <label className="dcc-report__label" htmlFor="dcc-report-reason">{tr("driverDocuments.review.reason", "Reason")}</label>
         <select

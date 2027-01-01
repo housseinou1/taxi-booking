@@ -1,5 +1,6 @@
 import React from 'react';
 import { COLORS, TRANSITIONS, SHADOWS } from './shareConstants';
+import { tr } from "../../i18nText";
 
 /**
  * ShareRideCard — Compact ride type selection card for the booking flow.
@@ -34,7 +35,7 @@ export default function ShareRideCard({
     >
       {/* Lowest fare badge */}
       <div style={styles.badge}>
-        <span style={styles.badgeText}>Lowest fare</span>
+        <span style={styles.badgeText}>{tr("ui.lowest_fare", "Lowest fare")}</span>
       </div>
 
       <div style={styles.content}>
@@ -44,7 +45,7 @@ export default function ShareRideCard({
             <span style={styles.icon}>S</span>
           </div>
           <div style={styles.info}>
-            <span style={styles.name}>Yala Share</span>
+            <span style={styles.name}>{tr("ui.yala_share", "Yala Share")}</span>
             <span style={styles.detail}>1-2 additional riders</span>
             <span style={styles.time}>+{additionalTimeRange} min</span>
           </div>

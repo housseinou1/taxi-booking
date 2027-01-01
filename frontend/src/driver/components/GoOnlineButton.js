@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import Icon from "../../design-system/components/Icon";
+import { tr } from "../../i18nText";
 import "./GoOnlineButton.css";
 
 /**
@@ -22,7 +23,7 @@ export default function GoOnlineButton({ isOnline, loading, disabled, onToggle }
       onClick={onToggle}
       disabled={disabled || loading}
       aria-pressed={isOnline}
-      aria-label={isOnline ? "GO OFFLINE" : "GO ONLINE"}
+      aria-label={isOnline ? tr("ui.go_offline", "GO OFFLINE") : tr("ui.go_online", "GO ONLINE")}
     >
       {loading ? (
         <span className="driver-go-online__spinner" aria-hidden="true" />
@@ -35,7 +36,7 @@ export default function GoOnlineButton({ isOnline, loading, disabled, onToggle }
       )}
       <span className="driver-go-online__text">
         <span className="driver-go-online__label">
-          {loading ? t("driverHome.connecting") : isOnline ? "GO OFFLINE" : "GO ONLINE"}
+          {loading ? t("driverHome.connecting") : isOnline ? tr("ui.go_offline", "GO OFFLINE") : tr("ui.go_online", "GO ONLINE")}
         </span>
       </span>
     </button>

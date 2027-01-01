@@ -875,7 +875,7 @@ export default function DeliveryCustomerApp() {
       onSheetStateChange={setSheetState}
       variant={screen === SCREENS.TRACKING ? "tracking" : SHELL_VARIANT_BY_SCREEN[screen] || "full"}
       showFloatingSearch={screen === SCREENS.HOME}
-      whereToLabel="Where to deliver?"
+      whereToLabel={tr("ui.where_to_deliver", "Where to deliver?")}
       showLocate={screen === SCREENS.HOME || screen === SCREENS.REQUEST || screen === SCREENS.OPTIONS}
       deliveryStatus={activeDelivery?.customer_display_status || activeDelivery?.status}
       pickup={showRouteOnMap && hasConfirmedPin(form.pickup_coord_source, form.pickup_lat, form.pickup_lng) ? pickup : null}

@@ -3009,7 +3009,7 @@ function EmergencyMonitor({ items, activeRides, blockedUsers }) {
             href={`tel:${contact.number}`}
             style={emergencyContactCardStyle}
           >
-            <span>{contact.label}</span>
+            <span>{tr(contact.labelKey, contact.label)}</span>
             <strong>{contact.number}</strong>
             <small>{contact.description}</small>
           </a>

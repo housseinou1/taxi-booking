@@ -38,7 +38,7 @@ export default function DeliveryCourierComplete({ delivery, onDone }) {
           ) : null}
           {tip > 0 ? (
             <div className="ccf-complete__row">
-              <span>Tip</span>
+              <span>{tr("ui.tip", "Tip")}</span>
               <strong>+{tip.toFixed(0)} MRU</strong>
             </div>
           ) : null}

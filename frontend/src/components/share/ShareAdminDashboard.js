@@ -106,8 +106,8 @@ export default function ShareAdminDashboard() {
     <div style={styles.container}>
       {/* Header */}
       <div style={styles.header}>
-        <h1 style={styles.title}>Share Analytics</h1>
-        <p style={styles.subtitle}>Yala Share ride performance</p>
+        <h1 style={styles.title}>{tr("ui.share_analytics", "Share Analytics")}</h1>
+        <p style={styles.subtitle}>{tr("ui.yala_share_ride_performance", "Yala Share ride performance")}</p>
       </div>
 
       {/* Date range filter */}
@@ -145,7 +145,7 @@ export default function ShareAdminDashboard() {
               style={styles.dateInput}
               aria-label="Start date"
             />
-            <span style={styles.dateSeparator}>to</span>
+            <span style={styles.dateSeparator}>{tr("ui.to", "to")}</span>
             <input
               type="date"
               value={customTo}
@@ -211,7 +211,7 @@ export default function ShareAdminDashboard() {
           {/* Chart: Share vs Economy */}
           {chartData && (
             <div style={styles.chartSection}>
-              <h3 style={styles.chartTitle}>Share vs Economy Volume</h3>
+              <h3 style={styles.chartTitle}>{tr("ui.share_vs_economy_volume", "Share vs Economy Volume")}</h3>
               <div style={styles.chartLegend}>
                 <div style={styles.legendItem}>
                   <span
@@ -220,7 +220,7 @@ export default function ShareAdminDashboard() {
                       backgroundColor: "#00A651",
                     }}
                   />
-                  <span style={styles.legendLabel}>Share</span>
+                  <span style={styles.legendLabel}>{tr("ui.share", "Share")}</span>
                 </div>
                 <div style={styles.legendItem}>
                   <span
@@ -229,7 +229,7 @@ export default function ShareAdminDashboard() {
                       backgroundColor: "rgba(255,255,255,0.4)",
                     }}
                   />
-                  <span style={styles.legendLabel}>Economy</span>
+                  <span style={styles.legendLabel}>{tr("ui.economy", "Economy")}</span>
                 </div>
               </div>
               <div style={styles.chartContainer}>
@@ -274,7 +274,7 @@ export default function ShareAdminDashboard() {
       {/* Empty state */}
       {!loading && !error && !metrics && (
         <div style={styles.emptyState}>
-          <p style={styles.emptyText}>No data available for this period.</p>
+          <p style={styles.emptyText}>{tr("ui.no_data_available_for_this_period", "No data available for this period.")}</p>
         </div>
       )}
     </div>

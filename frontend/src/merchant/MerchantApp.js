@@ -35,6 +35,7 @@ import {
 import "../delivery/delivery-uber.css";
 import "../delivery/delivery-customer-dashboard.css";
 import MerchantShell from "./MerchantShell";
+import { tr } from "../i18nText";
 
 const TABS = [
   { key: "dashboard", label: "Dashboard" },
@@ -280,12 +281,12 @@ export default function MerchantApp() {
   if (!merchant) {
     return (
       <div className="delivery-uber__panel" style={{ maxWidth: 420, margin: "40px auto" }}>
-        <h2>Merchant Login</h2>
+        <h2>{tr("ui.merchant_login", "Merchant Login")}</h2>
         {error ? <div className="delivery-uber__toast is-error">{error}</div> : null}
         <form className="delivery-uber__form" onSubmit={handleLogin}>
-          <label>Email<input type="email" required value={loginForm.email} onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })} /></label>
-          <label>Password<input type="password" required value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} /></label>
-          <button type="submit" className="delivery-uber__primary-btn">Sign in</button>
+          <label>{tr("ui.email", "Email")}<input type="email" required value={loginForm.email} onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })} /></label>
+          <label>{tr("ui.password", "Password")}<input type="password" required value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} /></label>
+          <button type="submit" className="delivery-uber__primary-btn">{tr("ui.sign_in", "Sign in")}</button>
         </form>
         <button type="button" className="delivery-uber__link-btn" onClick={() => { window.location.href = "/merchant/register"; }}>
           Register as merchant
@@ -337,7 +338,7 @@ export default function MerchantApp() {
           </div>
           {analytics.best_selling_items?.length ? (
             <section style={{ marginTop: 16 }}>
-              <h3 style={{ margin: "0 0 10px", fontSize: 16, fontWeight: 800 }}>Best sellers</h3>
+              <h3 style={{ margin: "0 0 10px", fontSize: 16, fontWeight: 800 }}>{tr("ui.best_sellers", "Best sellers")}</h3>
               {analytics.best_selling_items.slice(0, 5).map((item) => (
                 <div key={item.product_name} className="delivery-uber__list-item">
                   {item.product_name} — {item.quantity_sold} sold
@@ -347,12 +348,12 @@ export default function MerchantApp() {
           ) : null}
           {newOrders.length > 0 ? (
             <section>
-              <h3 style={{ margin: "0 0 10px", fontSize: 16, fontWeight: 800 }}>Needs action</h3>
+              <h3 style={{ margin: "0 0 10px", fontSize: 16, fontWeight: 800 }}>{tr("ui.needs_action_2", "Needs action")}</h3>
               {newOrders.slice(0, 3).map((order) => (
                 <article key={order.id} className="merchant-dash__order-card">
                   <div className="merchant-dash__order-head">
                     <strong>Order #{order.id}</strong>
-                    <span className="merchant-dash__order-status">New</span>
+                    <span className="merchant-dash__order-status">{tr("ui.new", "New")}</span>
                   </div>
                   <small>
                     {order.customer_name} · {order.total} MRU
@@ -395,7 +396,7 @@ export default function MerchantApp() {
             ))}
           </div>
           {orders.length === 0 ? (
-            <p className="delivery-uber__empty">No orders yet.</p>
+            <p className="delivery-uber__empty">{tr("ui.no_orders_yet_2", "No orders yet.")}</p>
           ) : (
             orders.map((order) => (
               <article key={order.id} className="merchant-dash__order-card">
@@ -463,10 +464,10 @@ export default function MerchantApp() {
       {tab === "products" ? (
         <div>
           <form className="delivery-uber__form delivery-uber__panel" onSubmit={handleCreateCategory} style={{ marginBottom: 16 }}>
-            <h3>Menu categories</h3>
-            <label>Name<input required value={categoryForm.name} onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })} /></label>
-            <label>Description<textarea value={categoryForm.description} onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })} /></label>
-            <button type="submit" className="delivery-uber__primary-btn">Add category</button>
+            <h3>{tr("ui.menu_categories", "Menu categories")}</h3>
+            <label>{tr("ui.name_2", "Name")}<input required value={categoryForm.name} onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })} /></label>
+            <label>{tr("ui.description", "Description")}<textarea value={categoryForm.description} onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })} /></label>
+            <button type="submit" className="delivery-uber__primary-btn">{tr("ui.add_category", "Add category")}</button>
           </form>
           {menuCategories.length ? (
             <div className="delivery-uber__panel" style={{ marginBottom: 16 }}>
@@ -474,15 +475,15 @@ export default function MerchantApp() {
                 <div key={cat.id} className="delivery-uber__list-item">
                   <strong>{cat.name}</strong>
                   {cat.description ? <small> — {cat.description}</small> : null}
-                  <button type="button" className="delivery-uber__link-btn" onClick={() => deleteMenuCategory(cat.id).then(loadAll)}>Delete</button>
+                  <button type="button" className="delivery-uber__link-btn" onClick={() => deleteMenuCategory(cat.id).then(loadAll)}>{tr("ui.delete", "Delete")}</button>
                 </div>
               ))}
             </div>
           ) : null}
           <form className="delivery-uber__form delivery-uber__panel" onSubmit={handleCreateProduct}>
-            <h3>Add product</h3>
-            <label>Name<input required value={productForm.product_name} onChange={(e) => setProductForm({ ...productForm, product_name: e.target.value })} /></label>
-            <label>Description<textarea value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} /></label>
+            <h3>{tr("ui.add_product", "Add product")}</h3>
+            <label>{tr("ui.name_2", "Name")}<input required value={productForm.product_name} onChange={(e) => setProductForm({ ...productForm, product_name: e.target.value })} /></label>
+            <label>{tr("ui.description", "Description")}<textarea value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} /></label>
             <label>
               Category
               <select value={productForm.category} onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}>
@@ -491,10 +492,10 @@ export default function MerchantApp() {
                 ))}
               </select>
             </label>
-            <label>Price<input required type="number" step="0.01" value={productForm.price} onChange={(e) => setProductForm({ ...productForm, price: e.target.value })} /></label>
+            <label>{tr("ui.price", "Price")}<input required type="number" step="0.01" value={productForm.price} onChange={(e) => setProductForm({ ...productForm, price: e.target.value })} /></label>
             <label>Discount %<input type="number" value={productForm.discount_percent} onChange={(e) => setProductForm({ ...productForm, discount_percent: e.target.value })} /></label>
-            <label>Stock<input type="number" value={productForm.stock_quantity} onChange={(e) => setProductForm({ ...productForm, stock_quantity: e.target.value })} /></label>
-            <button type="submit" className="delivery-uber__primary-btn">Add product</button>
+            <label>{tr("ui.stock", "Stock")}<input type="number" value={productForm.stock_quantity} onChange={(e) => setProductForm({ ...productForm, stock_quantity: e.target.value })} /></label>
+            <button type="submit" className="delivery-uber__primary-btn">{tr("ui.add_product", "Add product")}</button>
           </form>
           <div className="delivery-uber__panel" style={{ marginTop: 16 }}>
             {products.map((product) => (
@@ -520,29 +521,29 @@ export default function MerchantApp() {
                 >
                   Edit
                 </button>
-                <button type="button" className="delivery-uber__link-btn" onClick={() => deleteProduct(product.id).then(loadAll)}>Delete</button>
+                <button type="button" className="delivery-uber__link-btn" onClick={() => deleteProduct(product.id).then(loadAll)}>{tr("ui.delete", "Delete")}</button>
               </div>
             ))}
           </div>
           {editingProductId && editProductForm ? (
             <form className="delivery-uber__form delivery-uber__panel" style={{ marginTop: 16 }} onSubmit={handleSaveProductEdit}>
               <h3>Edit product #{editingProductId}</h3>
-              <label>Name<input required value={editProductForm.product_name} onChange={(e) => setEditProductForm({ ...editProductForm, product_name: e.target.value })} /></label>
-              <label>Description<textarea value={editProductForm.description} onChange={(e) => setEditProductForm({ ...editProductForm, description: e.target.value })} /></label>
-              <label>Price<input required type="number" step="0.01" value={editProductForm.price} onChange={(e) => setEditProductForm({ ...editProductForm, price: e.target.value })} /></label>
-              <label>Stock<input type="number" value={editProductForm.stock_quantity} onChange={(e) => setEditProductForm({ ...editProductForm, stock_quantity: e.target.value })} /></label>
+              <label>{tr("ui.name_2", "Name")}<input required value={editProductForm.product_name} onChange={(e) => setEditProductForm({ ...editProductForm, product_name: e.target.value })} /></label>
+              <label>{tr("ui.description", "Description")}<textarea value={editProductForm.description} onChange={(e) => setEditProductForm({ ...editProductForm, description: e.target.value })} /></label>
+              <label>{tr("ui.price", "Price")}<input required type="number" step="0.01" value={editProductForm.price} onChange={(e) => setEditProductForm({ ...editProductForm, price: e.target.value })} /></label>
+              <label>{tr("ui.stock", "Stock")}<input type="number" value={editProductForm.stock_quantity} onChange={(e) => setEditProductForm({ ...editProductForm, stock_quantity: e.target.value })} /></label>
               {merchant.business_type === "pharmacy" ? (
                 <label>
                   Prescription required
                   <select value={editProductForm.requires_prescription} onChange={(e) => setEditProductForm({ ...editProductForm, requires_prescription: e.target.value })}>
-                    <option value="false">No</option>
-                    <option value="true">Yes</option>
+                    <option value="false">{tr("ui.no", "No")}</option>
+                    <option value="true">{tr("ui.yes", "Yes")}</option>
                   </select>
                 </label>
               ) : null}
               <div style={{ display: "flex", gap: 8 }}>
-                <button type="submit" className="delivery-uber__primary-btn">Save</button>
-                <button type="button" className="delivery-uber__link-btn" onClick={() => { setEditingProductId(null); setEditProductForm(null); }}>Cancel</button>
+                <button type="submit" className="delivery-uber__primary-btn">{tr("ui.save", "Save")}</button>
+                <button type="button" className="delivery-uber__link-btn" onClick={() => { setEditingProductId(null); setEditProductForm(null); }}>{tr("ui.cancel", "Cancel")}</button>
               </div>
             </form>
           ) : null}
@@ -567,27 +568,27 @@ export default function MerchantApp() {
       {tab === "promotions" ? (
         <div>
           <form className="delivery-uber__form delivery-uber__panel" onSubmit={handleCreatePromo}>
-            <h3>Create promotion</h3>
-            <label>Title<input required value={promoForm.title} onChange={(e) => setPromoForm({ ...promoForm, title: e.target.value })} /></label>
+            <h3>{tr("ui.create_promotion", "Create promotion")}</h3>
+            <label>{tr("ui.title", "Title")}<input required value={promoForm.title} onChange={(e) => setPromoForm({ ...promoForm, title: e.target.value })} /></label>
             <label>
               Type
               <select value={promoForm.discount_type} onChange={(e) => setPromoForm({ ...promoForm, discount_type: e.target.value })}>
                 <option value="percentage">Discount %</option>
-                <option value="bogo">Buy 1 Get 1</option>
-                <option value="free_delivery">Free delivery</option>
-                <option value="promo_code">Promo code</option>
+                <option value="bogo">{tr("ui.buy_1_get_1", "Buy 1 Get 1")}</option>
+                <option value="free_delivery">{tr("ui.free_delivery", "Free delivery")}</option>
+                <option value="promo_code">{tr("ui.promo_code_2", "Promo code")}</option>
               </select>
             </label>
-            <label>Value<input type="number" value={promoForm.value} onChange={(e) => setPromoForm({ ...promoForm, value: e.target.value })} /></label>
-            <label>Promo code<input value={promoForm.promo_code} onChange={(e) => setPromoForm({ ...promoForm, promo_code: e.target.value })} /></label>
-            <label>Expiry<input required type="datetime-local" value={promoForm.expiry_date} onChange={(e) => setPromoForm({ ...promoForm, expiry_date: e.target.value })} /></label>
-            <button type="submit" className="delivery-uber__primary-btn">Create</button>
+            <label>{tr("ui.value", "Value")}<input type="number" value={promoForm.value} onChange={(e) => setPromoForm({ ...promoForm, value: e.target.value })} /></label>
+            <label>{tr("ui.promo_code_2", "Promo code")}<input value={promoForm.promo_code} onChange={(e) => setPromoForm({ ...promoForm, promo_code: e.target.value })} /></label>
+            <label>{tr("ui.expiry", "Expiry")}<input required type="datetime-local" value={promoForm.expiry_date} onChange={(e) => setPromoForm({ ...promoForm, expiry_date: e.target.value })} /></label>
+            <button type="submit" className="delivery-uber__primary-btn">{tr("ui.create", "Create")}</button>
           </form>
           <div className="delivery-uber__panel" style={{ marginTop: 16 }}>
             {promotions.map((promo) => (
               <div key={promo.id} className="delivery-uber__list-item">
                 <strong>{promo.title}</strong> — {promo.discount_type}
-                <button type="button" className="delivery-uber__link-btn" onClick={() => deletePromotion(promo.id).then(loadAll)}>Delete</button>
+                <button type="button" className="delivery-uber__link-btn" onClick={() => deletePromotion(promo.id).then(loadAll)}>{tr("ui.delete", "Delete")}</button>
               </div>
             ))}
           </div>
@@ -619,24 +620,24 @@ export default function MerchantApp() {
               }
             }}
           >
-            <h3>Request payout</h3>
+            <h3>{tr("ui.request_payout", "Request payout")}</h3>
             <label>
               Amount (MRU)
               <input type="number" min="1" required value={payoutAmount} onChange={(e) => setPayoutAmount(e.target.value)} />
             </label>
-            <button type="submit" className="delivery-uber__primary-btn">Request payout</button>
+            <button type="submit" className="delivery-uber__primary-btn">{tr("ui.request_payout", "Request payout")}</button>
           </form>
           <div className="delivery-uber__panel" style={{ marginTop: 16 }}>
-            <h3>Payout history</h3>
-            {payoutHistory.length === 0 ? <p>No payout requests yet.</p> : payoutHistory.map((payout) => (
+            <h3>{tr("ui.payout_history", "Payout history")}</h3>
+            {payoutHistory.length === 0 ? <p>{tr("ui.no_payout_requests_yet", "No payout requests yet.")}</p> : payoutHistory.map((payout) => (
               <div key={payout.id} className="delivery-uber__list-item">
                 {payout.amount} MRU — {payout.status}
               </div>
             ))}
           </div>
           <div className="delivery-uber__panel" style={{ marginTop: 16 }}>
-            <h3>Weekly settlements</h3>
-            {settlements.length === 0 ? <p>No settlements yet.</p> : settlements.map((settlement) => (
+            <h3>{tr("ui.weekly_settlements", "Weekly settlements")}</h3>
+            {settlements.length === 0 ? <p>{tr("ui.no_settlements_yet", "No settlements yet.")}</p> : settlements.map((settlement) => (
               <div key={settlement.id} className="delivery-uber__list-item">
                 {settlement.invoice_reference || `Settlement #${settlement.id}`} — {settlement.net_payout} MRU ({settlement.status})
                 <small> {settlement.period_start} → {settlement.period_end}</small>
@@ -644,8 +645,8 @@ export default function MerchantApp() {
             ))}
           </div>
           <div className="delivery-uber__panel" style={{ marginTop: 16 }}>
-            <h3>Legacy payout records</h3>
-            {payouts.length === 0 ? <p>No payouts yet.</p> : payouts.map((payout) => (
+            <h3>{tr("ui.legacy_payout_records", "Legacy payout records")}</h3>
+            {payouts.length === 0 ? <p>{tr("ui.no_payouts_yet", "No payouts yet.")}</p> : payouts.map((payout) => (
               <div key={payout.id} className="delivery-uber__list-item">
                 {payout.amount} MRU — {payout.status} ({payout.period_start} to {payout.period_end})
               </div>
@@ -657,7 +658,7 @@ export default function MerchantApp() {
       {tab === "settings" ? (
         <div>
           <form className="delivery-uber__form delivery-uber__panel" onSubmit={handleSaveSettings}>
-            <h3>Store configuration</h3>
+            <h3>{tr("ui.store_configuration", "Store configuration")}</h3>
             <label>
               Delivery radius (km)
               <input
@@ -679,7 +680,7 @@ export default function MerchantApp() {
                 onChange={(e) => setSettingsForm({ ...settingsForm, estimated_prep_minutes: e.target.value })}
               />
             </label>
-            <h4 style={{ margin: "12px 0 8px" }}>Opening hours</h4>
+            <h4 style={{ margin: "12px 0 8px" }}>{tr("ui.opening_hours", "Opening hours")}</h4>
             {WEEKDAYS.map((day) => (
               <div key={day} style={{ display: "grid", gridTemplateColumns: "80px 1fr 1fr auto", gap: 8, marginBottom: 8, alignItems: "center" }}>
                 <strong style={{ textTransform: "capitalize" }}>{day}</strong>
@@ -723,7 +724,7 @@ export default function MerchantApp() {
                 </label>
               </div>
             ))}
-            <button type="submit" className="delivery-uber__primary-btn">Save settings</button>
+            <button type="submit" className="delivery-uber__primary-btn">{tr("ui.save_settings", "Save settings")}</button>
           </form>
           <div className="delivery-uber__panel" style={{ marginTop: 16 }}>
             <p><strong>Owner:</strong> {merchant.owner_name}</p>

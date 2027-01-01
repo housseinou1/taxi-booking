@@ -19,7 +19,19 @@ function DocumentAlertBanner({ onboarding, onNavigate }) {
   }
 
   const docLabel = (type) =>
-    ({ national_id: "National ID", license: "Driver License", carte_grise: "Registration", insurance: "Insurance" }[type] || type);
+    ({
+      national_id: tr("ui.doc_national_id", "National ID"),
+      national_id_front: tr("ui.doc_national_id_front", "National ID — Front"),
+      national_id_back: tr("ui.doc_national_id_back", "National ID — Back"),
+      passport: tr("ui.doc_passport", "Passport"),
+      license: tr("ui.doc_driver_license", "Driver License"),
+      carte_grise: tr("ui.doc_registration", "Registration"),
+      vehicle_registration: tr("ui.doc_vehicle_registration", "Vehicle Registration"),
+      insurance: tr("ui.doc_insurance", "Insurance"),
+      vignette: tr("ui.doc_vignette", "Vignette"),
+      plate_number_photo: tr("ui.doc_plate_photo", "Plate Number Photo"),
+      profile_photo: tr("ui.doc_profile_photo", "Profile Photo"),
+    }[type] || type);
 
   return (
     <div className="delivery-alert-banner" role="alert">
@@ -36,13 +48,13 @@ function DocumentAlertBanner({ onboarding, onNavigate }) {
       {expiredDocs.map((doc) => (
         <p key={doc} className="delivery-alert-banner__item is-expired">
           <span className="delivery-alert-dot" aria-hidden="true" />
-          {docLabel(doc)} expired. Please update before going online.
+          {tr("ui.doc_expired_please_update", "{doc} expired. Please update before going online.").replace("{doc}", docLabel(doc))}
         </p>
       ))}
       {missingDocs.length > 0 && !expiredDocs.length && (
         <p className="delivery-alert-banner__item is-warning">
           <span className="delivery-alert-dot" aria-hidden="true" />
-          Missing documents: {missingDocs.map(docLabel).join(", ")}
+          {tr("ui.missing_documents", "Missing documents")}: {missingDocs.map(docLabel).join(", ")}
         </p>
       )}
       <button

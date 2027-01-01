@@ -8,6 +8,7 @@ import { navigateInApp } from "../navigation/inAppNavigation";
 import { DriverLoadingState, DriverErrorState } from "./ui/DriverAppStates";
 import "./DriverEarnings.css";
 import { tr } from "../i18nText";
+import i18n from "i18next";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 const PERIODS = ["today", "week", "month", "year", "lifetime"];
@@ -119,9 +120,15 @@ export function formatEarningsMRU(amount) {
   })} ${MARKET.currency}`;
 }
 
-// ─── Day/Month Labels ───────────────────────────────────────────────────────
-const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// ─── Day/Month Labels (localized at render time) ────────────────────────────
+const getDayLabels = () => {
+  const fmt = new Intl.DateTimeFormat(i18n.language || "en", { weekday: "short" });
+  return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2024, 0, 1 + i))); // 2024-01-01 was a Monday
+};
+const getMonthLabels = () => {
+  const fmt = new Intl.DateTimeFormat(i18n.language || "en", { month: "short" });
+  return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(2024, i, 1)));
+};
 
 // ─── Bar Chart Component ────────────────────────────────────────────────────
 function EarningsBarChart({ data, labels, chartPeriod }) {
@@ -130,7 +137,7 @@ function EarningsBarChart({ data, labels, chartPeriod }) {
   const MIN_BAR_HEIGHT = 6; // baseline height for zero-value bars
 
   return (
-    <div className="driver-earnings__chart-bars" role="img" aria-label={`${chartPeriod} earnings bar chart`}>
+    <div className="driver-earnings__chart-bars" role="img" aria-label={tr("ui.period_earnings_bar_chart", "{{period}} earnings bar chart").replace("{{period}}", chartPeriod)}>
       {data.map((item, index) => {
         const value = Number(item.value || 0);
         const barHeight = value > 0
@@ -238,7 +245,7 @@ function WithdrawalSheet({ onClose, onDone }) {
   const maskPhone = (v = "") => v.length > 4 ? `•••• ${String(v).slice(-4)}` : v;
   const methodLabel = payoutMethod
     ? `${payoutMethod.payout_type?.toUpperCase() || tr("ui.mobile_money", "Mobile money")} · ${maskPhone(payoutMethod.phone_number)}`
-    : "No payout method";
+    : tr("ui.no_payout_method", "No payout method");
 
   const sendOtp = async () => {
     setWorking(true);
@@ -335,7 +342,7 @@ function WithdrawalSheet({ onClose, onDone }) {
               disabled={!payoutMethod || hasPending || availableBalance < minWithdrawal}
               onClick={() => setStep("amount")}
             >
-              {availableBalance < minWithdrawal ? `Min. ${formatEarningsMRU(minWithdrawal)} required` : "Withdraw now"}
+              {availableBalance < minWithdrawal ? tr("ui.min_amount_required", "Min. {{amount}} required").replace("{{amount}}", formatEarningsMRU(minWithdrawal)) : tr("ui.withdraw_now", "Withdraw now")}
             </button>
             <button type="button" style={cancelStyle} onClick={onClose}>{tr("driverMenu.cancel", "Cancel")}</button>
           </>
@@ -344,7 +351,7 @@ function WithdrawalSheet({ onClose, onDone }) {
         {step === "amount" && (
           <>
             <p style={titleStyle}>{tr("ui.how_much", "How much?")}</p>
-            <p style={subStyle}>Available: {formatEarningsMRU(availableBalance)} · Min: {formatEarningsMRU(minWithdrawal)}</p>
+            <p style={subStyle}>{tr("ui.available_min", "Available: {{available}} · Min: {{min}}").replace("{{available}}", formatEarningsMRU(availableBalance)).replace("{{min}}", formatEarningsMRU(minWithdrawal))}</p>
             {err && <p style={{ color: "#ef4444", fontSize: 13, marginBottom: 8 }} role="alert" aria-live="assertive">{err}</p>}
             <input
               type="number"
@@ -364,7 +371,7 @@ function WithdrawalSheet({ onClose, onDone }) {
               onClick={sendOtp}
               aria-busy={working}
             >
-              {working ? "Sending code..." : "Continue"}
+              {working ? tr("ui.sending_code", "Sending code...") : tr("ui.continue", "Continue")}
             </button>
             <button type="button" style={cancelStyle} onClick={() => { setStep("idle"); setErr(""); }}>{tr("common.back", "Back")}</button>
           </>
@@ -373,7 +380,7 @@ function WithdrawalSheet({ onClose, onDone }) {
         {step === "otp" && (
           <>
             <p style={titleStyle}>{tr("ui.verify_it_s_you", "Verify it's you")}</p>
-            <p style={subStyle}>Enter the 6-digit code sent to your phone to confirm {formatEarningsMRU(amount)} withdrawal.</p>
+            <p style={subStyle}>{tr("ui.enter_the_6_digit_code_sent_to_your_phone_to_confirm_amount_wit", "Enter the 6-digit code sent to your phone to confirm {{amount}} withdrawal.").replace("{{amount}}", formatEarningsMRU(amount))}</p>
             {err && <p style={{ color: "#ef4444", fontSize: 13, marginBottom: 8 }} role="alert" aria-live="assertive">{err}</p>}
             <input
               type="text"
@@ -393,7 +400,7 @@ function WithdrawalSheet({ onClose, onDone }) {
               onClick={submitWithdrawal}
               aria-busy={working}
             >
-              {working ? "Submitting..." : `Confirm ${formatEarningsMRU(amount)}`}
+              {working ? tr("ui.submitting", "Submitting...") : tr("ui.confirm_amount", "Confirm {{amount}}").replace("{{amount}}", formatEarningsMRU(amount))}
             </button>
             <button type="button" style={cancelStyle} onClick={() => { setStep("amount"); setOtp(""); setErr(""); }}>{tr("common.back", "Back")}</button>
           </>
@@ -404,7 +411,7 @@ function WithdrawalSheet({ onClose, onDone }) {
             <div role="status" aria-live="polite" style={{ textAlign: "center", padding: "20px 0" }}>
               <span aria-hidden="true" style={{ fontSize: 56, marginBottom: 16, display: "block" }}>✅</span>
               <p style={titleStyle}>{tr("ui.withdrawal_submitted", "Withdrawal submitted!")}</p>
-              <p style={subStyle}>{formatEarningsMRU(amount)} is being processed. You'll receive it within 1-2 business days.</p>
+              <p style={subStyle}>{tr("ui.amount_is_being_processed_you_ll_receive_it_within_1_2_busines", "{{amount}} is being processed. You'll receive it within 1-2 business days.").replace("{{amount}}", formatEarningsMRU(amount))}</p>
             </div>
             <button type="button" style={btnStyle(false)} onClick={onClose}>{tr("ui.done", "Done")}</button>
           </>
@@ -542,7 +549,7 @@ export default function DriverEarnings() {
     const items = earnings.breakdown[activePeriod] || {};
     return Object.entries(items).map(([key, value]) => {
       const label =
-        BREAKDOWN_LABELS[key] ||
+        tr(`ui.breakdown_${key}`, BREAKDOWN_LABELS[key]) ||
         key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
       return {
         key,
@@ -565,8 +572,8 @@ export default function DriverEarnings() {
 
   // ─── Prepare chart labels ──────────────────────────────────────────────
   const getChartLabels = () => {
-    if (chartPeriod === "daily") return DAY_LABELS;
-    if (chartPeriod === "monthly") return MONTH_LABELS;
+    if (chartPeriod === "daily") return getDayLabels();
+    if (chartPeriod === "monthly") return getMonthLabels();
     // Weekly: generate week labels based on data length
     return Array.isArray(chartData) ? chartData.map((_, i) => `W${i + 1}`) : [];
   };
@@ -577,7 +584,7 @@ export default function DriverEarnings() {
       // Ensure exactly 7 bars
       const normalized = Array.from({ length: 7 }, (_, i) => ({
         value: chartData[i]?.value || chartData[i]?.earnings || 0,
-        label: DAY_LABELS[i],
+        label: getDayLabels()[i],
       }));
       return normalized;
     }
@@ -585,7 +592,7 @@ export default function DriverEarnings() {
       // Ensure exactly 12 bars
       const normalized = Array.from({ length: 12 }, (_, i) => ({
         value: chartData[i]?.value || chartData[i]?.earnings || 0,
-        label: MONTH_LABELS[i],
+        label: getMonthLabels()[i],
       }));
       return normalized;
     }
@@ -608,16 +615,18 @@ export default function DriverEarnings() {
   const weekTotal = getPeriodEarnings("week");
   const hasAnyEarnings = PERIODS.some((period) => getPeriodEarnings(period) > 0);
   const activeAmount = getPeriodEarnings(activePeriod);
-  const activeLabel =
-    activePeriod === "today" ? "Today's Earnings" :
-    activePeriod === "week" ? "This Week" :
-    activePeriod === "month" ? "This Month" :
-    activePeriod === "year" ? "This Year" : "Lifetime Earnings";
+  const activeLabel = tr(`ui.earnings_label_${activePeriod}`, {
+    today: "Today's Earnings",
+    week: "This Week",
+    month: "This Month",
+    year: "This Year",
+    lifetime: "Lifetime Earnings",
+  }[activePeriod]);
   const summaryPeriods = [
-    { key: "today", label: "Today" },
-    { key: "week", label: "This Week" },
-    { key: "month", label: "This Month" },
-    { key: "lifetime", label: "Lifetime" },
+    { key: "today", label: tr("ui.summary_today", "Today") },
+    { key: "week", label: tr("ui.summary_week", "This Week") },
+    { key: "month", label: tr("ui.summary_month", "This Month") },
+    { key: "lifetime", label: tr("ui.summary_lifetime", "Lifetime") },
   ];
   const breakdownItems = getBreakdownItems();
   const trips = Array.isArray(earnings?.trips) ? earnings.trips : [];
@@ -637,7 +646,7 @@ export default function DriverEarnings() {
         <DriverErrorState
           title=""
           message={error}
-          actionLabel="Retry"
+          actionLabel={tr("ui.retry", "Retry")}
           onAction={() => fetchEarnings()}
         />
       </div>
@@ -671,7 +680,7 @@ export default function DriverEarnings() {
 
       {lastUpdated && (
         <p className="driver-earnings__last-updated">
-          Last updated {new Date(lastUpdated).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+          {tr("ui.last_updated_date", "Last updated {{date}}").replace("{{date}}", new Date(lastUpdated).toLocaleString(i18n.language || undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}
         </p>
       )}
 
@@ -679,7 +688,7 @@ export default function DriverEarnings() {
         {PERIODS.map((period) => (
           <PeriodTab
             key={period}
-            label={period.charAt(0).toUpperCase() + period.slice(1)}
+            label={tr(`ui.period_${period}`, period.charAt(0).toUpperCase() + period.slice(1))}
             active={activePeriod === period}
             onClick={() => setActivePeriod(period)}
           />
@@ -694,7 +703,7 @@ export default function DriverEarnings() {
         )}
         {activePeriod !== "week" && hasAnyEarnings && (
           <span className="driver-earnings__hero-hint">
-            Week total: {formatEarningsMRU(weekTotal)}
+            {tr("ui.week_total", "Week total: {{amount}}").replace("{{amount}}", formatEarningsMRU(weekTotal))}
           </span>
         )}
         <button
@@ -744,7 +753,7 @@ export default function DriverEarnings() {
             {CHART_PERIODS.map((period) => (
               <ChartPeriodTab
                 key={period}
-                label={period.charAt(0).toUpperCase() + period.slice(1)}
+                label={tr(`ui.chart_${period}`, period.charAt(0).toUpperCase() + period.slice(1))}
                 active={chartPeriod === period}
                 onClick={() => setChartPeriod(period)}
               />
@@ -776,7 +785,7 @@ export default function DriverEarnings() {
                 <div className="driver-earnings__trip-main">
                   <span className="driver-earnings__trip-name">{trip.pickup || trip.name || tr("ui.completed_ride", "Completed ride")}</span>
                   <span className="driver-earnings__trip-meta">
-                    {trip.completed_at ? new Date(trip.completed_at).toLocaleDateString() : trip.date || ""}
+                    {trip.completed_at ? new Date(trip.completed_at).toLocaleDateString(i18n.language || undefined) : trip.date || ""}
                     {trip.status ? <span className="driver-earnings__trip-status"> · {trip.status}</span> : null}
                   </span>
                 </div>

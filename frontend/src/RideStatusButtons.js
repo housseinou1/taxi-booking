@@ -422,7 +422,7 @@ function RideStatusButtons({
             </div>
           ) : (
             <>
-              <div style={pinVerifiedStyle}>PIN verified — you can still cancel if needed.</div>
+              <div style={pinVerifiedStyle}>{tr("ui.pin_verified_you_can_still_cancel_if_needed", "PIN verified — you can still cancel if needed.")}</div>
               <SlideRideAction
                 containerRef={startRideButtonRef}
                 label={slides.start}
@@ -507,8 +507,8 @@ function RideStatusButtons({
         </>
       )}
 
-      {ride.status === "completed" && <span style={stateTextStyle}>Completed</span>}
-      {ride.status === "cancelled" && <span style={stateTextStyle}>Cancelled</span>}
+      {ride.status === "completed" && <span style={stateTextStyle}>{tr("ui.completed", "Completed")}</span>}
+      {ride.status === "cancelled" && <span style={stateTextStyle}>{tr("ui.cancelled_2", "Cancelled")}</span>}
     </div>
   );
 }
@@ -603,7 +603,7 @@ function NavigationChoice({ urls, selected, onChoose, title }) {
 function StopProgressCard({ stops }) {
   return (
     <div style={stopProgressStyle}>
-      <strong style={stopProgressTitleStyle}>Ride stops</strong>
+      <strong style={stopProgressTitleStyle}>{tr("ui.ride_stops", "Ride stops")}</strong>
       {stops.map((stop) => {
         const status = stop.departed_at ? "Departed" : stop.arrived_at ? "Arrived" : "Pending";
         return (

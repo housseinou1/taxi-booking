@@ -158,11 +158,11 @@ export default function SafetyEmergencyPanel({ role = "rider", currentRide, onCl
       <SafetyStyles />
       <header>
         <div>
-          <span>Yala Safety Center</span>
+          <span>{tr("ui.yala_safety_center", "Yala Safety Center")}</span>
           <h2>{isDriver ? "Driver safety" : "Rider safety"}</h2>
           <p>{tripLabel}</p>
         </div>
-        {onClose && <button type="button" className="safety-close" onClick={onClose}>Close</button>}
+        {onClose && <button type="button" className="safety-close" onClick={onClose}>{tr("ui.close", "Close")}</button>}
       </header>
 
       <div className="safety-actions">
@@ -189,16 +189,16 @@ export default function SafetyEmergencyPanel({ role = "rider", currentRide, onCl
 
       <div className="safety-grid">
         <article>
-          <span>Emergency services</span>
+          <span>{tr("ui.emergency_services", "Emergency services")}</span>
           {MARKET.emergencyNumbers.map((item) => (
             <a key={item.number} href={`tel:${item.number}`}>
-              <strong>{item.label}</strong><b>{item.number}</b>
+              <strong>{tr(item.labelKey, item.label)}</strong><b>{item.number}</b>
             </a>
           ))}
         </article>
 
         <article>
-          <span>Emergency contacts</span>
+          <span>{tr("ui.emergency_contacts", "Emergency contacts")}</span>
           {contacts.map((item) => (
             <a key={item.id} href={`tel:${item.phone_number}`}>
               <strong>{item.name}</strong><b>{item.phone_number}</b>
@@ -214,8 +214,8 @@ export default function SafetyEmergencyPanel({ role = "rider", currentRide, onCl
         </article>
 
         <article>
-          <span>Incident history</span>
-          {history.length === 0 && <p>No safety incidents reported.</p>}
+          <span>{tr("ui.incident_history", "Incident history")}</span>
+          {history.length === 0 && <p>{tr("ui.no_safety_incidents_reported", "No safety incidents reported.")}</p>}
           {history.slice(0, 8).map((incident) => (
             <div className="incident" key={incident.id}>
               <strong>{incident.reference}</strong>

@@ -7,38 +7,52 @@ import { tr } from "../../i18nText";
 
 const SETTINGS = [
   {
-    title: "Courier profile",
-    description: "Update your delivery name, phone number, city, and photo.",
+    titleKey: "ui.courier_profile",
+    titleFallback: "Courier profile",
+    descriptionKey: "ui.update_your_delivery_name_phone_number_city_and_photo",
+    descriptionFallback: "Update your delivery name, phone number, city, and photo.",
     path: "/delivery/profile/edit",
   },
   {
-    title: "Delivery documents",
-    description: "Manage courier documents required for your delivery type.",
+    titleKey: "ui.delivery_documents",
+    titleFallback: "Delivery documents",
+    descriptionKey: "ui.manage_courier_documents_required_for_your_delivery_type",
+    descriptionFallback: "Manage courier documents required for your delivery type.",
     path: "/delivery/documents",
   },
   {
-    title: "Wallet & payouts",
-    description: "Add payout details and request delivery withdrawals.",
+    titleKey: "ui.wallet_payouts",
+    titleFallback: "Wallet & payouts",
+    descriptionKey: "ui.add_payout_details_and_request_delivery_withdrawals",
+    descriptionFallback: "Add payout details and request delivery withdrawals.",
     path: "/delivery/wallet",
   },
   {
-    title: "Help & support",
-    description: "Contact Yala Delivery support for orders, safety, or lost items.",
+    titleKey: "ui.help_support",
+    titleFallback: "Help & support",
+    descriptionKey: "ui.contact_yala_delivery_support_for_orders_safety_or_lost_it",
+    descriptionFallback: "Contact Yala Delivery support for orders, safety, or lost items.",
     path: "/delivery/support",
   },
   {
-    title: "Legal Center",
-    description: "Courier agreement, delivery rules, and signed policies.",
+    titleKey: "ui.legal_center",
+    titleFallback: "Legal Center",
+    descriptionKey: "ui.courier_agreement_delivery_rules_and_signed_policies",
+    descriptionFallback: "Courier agreement, delivery rules, and signed policies.",
     path: "/delivery/courier/sign",
   },
   {
-    title: "Privacy Policy",
-    description: "How Yala Technologies uses your Delivery account data.",
+    titleKey: "ui.privacy_policy",
+    titleFallback: "Privacy Policy",
+    descriptionKey: "ui.how_yala_technologies_uses_your_delivery_account_data",
+    descriptionFallback: "How Yala Technologies uses your Delivery account data.",
     href: "https://yalataxi.live/privacy",
   },
   {
-    title: "Delete account",
-    description: "Request deletion of your Yala Delivery account and personal data.",
+    titleKey: "ui.delete_account",
+    titleFallback: "Delete account",
+    descriptionKey: "ui.request_deletion_of_your_yala_delivery_account_and_person",
+    descriptionFallback: "Request deletion of your Yala Delivery account and personal data.",
     href: "https://yalataxi.live/account-deletion/",
   },
 ];
@@ -87,8 +101,8 @@ export default function DeliveryCourierSettingsPanel() {
             }}
           >
             <div>
-              <strong>{item.title}</strong>
-              <p>{item.description}</p>
+              <strong>{tr(item.titleKey, item.titleFallback)}</strong>
+              <p>{tr(item.descriptionKey, item.descriptionFallback)}</p>
             </div>
             <div className="delivery-uber__history-meta">
               <span>{tr("ui.open", "Open")}</span>

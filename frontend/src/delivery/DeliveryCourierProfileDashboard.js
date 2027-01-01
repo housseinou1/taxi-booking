@@ -205,7 +205,7 @@ export default function DeliveryCourierProfileDashboard() {
                 <h2>{data.full_name || copy.notRecorded}</h2>
                 <span className={`yds-badge ${verified ? "" : "is-warn"}`}>{statusText}</span>
                 <p className="courier-profile__availability" role="status">
-                  {data.online || data.delivery_mode_enabled ? "ONLINE" : "OFFLINE"}
+                  {data.online || data.delivery_mode_enabled ? tr("ui.online", "ONLINE") : tr("ui.offline", "OFFLINE")}
                 </p>
               </div>
             </div>
@@ -263,7 +263,7 @@ export default function DeliveryCourierProfileDashboard() {
                 {copy.language}
                 <select value={(i18n.language || "en").slice(0, 2)} onChange={(event) => setLanguage(event.target.value)}>
                   <option value="en">{tr("settings.english", "English")}</option>
-                  <option value="fr">Français</option>
+                  <option value="fr">{tr("ui.fran_ais", "Français")}</option>
                   <option value="ar">العربية</option>
                 </select>
               </label>

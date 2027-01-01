@@ -118,7 +118,7 @@ export default function ElectronicSignatureScreen({
 
       <section className="yala-legal-sign__card">
         {!scrolledToBottom ? (
-          <p className="yala-legal-sign__hint">Scroll through the full agreement to unlock signing.</p>
+          <p className="yala-legal-sign__hint">{tr("ui.scroll_through_the_full_agreement_to_unlock_signing", "Scroll through the full agreement to unlock signing.")}</p>
         ) : null}
 
         <label className="yala-legal-sign__label" htmlFor="legal-full-name">
@@ -133,7 +133,7 @@ export default function ElectronicSignatureScreen({
           disabled={!scrolledToBottom}
         />
 
-        <label className="yala-legal-sign__label">Handwritten signature</label>
+        <label className="yala-legal-sign__label">{tr("ui.handwritten_signature", "Handwritten signature")}</label>
         <SignaturePad onChange={setSignatureDataUrl} disabled={!scrolledToBottom} />
 
         <label className="yala-legal-sign__check">

@@ -262,9 +262,9 @@ function LaunchServices({ embedded = false }) {
       {!embedded && (
       <header className="ys-header">
         <div>
-          <span>Yala operations</span>
-          <h1>Services</h1>
-          <p>Book, report, earn, and manage your Yala activity in one place.</p>
+          <span>{tr("ui.yala_operations", "Yala operations")}</span>
+          <h1>{tr("ui.services_2", "Services")}</h1>
+          <p>{tr("ui.book_report_earn_and_manage_your_yala_activity_in_one_place", "Book, report, earn, and manage your Yala activity in one place.")}</p>
         </div>
         <div className="ys-role">{role}</div>
       </header>
@@ -395,13 +395,13 @@ function AirportPanel() {
   return <div className="ys-grid">
     <Panel title="Schedule airport service">
       <form className="ys-form" onSubmit={submit}>
-        <label>Service<select value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })}><option value="pickup">Airport pickup</option><option value="dropoff">Airport drop-off</option></select></label>
-        <label>Airport<select required value={form.airport_id} onChange={(e) => setForm({ ...form, airport_id: e.target.value })} disabled={loadingAirports || !airports.length}><option value="">{loadingAirports ? "Loading airports..." : "Select airport"}</option>{airports.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-        <label>Flight number<input value={form.flight_number} onChange={(e) => setForm({ ...form, flight_number: e.target.value })} /></label>
-        <label>Flight time<input required type="datetime-local" value={form.arrival_time} onChange={(e) => setForm({ ...form, arrival_time: e.target.value })} /></label>
-        <label>Destination<input required value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} /></label>
-        <label>Notes<textarea rows="3" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
-        <button>Schedule ride</button>{message && <Status text={message} />}
+        <label>{tr("ui.service", "Service")}<select value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })}><option value="pickup">{tr("ui.airport_pickup", "Airport pickup")}</option><option value="dropoff">{tr("ui.airport_drop_off", "Airport drop-off")}</option></select></label>
+        <label>{tr("ui.airport", "Airport")}<select required value={form.airport_id} onChange={(e) => setForm({ ...form, airport_id: e.target.value })} disabled={loadingAirports || !airports.length}><option value="">{loadingAirports ? "Loading airports..." : "Select airport"}</option>{airports.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+        <label>{tr("ui.flight_number", "Flight number")}<input value={form.flight_number} onChange={(e) => setForm({ ...form, flight_number: e.target.value })} /></label>
+        <label>{tr("ui.flight_time", "Flight time")}<input required type="datetime-local" value={form.arrival_time} onChange={(e) => setForm({ ...form, arrival_time: e.target.value })} /></label>
+        <label>{tr("ui.destination", "Destination")}<input required value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} /></label>
+        <label>{tr("ui.notes", "Notes")}<textarea rows="3" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
+        <button>{tr("ui.schedule_ride", "Schedule ride")}</button>{message && <Status text={message} />}
       </form>
     </Panel>
     <Panel title="Upcoming airport rides"><DataList items={bookings} empty="No airport rides scheduled." render={(b) => <><strong>{b.airport}</strong><span>{b.service_type || "pickup"} · {b.flight_number || tr("ui.no_flight_number", "No flight number")}</span><small>{new Date(b.arrival_time).toLocaleString()} · {b.status}</small></>} /></Panel>
@@ -466,12 +466,12 @@ function LostFoundPanel({ admin }) {
 
   return <div className="ys-grid">
     {!admin && <Panel title="Report an item"><form className="ys-form" onSubmit={submit}>
-      <label>Ride number<input required value={form.ride_id} onChange={(e) => setForm({ ...form, ride_id: e.target.value })} placeholder="e.g. 42" /></label>
-      <label>Item category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="phone">Phone</option><option value="wallet">Wallet</option><option value="documents">Documents</option><option value="bag">Bag</option><option value="other">Other</option></select></label>
-      <label>Description<textarea required rows="4" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
-      <button>Submit report</button>{message && <Status text={message} />}
+      <label>{tr("ui.ride_number", "Ride number")}<input required value={form.ride_id} onChange={(e) => setForm({ ...form, ride_id: e.target.value })} placeholder="e.g. 42" /></label>
+      <label>{tr("ui.item_category", "Item category")}<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option value="phone">{tr("ui.phone_2", "Phone")}</option><option value="wallet">{tr("ui.wallet_2", "Wallet")}</option><option value="documents">{tr("ui.documents", "Documents")}</option><option value="bag">{tr("ui.bag", "Bag")}</option><option value="other">{tr("ui.other", "Other")}</option></select></label>
+      <label>{tr("ui.description", "Description")}<textarea required rows="4" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+      <button>{tr("ui.submit_report", "Submit report")}</button>{message && <Status text={message} />}
     </form></Panel>}
-    <Panel title={admin ? "All Lost & Found cases" : "My reports"}>{loading ? <p className="ys-empty">Loading reports...</p> : <DataList items={items} empty="No Lost & Found reports." render={(item) => <><strong>{item.reference}</strong><span>{item.description}</span><small>{item.category} · {item.status}</small></>} />}{admin && message && <Status text={message} />}</Panel>
+    <Panel title={admin ? "All Lost & Found cases" : "My reports"}>{loading ? <p className="ys-empty">{tr("ui.loading_reports", "Loading reports...")}</p> : <DataList items={items} empty="No Lost & Found reports." render={(item) => <><strong>{item.reference}</strong><span>{item.description}</span><small>{item.category} · {item.status}</small></>} />}{admin && message && <Status text={message} />}</Panel>
   </div>;
 }
 
@@ -479,7 +479,7 @@ function WalletPanel() {
   const [wallet, setWallet] = useState(null);
   useEffect(() => { apiGet("/payments/wallet/").then((r) => setWallet(r.data)).catch(() => setWallet({ error: true })); }, []);
   return <div className="ys-grid">
-    <Panel title="Current balance"><div className="ys-balance"><span>Available</span><strong>{wallet?.balance ?? "—"} {wallet?.currency || "MRU"}</strong><small>Wallet payments use an auditable transaction ledger.</small></div></Panel>
+    <Panel title="Current balance"><div className="ys-balance"><span>{tr("ui.available", "Available")}</span><strong>{wallet?.balance ?? "—"} {wallet?.currency || "MRU"}</strong><small>{tr("ui.wallet_payments_use_an_auditable_transaction_ledger", "Wallet payments use an auditable transaction ledger.")}</small></div></Panel>
     <Panel title="Recent transactions"><DataList items={wallet?.recent_transactions || []} empty="No wallet transactions yet." render={(tx) => <><strong>{tx.is_credit ? "+" : "-"}{tx.amount} MRU</strong><span>{tx.transaction_type.replaceAll("_", " ")}</span><small>{new Date(tx.created_at).toLocaleString()}</small></>} /></Panel>
   </div>;
 }
@@ -511,13 +511,13 @@ function MaintenancePanel() {
   };
   return <div className="ys-grid">
     <Panel title="Add reminder"><form className="ys-form" onSubmit={submit}>
-      <label>Service type<select value={form.reminder_type} onChange={(e) => setForm({ ...form, reminder_type: e.target.value })}><option value="oil_change">Oil change</option><option value="inspection">Inspection</option><option value="tires">Tire service</option><option value="insurance">Insurance renewal</option><option value="registration">Registration renewal</option><option value="other">Other</option></select></label>
-      <label>Title<input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
-      <label>Due date<input required type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></label>
-      <label>Odometer km<input type="number" value={form.due_odometer_km} onChange={(e) => setForm({ ...form, due_odometer_km: e.target.value })} /></label>
-      <button>Add reminder</button>{message && <Status text={message} />}
+      <label>{tr("ui.service_type", "Service type")}<select value={form.reminder_type} onChange={(e) => setForm({ ...form, reminder_type: e.target.value })}><option value="oil_change">{tr("ui.oil_change", "Oil change")}</option><option value="inspection">{tr("ui.inspection", "Inspection")}</option><option value="tires">{tr("ui.tire_service", "Tire service")}</option><option value="insurance">{tr("ui.insurance_renewal", "Insurance renewal")}</option><option value="registration">{tr("ui.registration_renewal", "Registration renewal")}</option><option value="other">{tr("ui.other", "Other")}</option></select></label>
+      <label>{tr("ui.title", "Title")}<input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+      <label>{tr("ui.due_date", "Due date")}<input required type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></label>
+      <label>{tr("ui.odometer_km", "Odometer km")}<input type="number" value={form.due_odometer_km} onChange={(e) => setForm({ ...form, due_odometer_km: e.target.value })} /></label>
+      <button>{tr("ui.add_reminder", "Add reminder")}</button>{message && <Status text={message} />}
     </form></Panel>
-    <Panel title="Maintenance schedule"><DataList items={items} empty="No maintenance reminders." render={(item) => <><strong>{item.title}</strong><span>Due {item.due_date} · {item.status}</span>{item.status !== "completed" && <button className="ys-small-button" onClick={() => complete(item.id)}>Mark complete</button>}</>} /></Panel>
+    <Panel title="Maintenance schedule"><DataList items={items} empty="No maintenance reminders." render={(item) => <><strong>{item.title}</strong><span>Due {item.due_date} · {item.status}</span>{item.status !== "completed" && <button className="ys-small-button" onClick={() => complete(item.id)}>{tr("ui.mark_complete", "Mark complete")}</button>}</>} /></Panel>
   </div>;
 }
 
@@ -525,7 +525,7 @@ function ReferralPanel({ role }) {
   const [data, setData] = useState(null);
   const endpoint = role === "driver" ? "/referrals/driver/code/" : "/referrals/rider/code/";
   useEffect(() => { apiGet(endpoint).then((r) => setData(r.data)).catch(() => setData({ unavailable: true })); }, [endpoint]);
-  return <div className="ys-grid"><Panel title="Your referral code"><div className="ys-code"><span>Share this code</span><strong>{data?.code || data?.referral_code || "Loading"}</strong><p>Rewards are issued after the referred user completes the qualifying activity.</p></div></Panel><Panel title="Program protection"><div className="ys-facts"><span>Reward caps</span><span>Fraud monitoring</span><span>Expiration tracking</span><span>Admin review</span></div></Panel></div>;
+  return <div className="ys-grid"><Panel title="Your referral code"><div className="ys-code"><span>{tr("ui.share_this_code", "Share this code")}</span><strong>{data?.code || data?.referral_code || "Loading"}</strong><p>{tr("ui.rewards_are_issued_after_the_referred_user_completes_the_qua", "Rewards are issued after the referred user completes the qualifying activity.")}</p></div></Panel><Panel title="Program protection"><div className="ys-facts"><span>{tr("ui.reward_caps", "Reward caps")}</span><span>{tr("ui.fraud_monitoring", "Fraud monitoring")}</span><span>{tr("ui.expiration_tracking", "Expiration tracking")}</span><span>{tr("ui.admin_review", "Admin review")}</span></div></Panel></div>;
 }
 
 function CorporatePanel() {
@@ -545,7 +545,7 @@ function CorporatePanel() {
     <Panel title="Business travel">
       <div className="ys-corporate">
         {data?.empty ? (
-          <p>You are not linked to a corporate account yet.</p>
+          <p>{tr("ui.you_are_not_linked_to_a_corporate_account_yet", "You are not linked to a corporate account yet.")}</p>
         ) : (
           <>
             <h3>{data?.company}</h3>

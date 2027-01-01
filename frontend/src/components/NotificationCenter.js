@@ -4,6 +4,7 @@ import axios from "axios";
 import { API_URL } from "../apiConfig";
 import { formatMoney } from "../marketConfig";
 import authenticatedApi from "../auth/authenticatedApi";
+import { tr } from "../i18nText";
 
 const READ_KEY = "sx_read_notifications";
 const PUSH_KEY = "sx_push_notifications";
@@ -179,8 +180,8 @@ function NotificationCenter({
         <section className="sx-notification-panel">
           <div className="sx-notification-head">
             <div>
-              <span>Notification center</span>
-              <h2>Live updates</h2>
+              <span>{tr("ui.notification_center", "Notification center")}</span>
+              <h2>{tr("ui.live_updates", "Live updates")}</h2>
             </div>
             <button type="button" onClick={markAllRead}>
               Mark read
@@ -189,7 +190,7 @@ function NotificationCenter({
 
           <div className="sx-push-card">
             <div>
-              <strong>Push notifications</strong>
+              <strong>{tr("ui.push_notifications", "Push notifications")}</strong>
               <span>
                 {pushEnabled
                   ? isDelivery
@@ -207,7 +208,7 @@ function NotificationCenter({
 
           <div className="sx-notification-list">
             {notifications.length === 0 ? (
-              <div className="sx-notification-empty">No notifications yet.</div>
+              <div className="sx-notification-empty">{tr("ui.no_notifications_yet", "No notifications yet.")}</div>
             ) : (
               notifications.map((item) => {
               const isUnread = !readIds.includes(item.id);

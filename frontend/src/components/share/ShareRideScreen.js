@@ -215,7 +215,7 @@ export default function ShareRideScreen({ rideId }) {
       <div style={styles.container}>
         <div style={styles.loadingContainer}>
           <div style={styles.spinner} />
-          <p style={styles.loadingText}>Loading ride...</p>
+          <p style={styles.loadingText}>{tr("ui.loading_ride", "Loading ride...")}</p>
         </div>
       </div>
     );
@@ -330,7 +330,7 @@ export default function ShareRideScreen({ rideId }) {
           {ride.eta_minutes && (
             <div style={styles.etaBadge}>
               <span style={styles.etaValue}>{ride.eta_minutes}</span>
-              <span style={styles.etaLabel}>min</span>
+              <span style={styles.etaLabel}>{tr("ui.min", "min")}</span>
             </div>
           )}
         </div>
@@ -339,26 +339,26 @@ export default function ShareRideScreen({ rideId }) {
       {/* Ride details */}
       <div style={styles.detailsCard}>
         <div style={styles.detailRow}>
-          <span style={styles.detailLabel}>Your fare</span>
+          <span style={styles.detailLabel}>{tr("ui.your_fare", "Your fare")}</span>
           <span style={styles.detailValue}>{formatMoney(ride.fare)}</span>
         </div>
         {ride.savings > 0 && (
           <div style={styles.detailRow}>
-            <span style={styles.detailLabel}>Savings</span>
+            <span style={styles.detailLabel}>{tr("ui.savings", "Savings")}</span>
             <span style={styles.savingsValue}>
               {formatMoney(ride.savings)}
             </span>
           </div>
         )}
         <div style={styles.detailRow}>
-          <span style={styles.detailLabel}>Passengers</span>
+          <span style={styles.detailLabel}>{tr("ui.passengers", "Passengers")}</span>
           <span style={styles.detailValue}>
             {ride.passengers_count || 1} in this ride
           </span>
         </div>
         {ride.other_passengers && ride.other_passengers.length > 0 && (
           <div style={styles.detailRow}>
-            <span style={styles.detailLabel}>Sharing with</span>
+            <span style={styles.detailLabel}>{tr("ui.sharing_with", "Sharing with")}</span>
             <span style={styles.detailValue}>
               {ride.other_passengers.join(", ")}
             </span>
@@ -376,7 +376,7 @@ export default function ShareRideScreen({ rideId }) {
               aria-label="Call driver"
             >
               <span style={styles.actionIcon}>📞</span>
-              <span style={styles.actionLabel}>Call</span>
+              <span style={styles.actionLabel}>{tr("ui.call", "Call")}</span>
             </button>
             <button
               onClick={handleChatDriver}
@@ -384,7 +384,7 @@ export default function ShareRideScreen({ rideId }) {
               aria-label="Chat with driver"
             >
               <span style={styles.actionIcon}>💬</span>
-              <span style={styles.actionLabel}>Chat</span>
+              <span style={styles.actionLabel}>{tr("ui.chat", "Chat")}</span>
             </button>
           </>
         )}
@@ -394,7 +394,7 @@ export default function ShareRideScreen({ rideId }) {
           aria-label="Share trip"
         >
           <span style={styles.actionIcon}>📤</span>
-          <span style={styles.actionLabel}>Share</span>
+          <span style={styles.actionLabel}>{tr("ui.share", "Share")}</span>
         </button>
         <button
           onClick={handleEmergency}

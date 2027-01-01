@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { tr } from "../i18nText";
 
 import { resetAuthRedirectFlag } from "../auth/authenticatedApi";
 import { stopBackgroundLocationTracking } from "../native/location";
@@ -118,7 +119,7 @@ export default function DeliveryCourierMenu({
               {t(`riderMenu.status.${verification}`)}
             </span>
             <span className={`delivery-uber__menu-status ${(online || profile?.online) ? "is-online" : "is-offline"}`}>
-              {(online || profile?.online) ? "ONLINE" : "OFFLINE"}
+              {(online || profile?.online) ? tr("ui.online", "ONLINE") : tr("ui.offline", "OFFLINE")}
             </span>
           </div>
         </header>

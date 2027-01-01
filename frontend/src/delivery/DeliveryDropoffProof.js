@@ -230,7 +230,7 @@ export default function DeliveryDropoffProof({
                   setCourierConfirmed(event.target.checked);
                 }}
               />
-              <span>I confirm the recipient could not provide the PIN.</span>
+              <span>{tr("ui.i_confirm_the_recipient_could_not_provide_the_pin", "I confirm the recipient could not provide the PIN.")}</span>
             </label>
 
             <CourierActionButton variant="nav" fullWidth loading={busy} onClick={handleExceptionSubmit}>{tr("ui.submit_for_review", "Submit for review")}</CourierActionButton>

@@ -11,6 +11,7 @@ import {
 import SupportReportForm from "./SupportReportForm";
 import { RIDER_REPORT_OPTIONS } from "./supportCategories";
 import "./support-mobile.css";
+import { tr } from "../i18nText";
 
 const supportTopics = [
   "contact",
@@ -145,7 +146,7 @@ function SupportCenter({ variant = "default" }) {
       {isRider ? (
         <section className="sx-support-rider-intro">
           <p>Help &amp; Support — report problems, contact support, or send suggestions.</p>
-          <h3 className="support-hub-section-title">Report a problem</h3>
+          <h3 className="support-hub-section-title">{tr("ui.report_a_problem", "Report a problem")}</h3>
           <div className="support-hub-grid">
             {RIDER_REPORT_OPTIONS.map((option) => (
               <button
@@ -165,7 +166,7 @@ function SupportCenter({ variant = "default" }) {
           <div className="sx-support-rider-quick" style={{ marginTop: 16 }}>
             <a href={`tel:${MARKET.privateCallNumber}`} className="sx-support-rider-emergency">
               <span>📞</span>
-              <strong>Contact Support</strong>
+              <strong>{tr("ui.contact_support_2", "Contact Support")}</strong>
             </a>
           </div>
         </section>
@@ -196,7 +197,7 @@ function SupportCenter({ variant = "default" }) {
       {isRider && reportCategory ? (
         <section className="sx-support-panel" id="support-form">
           <div className="sx-panel-head">
-            <span>Report</span>
+            <span>{tr("ui.report", "Report")}</span>
             <h2>{reportCategory.label}</h2>
           </div>
           <SupportReportForm
