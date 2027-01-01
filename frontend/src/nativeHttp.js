@@ -2,6 +2,7 @@ import { CapacitorHttp } from "@capacitor/core";
 
 import { getApiCandidates, rememberWorkingApiBase } from "./apiConfig";
 import { isNative } from "./native/platform";
+import { tr } from "./i18nText";
 
 function normalizeHeaders(headers = {}) {
   const normalized = {};
@@ -45,7 +46,7 @@ function buildAxiosLikeResponse(response, url) {
 }
 
 function buildNetworkError(error, url) {
-  const networkError = new Error(error?.message || "Network request failed");
+  const networkError = new Error(error?.message || tr("ui.network_request_failed", "Network request failed"));
   networkError.request = true;
   networkError.code = error?.code || error?.name;
   networkError.url = url;

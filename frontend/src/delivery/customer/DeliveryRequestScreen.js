@@ -10,6 +10,7 @@ import { WALKING_DEFAULT_MAX_DISTANCE_KM, WALKING_DEFAULT_MAX_WEIGHT_KG } from "
 import { emptyInstructions, instructionsFromDefaults } from "../deliveryInstructionUtils";
 import { getDeliveryInstructionDefaults } from "../../security/securityApi";
 import "../delivery-mauritania.css";
+import { tr } from "../../i18nText";
 
 const PACKAGE_CHOICES = [
   { key: "documents", label: "Documents", category: "documents" },
@@ -106,7 +107,7 @@ export default function DeliveryRequestScreen({
   return (
     <div className="delivery-dash__form-screen">
       <div className="delivery-dash__screen-head">
-        <button type="button" className="delivery-dash__back" onClick={onBack} aria-label="Back">
+        <button type="button" className="delivery-dash__back" onClick={onBack} aria-label={tr("common.back", "Back")}>
           ←
         </button>
         <div>
@@ -163,12 +164,12 @@ export default function DeliveryRequestScreen({
       </div>
       {form.package_type === "large" || selectedMethod === "walking" ? (
         <label className="delivery-dash__field">
-          <span>Package weight (kg)</span>
+          <span>{tr("ui.package_weight_kg", "Package weight (kg)")}</span>
           <input
             inputMode="decimal"
             value={form.weight_kg || ""}
             onChange={(e) => update("weight_kg", e.target.value)}
-            placeholder="Required for large packages"
+            placeholder={tr("ui.required_for_large_packages", "Required for large packages")}
           />
         </label>
       ) : null}
@@ -215,8 +216,7 @@ export default function DeliveryRequestScreen({
           type="checkbox"
           checked={Boolean(form.is_fragile)}
           onChange={(e) => update("is_fragile", e.target.checked)}
-        /> Fragile item
-      </label>
+        />{tr("ui.fragile_item", "Fragile item")}</label>
       <label className="delivery-dash__field">
         <span>{t("delivery.home.additionalInstructions", "Additional instructions")}</span>
         <textarea

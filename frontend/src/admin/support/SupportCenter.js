@@ -31,6 +31,7 @@ import {
   updateSupportTicket,
 } from "./supportCenterApi";
 import "../finance/FinanceDashboard.css";
+import { tr } from "../../i18nText";
 
 const SAVED_VIEWS_KEY = "yala.support.savedViews";
 
@@ -106,7 +107,7 @@ export default function SupportCenter() {
       setLastRefresh(new Date());
     } catch (err) {
       if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") return;
-      setError(err?.response?.data?.detail || err?.message || "Failed to load support center");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_support_center", "Failed to load support center"));
     } finally {
       setLoading(false);
     }

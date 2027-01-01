@@ -11,6 +11,7 @@ import {
   updateIncident,
 } from "./launchApi";
 import "./LaunchHub.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "control", label: "Launch Control" },
@@ -58,7 +59,7 @@ export default function LaunchHub() {
       const response = await fetchLaunchHub();
       setData(response.data);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load launch hub");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_launch_hub", "Failed to load launch hub"));
     } finally {
       setLoading(false);
     }
@@ -73,7 +74,7 @@ export default function LaunchHub() {
       const response = await fetchSupportQueue(params);
       setSupportData(response.data);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load support queue");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_support_queue", "Failed to load support queue"));
     }
   }, [supportFilters]);
 

@@ -1,4 +1,5 @@
 import { formatMoney } from "../../marketConfig";
+import { tr } from "../../i18nText";
 
 export const MIN_WITHDRAWAL = 500;
 export const AMOUNT_PRESETS = [500, 1000, 2000];
@@ -34,7 +35,7 @@ export function formatWalletAmount(value) {
 
 export function maskAccount(value = "") {
   const normalized = String(value).trim();
-  if (!normalized) return "Not set";
+  if (!normalized) return tr("savedPlaces.notSet", "Not set");
   if (normalized.length <= 4) return normalized;
   return `•••• ${normalized.slice(-4)}`;
 }
@@ -83,7 +84,7 @@ export function withdrawalReference(withdrawal) {
 }
 
 export function maskPayoutMethod(method) {
-  if (!method) return "Not set";
+  if (!method) return tr("savedPlaces.notSet", "Not set");
   const type = normalizeBackendPayoutType(method.payout_type);
   if (type === "bank_account") {
     return `${method.bank_name || "Bank"} · ${maskAccount(method.account_reference)}`;

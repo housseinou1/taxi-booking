@@ -16,6 +16,7 @@
 
 import { startMoosylCheckout } from "./paymentApi";
 import { isMobileMoneyProvider, toCanonicalProvider } from "./paymentMethods";
+import { tr } from "../i18nText";
 
 /** Methods Moosyl actually collects (YALA's bank apps). */
 export const MOOSYL_METHODS = [
@@ -80,7 +81,7 @@ export async function beginMoosylCheckout({
   navigate,
 } = {}) {
   if (!rideId && !deliveryId) {
-    throw new Error("A ride or delivery is required to start a payment.");
+    throw new Error(tr("ui.a_ride_or_delivery_is_required_to_start_a_payment", "A ride or delivery is required to start a payment."));
   }
 
   const response = await startMoosylCheckout({
@@ -94,7 +95,7 @@ export async function beginMoosylCheckout({
 
   const checkoutUrl = response?.checkout_url || "";
   if (!checkoutUrl) {
-    const error = new Error("Moosyl did not return a checkout page.");
+    const error = new Error(tr("ui.moosyl_did_not_return_a_checkout_page", "Moosyl did not return a checkout page."));
     error.code = "no_checkout_url";
     error.data = response;
     throw error;
@@ -129,7 +130,7 @@ export async function waitForBackendSettlement({
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
   if (typeof fetchPayment !== "function" || typeof isSettled !== "function") {
-    throw new Error("waitForBackendSettlement needs fetchPayment and isSettled.");
+    throw new Error(tr("ui.waitforbackendsettlement_needs_fetchpayment_and_issettled", "waitForBackendSettlement needs fetchPayment and isSettled."));
   }
   let last = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {

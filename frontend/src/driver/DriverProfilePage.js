@@ -16,6 +16,7 @@ import {
 } from "./utils/documentReview";
 import SuggestPlaceForm from "../geo/SuggestPlaceForm";
 import "./DriverProfilePage.css";
+import { tr } from "../i18nText";
 
 const DOCUMENT_TYPES = [
   { type: "license", label: "Driver License", group: "Driver Documents" },
@@ -36,7 +37,7 @@ const isPlaceholderDisplayValue = (value) => {
   return false;
 };
 const displayValue = (...values) =>
-  getValue(...values.filter((candidate) => !isPlaceholderDisplayValue(candidate))) || "Not provided";
+  getValue(...values.filter((candidate) => !isPlaceholderDisplayValue(candidate))) || tr("ui.not_provided", "Not provided");
 const titleCase = (value = "") =>
   String(value)
     .replace(/_/g, " ")
@@ -47,7 +48,7 @@ const getRequestFailure = (reason) => {
   const data = response?.data || {};
   return {
     status: response?.status,
-    message: data.detail || data.error || reason?.message || "Request failed",
+    message: data.detail || data.error || reason?.message || tr("ui.request_failed", "Request failed"),
     code: data.code,
   };
 };
@@ -59,18 +60,18 @@ const getProfileLoadError = (failures = []) => {
     || failures[0];
 
   if (!primary) {
-    return "We could not load your driver profile. Please try again.";
+    return tr("ui.we_could_not_load_your_driver_profile_please_try_again", "We could not load your driver profile. Please try again.");
   }
   if (primary.status === 401) {
     return { redirectToLogin: true };
   }
   if (primary.code === "not_driver_account" || primary.status === 403) {
-    return "This account is not linked to a driver profile. Complete driver registration or log in with a driver account.";
+    return tr("ui.this_account_is_not_linked_to_a_driver_profile_complete_driv", "This account is not linked to a driver profile. Complete driver registration or log in with a driver account.");
   }
   if (primary.code === "driver_profile_missing") {
-    return "Your driver profile is still being set up. Tap Try again or finish vehicle setup first.";
+    return tr("ui.your_driver_profile_is_still_being_set_up_tap_try_again_or_f", "Your driver profile is still being set up. Tap Try again or finish vehicle setup first.");
   }
-  return primary.message || "We could not load your driver profile. Please try again.";
+  return primary.message || tr("ui.we_could_not_load_your_driver_profile_please_try_again", "We could not load your driver profile. Please try again.");
 };
 
 const getDocumentStatus = (document, docType = {}) => {
@@ -234,7 +235,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
     return (
       <main className="dp-shell dp-state">
         <DriverLoadingState
-          title="Loading your driver profile"
+          title={tr("ui.loading_your_driver_profile", "Loading your driver profile")}
           message="Preparing profile, vehicle, documents, and rewards."
         />
       </main>
@@ -245,7 +246,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
     return (
       <main className="dp-shell dp-state">
         <DriverErrorState
-          title="Profile unavailable"
+          title={tr("ui.profile_unavailable", "Profile unavailable")}
           message={error}
           actionLabel="Try again"
           onAction={loadProfile}
@@ -255,9 +256,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
             type="button"
             className="dp-retry-btn"
             onClick={() => { window.location.href = "/driver-vehicle-setup"; }}
-          >
-            Complete driver setup
-          </button>
+          >{tr("ui.complete_driver_setup", "Complete driver setup")}</button>
         )}
       </main>
     );
@@ -395,7 +394,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
         <button
           type="button"
           className="dp-topbar-btn"
-          aria-label="Back to driver dashboard"
+          aria-label={tr("ui.back_to_driver_dashboard", "Back to driver dashboard")}
           onClick={() => (onBack ? onBack() : (window.location.href = "/driver"))}
         >
           ←
@@ -404,7 +403,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
         <button
           type="button"
           className="dp-topbar-btn"
-          aria-label="Open driver settings"
+          aria-label={tr("ui.open_driver_settings", "Open driver settings")}
           onClick={() => handleMenuAction("/settings")}
         >
           <Icon name="settings" size="20px" />
@@ -429,7 +428,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
               <span className="dp-status-card__icon" aria-hidden="true"><Icon name={meta.icon} size="22px" /></span>
               <div className="dp-status-card__body">
                 <div className="dp-status-card__head">
-                  <span className="dp-status-card__title">Account status</span>
+                  <span className="dp-status-card__title">{tr("driverDocuments.accountStatus", "Account status")}</span>
                   <Badge intent={meta.intent}>{meta.label}</Badge>
                 </div>
                 {approvalNotice && (
@@ -440,9 +439,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
                     type="button"
                     className="dp-status-card__action"
                     onClick={() => handleMenuAction("/driver/support")}
-                  >
-                    Get help
-                  </button>
+                  >{tr("ui.get_help", "Get help")}</button>
                 )}
               </div>
             </section>
@@ -460,16 +457,16 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
           }`}
           role={eligibilityMeta.intent === "danger" ? "alert" : "status"}
           aria-live={eligibilityMeta.intent === "danger" ? "assertive" : "polite"}
-          aria-label="Driver eligibility"
+          aria-label={tr("ui.driver_eligibility", "Driver eligibility")}
         >
           <div className="dp-section-header">
-            <h3 className="dp-section-title">Go online eligibility</h3>
+            <h3 className="dp-section-title">{tr("ui.go_online_eligibility", "Go online eligibility")}</h3>
             <StatusChip intent={eligibilityMeta.intent} dot>
               {eligibilityMeta.label}
             </StatusChip>
           </div>
           {hasBlockingDocs && (
-            <ul className="dp-eligibility-list" aria-label="Documents blocking online access">
+            <ul className="dp-eligibility-list" aria-label={tr("ui.documents_blocking_online_access", "Documents blocking online access")}>
               {blockingDocs.map((doc) => (
                 <li key={doc.key} className="dp-eligibility-item">
                   <span className="dp-eligibility-item__name">{doc.label}</span>
@@ -493,7 +490,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
             </ul>
           )}
           {!hasBlockingDocs && approvalStatus === "approved" && (
-            <p className="dp-eligibility-card__notice">All requirements are met. You can go online.</p>
+            <p className="dp-eligibility-card__notice">{tr("ui.all_requirements_are_met_you_can_go_online", "All requirements are met. You can go online.")}</p>
           )}
           {!hasBlockingDocs && approvalStatus !== "approved" && approvalNotice && (
             <p className="dp-eligibility-card__notice">{approvalNotice}</p>
@@ -501,7 +498,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
         </section>}
 
         {/* Hero Section */}
-        {view === "profile" && <section className="dp-hero" aria-label="Driver profile hero">
+        {view === "profile" && <section className="dp-hero" aria-label={tr("ui.driver_profile_hero", "Driver profile hero")}>
           <DriverAvatar
             src={driverPhoto}
             name={fullName}
@@ -518,8 +515,8 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
               {approvalStatus === "approved" && (
                 <span
                   className="dp-verified"
-                  aria-label="Verified driver"
-                  title="Verified driver"
+                  aria-label={tr("profile.verifiedDriver", "Verified driver")}
+                  title={tr("profile.verifiedDriver", "Verified driver")}
                   role="img"
                 >
                   <span aria-hidden="true">✓</span>
@@ -527,7 +524,7 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
               )}
             </div>
             {driverId && (
-              <p className="dp-hero-id" aria-label="Driver ID">
+              <p className="dp-hero-id" aria-label={tr("ui.driver_id", "Driver ID")}>
                 ID&nbsp;#{driverId}
               </p>
             )}
@@ -546,12 +543,12 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
         {view === "profile" && <section className="dp-level-card">
           <div className="dp-level-header">
             <div className="dp-level-current">
-              <span className="dp-level-label">Driver Level</span>
+              <span className="dp-level-label">{tr("driverMenu.level", "Driver Level")}</span>
               <strong className="dp-level-name">{titleCase(level)}</strong>
             </div>
             {nextLevel && (
               <div className="dp-level-next">
-                <span className="dp-level-label">Next Level</span>
+                <span className="dp-level-label">{tr("ui.next_level", "Next Level")}</span>
                 <strong className="dp-level-name">{nextLevel}</strong>
               </div>
             )}
@@ -571,15 +568,15 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
 
         {/* Personal Information */}
         {view === "account" && <section className="dp-section-card">
-          <h3 className="dp-section-title">Personal information</h3>
+          <h3 className="dp-section-title">{tr("ui.personal_information", "Personal information")}</h3>
           <div className="dp-detail-list" role="list">
-            <DetailRow label="Full name" value={fullName} />
-            <DetailRow label="Phone" value={contactPhone} />
-            <DetailRow label="Email" value={contactEmail} />
-            <DetailRow label="City" value={cityRaw} />
-            <DetailRow label="Address" value={addressRaw} />
-            <DetailRow label="Preferred language" value={titleCase(preferredLanguageRaw)} />
-            <DetailRow label="Member since" value={memberSince} />
+            <DetailRow label={tr("ui.full_name", "Full name")} value={fullName} />
+            <DetailRow label={tr("supportCenter.phone", "Phone")} value={contactPhone} />
+            <DetailRow label={tr("auth.email", "Email")} value={contactEmail} />
+            <DetailRow label={tr("savedPlaces.city", "City")} value={cityRaw} />
+            <DetailRow label={tr("correspondence.profile.address", "Address")} value={addressRaw} />
+            <DetailRow label={tr("ui.preferred_language", "Preferred language")} value={titleCase(preferredLanguageRaw)} />
+            <DetailRow label={tr("profile.memberSince", "Member since")} value={memberSince} />
           </div>
           <button
             type="button"
@@ -588,19 +585,19 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
           >
             <span className="dp-row-icon"><Icon name="edit" size="18px" /></span>
             <span className="dp-row-text">
-              <strong>Edit account details</strong>
-              <small>Update your name, phone and email</small>
+              <strong>{tr("ui.edit_account_details", "Edit account details")}</strong>
+              <small>{tr("ui.update_your_name_phone_and_email", "Update your name, phone and email")}</small>
             </span>
             <span className="dp-row-arrow">›</span>
           </button>
         </section>}
 
         {/* Vehicle Summary */}
-        {view === "vehicle" && <section className="dp-section-card dp-vehicle-card" aria-label="Vehicle summary">
+        {view === "vehicle" && <section className="dp-section-card dp-vehicle-card" aria-label={tr("ui.vehicle_summary", "Vehicle summary")}>
           <div className="dp-section-header dp-vehicle-card__header">
             <div className="dp-vehicle-card__title-group">
               <span className="dp-vehicle-card__icon" aria-hidden="true"><Icon name="vehicle" size="20px" /></span>
-              <h3 className="dp-section-title">Vehicle</h3>
+              <h3 className="dp-section-title">{tr("driverMenu.vehicle", "Vehicle")}</h3>
             </div>
             <div className="dp-vehicle-card__badges">
               {vehicleVerifiedMeta && (
@@ -612,10 +609,8 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
                 type="button"
                 className="dp-vehicle-card__edit"
                 onClick={() => handleMenuAction("/driver/profile/edit?section=vehicle")}
-                aria-label="Edit vehicle details"
-              >
-                Edit
-              </button>
+                aria-label={tr("ui.edit_vehicle_details", "Edit vehicle details")}
+              >{tr("broadcast.edit", "Edit")}</button>
             </div>
           </div>
 
@@ -623,13 +618,13 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
             {vehicleName ? (
               <h4 className="dp-vehicle-identity__name">{vehicleName}</h4>
             ) : hasVehicle ? (
-              <h4 className="dp-vehicle-identity__name">Vehicle details</h4>
+              <h4 className="dp-vehicle-identity__name">{tr("ui.vehicle_details", "Vehicle details")}</h4>
             ) : (
-              <h4 className="dp-vehicle-identity__name dp-vehicle-identity__name--empty">No vehicle on file</h4>
+              <h4 className="dp-vehicle-identity__name dp-vehicle-identity__name--empty">{tr("ui.no_vehicle_on_file", "No vehicle on file")}</h4>
             )}
 
             {vehiclePlateRaw && !isPlaceholderDisplayValue(vehiclePlateRaw) && (
-              <div className="dp-vehicle-identity__meta" aria-label="Vehicle plate number">
+              <div className="dp-vehicle-identity__meta" aria-label={tr("ui.vehicle_plate_number", "Vehicle plate number")}>
                 <span className="dp-plate-badge">{vehiclePlateRaw}</span>
               </div>
             )}
@@ -637,16 +632,16 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
 
           {hasVehicle ? (
             <div className="dp-detail-list" role="list">
-              <DetailRow label="Make" value={vehicleMakeRaw} />
-              <DetailRow label="Model" value={vehicleModelRaw} />
-              <DetailRow label="Color" value={titleCase(vehicleColorRaw)} />
-              <DetailRow label="Year" value={vehicleYearRaw} />
-              <DetailRow label="Category" value={titleCase(vehicleCategoryRaw)} />
-              <DetailRow label="Type" value={titleCase(vehicleTypeRaw)} />
-              <DetailRow label="Plate number" value={vehiclePlateRaw} />
+              <DetailRow label={tr("ui.make", "Make")} value={vehicleMakeRaw} />
+              <DetailRow label={tr("ui.model", "Model")} value={vehicleModelRaw} />
+              <DetailRow label={tr("ui.color", "Color")} value={titleCase(vehicleColorRaw)} />
+              <DetailRow label={tr("ui.year", "Year")} value={vehicleYearRaw} />
+              <DetailRow label={tr("cityManagement.category", "Category")} value={titleCase(vehicleCategoryRaw)} />
+              <DetailRow label={tr("geo.suggestKind", "Type")} value={titleCase(vehicleTypeRaw)} />
+              <DetailRow label={tr("profile.plateNumber", "Plate number")} value={vehiclePlateRaw} />
             </div>
           ) : (
-            <p className="dp-vehicle-empty">Add your vehicle details to go online.</p>
+            <p className="dp-vehicle-empty">{tr("ui.add_your_vehicle_details_to_go_online", "Add your vehicle details to go online.")}</p>
           )}
 
           <button
@@ -656,8 +651,8 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
           >
             <span className="dp-row-icon" aria-hidden="true"><Icon name="documents" size="18px" /></span>
             <span className="dp-row-text">
-              <strong>Vehicle documents</strong>
-              <small>Managed in My Documents</small>
+              <strong>{tr("ui.vehicle_documents", "Vehicle documents")}</strong>
+              <small>{tr("ui.managed_in_my_documents", "Managed in My Documents")}</small>
             </span>
             <span className="dp-row-arrow">›</span>
           </button>
@@ -665,29 +660,29 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
 
         {/* Profile quick links — keeps the three profile sections one tap away */}
         {view === "profile" && (
-          <section className="dp-section-card" aria-label="Profile sections">
-            <h3 className="dp-section-title">Manage</h3>
+          <section className="dp-section-card" aria-label={tr("ui.profile_sections", "Profile sections")}>
+            <h3 className="dp-section-title">{tr("settings.manage", "Manage")}</h3>
             <button type="button" className="dp-row-btn" onClick={() => handleMenuAction("/driver/account")}>
               <span className="dp-row-icon"><Icon name="idCard" size="18px" /></span>
               <span className="dp-row-text">
-                <strong>Account Information</strong>
-                <small>Name, phone and account details</small>
+                <strong>{tr("driverMenu.accountInfo", "Account Information")}</strong>
+                <small>{tr("ui.name_phone_and_account_details", "Name, phone and account details")}</small>
               </span>
               <span className="dp-row-arrow">›</span>
             </button>
             <button type="button" className="dp-row-btn" onClick={() => handleMenuAction("/driver/vehicle")}>
               <span className="dp-row-icon"><Icon name="vehicle" size="18px" /></span>
               <span className="dp-row-text">
-                <strong>Vehicle Information</strong>
-                <small>Car make, model and plate</small>
+                <strong>{tr("driverMenu.vehicleInfo", "Vehicle Information")}</strong>
+                <small>{tr("ui.car_make_model_and_plate", "Car make, model and plate")}</small>
               </span>
               <span className="dp-row-arrow">›</span>
             </button>
             <button type="button" className="dp-row-btn" onClick={() => handleMenuAction("/driver/documents")}>
               <span className="dp-row-icon"><Icon name="documents" size="18px" /></span>
               <span className="dp-row-text">
-                <strong>My Documents</strong>
-                <small>License, insurance, registration</small>
+                <strong>{tr("driverMenu.myDocuments", "My Documents")}</strong>
+                <small>{tr("ui.license_insurance_registration", "License, insurance, registration")}</small>
               </span>
               <span className="dp-row-arrow">›</span>
             </button>
@@ -706,32 +701,32 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
             <button type="button" className="dp-row-btn" onClick={() => handleMenuAction("/driver/profile/edit?section=account")}>
               <span className="dp-row-icon"><Icon name="settings" size="18px" /></span>
               <span className="dp-row-text">
-                <strong>Account settings</strong>
-                <small>Edit your account details</small>
+                <strong>{tr("settings.accountSettings", "Account settings")}</strong>
+                <small>{tr("ui.edit_your_account_details", "Edit your account details")}</small>
               </span>
               <span className="dp-row-arrow">›</span>
             </button>
             <button type="button" className="dp-row-btn" onClick={() => handleMenuAction("/settings")}>
               <span className="dp-row-icon"><Icon name="language" size="18px" /></span>
               <span className="dp-row-text">
-                <strong>Language</strong>
-                <small>App language preferences</small>
+                <strong>{tr("settings.language", "Language")}</strong>
+                <small>{tr("ui.app_language_preferences", "App language preferences")}</small>
               </span>
               <span className="dp-row-arrow">›</span>
             </button>
             <button type="button" className="dp-row-btn" onClick={() => handleMenuAction("/settings")}>
               <span className="dp-row-icon"><Icon name="notifications" size="18px" /></span>
               <span className="dp-row-text">
-                <strong>Notifications</strong>
-                <small>Push and in-app notifications</small>
+                <strong>{tr("settings.notifications", "Notifications")}</strong>
+                <small>{tr("ui.push_and_in_app_notifications", "Push and in-app notifications")}</small>
               </span>
               <span className="dp-row-arrow">›</span>
             </button>
             <button type="button" className="dp-row-btn" onClick={() => handleMenuAction("/settings")}>
               <span className="dp-row-icon"><Icon name="lock" size="18px" /></span>
               <span className="dp-row-text">
-                <strong>Security</strong>
-                <small>Password and 2FA settings</small>
+                <strong>{tr("ui.security", "Security")}</strong>
+                <small>{tr("ui.password_and_2fa_settings", "Password and 2FA settings")}</small>
               </span>
               <span className="dp-row-arrow">›</span>
             </button>
@@ -747,15 +742,13 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
           onClick={() => setLogoutOpen(true)}
           aria-haspopup="dialog"
         >
-          <Icon name="logout" size="18px" />
-          Logout
-        </button>}
+          <Icon name="logout" size="18px" />{tr("settings.logout", "Logout")}</button>}
       </div>
 
       <ConfirmationDialog
         open={logoutOpen}
         danger
-        title="Log out?"
+        title={tr("driverMenu.logoutTitle", "Log out?")}
         confirmLabel={loggingOut ? "Logging out…" : "Log out"}
         cancelLabel="Cancel"
         onConfirm={confirmLogout}
@@ -768,11 +761,11 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
       <nav className="dp-bottom-nav">
         <button type="button" className="dp-nav-tab" onClick={() => handleMenuAction("/driver")}>
           <span className="dp-nav-icon"><Icon name="home" size="20px" /></span>
-          <span className="dp-nav-label">Home</span>
+          <span className="dp-nav-label">{tr("common.home", "Home")}</span>
         </button>
         <button type="button" className="dp-nav-tab" onClick={() => handleMenuAction("/driver/history")}>
           <span className="dp-nav-icon"><Icon name="trips" size="20px" /></span>
-          <span className="dp-nav-label">Rides</span>
+          <span className="dp-nav-label">{tr("ui.rides", "Rides")}</span>
         </button>
         <button type="button" className="dp-nav-tab" onClick={() => handleMenuAction("/driver")}>
           <span className="dp-nav-icon"><Icon name="home" size="20px" /></span>
@@ -780,11 +773,11 @@ export default function DriverProfilePage({ onBack, view = "profile" }) {
         </button>
         <button type="button" className="dp-nav-tab" onClick={() => handleMenuAction("/driver/earnings")}>
           <span className="dp-nav-icon"><Icon name="earnings" size="20px" /></span>
-          <span className="dp-nav-label">Earnings</span>
+          <span className="dp-nav-label">{tr("dashboard.earnings", "Earnings")}</span>
         </button>
         <button type="button" className="dp-nav-tab dp-nav-tab--active" aria-current="page">
           <span className="dp-nav-icon" aria-hidden="true"><Icon name="profile" size="20px" /></span>
-          <span className="dp-nav-label">Profile</span>
+          <span className="dp-nav-label">{tr("settings.profile", "Profile")}</span>
         </button>
       </nav>
     </main>

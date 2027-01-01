@@ -4,6 +4,7 @@ import { formatMoneyOrDash } from "../components/library/utils/formatters";
 import { exportGrowthReport, fetchGrowthDashboard } from "./growthApi";
 import "../beta/BetaDashboard.css";
 import "./GrowthExpansionDashboard.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "growth", label: "Growth Metrics" },
@@ -72,7 +73,7 @@ export default function GrowthExpansionDashboard() {
       const payload = await fetchGrowthDashboard();
       setData(payload);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load growth dashboard");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_growth_dashboard", "Failed to load growth dashboard"));
     } finally {
       setLoading(false);
     }

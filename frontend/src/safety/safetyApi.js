@@ -1,4 +1,5 @@
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 const authHeaders = () => ({
   Authorization: `Bearer ${localStorage.getItem("access")}`,
@@ -12,7 +13,7 @@ async function safetyRequest(path, options = {}) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.detail || data.error || "Safety request failed.");
+    throw new Error(data.detail || data.error || tr("ui.safety_request_failed", "Safety request failed."));
   }
   return data;
 }

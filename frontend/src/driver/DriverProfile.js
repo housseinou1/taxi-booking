@@ -5,6 +5,7 @@ import { API_URL } from "../apiConfig";
 import { formatMoney } from "../marketConfig";
 import { useDriverContext } from "./context/DriverContext";
 import LevelBadge from "./components/LevelBadge";
+import { tr } from "../i18nText";
 
 // ─── Yala Branding Colors ───────────────────────────────────────────────────
 const COLORS = {
@@ -49,7 +50,7 @@ export default function DriverProfile() {
       setStats(statsRes.data);
       setEarnings(earningsRes.data);
     } catch (err) {
-      setError("Failed to load profile data. Please try again.");
+      setError(tr("ui.failed_to_load_profile_data_please_try_again", "Failed to load profile data. Please try again."));
       console.error("Profile fetch error:", err);
     } finally {
       setLoading(false);
@@ -66,7 +67,7 @@ export default function DriverProfile() {
       <div style={containerStyle}>
         <div style={loadingStyle}>
           <span style={loadingSpinnerStyle}>⏳</span>
-          <p style={loadingTextStyle}>Loading profile...</p>
+          <p style={loadingTextStyle}>{tr("profile.loading", "Loading profile...")}</p>
         </div>
       </div>
     );
@@ -78,9 +79,7 @@ export default function DriverProfile() {
       <div style={containerStyle}>
         <div style={errorCardStyle}>
           <p style={errorTextStyle}>{error}</p>
-          <button style={retryButtonStyle} onClick={fetchProfileData}>
-            Retry
-          </button>
+          <button style={retryButtonStyle} onClick={fetchProfileData}>{tr("ui.retry", "Retry")}</button>
         </div>
       </div>
     );
@@ -154,10 +153,10 @@ export default function DriverProfile() {
         <h2 style={sectionTitleStyle}>🚗 Vehicle Details</h2>
         <div style={cardStyle}>
           <div style={vehicleGridStyle}>
-            <VehicleDetail label="Make" value={vehicle.make} />
-            <VehicleDetail label="Model" value={vehicle.model} />
-            <VehicleDetail label="Color" value={vehicle.color} />
-            <VehicleDetail label="Plate Number" value={vehicle.plateNumber} />
+            <VehicleDetail label={tr("ui.make", "Make")} value={vehicle.make} />
+            <VehicleDetail label={tr("ui.model", "Model")} value={vehicle.model} />
+            <VehicleDetail label={tr("ui.color", "Color")} value={vehicle.color} />
+            <VehicleDetail label={tr("ui.plate_number", "Plate Number")} value={vehicle.plateNumber} />
           </div>
         </div>
       </div>
@@ -167,25 +166,25 @@ export default function DriverProfile() {
         <h2 style={sectionTitleStyle}>📊 Performance Stats</h2>
         <div style={cardStyle}>
           <div style={statsGridStyle}>
-            <StatItem label="Total Rides" value={totalRides} />
+            <StatItem label={tr("ui.total_rides", "Total Rides")} value={totalRides} />
             <StatItem
-              label="Average Rating"
+              label={tr("ui.average_rating", "Average Rating")}
               value={averageRating > 0 ? `${Number(averageRating).toFixed(1)} ⭐` : "N/A"}
             />
             <StatItem
-              label="Years Driving"
+              label={tr("ui.years_driving", "Years Driving")}
               value={yearsDriving > 0 ? yearsDriving : "< 1"}
             />
             <StatItem
-              label="Acceptance Rate"
+              label={tr("ui.acceptance_rate", "Acceptance Rate")}
               value={`${Number(acceptanceRate).toFixed(1)}%`}
             />
             <StatItem
-              label="Completion Rate"
+              label={tr("ui.completion_rate", "Completion Rate")}
               value={`${Number(completionRate).toFixed(1)}%`}
             />
             <StatItem
-              label="Cancellation Rate"
+              label={tr("ui.cancellation_rate", "Cancellation Rate")}
               value={`${Number(cancellationRate).toFixed(1)}%`}
             />
           </div>
@@ -197,9 +196,9 @@ export default function DriverProfile() {
         <h2 style={sectionTitleStyle}>💰 Earnings Summary</h2>
         <div style={cardStyle}>
           <div style={earningsGridStyle}>
-            <EarningsItem label="Lifetime" amount={lifetimeEarnings} highlight />
-            <EarningsItem label="This Month" amount={monthlyEarnings} />
-            <EarningsItem label="This Week" amount={weeklyEarnings} />
+            <EarningsItem label={tr("ui.lifetime", "Lifetime")} amount={lifetimeEarnings} highlight />
+            <EarningsItem label={tr("ui.this_month", "This Month")} amount={monthlyEarnings} />
+            <EarningsItem label={tr("ui.this_week", "This Week")} amount={weeklyEarnings} />
           </div>
         </div>
       </div>

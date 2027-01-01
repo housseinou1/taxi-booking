@@ -1,3 +1,4 @@
+import { tr } from "../../i18nText";
 import {
   formatMoneyOrDash,
   formatTimestamp,
@@ -127,7 +128,7 @@ export function buildExecutiveAlerts({ master, health, mapData }) {
       id: `fraud-${index}`,
       severity: item.severity || "high",
       type: "security",
-      title: item.title || item.message || "Fraud alert",
+      title: item.title || item.message || tr("ui.fraud_alert", "Fraud alert"),
       owner: "Security",
       actionHref: "/admin/trust-safety",
     });
@@ -139,7 +140,7 @@ export function buildExecutiveAlerts({ master, health, mapData }) {
       id: "ai-top-issue",
       severity: issue.severity || "high",
       type: "ops",
-      title: issue.title || issue.message || "Operational issue detected",
+      title: issue.title || issue.message || tr("ui.operational_issue_detected", "Operational issue detected"),
       owner: "Operations",
       actionHref: "/admin/ops-control",
     });
@@ -160,7 +161,7 @@ export function buildActivityFeed({ master, withdrawals = [] }) {
     items.push({
       id: `ride-${ride.id}`,
       title: `Ride #${ride.id} ${ride.status || "updated"}`,
-      description: ride.rider_name || ride.pickup || "Trip activity",
+      description: ride.rider_name || ride.pickup || tr("ui.trip_activity", "Trip activity"),
       timestamp: ride.created_at || ride.updated_at || master?.generated_at,
       type: "ride",
     });

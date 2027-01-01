@@ -1,4 +1,5 @@
 import React from "react";
+import { tr } from "../../i18nText";
 
 // ─── Yala Branding Colors ───────────────────────────────────────────────────
 const COLORS = {
@@ -251,7 +252,7 @@ export function DemotionWarning({ belowMetrics, daysBelow, onDismiss }) {
           <button
             onClick={onDismiss}
             style={demotionDismissStyle}
-            aria-label="Dismiss warning"
+            aria-label={tr("ui.dismiss_warning", "Dismiss warning")}
           >
             ✕
           </button>

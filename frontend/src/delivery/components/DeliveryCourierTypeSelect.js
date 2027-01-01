@@ -2,6 +2,7 @@ import React from "react";
 
 import { DELIVERY_VEHICLE_TYPES } from "../deliveryVehicleTypes";
 import "../delivery-courier-onboarding.css";
+import { tr } from "../../i18nText";
 
 /** Display order: Walking, Bicycle, Motorcycle, Vehicle / Car */
 const COURIER_TYPE_ORDER = ["walking", "bicycle", "motorcycle", "car"];
@@ -10,8 +11,8 @@ export default function DeliveryCourierTypeSelect({
   value,
   onChange,
   disabled = false,
-  label = "How will you deliver?",
-  placeholder = "Select courier type",
+  label = tr("ui.how_will_you_deliver", "How will you deliver?"),
+  placeholder = tr("ui.select_courier_type", "Select courier type"),
   id = "delivery-courier-type",
 }) {
   const options = COURIER_TYPE_ORDER.map((key) =>

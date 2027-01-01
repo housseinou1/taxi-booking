@@ -4,6 +4,7 @@ import RidersManagement from "./RidersManagement";
 import { fetchAllAdminRiders } from "./ridersApi";
 import { getFileUrl, useRiderAdminActions } from "./useRiderAdminActions";
 import "./riders.css";
+import { tr } from "../../i18nText";
 
 /**
  * Standalone "Riders Management" page mounted at /admin/riders.
@@ -31,7 +32,7 @@ export default function RidersManagementPage({ lockedCity = "" }) {
       const data = await fetchAllAdminRiders();
       setRiders(Array.isArray(data?.results) ? data.results : []);
     } catch (err) {
-      setLoadError(err?.message || "Failed to load customers.");
+      setLoadError(err?.message || tr("ui.failed_to_load_customers", "Failed to load customers."));
     } finally {
       setLoading(false);
     }

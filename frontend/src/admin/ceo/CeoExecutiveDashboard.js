@@ -13,6 +13,7 @@ import {
   postCeoFreeze,
 } from "./ceoMasterApi";
 import "./CeoExecutiveDashboard.css";
+import { tr } from "../../i18nText";
 
 const REFRESH_MS = 20000;
 const SECTIONS = [
@@ -245,7 +246,7 @@ export default function CeoExecutiveDashboard() {
 
   const handleFreeze = async (enabled) => {
     try {
-      await postCeoFreeze({ enabled, reason: freezeReason || "CEO emergency maintenance" });
+      await postCeoFreeze({ enabled, reason: freezeReason || tr("ui.ceo_emergency_maintenance", "CEO emergency maintenance") });
       setMessage(enabled ? "Maintenance mode enabled" : "Maintenance mode disabled");
       setFreezeReason("");
       await load();

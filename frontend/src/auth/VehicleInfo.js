@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 function VehicleInfo({ setShowRegister }) {
   const [vehicleData, setVehicleData] = useState({
@@ -58,18 +59,18 @@ function VehicleInfo({ setShowRegister }) {
       });
 
       if (!response.ok) {
-        alert("Could not save vehicle information.");
+        alert(tr("ui.could_not_save_vehicle_information", "Could not save vehicle information."));
         return;
       }
 
       alert(
-        "Vehicle information submitted ✅\nYour driver account is pending admin approval."
+        tr("ui.vehicle_information_submitted_nyour_driver_account_is_pendin", "Vehicle information submitted ✅\\nYour driver account is pending admin approval.")
       );
 
       setShowRegister(false);
     } catch (error) {
       console.error(error);
-      alert("Server connection error.");
+      alert(tr("ui.server_connection_error", "Server connection error."));
     }
   };
 
@@ -81,7 +82,7 @@ function VehicleInfo({ setShowRegister }) {
         <form onSubmit={saveVehicleInfo}>
           <input
             name="phone_number"
-            placeholder="Phone Number"
+            placeholder={tr("ui.phone_number", "Phone Number")}
             value={vehicleData.phone_number}
             onChange={handleChange}
             style={input}
@@ -94,14 +95,14 @@ function VehicleInfo({ setShowRegister }) {
             onChange={handleChange}
             style={input}
           >
-            <option value="regular">Regular</option>
+            <option value="regular">{tr("ui.regular", "Regular")}</option>
             <option value="xl">XL</option>
-            <option value="comfort">Comfort</option>
+            <option value="comfort">{tr("ui.comfort", "Comfort")}</option>
           </select>
 
           <input
             name="vehicle_make"
-            placeholder="Vehicle Make e.g. Toyota"
+            placeholder={tr("ui.vehicle_make_e_g_toyota", "Vehicle Make e.g. Toyota")}
             value={vehicleData.vehicle_make}
             onChange={handleChange}
             style={input}
@@ -110,7 +111,7 @@ function VehicleInfo({ setShowRegister }) {
 
           <input
             name="vehicle_model"
-            placeholder="Vehicle Model e.g. Corolla"
+            placeholder={tr("ui.vehicle_model_e_g_corolla", "Vehicle Model e.g. Corolla")}
             value={vehicleData.vehicle_model}
             onChange={handleChange}
             style={input}
@@ -119,7 +120,7 @@ function VehicleInfo({ setShowRegister }) {
 
           <input
             name="vehicle_color"
-            placeholder="Vehicle Color"
+            placeholder={tr("ui.vehicle_color_2", "Vehicle Color")}
             value={vehicleData.vehicle_color}
             onChange={handleChange}
             style={input}
@@ -128,14 +129,14 @@ function VehicleInfo({ setShowRegister }) {
 
           <input
             name="vehicle_plate"
-            placeholder="Vehicle Plate Number"
+            placeholder={tr("ui.vehicle_plate_number_2", "Vehicle Plate Number")}
             value={vehicleData.vehicle_plate}
             onChange={handleChange}
             style={input}
             required
           />
 
-          <label style={label}>Driver Picture</label>
+          <label style={label}>{tr("ui.driver_picture", "Driver Picture")}</label>
           <input
             type="file"
             accept="image/*"
@@ -144,7 +145,7 @@ function VehicleInfo({ setShowRegister }) {
             required
           />
 
-          <label style={label}>Vehicle Registration</label>
+          <label style={label}>{tr("ui.vehicle_registration", "Vehicle Registration")}</label>
           <input
             type="file"
             accept="image/*,.pdf"
@@ -153,7 +154,7 @@ function VehicleInfo({ setShowRegister }) {
             required
           />
 
-          <label style={label}>Insurance Document</label>
+          <label style={label}>{tr("ui.insurance_document_2", "Insurance Document")}</label>
           <input
             type="file"
             accept="image/*,.pdf"
@@ -162,9 +163,7 @@ function VehicleInfo({ setShowRegister }) {
             required
           />
 
-          <button type="submit" style={button}>
-            Submit Vehicle Info
-          </button>
+          <button type="submit" style={button}>{tr("ui.submit_vehicle_info", "Submit Vehicle Info")}</button>
         </form>
       </div>
     </div>

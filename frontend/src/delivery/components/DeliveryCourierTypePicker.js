@@ -1,6 +1,7 @@
 import React from "react";
 
 import { DELIVERY_VEHICLE_TYPES } from "../deliveryVehicleTypes";
+import { tr } from "../../i18nText";
 
 /** Display order: Walking, Bicycle, Motorcycle, Vehicle / Car */
 const COURIER_TYPE_ORDER = ["walking", "bicycle", "motorcycle", "car"];
@@ -18,7 +19,7 @@ export default function DeliveryCourierTypePicker({
   return (
     <label className={`courier-type-select ${compact ? "courier-type-select--compact" : ""}`}>
       {!compact ? (
-        <span className="courier-type-select__label">How will you deliver?</span>
+        <span className="courier-type-select__label">{tr("ui.how_will_you_deliver", "How will you deliver?")}</span>
       ) : null}
       <div className="courier-type-select__wrap">
         <select
@@ -26,11 +27,9 @@ export default function DeliveryCourierTypePicker({
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          aria-label="Courier type"
+          aria-label={tr("ui.courier_type_2", "Courier type")}
         >
-          <option value="" disabled>
-            Select courier type
-          </option>
+          <option value="" disabled>{tr("ui.select_courier_type", "Select courier type")}</option>
           {OPTIONS.map((option) => (
             <option key={option.key} value={option.key}>
               {option.icon} {option.label} — {option.maxPackage}

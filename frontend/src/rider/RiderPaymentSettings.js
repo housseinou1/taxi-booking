@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { tr } from "../i18nText";
 import {
   fetchSavedPaymentMethods,
   setDefaultPaymentMethod,
@@ -19,7 +20,7 @@ export default function RiderPaymentSettings() {
   useEffect(() => {
     fetchSavedPaymentMethods()
       .then((data) => setMethods(data))
-      .catch((err) => setError(err.message || "Could not load payment methods."))
+      .catch((err) => setError(err.message || tr("ui.could_not_load_payment_methods", "Could not load payment methods.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -33,24 +34,24 @@ export default function RiderPaymentSettings() {
       setMethods(refreshed);
       setNotice(`${getPaymentMethodLabel(method.payment_type)} is now your default.`);
     } catch (err) {
-      setError(err.response?.data?.error || err.message || "Could not update default method.");
+      setError(err.response?.data?.error || err.message || tr("ui.could_not_update_default_method", "Could not update default method."));
     }
   };
 
-  if (loading) return <p role="status">Loading payment settings...</p>;
+  if (loading) return <p role="status">{tr("ui.loading_payment_settings", "Loading payment settings...")}</p>;
 
   return (
-    <section className="rider-payment-settings" aria-label="Payment settings">
+    <section className="rider-payment-settings" aria-label={tr("ui.payment_settings", "Payment settings")}>
       <div className="rider-payment-settings__header">
-        <h2>Payment settings</h2>
-        <p>Default for new rides: <strong>{getPaymentMethodLabel(bookingDefault)}</strong></p>
+        <h2>{tr("ui.payment_settings", "Payment settings")}</h2>
+        <p>{tr("ui.default_for_new_rides", "Default for new rides:")}<strong>{getPaymentMethodLabel(bookingDefault)}</strong></p>
       </div>
 
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
 
       {methods.length === 0 ? (
-        <p>No saved payment methods yet. <button type="button" onClick={() => { window.location.href = "/payment-setup"; }}>Add one</button></p>
+        <p>{tr("riderMenu.noMethods", "No saved payment methods yet.")}<button type="button" onClick={() => { window.location.href = "/payment-setup"; }}>{tr("ui.add_one", "Add one")}</button></p>
       ) : (
         <ul className="rider-payment-settings__list">
           {methods.map((method) => (
@@ -60,7 +61,7 @@ export default function RiderPaymentSettings() {
                 <span>{method.is_default ? "Default" : getPaymentMethodLabel(method.payment_type)}</span>
               </div>
               {!method.is_default ? (
-                <button type="button" onClick={() => handleSetDefault(method)}>Set default</button>
+                <button type="button" onClick={() => handleSetDefault(method)}>{tr("ui.set_default", "Set default")}</button>
               ) : null}
             </li>
           ))}
@@ -68,8 +69,8 @@ export default function RiderPaymentSettings() {
       )}
 
       <div className="rider-payment-settings__links">
-        <button type="button" onClick={() => { window.location.href = "/payment-setup"; }}>Manage saved methods</button>
-        <button type="button" onClick={() => { window.location.href = "/wallet"; }}>Open wallet</button>
+        <button type="button" onClick={() => { window.location.href = "/payment-setup"; }}>{tr("ui.manage_saved_methods", "Manage saved methods")}</button>
+        <button type="button" onClick={() => { window.location.href = "/wallet"; }}>{tr("settings.openWallet", "Open wallet")}</button>
       </div>
     </section>
   );

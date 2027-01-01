@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { API_URL } from "../../apiConfig";
 import { MARKET } from "../../marketConfig";
 import { STORE_CATEGORY_MAP, fetchStores } from "../../merchant/merchantApi";
+import { tr } from "../../i18nText";
 
 function mediaUrl(path) {
   if (!path) return null;
@@ -41,21 +42,21 @@ export default function DeliveryStoresBrowse({ category, onSelectStore, onBack }
   return (
     <div className="delivery-uber__stores">
       <div className="delivery-uber__plan-head">
-        <button type="button" className="delivery-uber__back-circle" onClick={onBack} aria-label="Back">
+        <button type="button" className="delivery-uber__back-circle" onClick={onBack} aria-label={tr("common.back", "Back")}>
           ←
         </button>
         <div>
-          <h2>Nearby stores</h2>
-          <p>Browse and order from local merchants</p>
+          <h2>{tr("ui.nearby_stores", "Nearby stores")}</h2>
+          <p>{tr("ui.browse_and_order_from_local_merchants", "Browse and order from local merchants")}</p>
         </div>
       </div>
 
       <label className="delivery-uber__store-search">
         <span aria-hidden>⌕</span>
-        <input placeholder="Search stores..." value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input placeholder={tr("ui.search_stores", "Search stores...")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
 
-      {loading ? <p className="delivery-uber__muted">Finding nearby stores...</p> : null}
+      {loading ? <p className="delivery-uber__muted">{tr("ui.finding_nearby_stores", "Finding nearby stores...")}</p> : null}
       {error ? <div className="delivery-uber__toast is-error">{error}</div> : null}
 
       <div className="delivery-uber__store-list">
@@ -83,7 +84,7 @@ export default function DeliveryStoresBrowse({ category, onSelectStore, onBack }
         ))}
       </div>
 
-      {!loading && stores.length === 0 ? <p className="delivery-uber__muted">No stores found nearby.</p> : null}
+      {!loading && stores.length === 0 ? <p className="delivery-uber__muted">{tr("ui.no_stores_found_nearby", "No stores found nearby.")}</p> : null}
     </div>
   );
 }

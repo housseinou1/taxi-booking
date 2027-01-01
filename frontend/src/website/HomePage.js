@@ -15,6 +15,7 @@ import {
 } from "./WebsiteIcons";
 import WebsiteCityPanel from "./WebsiteCityPanel";
 import AppDownloadSections from "./AppDownloadSections";
+import { tr } from "../i18nText";
 
 const WHY = [
   { icon: IconShield, title: "why1t", text: "why1x" },
@@ -75,7 +76,7 @@ export default function HomePage({ t, lang = "en", selectedCity, onClearCity }) 
             <p className="ys-hero-mr__kicker">{t("heroKicker")}</p>
             <p className="ys-hero-mr__lead">{t("heroLead")}</p>
 
-            <ul className="ys-hero-mr__feats" aria-label="Platform highlights">
+            <ul className="ys-hero-mr__feats" aria-label={tr("ui.platform_highlights", "Platform highlights")}>
               <li>
                 <IconCar />
                 <span>{t("hf1")}</span>

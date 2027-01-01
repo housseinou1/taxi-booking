@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import authenticatedApi from "../auth/authenticatedApi";
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 function RateRide({ ride, onRated }) {
   const [rating, setRating] = useState(5);
@@ -23,13 +24,13 @@ function RateRide({ ride, onRated }) {
         return;
       }
 
-      alert("Rating submitted ✅");
+      alert(tr("ui.rating_submitted", "Rating submitted ✅"));
 
       if (onRated) {
         onRated();
       }
     } catch (error) {
-      const message = error.response?.data?.error || error.response?.data?.detail || "Server error submitting rating";
+      const message = error.response?.data?.error || error.response?.data?.detail || tr("ui.server_error_submitting_rating", "Server error submitting rating");
       alert(message);
     } finally {
       setLoading(false);
@@ -63,7 +64,7 @@ function RateRide({ ride, onRated }) {
       </select>
 
       <textarea
-        placeholder="Write your review..."
+        placeholder={tr("ui.write_your_review", "Write your review...")}
         value={review}
         onChange={(e) => setReview(e.target.value)}
         style={textareaStyle}

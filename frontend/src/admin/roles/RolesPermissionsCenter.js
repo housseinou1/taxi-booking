@@ -18,6 +18,7 @@ import {
   setStaffAccess,
 } from "./rolesApi";
 import "./RolesPermissionsCenter.css";
+import { tr } from "../../i18nText";
 
 const ROLE_COLUMNS = [
   { id: "label", label: "Role" },
@@ -112,7 +113,7 @@ export default function RolesPermissionsCenter({ pathname = "/admin/roles" } = {
     try {
       setRegistry(await fetchRoleRegistry());
     } catch (err) {
-      setRegistryError(err?.response?.data?.detail || "Could not load the role registry.");
+      setRegistryError(err?.response?.data?.detail || tr("ui.could_not_load_the_role_registry", "Could not load the role registry."));
       setRegistry(null);
     }
   }, []);
@@ -125,7 +126,7 @@ export default function RolesPermissionsCenter({ pathname = "/admin/roles" } = {
       setAccounts(data.results || []);
       setSummary(data.summary || null);
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not load administrative accounts.");
+      setError(err?.response?.data?.detail || tr("ui.could_not_load_administrative_accounts", "Could not load administrative accounts."));
       setAccounts([]);
     } finally {
       setLoading(false);
@@ -172,7 +173,7 @@ export default function RolesPermissionsCenter({ pathname = "/admin/roles" } = {
         pending.kind === "role"
           ? await assignAccountRole(pending.account.id, pending.role, reason)
           : await setStaffAccess(pending.account.id, pending.enabled, reason);
-      setNotice({ tone: "success", message: result?.message || "Change applied." });
+      setNotice({ tone: "success", message: result?.message || tr("ui.change_applied", "Change applied.") });
       setPending(null);
       await loadAccounts();
       await loadRegistry();
@@ -180,7 +181,7 @@ export default function RolesPermissionsCenter({ pathname = "/admin/roles" } = {
       const detail =
         err?.response?.data?.error ||
         err?.response?.data?.detail ||
-        "The change could not be applied.";
+        tr("ui.the_change_could_not_be_applied", "The change could not be applied.");
       setPending((prev) => ({ ...prev, error: detail }));
     } finally {
       setWorking(false);

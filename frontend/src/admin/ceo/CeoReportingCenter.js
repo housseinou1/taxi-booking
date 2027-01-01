@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AdminShellPage } from "../layouts/AdminShell";
+import { tr } from "../../i18nText";
 import {
   AlertBanner,
   DataTable,
@@ -124,7 +125,7 @@ export default function CeoReportingCenter({ pathname = "/admin/ceo-reports" } =
       });
       setReport(data);
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not load the city report.");
+      setError(err?.response?.data?.detail || tr("ui.could_not_load_the_city_report", "Could not load the city report."));
       setReport(null);
     } finally {
       setLoading(false);
@@ -137,7 +138,7 @@ export default function CeoReportingCenter({ pathname = "/admin/ceo-reports" } =
       setPosture(await fetchCeoSecurityPosture());
     } catch (err) {
       setPostureError(
-        err?.response?.data?.detail || "Could not load the security posture."
+        err?.response?.data?.detail || tr("ui.could_not_load_the_security_posture", "Could not load the security posture.")
       );
       setPosture(null);
     }

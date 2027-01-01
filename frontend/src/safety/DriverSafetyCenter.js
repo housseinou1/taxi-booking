@@ -19,6 +19,7 @@ import {
   triggerSos,
 } from "./safetyApi";
 import "./DriverSafetyCenter.css";
+import { tr } from "../i18nText";
 
 const ACTIVE_RIDE_STATUSES = new Set([
   "requested",
@@ -63,7 +64,7 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
       setIncidents(Array.isArray(data) ? data : []);
       setError("");
     } catch (err) {
-      setError(err.message || "Could not load incident history.");
+      setError(err.message || tr("ui.could_not_load_incident_history", "Could not load incident history."));
     }
   }, [token]);
 
@@ -164,7 +165,7 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
       setMessage(`SOS ${reference} sent. Operations and Yala safety staff have been alerted.`);
       await refreshIncidents();
     } catch (err) {
-      setError(err.message || "SOS could not be sent. Call emergency services directly.");
+      setError(err.message || tr("ui.sos_could_not_be_sent_call_emergency_services_directly", "SOS could not be sent. Call emergency services directly."));
     } finally {
       setWorking("");
     }
@@ -188,7 +189,7 @@ export default function DriverSafetyCenter({ activeRide: activeRideProp, onBack 
       setMessage(`Report ${data.reference} submitted. Our safety team will follow up.`);
       await refreshIncidents();
     } catch (err) {
-      setError(err.message || "Could not submit incident report.");
+      setError(err.message || tr("ui.could_not_submit_incident_report", "Could not submit incident report."));
     } finally {
       setWorking("");
     }

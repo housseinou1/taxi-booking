@@ -1,6 +1,7 @@
 import { API_URL } from "../../apiConfig";
 import authenticatedApi from "../../auth/authenticatedApi";
 import { ensureValidAccessToken } from "../../auth/session";
+import { tr } from "../../i18nText";
 import {
   aggregateRidesFinancials,
   normalizeChartPayload,
@@ -85,7 +86,7 @@ export async function fetchEarningsHub({ useCache = true } = {}) {
 
   const token = await ensureValidAccessToken();
   if (!token) {
-    throw new Error("Authentication required");
+    throw new Error(tr("ui.authentication_required", "Authentication required"));
   }
 
   const [

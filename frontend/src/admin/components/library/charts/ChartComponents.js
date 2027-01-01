@@ -4,6 +4,7 @@ import InlineError from "../feedback/InlineError";
 import RetryBlock from "../feedback/RetryBlock";
 import { ChartSkeleton } from "../feedback/skeletons";
 import { exportSvgAsPng } from "../utils/exportUtils";
+import { tr } from "../../../../i18nText";
 
 export default function ChartShell({
   title,
@@ -275,5 +276,5 @@ export function HeatmapChart(props) {
 }
 
 export function TimeSeriesChart(props) {
-  return <LineChart {...props} subtitle={props.subtitle || "Time series"} />;
+  return <LineChart {...props} subtitle={props.subtitle || tr("ui.time_series", "Time series")} />;
 }

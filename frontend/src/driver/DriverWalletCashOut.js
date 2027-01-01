@@ -21,6 +21,7 @@ import {
   withdrawalReference,
 } from "./wallet/walletUtils";
 import "./DriverWallet.css";
+import { tr } from "../i18nText";
 
 function WalletSkeleton() {
   return (
@@ -65,7 +66,7 @@ export default function DriverWalletCashOut() {
       setWallet(walletData);
       setPayoutMethods(methods);
     } catch {
-      setError("Unable to load wallet. Please try again.");
+      setError(tr("ui.unable_to_load_wallet_please_try_again", "Unable to load wallet. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -108,7 +109,7 @@ export default function DriverWalletCashOut() {
       return false;
     }
     if (hasPending) {
-      setFormError("You already have a pending withdrawal under review.");
+      setFormError(tr("ui.you_already_have_a_pending_withdrawal_under_review", "You already have a pending withdrawal under review."));
       return false;
     }
     setFormError("");
@@ -122,16 +123,16 @@ export default function DriverWalletCashOut() {
 
   const goNextFromMethod = () => {
     if (!selectedMethodConfig?.supported) {
-      setFormError("This payout method is not available yet.");
+      setFormError(tr("ui.this_payout_method_is_not_available_yet", "This payout method is not available yet."));
       return;
     }
     if (selectedMethodId === "bank_account") {
       if (!payoutForm.bank_name.trim() || !payoutForm.account_reference.trim()) {
-        setFormError("Enter bank name and account number.");
+        setFormError(tr("ui.enter_bank_name_and_account_number", "Enter bank name and account number."));
         return;
       }
     } else if (!payoutForm.phone_number.trim()) {
-      setFormError("Enter your payout phone number.");
+      setFormError(tr("ui.enter_your_payout_phone_number", "Enter your payout phone number."));
       return;
     }
     setFormError("");
@@ -147,7 +148,7 @@ export default function DriverWalletCashOut() {
       setStep("otp");
     } catch (requestError) {
       setFormError(
-        requestError.response?.data?.error || "Could not send verification code."
+        requestError.response?.data?.error || tr("delivery.phoneVerification.sendError", "Could not send verification code.")
       );
     } finally {
       setSendingOtp(false);
@@ -172,7 +173,7 @@ export default function DriverWalletCashOut() {
   const submitWithdrawal = async (event) => {
     event.preventDefault();
     if (!otpCode.trim() || otpCode.trim().length < 4) {
-      setFormError("Enter the verification code sent to your phone.");
+      setFormError(tr("ui.enter_the_verification_code_sent_to_your_phone", "Enter the verification code sent to your phone."));
       return;
     }
     // Synchronous guard — the `submitting` state does not re-render between
@@ -201,7 +202,7 @@ export default function DriverWalletCashOut() {
       setStep("success");
     } catch (requestError) {
       setFormError(
-        requestError.response?.data?.error || "Could not submit withdrawal."
+        requestError.response?.data?.error || tr("ui.could_not_submit_withdrawal", "Could not submit withdrawal.")
       );
     } finally {
       submittingRef.current = false;
@@ -222,9 +223,7 @@ export default function DriverWalletCashOut() {
       <div className="dw">
         <div className="dw-cashout">
           <div className="dw-error">{error}</div>
-          <button type="button" className="dw-btn-secondary" onClick={reloadWallet}>
-            Try again
-          </button>
+          <button type="button" className="dw-btn-secondary" onClick={reloadWallet}>{tr("ui.try_again", "Try again")}</button>
         </div>
       </div>
     );
@@ -238,23 +237,23 @@ export default function DriverWalletCashOut() {
           <div className="dw-success__icon" aria-hidden="true">
             ✓
           </div>
-          <h2>Withdrawal requested</h2>
+          <h2>{tr("ui.withdrawal_requested", "Withdrawal requested")}</h2>
           <div className="dw-confirm-card">
             <div className="dw-confirm-row">
-              <span>Amount</span>
+              <span>{tr("ui.amount", "Amount")}</span>
               <strong>{formatWalletAmount(withdrawal.amount || resolvedAmount)}</strong>
             </div>
             <div className="dw-confirm-row">
-              <span>Method</span>
-              <strong>{selectedMethodConfig?.label || "Payout method"}</strong>
+              <span>{tr("riderPayments.method", "Method")}</span>
+              <strong>{selectedMethodConfig?.label || tr("ui.payout_method", "Payout method")}</strong>
             </div>
             <div className="dw-confirm-row">
-              <span>Reference</span>
+              <span>{tr("riderWallet.reference", "Reference")}</span>
               <strong>{withdrawalReference(withdrawal)}</strong>
             </div>
             <div className="dw-confirm-row">
-              <span>Status</span>
-              <strong>Pending</strong>
+              <span>{tr("broadcast.colStatus", "Status")}</span>
+              <strong>{tr("ui.pending", "Pending")}</strong>
             </div>
           </div>
           <button
@@ -264,9 +263,7 @@ export default function DriverWalletCashOut() {
               window.sessionStorage.setItem("yala_wallet_show_history", "1");
               navigateInApp("/driver/wallet");
             }}
-          >
-            View withdrawal history
-          </button>
+          >{tr("ui.view_withdrawal_history", "View withdrawal history")}</button>
         </div>
       </div>
     );
@@ -276,7 +273,7 @@ export default function DriverWalletCashOut() {
     <div className="dw">
       <div className="dw-cashout">
         <div className="dw-cashout__balance">
-          <small>Available balance</small>
+          <small>{tr("riderWallet.available", "Available balance")}</small>
           <strong>{formatWalletAmount(available)}</strong>
           <small>Minimum withdrawal: {formatWalletAmount(minimum)}</small>
         </div>
@@ -306,24 +303,18 @@ export default function DriverWalletCashOut() {
                 aria-pressed={amountChoice === "custom"}
                 className={`dw-amount-chip${amountChoice === "custom" ? " is-selected" : ""}`}
                 onClick={() => setAmountChoice("custom")}
-              >
-                Custom amount
-              </button>
+              >{tr("ui.custom_amount", "Custom amount")}</button>
               <button
                 type="button"
                 aria-pressed={amountChoice === "all"}
                 className={`dw-amount-chip${amountChoice === "all" ? " is-selected" : ""}`}
                 onClick={() => setAmountChoice("all")}
                 disabled={available < minimum}
-              >
-                Withdraw all
-              </button>
+              >{tr("ui.withdraw_all", "Withdraw all")}</button>
             </div>
 
             {amountChoice === "custom" ? (
-              <label className="dw-input-label" htmlFor="custom-withdraw-amount">
-                Enter amount (MRU)
-                <input
+              <label className="dw-input-label" htmlFor="custom-withdraw-amount">{tr("ui.enter_amount_mru", "Enter amount (MRU)")}<input
                   id="custom-withdraw-amount"
                   className="dw-input"
                   type="number"
@@ -340,9 +331,7 @@ export default function DriverWalletCashOut() {
               </label>
             ) : null}
 
-            <button type="button" className="dw-btn-primary" onClick={goNextFromAmount}>
-              Continue
-            </button>
+            <button type="button" className="dw-btn-primary" onClick={goNextFromAmount}>{tr("ui.continue", "Continue")}</button>
           </>
         )}
 
@@ -372,7 +361,7 @@ export default function DriverWalletCashOut() {
                       <p className="dw-method-card__subtitle">{masked}</p>
                     </span>
                     {saved?.is_default ? (
-                      <span className="dw-method-card__badge">Default</span>
+                      <span className="dw-method-card__badge">{tr("profile.default", "Default")}</span>
                     ) : null}
                   </button>
                 );
@@ -381,9 +370,7 @@ export default function DriverWalletCashOut() {
 
             {selectedMethodConfig?.supported ? (
               <>
-                <label className="dw-input-label" htmlFor="payout-holder">
-                  Account holder name
-                  <input
+                <label className="dw-input-label" htmlFor="payout-holder">{tr("ui.account_holder_name", "Account holder name")}<input
                     id="payout-holder"
                     className="dw-input"
                     value={payoutForm.account_holder_name}
@@ -393,7 +380,7 @@ export default function DriverWalletCashOut() {
                         account_holder_name: event.target.value,
                       }))
                     }
-                    placeholder="Full name on account"
+                    placeholder={tr("ui.full_name_on_account", "Full name on account")}
                   />
                 </label>
                 <label className="dw-input-label" htmlFor="payout-phone">
@@ -409,15 +396,13 @@ export default function DriverWalletCashOut() {
                       }))
                     }
                     inputMode="tel"
-                    placeholder="Your mobile money number"
+                    placeholder={tr("ui.your_mobile_money_number", "Your mobile money number")}
                     required={selectedMethodId !== "bank_account"}
                   />
                 </label>
                 {selectedMethodId === "bank_account" ? (
                   <>
-                    <label className="dw-input-label" htmlFor="payout-bank">
-                      Bank name
-                      <input
+                    <label className="dw-input-label" htmlFor="payout-bank">{tr("ui.bank_name", "Bank name")}<input
                         id="payout-bank"
                         className="dw-input"
                         value={payoutForm.bank_name}
@@ -430,9 +415,7 @@ export default function DriverWalletCashOut() {
                         required
                       />
                     </label>
-                    <label className="dw-input-label" htmlFor="payout-account">
-                      Account number / RIB
-                      <input
+                    <label className="dw-input-label" htmlFor="payout-account">{tr("ui.account_number_rib", "Account number / RIB")}<input
                         id="payout-account"
                         className="dw-input"
                         value={payoutForm.account_reference}
@@ -450,29 +433,25 @@ export default function DriverWalletCashOut() {
               </>
             ) : null}
 
-            <button type="button" className="dw-btn-primary" onClick={goNextFromMethod}>
-              Continue
-            </button>
-            <button type="button" className="dw-btn-secondary" onClick={() => setStep("amount")}>
-              Back
-            </button>
+            <button type="button" className="dw-btn-primary" onClick={goNextFromMethod}>{tr("ui.continue", "Continue")}</button>
+            <button type="button" className="dw-btn-secondary" onClick={() => setStep("amount")}>{tr("common.back", "Back")}</button>
           </>
         )}
 
         {step === "confirm" && (
           <>
-            <h2 className="dw-cashout__title">Review withdrawal</h2>
+            <h2 className="dw-cashout__title">{tr("ui.review_withdrawal", "Review withdrawal")}</h2>
             <div className="dw-confirm-card">
               <div className="dw-confirm-row">
-                <span>Withdrawal amount</span>
+                <span>{tr("ui.withdrawal_amount", "Withdrawal amount")}</span>
                 <strong>{formatWalletAmount(resolvedAmount)}</strong>
               </div>
               <div className="dw-confirm-row">
-                <span>Method</span>
+                <span>{tr("riderPayments.method", "Method")}</span>
                 <strong>{selectedMethodConfig?.label}</strong>
               </div>
               <div className="dw-confirm-row">
-                <span>Account</span>
+                <span>{tr("settings.account", "Account")}</span>
                 <strong>
                   {selectedMethodId === "bank_account"
                     ? `${payoutForm.bank_name} · ${maskAccount(payoutForm.account_reference)}`
@@ -489,20 +468,14 @@ export default function DriverWalletCashOut() {
             >
               {sendingOtp ? "Sending code..." : "Confirm Cash Out"}
             </button>
-            <button type="button" className="dw-btn-secondary" onClick={() => setStep("method")}>
-              Back
-            </button>
+            <button type="button" className="dw-btn-secondary" onClick={() => setStep("method")}>{tr("common.back", "Back")}</button>
           </>
         )}
 
         {step === "otp" && (
           <form onSubmit={submitWithdrawal}>
-            <p style={{ color: "#667085", fontSize: 14, fontWeight: 600 }}>
-              Enter the 6-digit code sent to your phone to confirm this cash out.
-            </p>
-            <label className="dw-input-label" htmlFor="withdraw-otp">
-              Verification code
-              <input
+            <p style={{ color: "#667085", fontSize: 14, fontWeight: 600 }}>{tr("ui.enter_the_6_digit_code_sent_to_your_phone_to_confirm_this_ca", "Enter the 6-digit code sent to your phone to confirm this cash out.")}</p>
+            <label className="dw-input-label" htmlFor="withdraw-otp">{tr("geo.verificationCode", "Verification code")}<input
                 id="withdraw-otp"
                 className="dw-input"
                 value={otpCode}
@@ -524,9 +497,7 @@ export default function DriverWalletCashOut() {
               className="dw-btn-secondary"
               onClick={() => setStep("confirm")}
               disabled={submitting}
-            >
-              Back
-            </button>
+            >{tr("common.back", "Back")}</button>
           </form>
         )}
       </div>

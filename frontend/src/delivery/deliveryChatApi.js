@@ -1,4 +1,5 @@
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 function parseJsonResponse(xhr) {
   try {
@@ -11,7 +12,7 @@ function parseJsonResponse(xhr) {
 export function sendDeliveryChatMessage(deliveryId, { message = "", imageFile = null, onProgress } = {}) {
   return new Promise((resolve, reject) => {
     if (!deliveryId) {
-      reject(new Error("Missing delivery id."));
+      reject(new Error(tr("ui.missing_delivery_id", "Missing delivery id.")));
       return;
     }
 
@@ -51,7 +52,7 @@ export function sendDeliveryChatMessage(deliveryId, { message = "", imageFile = 
       );
     };
 
-    xhr.onerror = () => reject(new Error("Connection error. Check your internet and try again."));
+    xhr.onerror = () => reject(new Error(tr("ui.connection_error_check_your_internet_and_try_again", "Connection error. Check your internet and try again.")));
     xhr.send(form);
   });
 }

@@ -16,6 +16,7 @@ import {
 } from "../marketConfig";
 import { subscribeRideUpdates, sendRideUpdate } from "../socket";
 import WaitingFeeBanner from "../components/WaitingFeeBanner";
+import { tr } from "../i18nText";
 
 // Fix Leaflet marker icons.
 // `L.Icon.Default` is not always available (e.g. under jsdom in tests), so guard the
@@ -156,11 +157,11 @@ export default function RiderDashboardNew() {
       });
       const ride = response.data?.ride || response.data;
       setCurrentRide(ride);
-      setRequestMessage("Ride requested! Looking for a driver...");
+      setRequestMessage(tr("ui.ride_requested_looking_for_a_driver", "Ride requested! Looking for a driver..."));
       setSearchOpen(false);
       sendRideUpdate({ ride_id: ride.id, status: ride.status, type: "ride_update" });
     } catch (error) {
-      setRequestMessage(error.response?.data?.detail || error.response?.data?.error || "Ride request failed");
+      setRequestMessage(error.response?.data?.detail || error.response?.data?.error || tr("riderDashboard.messages.requestFailed", "Ride request failed"));
     } finally {
       setRequesting(false);
     }
@@ -185,9 +186,9 @@ export default function RiderDashboardNew() {
       setCurrentRide(null);
       setCancelOpen(false);
       setCancelReason("");
-      setRequestMessage("Ride cancelled.");
+      setRequestMessage(tr("ui.ride_cancelled", "Ride cancelled."));
     } catch (error) {
-      setRequestMessage(error.response?.data?.detail || "Could not cancel ride.");
+      setRequestMessage(error.response?.data?.detail || tr("ui.could_not_cancel_ride", "Could not cancel ride."));
     } finally {
       setCancelling(false);
     }
@@ -233,7 +234,7 @@ export default function RiderDashboardNew() {
         {/* Search bar */}
         <button type="button" onClick={() => setSearchOpen(true)} style={styles.searchBar}>
           <span style={styles.searchIcon}>🔍</span>
-          <span style={styles.searchText}>Where are you going?</span>
+          <span style={styles.searchText}>{tr("riderDashboard.whereTo", "Where are you going?")}</span>
         </button>
 
         {/* Saved places */}
@@ -257,7 +258,7 @@ export default function RiderDashboardNew() {
         <div style={styles.bookingPanel}>
           <div style={styles.bookingHeader}>
             <button type="button" onClick={() => setSearchOpen(false)} style={styles.closeBtn}>✕</button>
-            <strong>Book a ride</strong>
+            <strong>{tr("landing.bookRide", "Book a ride")}</strong>
           </div>
 
           {/* City selector */}
@@ -272,7 +273,7 @@ export default function RiderDashboardNew() {
           <div style={styles.inputGroup}>
             <span style={styles.dot}>🟢</span>
             <select value={pickup} onChange={(e) => setPickup(e.target.value)} style={styles.select}>
-              <option value="">Select pickup</option>
+              <option value="">{tr("ui.select_pickup", "Select pickup")}</option>
               {cityLocations.map((loc) => <option key={loc.label} value={loc.label}>{loc.label}</option>)}
             </select>
           </div>
@@ -281,7 +282,7 @@ export default function RiderDashboardNew() {
           <div style={styles.inputGroup}>
             <span style={styles.dot}>🔴</span>
             <select value={destination} onChange={(e) => setDestination(e.target.value)} style={styles.select}>
-              <option value="">Select destination</option>
+              <option value="">{tr("ui.select_destination", "Select destination")}</option>
               {cityLocations.map((loc) => <option key={loc.label} value={loc.label}>{loc.label}</option>)}
             </select>
           </div>
@@ -368,15 +369,15 @@ export default function RiderDashboardNew() {
                   )}
                 </div>
                 <div style={styles.driverInfo}>
-                  <strong style={styles.driverName}>{currentRide.driver_name || "Your Driver"}</strong>
+                  <strong style={styles.driverName}>{currentRide.driver_name || tr("ui.your_driver", "Your Driver")}</strong>
                   <span style={styles.driverRating}>
                     ★ {Number(currentRide.driver_avg_rating || 5).toFixed(1)} · {currentRide.completed_trips || 0} trips
                   </span>
                   <span style={styles.driverCategory}>{currentRide.driver_category_label || currentRide.driver_category || ""}</span>
                 </div>
                 <div style={styles.driverActions}>
-                  <button type="button" style={styles.driverActionBtn} aria-label="Call">📞</button>
-                  <button type="button" style={styles.driverActionBtn} aria-label="Chat">💬</button>
+                  <button type="button" style={styles.driverActionBtn} aria-label={tr("ui.call", "Call")}>📞</button>
+                  <button type="button" style={styles.driverActionBtn} aria-label={tr("riderDashboard.chat", "Chat")}>💬</button>
                 </div>
               </div>
 
@@ -400,19 +401,15 @@ export default function RiderDashboardNew() {
           {/* Safety actions */}
           <div style={styles.safetyActions}>
             <button type="button" style={styles.sosBtn} aria-label="SOS">🆘 SOS</button>
-            <button type="button" style={styles.shareBtn} aria-label="Share trip">📤 Share Trip</button>
+            <button type="button" style={styles.shareBtn} aria-label={tr("safetyPanel.shareTrip", "Share trip")}>📤 Share Trip</button>
           </div>
 
           {/* Actions */}
           {currentRide.status === "completed" && (
-            <button type="button" onClick={() => { localStorage.setItem("selectedRideId", currentRide.id); window.location.href = "/rider-payments"; }} style={styles.rateBtn}>
-              Pay & Rate
-            </button>
+            <button type="button" onClick={() => { localStorage.setItem("selectedRideId", currentRide.id); window.location.href = "/rider-payments"; }} style={styles.rateBtn}>{tr("ui.pay_rate", "Pay & Rate")}</button>
           )}
           {canCancel && !cancelOpen && (
-            <button type="button" onClick={() => setCancelOpen(true)} style={styles.cancelBtn}>
-              Cancel Ride
-            </button>
+            <button type="button" onClick={() => setCancelOpen(true)} style={styles.cancelBtn}>{tr("ui.cancel_ride", "Cancel Ride")}</button>
           )}
         </div>
       )}
@@ -420,8 +417,8 @@ export default function RiderDashboardNew() {
       {/* Cancel modal */}
       {cancelOpen && (
         <div style={styles.cancelModal}>
-          <h3 style={styles.cancelTitle}>Cancel this ride?</h3>
-          <p style={styles.cancelSub}>Please select a reason:</p>
+          <h3 style={styles.cancelTitle}>{tr("riderDashboard.driverCancel.title", "Cancel this ride?")}</h3>
+          <p style={styles.cancelSub}>{tr("ui.please_select_a_reason", "Please select a reason:")}</p>
           {["Rider not available", "Driver too far", "Wrong pickup location", "Emergency", "Waited too long", "Changed my mind", "Other"].map((reason) => (
             <button key={reason} type="button" onClick={() => setCancelReason(reason)}
               style={{ ...styles.cancelReasonBtn, ...(cancelReason === reason ? styles.cancelReasonActive : {}) }}>
@@ -429,7 +426,7 @@ export default function RiderDashboardNew() {
             </button>
           ))}
           <div style={styles.cancelActions}>
-            <button type="button" onClick={() => setCancelOpen(false)} style={styles.cancelKeepBtn}>Keep Ride</button>
+            <button type="button" onClick={() => setCancelOpen(false)} style={styles.cancelKeepBtn}>{tr("ui.keep_ride", "Keep Ride")}</button>
             <button type="button" onClick={cancelRide} disabled={!cancelReason || cancelling} style={{ ...styles.cancelConfirmBtn, opacity: !cancelReason || cancelling ? 0.5 : 1 }}>
               {cancelling ? "Cancelling..." : "Confirm Cancel"}
             </button>

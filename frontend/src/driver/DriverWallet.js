@@ -15,6 +15,7 @@ import {
 import DriverWalletCashOut from "./DriverWalletCashOut";
 import DriverWalletPayoutSheet from "./DriverWalletPayoutSheet";
 import "./DriverWallet.css";
+import { tr } from "../i18nText";
 
 function StatusPill({ status }) {
   const normalized = String(status || "pending").toLowerCase();
@@ -51,7 +52,7 @@ export default function DriverWallet({ withdrawMode = false, showHistoryOnLoad =
       setWallet(walletData);
       setPayoutMethods(methods);
     } catch {
-      setError("Unable to load wallet. Please try again.");
+      setError(tr("ui.unable_to_load_wallet_please_try_again", "Unable to load wallet. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -109,7 +110,7 @@ export default function DriverWallet({ withdrawMode = false, showHistoryOnLoad =
   if (loading) {
     return (
       <div className="dw">
-        <DriverLoadingState title="Loading wallet..." />
+        <DriverLoadingState title={tr("ui.loading_wallet", "Loading wallet...")} />
       </div>
     );
   }
@@ -131,72 +132,68 @@ export default function DriverWallet({ withdrawMode = false, showHistoryOnLoad =
 
   return (
     <main className="dw">
-      <h1 className="dw-page-title">Wallet</h1>
+      <h1 className="dw-page-title">{tr("riderPayments.methods.wallet", "Wallet")}</h1>
 
-      <section className="dw-hero" aria-label="Wallet balance">
-        <span className="dw-hero__label">Available to withdraw</span>
+      <section className="dw-hero" aria-label={tr("riderPayments.walletBalance", "Wallet balance")}>
+        <span className="dw-hero__label">{tr("ui.available_to_withdraw", "Available to withdraw")}</span>
         <strong className="dw-hero__amount">{display.available}</strong>
 
         <div className="dw-hero__actions">
           <button
             type="button"
             className="dw-btn-primary"
-            aria-label="Cash out"
+            aria-label={tr("ui.cash_out", "Cash out")}
             onClick={() => navigateInApp("/driver/wallet/withdraw")}
-          >
-            Cash out
-          </button>
+          >{tr("ui.cash_out", "Cash out")}</button>
           <button
             type="button"
             className="dw-btn-secondary"
-            aria-label="Manage payout method"
+            aria-label={tr("ui.manage_payout_method", "Manage payout method")}
             onClick={() => setShowPayoutSheet(true)}
-          >
-            Manage payout method
-          </button>
+          >{tr("ui.manage_payout_method", "Manage payout method")}</button>
         </div>
       </section>
 
-      <section className="dw-summary" aria-label="Wallet summary">
+      <section className="dw-summary" aria-label={tr("ui.wallet_summary", "Wallet summary")}>
         {display.pending !== "—" && (
           <article className="dw-summary-card">
-            <span className="dw-summary-card__label">Pending</span>
+            <span className="dw-summary-card__label">{tr("ui.pending", "Pending")}</span>
             <strong className="dw-summary-card__amount">{display.pending}</strong>
           </article>
         )}
         {display.today !== "—" && (
           <article className="dw-summary-card">
-            <span className="dw-summary-card__label">Today</span>
+            <span className="dw-summary-card__label">{tr("driverHome.today", "Today")}</span>
             <strong className="dw-summary-card__amount">{display.today}</strong>
           </article>
         )}
         {display.week !== "—" && (
           <article className="dw-summary-card">
-            <span className="dw-summary-card__label">This week</span>
+            <span className="dw-summary-card__label">{tr("driverHome.thisWeek", "This week")}</span>
             <strong className="dw-summary-card__amount">{display.week}</strong>
           </article>
         )}
         {display.month !== "—" && (
           <article className="dw-summary-card">
-            <span className="dw-summary-card__label">This month</span>
+            <span className="dw-summary-card__label">{tr("cityPerformance.period.month", "This month")}</span>
             <strong className="dw-summary-card__amount">{display.month}</strong>
           </article>
         )}
         {display.lifetime !== "—" && (
           <article className="dw-summary-card">
-            <span className="dw-summary-card__label">Lifetime</span>
+            <span className="dw-summary-card__label">{tr("ui.lifetime", "Lifetime")}</span>
             <strong className="dw-summary-card__amount">{display.lifetime}</strong>
           </article>
         )}
       </section>
 
-      <section className="dw-section" aria-label="Recent activity">
+      <section className="dw-section" aria-label={tr("driverHome.recentActivity", "Recent activity")}>
         <div className="dw-section__header">
-          <h2>Recent activity</h2>
+          <h2>{tr("driverHome.recentActivity", "Recent activity")}</h2>
         </div>
         <div className="dw-card">
           {ledger.length === 0 ? (
-            <div className="dw-empty">No wallet activity yet.</div>
+            <div className="dw-empty">{tr("ui.no_wallet_activity_yet", "No wallet activity yet.")}</div>
           ) : (
             ledger.map((entry) => (
               <article key={entry.id} className="dw-activity-row">
@@ -224,13 +221,13 @@ export default function DriverWallet({ withdrawMode = false, showHistoryOnLoad =
         </div>
       </section>
 
-      <section className="dw-section" aria-label="Withdrawal history" ref={historyRef}>
+      <section className="dw-section" aria-label={tr("ui.withdrawal_history", "Withdrawal history")} ref={historyRef}>
         <div className="dw-section__header">
-          <h2>Withdrawal history</h2>
+          <h2>{tr("ui.withdrawal_history", "Withdrawal history")}</h2>
         </div>
         <div className="dw-card">
           {withdrawals.length === 0 ? (
-            <div className="dw-empty">No withdrawals yet.</div>
+            <div className="dw-empty">{tr("ui.no_withdrawals_yet", "No withdrawals yet.")}</div>
           ) : (
             withdrawals.map((item) => (
               <article key={item.id} className="dw-history-row">
@@ -239,7 +236,7 @@ export default function DriverWallet({ withdrawMode = false, showHistoryOnLoad =
                     {formatWalletAmount(item.amount)}
                   </p>
                   <p className="dw-history-row__meta">
-                    {item.payout_method_display || "Payout method"}
+                    {item.payout_method_display || tr("ui.payout_method", "Payout method")}
                     {item.created_at ? ` · ${formatDateTime(item.created_at)}` : ""}
                     {withdrawalReference(item)
                       ? ` · ${withdrawalReference(item)}`

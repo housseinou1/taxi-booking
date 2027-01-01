@@ -2,6 +2,7 @@ import axios from "axios";
 
 import { API_URL } from "../../apiConfig";
 import authenticatedApi from "../../auth/authenticatedApi";
+import { tr } from "../../i18nText";
 
 const BASE = `${API_URL}/academy`;
 
@@ -314,7 +315,7 @@ export async function probeAcademyAccess(fn) {
       access: "unknown",
       data: null,
       status,
-      message: error?.response?.data?.detail || error?.message || "Request failed",
+      message: error?.response?.data?.detail || error?.message || tr("ui.request_failed", "Request failed"),
     };
   }
 }

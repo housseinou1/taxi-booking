@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { languageOptions, normalizeLanguageCode } from "../i18n";
+import { tr } from "../i18nText";
 
 const ASSETS = {
   logo: "/yala-logo-housseinou.png",
@@ -80,19 +81,19 @@ export default function LandingPage() {
 
       {/* Header with hamburger menu */}
       <header className="site-header">
-        <button className="brand-button" onClick={() => go("/")} aria-label="Yala home">
-          <img src={ASSETS.logo} alt="Yala" />
-          <span><strong>Yala</strong><small>Ride anywhere</small></span>
+        <button className="brand-button" onClick={() => go("/")} aria-label={tr("ui.yala_home", "Yala home")}>
+          <img src={ASSETS.logo} alt={tr("common.brand", "Yala")} />
+          <span><strong>{tr("common.brand", "Yala")}</strong><small>{tr("ui.ride_anywhere_2", "Ride anywhere")}</small></span>
         </button>
 
-        <nav className="site-nav desktop-nav" aria-label="Main navigation">
-          <a href="#rider">Rider</a>
-          <a href="#driver">Driver</a>
-          <a href="#delivery">Delivery</a>
-          <a href="#admin">Admin</a>
-          <a href="#features">Features</a>
-          <a href="#safety">Safety</a>
-          <a href="#support">Support</a>
+        <nav className="site-nav desktop-nav" aria-label={tr("ui.main_navigation", "Main navigation")}>
+          <a href="#rider">{tr("common.rider", "Rider")}</a>
+          <a href="#driver">{tr("common.driver", "Driver")}</a>
+          <a href="#delivery">{tr("landing.deliveryTitle", "Delivery")}</a>
+          <a href="#admin">{tr("common.admin", "Admin")}</a>
+          <a href="#features">{tr("ui.features", "Features")}</a>
+          <a href="#safety">{tr("riderDashboard.safety", "Safety")}</a>
+          <a href="#support">{tr("common.support", "Support")}</a>
         </nav>
 
         <div className="header-actions desktop-actions">
@@ -104,7 +105,7 @@ export default function LandingPage() {
             {darkMode ? "☀️" : "🌙"}
           </button>
           <select
-            aria-label="Language"
+            aria-label={tr("settings.language", "Language")}
             value={currentLanguage}
             onChange={(e) => i18n.changeLanguage(normalizeLanguageCode(e.target.value))}
           >
@@ -112,15 +113,15 @@ export default function LandingPage() {
               <option key={l.code} value={l.code}>{l.nativeName}</option>
             ))}
           </select>
-          <button className="quiet-button" onClick={() => go("/login")}>Log in</button>
-          <button className="primary-button compact" onClick={() => go("/register")}>Create account</button>
+          <button className="quiet-button" onClick={() => go("/login")}>{tr("auth.loginTitle", "Log in")}</button>
+          <button className="primary-button compact" onClick={() => go("/register")}>{tr("auth.createAccount", "Create account")}</button>
         </div>
 
         {/* Hamburger button */}
         <button
           className="hamburger-btn"
           onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle menu"
+          aria-label={tr("ui.toggle_menu", "Toggle menu")}
           aria-expanded={menuOpen}
         >
           <span className={`hamburger-icon ${menuOpen ? "open" : ""}`} />
@@ -133,23 +134,23 @@ export default function LandingPage() {
           <button onClick={(e) => { e.stopPropagation(); setDarkMode(!darkMode); }}>
             {darkMode ? "☀️ Light mode" : "🌙 Dark mode"}
           </button>
-          <a href="#rider">Rider</a>
-          <a href="#driver">Driver</a>
-          <a href="#delivery">Delivery</a>
-          <a href="#admin">Admin</a>
-          <a href="#features">Features</a>
-          <a href="#safety">Safety</a>
-          <a href="#support">Support</a>
+          <a href="#rider">{tr("common.rider", "Rider")}</a>
+          <a href="#driver">{tr("common.driver", "Driver")}</a>
+          <a href="#delivery">{tr("landing.deliveryTitle", "Delivery")}</a>
+          <a href="#admin">{tr("common.admin", "Admin")}</a>
+          <a href="#features">{tr("ui.features", "Features")}</a>
+          <a href="#safety">{tr("riderDashboard.safety", "Safety")}</a>
+          <a href="#support">{tr("common.support", "Support")}</a>
           <hr />
-          <button onClick={() => go("/login")}>Log in</button>
-          <button onClick={() => go("/register")}>Create account</button>
-          <button onClick={() => go("/rider-dashboard")}>Open Rider App</button>
-          <button onClick={() => go("/driver")}>Open Driver App</button>
-          <button onClick={() => go("/delivery")}>Request Delivery</button>
-          <button onClick={() => go("/login?next=%2Fadmin")}>Admin</button>
+          <button onClick={() => go("/login")}>{tr("auth.loginTitle", "Log in")}</button>
+          <button onClick={() => go("/register")}>{tr("auth.createAccount", "Create account")}</button>
+          <button onClick={() => go("/rider-dashboard")}>{tr("newLanding.openRider", "Open Rider App")}</button>
+          <button onClick={() => go("/driver")}>{tr("newLanding.openDriver", "Open Driver App")}</button>
+          <button onClick={() => go("/delivery")}>{tr("ui.request_delivery", "Request Delivery")}</button>
+          <button onClick={() => go("/login?next=%2Fadmin")}>{tr("common.admin", "Admin")}</button>
           <hr />
           <select
-            aria-label="Language"
+            aria-label={tr("settings.language", "Language")}
             value={currentLanguage}
             onChange={(e) => { i18n.changeLanguage(normalizeLanguageCode(e.target.value)); setMenuOpen(false); }}
           >
@@ -172,16 +173,14 @@ export default function LandingPage() {
             <p className="hero-subtitle">{t("newLanding.heroSubtitle")}</p>
             <div className="action-row">
               <button className="primary-button large" onClick={() => go(PLAY_STORE.rider)}>
-                <span>📱</span> Download Rider App
-              </button>
+                <span>📱</span>{tr("newLanding.downloadRider", "Download Rider App")}</button>
               <button className="secondary-button large" onClick={() => go(PLAY_STORE.driver)}>
-                <span>🚗</span> Download Driver App
-              </button>
+                <span>🚗</span>{tr("newLanding.downloadDriver", "Download Driver App")}</button>
             </div>
             <div className="action-row secondary-actions">
               <button className="outline-button" onClick={() => go("/register?role=rider")}>{t("newLanding.registerRider")}</button>
               <button className="outline-button" onClick={() => go("/register?role=driver")}>{t("newLanding.registerDriver")}</button>
-              <button className="outline-button" onClick={() => go("/delivery")}>Send a package</button>
+              <button className="outline-button" onClick={() => go("/delivery")}>{tr("ui.send_a_package", "Send a package")}</button>
             </div>
             <div className="trust-row">
               <span>✓ {t("newLanding.trustVerified")}</span>
@@ -191,9 +190,9 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="hero-product" aria-label="Yala apps">
-            <div className="phone-shot back"><img src={ASSETS.driverHome} alt="Yala Driver" /></div>
-            <div className="phone-shot front"><img src={ASSETS.riderHome} alt="Yala Rider" /></div>
+          <div className="hero-product" aria-label={tr("ui.yala_apps", "Yala apps")}>
+            <div className="phone-shot back"><img src={ASSETS.driverHome} alt={tr("ui.yala_driver", "Yala Driver")} /></div>
+            <div className="phone-shot front"><img src={ASSETS.riderHome} alt={tr("riderDashboard.brand", "Yala Rider")} /></div>
           </div>
         </section>
 
@@ -212,14 +211,14 @@ export default function LandingPage() {
         <section className="quick-actions">
           <DownloadAction
             logo={ASSETS.riderLogo}
-            title="Yala Rider"
+            title={tr("riderDashboard.brand", "Yala Rider")}
             text={t("newLanding.riderDesc")}
             button={t("newLanding.getRider")}
             onClick={() => go(PLAY_STORE.rider)}
           />
           <DownloadAction
             logo={ASSETS.driverLogo}
-            title="Yala Driver"
+            title={tr("ui.yala_driver", "Yala Driver")}
             text={t("newLanding.driverDesc")}
             button={t("newLanding.getDriver")}
             onClick={() => go(PLAY_STORE.driver)}
@@ -296,76 +295,76 @@ export default function LandingPage() {
         {/* Delivery Product Section */}
         <section className="delivery-section" id="delivery">
           <div className="delivery-copy">
-            <span className="eyebrow">Yala Delivery</span>
-            <h2>Send packages across Mauritania with confidence.</h2>
+            <span className="eyebrow">{tr("ui.yala_delivery", "Yala Delivery")}</span>
+            <h2>{tr("ui.send_packages_across_mauritania_with_confidence", "Send packages across Mauritania with confidence.")}</h2>
             <p className="product-description">
               Request Food, Courier, Packages, or Pharmacy Medicines with live tracking
               and a private recipient PIN. Couriers use the separate Yala Delivery app.
             </p>
             <div className="delivery-points">
-              <InfoBlock icon="🍕" title="Food" text="Restaurant and meal delivery with insulated handling." />
-              <InfoBlock icon="🚴" title="Courier" text="Documents, errands, and same-day courier runs." />
-              <InfoBlock icon="📦" title="Packages" text="Parcels and boxed items, door-to-door." />
-              <InfoBlock icon="💊" title="Pharmacy Medicines" text="Prescription and pharmacy items with careful handling." />
+              <InfoBlock icon="🍕" title={tr("delivery.home.food", "Food")} text="Restaurant and meal delivery with insulated handling." />
+              <InfoBlock icon="🚴" title={tr("deliveryMenu.courier", "Courier")} text="Documents, errands, and same-day courier runs." />
+              <InfoBlock icon="📦" title={tr("ui.packages", "Packages")} text="Parcels and boxed items, door-to-door." />
+              <InfoBlock icon="💊" title={tr("ui.pharmacy_medicines", "Pharmacy Medicines")} text="Prescription and pharmacy items with careful handling." />
             </div>
             <div className="action-row">
-              <button className="primary-button" onClick={() => go("/delivery")}>Request a delivery</button>
-              <button className="outline-button" onClick={() => go("/login?next=%2Fdelivery%2Fcourier")}>Courier sign in</button>
-              <button className="outline-button" onClick={() => go(PLAY_STORE.delivery)}>Download courier app</button>
+              <button className="primary-button" onClick={() => go("/delivery")}>{tr("riderMenu.orderDelivery", "Request a delivery")}</button>
+              <button className="outline-button" onClick={() => go("/login?next=%2Fdelivery%2Fcourier")}>{tr("ui.courier_sign_in", "Courier sign in")}</button>
+              <button className="outline-button" onClick={() => go(PLAY_STORE.delivery)}>{tr("ui.download_courier_app", "Download courier app")}</button>
             </div>
           </div>
-          <div className="delivery-visual" aria-label="Yala Delivery workflow">
+          <div className="delivery-visual" aria-label={tr("ui.yala_delivery_workflow", "Yala Delivery workflow")}>
             <div className="delivery-status">
-              <span className="delivery-kicker">Active delivery</span>
-              <strong>Package on the way</strong>
+              <span className="delivery-kicker">{tr("ui.active_delivery", "Active delivery")}</span>
+              <strong>{tr("ui.package_on_the_way", "Package on the way")}</strong>
               <span>Nouakchott · 12 min</span>
             </div>
             <div className="delivery-route">
-              <div><span className="route-dot pickup" /><p><strong>Pickup confirmed</strong><small>Package collected securely</small></p></div>
-              <div><span className="route-dot moving" /><p><strong>Driver en route</strong><small>Live location and ETA available</small></p></div>
-              <div><span className="route-dot destination" /><p><strong>Recipient handoff</strong><small>Protected by a 4-digit PIN</small></p></div>
+              <div><span className="route-dot pickup" /><p><strong>{tr("ui.pickup_confirmed", "Pickup confirmed")}</strong><small>{tr("ui.package_collected_securely", "Package collected securely")}</small></p></div>
+              <div><span className="route-dot moving" /><p><strong>{tr("ui.driver_en_route", "Driver en route")}</strong><small>{tr("ui.live_location_and_eta_available", "Live location and ETA available")}</small></p></div>
+              <div><span className="route-dot destination" /><p><strong>{tr("ui.recipient_handoff", "Recipient handoff")}</strong><small>{tr("ui.protected_by_a_4_digit_pin", "Protected by a 4-digit PIN")}</small></p></div>
             </div>
-            <div className="delivery-pin"><span>Recipient PIN</span><strong>••••</strong><small>Shared privately with the recipient</small></div>
+            <div className="delivery-pin"><span>{tr("ui.recipient_pin", "Recipient PIN")}</span><strong>••••</strong><small>{tr("ui.shared_privately_with_the_recipient", "Shared privately with the recipient")}</small></div>
           </div>
         </section>
 
         {/* Admin Operations Section */}
         <section className="admin-section" id="admin">
           <div className="admin-copy">
-            <span className="eyebrow admin-eyebrow">Yala Admin</span>
-            <h2>Operate the entire Yala platform from one command center.</h2>
+            <span className="eyebrow admin-eyebrow">{tr("ui.yala_admin", "Yala Admin")}</span>
+            <h2>{tr("ui.operate_the_entire_yala_platform_from_one_command_center", "Operate the entire Yala platform from one command center.")}</h2>
             <p className="product-description">
               Review accounts, monitor rides and deliveries, manage safety, and understand platform
               performance from a secure operations dashboard.
             </p>
             <div className="admin-capabilities">
-              <InfoBlock icon="✓" title="Driver and rider verification" text="Review identities, documents, vehicles, and account approvals." />
-              <InfoBlock icon="📍" title="Live operations oversight" text="Monitor active rides, deliveries, drivers, and service activity." />
-              <InfoBlock icon="🚨" title="Safety monitoring" text="Manage emergency events, blocked accounts, and safety reports." />
-              <InfoBlock icon="📊" title="Payments and analytics" text="Track revenue, payments, reports, and marketplace performance." />
+              <InfoBlock icon="✓" title={tr("ui.driver_and_rider_verification", "Driver and rider verification")} text="Review identities, documents, vehicles, and account approvals." />
+              <InfoBlock icon="📍" title={tr("ui.live_operations_oversight", "Live operations oversight")} text="Monitor active rides, deliveries, drivers, and service activity." />
+              <InfoBlock icon="🚨" title={tr("ui.safety_monitoring", "Safety monitoring")} text="Manage emergency events, blocked accounts, and safety reports." />
+              <InfoBlock icon="📊" title={tr("ui.payments_and_analytics", "Payments and analytics")} text="Track revenue, payments, reports, and marketplace performance." />
             </div>
             <div className="action-row">
-              <button className="primary-button admin-button" onClick={() => go("/login?next=%2Fadmin")}>Open Admin Console</button>
+              <button className="primary-button admin-button" onClick={() => go("/login?next=%2Fadmin")}>{tr("ui.open_admin_console", "Open Admin Console")}</button>
             </div>
           </div>
 
-          <div className="admin-dashboard-preview" aria-label="Yala Admin operations dashboard preview">
+          <div className="admin-dashboard-preview" aria-label={tr("ui.yala_admin_operations_dashboard_preview", "Yala Admin operations dashboard preview")}>
             <div className="admin-preview-head">
               <img src={ASSETS.adminLogo} alt="" />
-              <div><strong>Yala Admin</strong><span>Operations command center</span></div>
-              <span className="admin-live">Live</span>
+              <div><strong>{tr("ui.yala_admin", "Yala Admin")}</strong><span>{tr("ui.operations_command_center", "Operations command center")}</span></div>
+              <span className="admin-live">{tr("cityManagement.statusLive", "Live")}</span>
             </div>
             <div className="admin-metrics">
-              <div className="admin-metric"><strong>148</strong><span>Active drivers</span></div>
-              <div className="admin-metric"><strong>36</strong><span>Live rides</span></div>
-              <div className="admin-metric"><strong>12</strong><span>Deliveries</span></div>
-              <div className="admin-metric"><strong>4</strong><span>Pending reviews</span></div>
+              <div className="admin-metric"><strong>148</strong><span>{tr("ui.active_drivers", "Active drivers")}</span></div>
+              <div className="admin-metric"><strong>36</strong><span>{tr("ui.live_rides", "Live rides")}</span></div>
+              <div className="admin-metric"><strong>12</strong><span>{tr("ui.deliveries", "Deliveries")}</span></div>
+              <div className="admin-metric"><strong>4</strong><span>{tr("ui.pending_reviews", "Pending reviews")}</span></div>
             </div>
             <div className="admin-activity">
-              <span className="admin-activity-title">Operations status</span>
-              <div className="admin-activity-row"><span className="admin-status green" /><div><strong>Driver network</strong><small>148 verified drivers online</small></div><b>Healthy</b></div>
-              <div className="admin-activity-row"><span className="admin-status gold" /><div><strong>Account verification</strong><small>4 applications awaiting review</small></div><b>Review</b></div>
-              <div className="admin-activity-row"><span className="admin-status blue" /><div><strong>Payments</strong><small>Daily settlement processing</small></div><b>Active</b></div>
+              <span className="admin-activity-title">{tr("ui.operations_status", "Operations status")}</span>
+              <div className="admin-activity-row"><span className="admin-status green" /><div><strong>{tr("ui.driver_network", "Driver network")}</strong><small>148 verified drivers online</small></div><b>{tr("ui.healthy", "Healthy")}</b></div>
+              <div className="admin-activity-row"><span className="admin-status gold" /><div><strong>{tr("ui.account_verification", "Account verification")}</strong><small>4 applications awaiting review</small></div><b>{tr("correspondence.review", "Review")}</b></div>
+              <div className="admin-activity-row"><span className="admin-status blue" /><div><strong>{tr("supportCenter.payments", "Payments")}</strong><small>{tr("ui.daily_settlement_processing", "Daily settlement processing")}</small></div><b>{tr("riderHistory.filters.active", "Active")}</b></div>
             </div>
           </div>
         </section>
@@ -406,20 +405,20 @@ export default function LandingPage() {
           </div>
           <div className="screenshots-row">
             <div className="screenshot-group">
-              <h3>Yala Rider</h3>
+              <h3>{tr("riderDashboard.brand", "Yala Rider")}</h3>
               <div className="screenshot-phones">
-                <img src={ASSETS.riderHome} alt="Rider Home" />
-                <img src={ASSETS.riderVehicles} alt="Rider Vehicles" />
-                <img src={ASSETS.riderTracking} alt="Rider Tracking" />
-                <img src={ASSETS.riderSafety} alt="Rider Safety" />
+                <img src={ASSETS.riderHome} alt={tr("ui.rider_home", "Rider Home")} />
+                <img src={ASSETS.riderVehicles} alt={tr("ui.rider_vehicles", "Rider Vehicles")} />
+                <img src={ASSETS.riderTracking} alt={tr("ui.rider_tracking", "Rider Tracking")} />
+                <img src={ASSETS.riderSafety} alt={tr("newLanding.safety.riderSafety.title", "Rider Safety")} />
               </div>
             </div>
             <div className="screenshot-group">
-              <h3>Yala Driver</h3>
+              <h3>{tr("ui.yala_driver", "Yala Driver")}</h3>
               <div className="screenshot-phones">
-                <img src={ASSETS.driverHome} alt="Driver Dashboard" />
-                <img src={ASSETS.driverTrip} alt="Driver Trip" />
-                <img src={ASSETS.driverEarnings} alt="Driver Earnings" />
+                <img src={ASSETS.driverHome} alt={tr("dashboard.driverDashboard", "Driver Dashboard")} />
+                <img src={ASSETS.driverTrip} alt={tr("ui.driver_trip", "Driver Trip")} />
+                <img src={ASSETS.driverEarnings} alt={tr("ui.driver_earnings", "Driver Earnings")} />
               </div>
             </div>
           </div>
@@ -443,39 +442,39 @@ export default function LandingPage() {
       <footer className="site-footer">
         <div className="footer-top">
           <div className="footer-brand">
-            <img src={ASSETS.logo} alt="Yala" />
+            <img src={ASSETS.logo} alt={tr("common.brand", "Yala")} />
             <div>
-              <strong>Yala Technologies</strong>
-              <span>Ride-hailing platform for Mauritania</span>
+              <strong>{tr("ui.yala_technologies", "Yala Technologies")}</strong>
+              <span>{tr("ui.ride_hailing_platform_for_mauritania", "Ride-hailing platform for Mauritania")}</span>
             </div>
           </div>
           <div className="footer-columns">
             <div className="footer-col">
-              <h4>Platform</h4>
-              <button onClick={() => go("/rider-dashboard")}>Rider App</button>
-              <button onClick={() => go("/driver")}>Driver App</button>
-              <button onClick={() => go("/login?next=%2Fdelivery%2Fcourier")}>Courier App</button>
-              <button onClick={() => go("/delivery")}>Send a package</button>
-              <button onClick={() => go("/login?next=%2Fadmin")}>Yala Admin</button>
-              <button onClick={() => go("/register")}>Register</button>
+              <h4>{tr("website.ftrPlatform", "Platform")}</h4>
+              <button onClick={() => go("/rider-dashboard")}>{tr("ui.rider_app", "Rider App")}</button>
+              <button onClick={() => go("/driver")}>{tr("ui.driver_app", "Driver App")}</button>
+              <button onClick={() => go("/login?next=%2Fdelivery%2Fcourier")}>{tr("ui.courier_app", "Courier App")}</button>
+              <button onClick={() => go("/delivery")}>{tr("ui.send_a_package", "Send a package")}</button>
+              <button onClick={() => go("/login?next=%2Fadmin")}>{tr("ui.yala_admin", "Yala Admin")}</button>
+              <button onClick={() => go("/register")}>{tr("common.register", "Register")}</button>
             </div>
             <div className="footer-col">
-              <h4>Legal</h4>
-              <button onClick={() => window.open("https://yalataxi.live/privacy", "_blank", "noopener,noreferrer")}>Privacy Policy</button>
-              <button onClick={() => go("/terms")}>Terms of Service</button>
-              <a href="https://yalataxi.live/account-deletion/" target="_blank" rel="noopener noreferrer">Account Deletion</a>
+              <h4>{tr("website.ftrLegal", "Legal")}</h4>
+              <button onClick={() => window.open("https://yalataxi.live/privacy", "_blank", "noopener,noreferrer")}>{tr("website.ftrPrivacy", "Privacy Policy")}</button>
+              <button onClick={() => go("/terms")}>{tr("website.ftrTerms", "Terms of Service")}</button>
+              <a href="https://yalataxi.live/account-deletion/" target="_blank" rel="noopener noreferrer">{tr("ui.account_deletion", "Account Deletion")}</a>
             </div>
             <div className="footer-col">
-              <h4>Support</h4>
-              <button onClick={() => go("/support")}>Support Center</button>
-              <a href="mailto:support@yalataxi.live">Contact Us</a>
+              <h4>{tr("common.support", "Support")}</h4>
+              <button onClick={() => go("/support")}>{tr("ui.support_center", "Support Center")}</button>
+              <a href="mailto:support@yalataxi.live">{tr("ui.contact_us", "Contact Us")}</a>
               <span className="footer-email">support@yalataxi.live</span>
             </div>
           </div>
         </div>
         <div className="footer-bottom">
           <span className="mr-flag-small">🇲🇷</span>
-          <span>Proudly built in Mauritania</span>
+          <span>{tr("ui.proudly_built_in_mauritania", "Proudly built in Mauritania")}</span>
           <span className="copyright">© 2026 Yala Technologies. All rights reserved.</span>
         </div>
       </footer>
@@ -499,12 +498,10 @@ function CourierAction() {
     <article className="download-action delivery-action">
       <span className="delivery-action-icon" aria-hidden="true">🚚</span>
       <div>
-        <h2>Yala Delivery Courier</h2>
+        <h2>{tr("ui.yala_delivery_courier", "Yala Delivery Courier")}</h2>
         <p>Deliver by Bicycle, Motorcycle, or Car across Food, Courier, Packages, and Pharmacy runs.</p>
       </div>
-      <button className="download-button" onClick={() => go("/login?next=%2Fdelivery%2Fcourier")}>
-        Open courier app
-        <span aria-hidden="true">→</span>
+      <button className="download-button" onClick={() => go("/login?next=%2Fdelivery%2Fcourier")}>{tr("ui.open_courier_app", "Open courier app")}<span aria-hidden="true">→</span>
       </button>
     </article>
   );
@@ -515,12 +512,10 @@ function DeliveryAction() {
     <article className="download-action delivery-action">
       <span className="delivery-action-icon" aria-hidden="true">📦</span>
       <div>
-        <h2>Send a package</h2>
-        <p>Request Food, Courier, Packages, or Pharmacy Medicines with live tracking.</p>
+        <h2>{tr("ui.send_a_package", "Send a package")}</h2>
+        <p>{tr("ui.request_food_courier_packages_or_pharmacy_medicines_with_liv", "Request Food, Courier, Packages, or Pharmacy Medicines with live tracking.")}</p>
       </div>
-      <button className="download-button" onClick={() => go("/delivery")}>
-        Request delivery
-        <span aria-hidden="true">→</span>
+      <button className="download-button" onClick={() => go("/delivery")}>{tr("ui.request_delivery_2", "Request delivery")}<span aria-hidden="true">→</span>
       </button>
     </article>
   );
@@ -531,10 +526,10 @@ function AdminAction() {
     <article className="download-action admin-action">
       <img src={ASSETS.adminLogo} alt="" />
       <div>
-        <h2>Yala Admin</h2>
+        <h2>{tr("ui.yala_admin", "Yala Admin")}</h2>
         <p>Approve accounts, monitor operations, manage safety, and track platform performance.</p>
       </div>
-      <button className="download-button" onClick={() => go("/login?next=%2Fadmin")}>Open Admin Console<span aria-hidden="true">→</span></button>
+      <button className="download-button" onClick={() => go("/login?next=%2Fadmin")}>{tr("ui.open_admin_console", "Open Admin Console")}<span aria-hidden="true">→</span></button>
     </article>
   );
 }

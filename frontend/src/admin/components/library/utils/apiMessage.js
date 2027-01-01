@@ -1,3 +1,4 @@
+import { tr } from "../../../../i18nText";
 /**
  * Turn a RAW transport-level message into something an operator can act on.
  *
@@ -52,11 +53,11 @@ export function humanizeApiMessage(message) {
   }
 
   if (/^Network Error$/i.test(text)) {
-    return "Could not reach the Yala backend. Check that the API server is running and that your connection is available.";
+    return tr("ui.could_not_reach_the_yala_backend_check_that_the_api_server_i", "Could not reach the Yala backend. Check that the API server is running and that your connection is available.");
   }
 
   if (RAW_TIMEOUT_RE.test(text)) {
-    return "The backend did not respond in time. It may be busy — try again.";
+    return tr("ui.the_backend_did_not_respond_in_time_it_may_be_busy_try_again", "The backend did not respond in time. It may be busy — try again.");
   }
 
   return message;

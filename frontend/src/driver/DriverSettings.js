@@ -30,6 +30,7 @@ import {
 import { DRIVER_UI } from "./ui/driverFoundation";
 import { DriverErrorState, DriverLoadingState } from "./ui/DriverAppStates";
 import "./DriverSettings.css";
+import { tr } from "../i18nText";
 
 // Light commercial palette for Driver shell (Phase 0 contrast fix).
 // Legacy dark tokens remain only for non-Driver/embedded edge cases.
@@ -112,7 +113,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
       const res = await axios.get(`${API_URL}/drivers/me/settings/`, authHeaders);
       setSettings(res.data);
     } catch (err) {
-      setError("Failed to load settings. Please try again.");
+      setError(tr("ui.failed_to_load_settings_please_try_again", "Failed to load settings. Please try again."));
       console.error("Settings fetch error:", err);
     } finally {
       setLoading(false);
@@ -149,13 +150,13 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
           authHeaders
         );
         setSettings(res.data);
-        showToast("Setting saved");
+        showToast(tr("ui.setting_saved", "Setting saved"));
       } catch (err) {
         console.error("Settings save error:", err);
         const detail =
           err.response?.data?.pin_lock?.[0] ||
           err.response?.data?.detail ||
-          "Failed to save setting.";
+          tr("ui.failed_to_save_setting", "Failed to save setting.");
         showToast(detail, "error");
       } finally {
         setSaving(false);
@@ -216,7 +217,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
     }
 
     if (!pinInput.match(/^\d{4,6}$/)) {
-      setPinError("PIN must be 4 to 6 numeric digits.");
+      setPinError(tr("ui.pin_must_be_4_to_6_numeric_digits", "PIN must be 4 to 6 numeric digits."));
       return;
     }
 
@@ -277,7 +278,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
       }
     >
       {!deliveryOnly ? (
-      <div style={headerStyle} data-yds-duplicate-title="true">
+      <div style={headerStyle} data-yds-duplicate-title={tr("ui.true", "true")}>
         <h1 style={titleStyle}>⚙️ Settings</h1>
         <p style={subtitleStyle}>
           {isDeliveryCourier ? "Yala Delivery courier preferences" : "Customize your app experience"}
@@ -329,20 +330,20 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
         />
         {isDeliveryCourier ? (
           <ToggleRow
-            label="Delivery updates"
+            label={tr("ui.delivery_updates", "Delivery updates")}
             description="Cancellation and payout alerts"
             checked={settings?.notifications_delivery_updates ?? true}
             onChange={() => handleToggle("notifications_delivery_updates")}
           />
         ) : null}
         <ToggleRow
-          label="Promotions"
+          label={tr("ui.promotions", "Promotions")}
           description="Bonus and incentive offers"
           checked={settings?.notifications_promotions ?? true}
           onChange={() => handleToggle("notifications_promotions")}
         />
         <ToggleRow
-          label="System Alerts"
+          label={tr("ui.system_alerts", "System Alerts")}
           description="App updates and announcements"
           checked={settings?.notifications_system ?? true}
           onChange={() => handleToggle("notifications_system")}
@@ -384,7 +385,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
           description="Auto-launch maps and spoken trip updates"
         >
           <ToggleRow
-            label="Auto navigation"
+            label={tr("ui.auto_navigation", "Auto navigation")}
             description="Open your map app when you accept a ride"
             checked={autoNavigation}
             onChange={() => {
@@ -395,7 +396,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
             }}
           />
           <ToggleRow
-            label="Voice guidance"
+            label={tr("ui.voice_guidance", "Voice guidance")}
             description="Spoken alerts for arrive, wait, and trip milestones"
             checked={voiceGuidance}
             onChange={() => {
@@ -460,7 +461,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
       {!yalaUI && (
       <SettingsSection title="🌙 Appearance" description="Toggle dark mode">
         <ToggleRow
-          label="Dark Mode"
+          label={tr("ui.dark_mode", "Dark Mode")}
           description="Use dark theme for the app"
           checked={settings?.dark_mode ?? false}
           onChange={() => handleToggle("dark_mode")}
@@ -475,7 +476,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
       >
         <div style={securityRowStyle}>
           <div style={securityInfoStyle}>
-            <span style={securityLabelStyle}>PIN Lock</span>
+            <span style={securityLabelStyle}>{tr("ui.pin_lock", "PIN Lock")}</span>
             <span style={securityDescStyle}>
               {settings?.pin_lock !== undefined && settings?.pin_lock !== ""
                 ? "PIN is set (4-6 digits)"
@@ -492,7 +493,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
           </button>
         </div>
         <ToggleRow
-          label="Biometric Authentication"
+          label={tr("ui.biometric_authentication", "Biometric Authentication")}
           description="Use fingerprint or face ID"
           checked={settings?.biometric_enabled ?? false}
           onChange={() => handleToggle("biometric_enabled")}
@@ -505,13 +506,13 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
         description={isDeliveryCourier ? "Control what customers can see" : "Control what riders can see"}
       >
         <ToggleRow
-          label="Show Name"
+          label={tr("ui.show_name", "Show Name")}
           description={isDeliveryCourier ? "Display your name to customers" : "Display your name to riders"}
           checked={settings?.privacy_show_name ?? true}
           onChange={() => handleToggle("privacy_show_name")}
         />
         <ToggleRow
-          label="Show Photo"
+          label={tr("ui.show_photo", "Show Photo")}
           description={
             isDeliveryCourier
               ? "Display your profile photo to customers"
@@ -521,7 +522,7 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
           onChange={() => handleToggle("privacy_show_photo")}
         />
         <ToggleRow
-          label="Show Vehicle"
+          label={tr("ui.show_vehicle", "Show Vehicle")}
           description={
             isDeliveryCourier
               ? "Display vehicle details to customers"
@@ -532,37 +533,29 @@ export default function DriverSettings({ deliveryOnly = false } = {}) {
         />
         <div style={securityRowStyle}>
           <div style={securityInfoStyle}>
-            <span style={securityLabelStyle}>Privacy Policy</span>
-            <span style={securityDescStyle}>
-              How Yala Technologies uses your data
-            </span>
+            <span style={securityLabelStyle}>{tr("website.ftrPrivacy", "Privacy Policy")}</span>
+            <span style={securityDescStyle}>{tr("ui.how_yala_technologies_uses_your_data", "How Yala Technologies uses your data")}</span>
           </div>
           <a
             href="https://yalataxi.live/privacy"
             target="_blank"
             rel="noopener noreferrer"
             style={securityButtonStyle}
-            aria-label="View privacy policy"
-          >
-            View
-          </a>
+            aria-label={tr("ui.view_privacy_policy", "View privacy policy")}
+          >{tr("driverDocuments.review.view", "View")}</a>
         </div>
         <div style={securityRowStyle}>
           <div style={securityInfoStyle}>
-            <span style={securityLabelStyle}>Delete account</span>
-            <span style={securityDescStyle}>
-              Request deletion of your Yala account and personal data
-            </span>
+            <span style={securityLabelStyle}>{tr("riderMenu.deleteAccount", "Delete account")}</span>
+            <span style={securityDescStyle}>{tr("ui.request_deletion_of_your_yala_account_and_personal_data", "Request deletion of your Yala account and personal data")}</span>
           </div>
           <a
             href="https://yalataxi.live/account-deletion/"
             target="_blank"
             rel="noopener noreferrer"
             style={securityButtonStyle}
-            aria-label="Request account deletion"
-          >
-            Request
-          </a>
+            aria-label={tr("ui.request_account_deletion", "Request account deletion")}
+          >{tr("ui.request", "Request")}</a>
         </div>
       </SettingsSection>
 
@@ -657,7 +650,7 @@ function PinModal({ pinInput, setPinInput, pinError, onSave, onCancel, hasPinSet
         <h3 id="ds-pin-title" style={modalTitleStyle}>
           {hasPinSet ? "Change PIN Lock" : "Set PIN Lock"}
         </h3>
-        <p id="ds-pin-desc" style={modalDescStyle}>Enter a 4-6 digit numeric PIN</p>
+        <p id="ds-pin-desc" style={modalDescStyle}>{tr("ui.enter_a_4_6_digit_numeric_pin", "Enter a 4-6 digit numeric PIN")}</p>
 
         <input
           type="password"
@@ -668,10 +661,10 @@ function PinModal({ pinInput, setPinInput, pinError, onSave, onCancel, hasPinSet
             const val = e.target.value.replace(/\D/g, "").slice(0, 6);
             setPinInput(val);
           }}
-          placeholder="Enter PIN (4-6 digits)"
+          placeholder={tr("ui.enter_pin_4_6_digits", "Enter PIN (4-6 digits)")}
           style={pinInputStyle}
           autoFocus
-          aria-label="PIN input"
+          aria-label={tr("ui.pin_input", "PIN input")}
         />
 
         {pinError && <p style={pinErrorStyle}>{pinError}</p>}
@@ -684,16 +677,10 @@ function PinModal({ pinInput, setPinInput, pinError, onSave, onCancel, hasPinSet
                 setPinInput("");
                 onSave();
               }}
-            >
-              Remove PIN
-            </button>
+            >{tr("ui.remove_pin", "Remove PIN")}</button>
           )}
-          <button style={modalCancelButtonStyle} onClick={onCancel}>
-            Cancel
-          </button>
-          <button style={modalSaveButtonStyle} onClick={onSave}>
-            Save
-          </button>
+          <button style={modalCancelButtonStyle} onClick={onCancel}>{tr("driverMenu.cancel", "Cancel")}</button>
+          <button style={modalSaveButtonStyle} onClick={onSave}>{tr("common.save", "Save")}</button>
         </div>
       </div>
     </div>

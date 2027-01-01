@@ -1,4 +1,5 @@
 import React from "react";
+import { tr } from "../i18nText";
 
 export default function DeliveryCourierComplete({ delivery, onDone }) {
   if (!delivery) return null;
@@ -9,29 +10,29 @@ export default function DeliveryCourierComplete({ delivery, onDone }) {
   const tip = Number(delivery.tip || 0);
 
   return (
-    <div className="ccf-complete" role="dialog" aria-label="Delivery complete">
+    <div className="ccf-complete" role="dialog" aria-label={tr("ui.delivery_complete_2", "Delivery complete")}>
       <div className="ccf-complete__card">
         <div className="ccf-complete__icon" aria-hidden="true">
           ✓
         </div>
-        <h2>Delivery complete!</h2>
+        <h2>{tr("ui.delivery_complete", "Delivery complete!")}</h2>
         <p className="ccf-complete__route">
           {delivery.pickup} → {delivery.destination}
         </p>
 
         <div className="ccf-complete__earned">
-          <small>You earned</small>
+          <small>{tr("ui.you_earned", "You earned")}</small>
           <strong>{earned.toFixed(0)} MRU</strong>
         </div>
 
         <div className="ccf-complete__breakdown">
           <div className="ccf-complete__row">
-            <span>Delivery fare</span>
+            <span>{tr("ui.delivery_fare", "Delivery fare")}</span>
             <strong>{fare.toFixed(0)} MRU</strong>
           </div>
           {commission > 0 ? (
             <div className="ccf-complete__row">
-              <span>Yala commission</span>
+              <span>{tr("ui.yala_commission", "Yala commission")}</span>
               <strong>-{commission.toFixed(0)} MRU</strong>
             </div>
           ) : null}
@@ -42,14 +43,12 @@ export default function DeliveryCourierComplete({ delivery, onDone }) {
             </div>
           ) : null}
           <div className="ccf-complete__row ccf-complete__row--total">
-            <span>Your payout</span>
+            <span>{tr("ui.your_payout", "Your payout")}</span>
             <strong>{earned.toFixed(0)} MRU</strong>
           </div>
         </div>
 
-        <button type="button" className="ccf-btn ccf-btn--primary" onClick={onDone}>
-          Done
-        </button>
+        <button type="button" className="ccf-btn ccf-btn--primary" onClick={onDone}>{tr("ui.done", "Done")}</button>
       </div>
     </div>
   );

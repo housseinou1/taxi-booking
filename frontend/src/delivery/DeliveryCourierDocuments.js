@@ -11,6 +11,7 @@ import {
   validateDeliveryDocumentFile,
 } from "./deliveryDocumentReview";
 import "./delivery-uber.css";
+import { tr } from "../i18nText";
 
 const STATUS_LABELS = {
   approved: "Approved",
@@ -52,7 +53,7 @@ export default function DeliveryCourierDocuments() {
       setDocuments(response.data?.documents || []);
       setDeliveryVehicleType(response.data?.delivery_vehicle_type || "motorcycle");
     } catch (err) {
-      setError(err.response?.data?.detail || "Could not load delivery documents.");
+      setError(err.response?.data?.detail || tr("ui.could_not_load_delivery_documents", "Could not load delivery documents."));
     } finally {
       setLoading(false);
     }
@@ -93,10 +94,10 @@ export default function DeliveryCourierDocuments() {
       await authenticatedApi.post(`${API_URL}/drivers/me/documents/upload/`, formData, {
         headers: headersForFormData(),
       });
-      setNotice("Delivery document uploaded for review.");
+      setNotice(tr("ui.delivery_document_uploaded_for_review", "Delivery document uploaded for review."));
       await load();
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.detail || "Upload failed.");
+      setError(err.response?.data?.error || err.response?.data?.detail || tr("ui.upload_failed", "Upload failed."));
     } finally {
       setUploadingType("");
     }
@@ -104,7 +105,7 @@ export default function DeliveryCourierDocuments() {
 
   return (
     <DeliveryUberPage
-      title="Delivery documents"
+      title={tr("ui.delivery_documents", "Delivery documents")}
       onBack={() => {
         window.location.href = "/delivery/account";
       }}
@@ -112,10 +113,10 @@ export default function DeliveryCourierDocuments() {
       <div className="delivery-uber__earnings">
         {error ? <p className="delivery-uber__toast is-error">{error}</p> : null}
         {notice ? <p className="delivery-uber__toast">{notice}</p> : null}
-        {loading ? <p className="delivery-uber__empty">Loading delivery documents...</p> : null}
+        {loading ? <p className="delivery-uber__empty">{tr("ui.loading_delivery_documents", "Loading delivery documents...")}</p> : null}
 
         <div className="delivery-uber-card">
-          <h2>Required for your courier type</h2>
+          <h2>{tr("ui.required_for_your_courier_type", "Required for your courier type")}</h2>
           <p>
             Bicycle couriers only need National ID. Motorcycle and vehicle couriers need driving
             license, registration, and insurance.

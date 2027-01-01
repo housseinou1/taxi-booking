@@ -8,6 +8,7 @@ import { checkoutCart, fetchCart, removeCartItem, updateCartItem } from "../../m
 import PaymentMethodSelector from "../../payments/components/PaymentMethodSelector";
 import { getDeliveryPayButtonLabel } from "../../payments/deliveryPayment";
 import { DELIVERY_PREPAY_METHODS, selectionFromMethod } from "../../payments/paymentMethods";
+import { tr } from "../../i18nText";
 
 export default function DeliveryCart({
   store,
@@ -72,10 +73,10 @@ export default function DeliveryCart({
   };
 
   const handleCheckout = async () => {
-    if (!recipientName.trim()) { setError("Recipient name is required."); return; }
-    if (!recipientPhone.trim()) { setError("Recipient phone is required."); return; }
+    if (!recipientName.trim()) { setError(tr("ui.recipient_name_is_required", "Recipient name is required.")); return; }
+    if (!recipientPhone.trim()) { setError(tr("ui.recipient_phone_is_required", "Recipient phone is required.")); return; }
     if (showTermsAcceptance && (!termsChecked || !privacyChecked)) {
-      setError("Please accept the Terms & Conditions and Privacy Policy before placing your order.");
+      setError(tr("ui.please_accept_the_terms_conditions_and_privacy_policy_before", "Please accept the Terms & Conditions and Privacy Policy before placing your order."));
       return;
     }
     setBusy(true);
@@ -120,7 +121,7 @@ export default function DeliveryCart({
       <header className="delivery-cart__header">
         <button type="button" className="delivery-cart__back" onClick={onBack}>←</button>
         <div>
-          <h2>Your order</h2>
+          <h2>{tr("ui.your_order", "Your order")}</h2>
           <p>{store.business_name}</p>
         </div>
       </header>
@@ -130,7 +131,7 @@ export default function DeliveryCart({
       {/* Items */}
       <section className="delivery-cart__items">
         {items.length === 0 ? (
-          <p className="delivery-cart__empty">Your cart is empty</p>
+          <p className="delivery-cart__empty">{tr("ui.your_cart_is_empty", "Your cart is empty")}</p>
         ) : null}
         {items.map((item) => (
           <article key={item.id} className="delivery-cart__item">
@@ -149,22 +150,22 @@ export default function DeliveryCart({
 
       {/* Delivery details */}
       <section className="delivery-cart__section">
-        <h3>Delivery details</h3>
+        <h3>{tr("ui.delivery_details", "Delivery details")}</h3>
         <label className="delivery-cart__field">
-          <span>Deliver to</span>
+          <span>{tr("ui.deliver_to", "Deliver to")}</span>
           <input value={deliveryAddress} readOnly />
         </label>
         <label className="delivery-cart__field">
-          <span>Recipient name</span>
+          <span>{tr("delivery.home.recipientName", "Recipient name")}</span>
           <input
             value={recipientName}
             onChange={(e) => setRecipientName(e.target.value)}
-            placeholder="Full name"
+            placeholder={tr("ui.full_name", "Full name")}
             required
           />
         </label>
         <label className="delivery-cart__field">
-          <span>Recipient phone</span>
+          <span>{tr("delivery.home.recipientPhone", "Recipient phone")}</span>
           <input
             type="tel"
             value={recipientPhone}
@@ -175,7 +176,7 @@ export default function DeliveryCart({
         </label>
 
         <DeliveryInstructionFields
-          title="Dropoff instructions"
+          title={tr("ui.dropoff_instructions", "Dropoff instructions")}
           subtitle="Building details help your courier find the door."
           instructions={dropoffInstructions}
           onChange={setDropoffInstructions}
@@ -203,18 +204,18 @@ export default function DeliveryCart({
           disabled={busy}
         />
         <label className="delivery-cart__field">
-          <span>Promo code</span>
-          <input value={promoCode} onChange={(e) => setPromoCode(e.target.value)} placeholder="Enter code" />
+          <span>{tr("ui.promo_code_2", "Promo code")}</span>
+          <input value={promoCode} onChange={(e) => setPromoCode(e.target.value)} placeholder={tr("ui.enter_code", "Enter code")} />
         </label>
       </section>
 
       {/* Summary */}
       <section className="delivery-cart__summary">
-        <div className="delivery-cart__row"><span>Subtotal</span><span>{totals.subtotal || 0} MRU</span></div>
-        <div className="delivery-cart__row"><span>Delivery fee</span><span>{totals.delivery_fee || 0} MRU</span></div>
+        <div className="delivery-cart__row"><span>{tr("ui.subtotal", "Subtotal")}</span><span>{totals.subtotal || 0} MRU</span></div>
+        <div className="delivery-cart__row"><span>{tr("ui.delivery_fee", "Delivery fee")}</span><span>{totals.delivery_fee || 0} MRU</span></div>
         {totals.tax_amount ? <div className="delivery-cart__row"><span>Tax</span><span>{totals.tax_amount} MRU</span></div> : null}
-        {totals.discount ? <div className="delivery-cart__row is-discount"><span>Discount</span><span>-{totals.discount} MRU</span></div> : null}
-        <div className="delivery-cart__row is-total"><span>Total</span><span>{totals.total || 0} MRU</span></div>
+        {totals.discount ? <div className="delivery-cart__row is-discount"><span>{tr("ui.discount", "Discount")}</span><span>-{totals.discount} MRU</span></div> : null}
+        <div className="delivery-cart__row is-total"><span>{tr("riderPayments.total", "Total")}</span><span>{totals.total || 0} MRU</span></div>
       </section>
 
       {showTermsAcceptance ? (

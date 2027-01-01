@@ -3,6 +3,7 @@ import { formatMoney, MARKET } from "../../marketConfig";
 import { openExternalNavigation } from "../utils/externalNavigation";
 import { PrimaryButton, Button } from "../../design-system/components";
 import "./DriverLiveTripBar.css";
+import { tr } from "../../i18nText";
 
 function ProgressRing({ progress, label, sublabel, tone = "green", pulse = false }) {
   const radius = 36;
@@ -92,16 +93,14 @@ export default function DriverLiveTripBar({
               "Arrival countdown"
             )}
           </strong>
-          <p>{distanceLabel ? `${distanceLabel} away · ${ride.pickup || ""}` : (ride.pickup || "En route to pickup")}</p>
+          <p>{distanceLabel ? `${distanceLabel} away · ${ride.pickup || ""}` : (ride.pickup || tr("ui.en_route_to_pickup", "En route to pickup"))}</p>
           <div className="driver-live-bar__btn-row">
             <PrimaryButton
               size="sm"
               iconLeft="🗺️"
               onClick={handleNavigate}
-              aria-label="Navigate to pickup"
-            >
-              Navigate
-            </PrimaryButton>
+              aria-label={tr("ui.navigate_to_pickup", "Navigate to pickup")}
+            >{tr("ui.navigate", "Navigate")}</PrimaryButton>
             {riderPhone && (
               <PrimaryButton
                 as="a"
@@ -109,10 +108,8 @@ export default function DriverLiveTripBar({
                 size="sm"
                 iconLeft="📞"
                 className="driver-live-bar__nav-btn--call"
-                aria-label="Call rider"
-              >
-                Call
-              </PrimaryButton>
+                aria-label={tr("ui.call_rider", "Call rider")}
+              >{tr("ui.call", "Call")}</PrimaryButton>
             )}
           </div>
         </div>
@@ -157,10 +154,8 @@ export default function DriverLiveTripBar({
                 size="sm"
                 iconLeft="📞"
                 className="driver-live-bar__nav-btn--call"
-                aria-label="Call rider"
-              >
-                Call Rider
-              </PrimaryButton>
+                aria-label={tr("ui.call_rider", "Call rider")}
+              >{tr("riderDashboard.driverCancel.callRider", "Call Rider")}</PrimaryButton>
             )}
             {liveState.noShowReady && onNoShow && (
               <Button
@@ -168,11 +163,9 @@ export default function DriverLiveTripBar({
                 size="sm"
                 iconLeft="🚫"
                 onClick={onNoShow}
-                aria-label="Report rider absent"
+                aria-label={tr("ui.report_rider_absent", "Report rider absent")}
                 aria-describedby="noshow-help"
-              >
-                Rider Absent
-              </Button>
+              >{tr("ui.rider_absent", "Rider Absent")}</Button>
             )}
           </div>
           {liveState.noShowReady ? (
@@ -181,8 +174,7 @@ export default function DriverLiveTripBar({
             </span>
           ) : liveState.noShowUnlocked && !liveState.nearPickup ? (
             <span className="driver-live-bar__badge driver-live-bar__badge--gps">
-              <span aria-hidden="true">📍</span> Move closer to pickup to confirm no-show
-            </span>
+              <span aria-hidden="true">📍</span>{tr("ui.move_closer_to_pickup_to_confirm_no_show", "Move closer to pickup to confirm no-show")}</span>
           ) : null}
         </div>
       </section>
@@ -211,16 +203,14 @@ export default function DriverLiveTripBar({
                 "Trip in progress"
               )}
             </strong>
-            <p>{distanceLabel ? `${distanceLabel} to destination` : (ride.destination || "Follow navigation")}</p>
+            <p>{distanceLabel ? `${distanceLabel} to destination` : (ride.destination || tr("ui.follow_navigation", "Follow navigation"))}</p>
           </div>
           <PrimaryButton
             size="sm"
             iconLeft="🏁"
             onClick={handleNavigate}
-            aria-label="Navigate to destination"
-          >
-            Navigate
-          </PrimaryButton>
+            aria-label={tr("ui.navigate_to_destination", "Navigate to destination")}
+          >{tr("ui.navigate", "Navigate")}</PrimaryButton>
         </div>
       </section>
     );

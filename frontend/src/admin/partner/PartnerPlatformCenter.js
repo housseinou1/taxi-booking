@@ -14,6 +14,7 @@ import {
 } from "./partnerPlatformApi";
 import "../beta/BetaDashboard.css";
 import "./PartnerPlatformCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -64,7 +65,7 @@ export default function PartnerPlatformCenter() {
       if (tab === "ceo") setCeoData(await fetchPartnerCeoDashboard());
       if (tab === "finance") setFinanceData(await fetchPartnerFinanceDashboard());
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load partner platform");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_partner_platform", "Failed to load partner platform"));
     } finally {
       setLoading(false);
     }
@@ -93,7 +94,7 @@ export default function PartnerPlatformCenter() {
       setRegisterForm(EMPTY_FORM);
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Registration failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.registration_failed", "Registration failed"));
     }
   };
 
@@ -109,7 +110,7 @@ export default function PartnerPlatformCenter() {
       setTerritoryForm({ partner_id: "", city_id: "", zone_name: "Primary", allow_overlap: false });
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Territory assignment failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.territory_assignment_failed", "Territory assignment failed"));
     }
   };
 
@@ -190,7 +191,7 @@ export default function PartnerPlatformCenter() {
               <div key={partner.id} className="partner-platform-row">
                 <div>
                   <strong>{partner.partner_name}</strong>
-                  <div>{partner.company || "—"} · {partner.contract_status} · {partner.city_name || "No city"}</div>
+                  <div>{partner.company || "—"} · {partner.contract_status} · {partner.city_name || tr("ui.no_city", "No city")}</div>
                   <small>Share {(partner.revenue_share * 100).toFixed(0)}% · {partner.territory_count} territories</small>
                 </div>
                 <div className="partner-platform-actions">

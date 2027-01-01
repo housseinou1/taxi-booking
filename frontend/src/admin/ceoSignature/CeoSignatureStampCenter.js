@@ -11,6 +11,7 @@ import {
   versionFileUrl,
 } from "./ceoSignatureApi";
 import "./CeoSignatureStampCenter.css";
+import { tr } from "../../i18nText";
 
 let pdfjsLib = null;
 async function loadPdfjs() {
@@ -214,7 +215,7 @@ export default function CeoSignatureStampCenter() {
       setDocuments(docs);
     } catch (e) {
       if (e?.response?.status === 403) setDenied(true);
-      else setError(e?.response?.data?.detail || e.message || "Failed to load");
+      else setError(e?.response?.data?.detail || e.message || tr("ui.failed_to_load", "Failed to load"));
     } finally {
       setLoading(false);
     }
@@ -283,7 +284,7 @@ export default function CeoSignatureStampCenter() {
       setTab("completed");
       await load();
     } catch (e) {
-      setError(e?.response?.data?.detail || "Signing failed.");
+      setError(e?.response?.data?.detail || tr("ui.signing_failed", "Signing failed."));
     } finally {
       setSigning(false);
     }
@@ -303,7 +304,7 @@ export default function CeoSignatureStampCenter() {
       setNotice("Document uploaded.");
       await load();
     } catch (e2) {
-      setError(e2?.response?.data?.detail || "Upload failed.");
+      setError(e2?.response?.data?.detail || tr("ui.upload_failed", "Upload failed."));
     }
   };
 
@@ -315,7 +316,7 @@ export default function CeoSignatureStampCenter() {
       setNotice("Signature updated.");
       await load();
     } catch (e2) {
-      setError(e2?.response?.data?.detail || "Signature upload failed.");
+      setError(e2?.response?.data?.detail || tr("ui.signature_upload_failed", "Signature upload failed."));
     }
   };
 
@@ -324,7 +325,7 @@ export default function CeoSignatureStampCenter() {
       await archiveDocument(doc.id);
       await load();
     } catch (e) {
-      setError(e?.response?.data?.detail || "Archive failed.");
+      setError(e?.response?.data?.detail || tr("ui.archive_failed", "Archive failed."));
     }
   };
 

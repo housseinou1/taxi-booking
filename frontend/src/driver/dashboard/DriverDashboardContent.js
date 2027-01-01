@@ -21,6 +21,7 @@ import MonthlyRewardCard from "../components/MonthlyRewardCard";
 import { formatMoney } from "../../marketConfig";
 import { navigateInApp } from "../../navigation/inAppNavigation";
 import "./DriverDashboardContent.css";
+import { tr } from "../../i18nText";
 
 function getDocumentAlertProps(documentsAlertLevel, driverProfile, t) {
   if (!documentsAlertLevel) return null;
@@ -151,7 +152,7 @@ export default function DriverDashboardContent({
   if (loading) {
     return (
       <ScreenContainer className="driver-dashboard-content driver-dashboard-content--loading">
-        <DriverLoadingState title="Loading dashboard" />
+        <DriverLoadingState title={tr("ui.loading_dashboard", "Loading dashboard")} />
       </ScreenContainer>
     );
   }
@@ -160,7 +161,7 @@ export default function DriverDashboardContent({
     return (
       <ScreenContainer className="driver-dashboard-content driver-dashboard-content--error">
         <DriverErrorState
-          title="Unable to load dashboard"
+          title={tr("ui.unable_to_load_dashboard", "Unable to load dashboard")}
           message={error}
           actionLabel={onRetry ? "Try again" : ""}
           onAction={onRetry}

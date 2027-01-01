@@ -5,6 +5,7 @@ import { API_URL, getApiCandidates, isRemoteApiConfigured } from "../apiConfig";
 import { isRiderLyftUI } from "../native/platform";
 import riderApi from "../rider/services/authenticatedApi";
 import "./LaunchServices.css";
+import { tr } from "../i18nText";
 
 const FALLBACK_AIRPORTS = [
   { id: "nkc", name: "Nouakchott-Oumtounsy International Airport (NKC)" },
@@ -297,19 +298,19 @@ function LaunchServices({ embedded = false }) {
 function getApiErrorMessage(error, fallback) {
   const data = error?.response?.data;
   if (error?.response?.status === 405) {
-    return "This action is not available on the server yet. Deploy the latest backend update, or run Django locally on port 8000.";
+    return tr("ui.this_action_is_not_available_on_the_server_yet_deploy_the_la", "This action is not available on the server yet. Deploy the latest backend update, or run Django locally on port 8000.");
   }
   if (error?.response?.status === 404) {
-    return "Service endpoint not found on the server. Deploy the latest backend update, then restart npm start with Django running on port 8000.";
+    return tr("ui.service_endpoint_not_found_on_the_server_deploy_the_latest_b", "Service endpoint not found on the server. Deploy the latest backend update, then restart npm start with Django running on port 8000.");
   }
   if (data?.code === "token_not_valid") {
-    return "Your session expired. Please log in again.";
+    return tr("ui.your_session_expired_please_log_in_again", "Your session expired. Please log in again.");
   }
 
   const detail = data?.detail;
   if (typeof detail === "string" && detail.trim()) {
     if (/token not valid/i.test(detail)) {
-      return "Your session expired. Please log in again.";
+      return tr("ui.your_session_expired_please_log_in_again", "Your session expired. Please log in again.");
     }
     return detail.trim();
   }
@@ -403,7 +404,7 @@ function AirportPanel() {
         <button>Schedule ride</button>{message && <Status text={message} />}
       </form>
     </Panel>
-    <Panel title="Upcoming airport rides"><DataList items={bookings} empty="No airport rides scheduled." render={(b) => <><strong>{b.airport}</strong><span>{b.service_type || "pickup"} · {b.flight_number || "No flight number"}</span><small>{new Date(b.arrival_time).toLocaleString()} · {b.status}</small></>} /></Panel>
+    <Panel title="Upcoming airport rides"><DataList items={bookings} empty="No airport rides scheduled." render={(b) => <><strong>{b.airport}</strong><span>{b.service_type || "pickup"} · {b.flight_number || tr("ui.no_flight_number", "No flight number")}</span><small>{new Date(b.arrival_time).toLocaleString()} · {b.status}</small></>} /></Panel>
   </div>;
 }
 

@@ -1,7 +1,8 @@
 import React from "react";
+import { tr } from "../i18nText";
 
 /** Mauritanian flag — vector (no emoji) for consistent rendering on Windows. */
-export default function MauritaniaFlag({ className = "", title = "Flag of Mauritania" }) {
+export default function MauritaniaFlag({ className = "", title = tr("ui.flag_of_mauritania", "Flag of Mauritania") }) {
   return (
     <svg className={className} viewBox="0 0 60 40" role="img" aria-label={title} focusable="false">
       <title>{title}</title>

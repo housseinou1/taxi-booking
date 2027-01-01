@@ -9,6 +9,7 @@ import {
   formatTimestamp,
 } from "../components/library";
 import { fetchDeliveryCityAnalytics } from "./deliveryApi";
+import { tr } from "../../i18nText";
 
 function hasValue(value) {
   return value !== null && value !== undefined && value !== "";
@@ -75,7 +76,7 @@ export default function CityAnalytics({ pathname = "/admin/delivery/cities" } = 
         setError("");
       } else {
         setForbidden(false);
-        setError(err?.response?.data?.detail || "Could not load city analytics.");
+        setError(err?.response?.data?.detail || tr("ui.could_not_load_city_analytics", "Could not load city analytics."));
       }
     } finally {
       if (mountedRef.current) setLoading(false);
@@ -206,7 +207,7 @@ export default function CityAnalytics({ pathname = "/admin/delivery/cities" } = 
           </h2>
           <p className="delivery-cell-hint">
             {data?.normalization ||
-              "Cities are grouped by their exact stored service_city text and are never merged."}
+              tr("ui.cities_are_grouped_by_their_exact_stored_service_city_text_a", "Cities are grouped by their exact stored service_city text and are never merged.")}
           </p>
           {variants.length ? (
             <AlertBanner tone="info" title="Possible spelling variants">

@@ -4,6 +4,7 @@ import FareBreakdown from './FareBreakdown';
 import { useFareEstimates } from '../hooks/useFareEstimates';
 import { MARKET } from '../../marketConfig';
 import './RideTypeSelector.css';
+import { tr } from "../../i18nText";
 
 /**
  * Ride type configuration with display metadata.
@@ -41,7 +42,7 @@ function formatEta(etaMinutes, rideType) {
 function RideTypeSelector({ distance, etaMinutes, selectedType, onSelect }) {
   const estimates = useFareEstimates(distance);
   return (
-    <div className="ride-type-selector" role="radiogroup" aria-label="Select ride type">
+    <div className="ride-type-selector" role="radiogroup" aria-label={tr("ui.select_ride_type", "Select ride type")}>
       <div className="ride-type-selector__scroll">
         {RIDE_TYPES.map((type) => {
           const estimate = estimates[type.key];

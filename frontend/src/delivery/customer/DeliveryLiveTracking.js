@@ -4,6 +4,7 @@ import MerchantStatusCard from "../components/MerchantStatusCard";
 import DeliveryStatusTimeline from "../components/DeliveryStatusTimeline";
 import { isDeliveryChatAvailable } from "../deliveryChatUtils";
 import { getStatusLabel, shouldShowPlate } from "../deliveryTrackingStatus";
+import { tr } from "../../i18nText";
 
 export default function DeliveryLiveTracking({
   delivery,
@@ -50,7 +51,7 @@ export default function DeliveryLiveTracking({
 
       {hasDeliveryException ? (
         <div className="delivery-track__exception" role="status">
-          <strong>Delivery confirmation issue</strong>
+          <strong>{tr("ui.delivery_confirmation_issue", "Delivery confirmation issue")}</strong>
           <p>Yala support is reviewing the courier proof photo and recipient confirmation issue.</p>
         </div>
       ) : null}
@@ -58,14 +59,13 @@ export default function DeliveryLiveTracking({
       <DeliveryStatusTimeline delivery={delivery} etaMinutes={etaMinutes} />
 
       {showPickupPin ? (
-        <div className="delivery-track__pin">
-          Pickup PIN <strong>{pickupPin}</strong>
+        <div className="delivery-track__pin">{tr("ui.pickup_pin_2", "Pickup PIN")}<strong>{pickupPin}</strong>
         </div>
       ) : null}
 
       {showDropoffPin ? (
         <div className="delivery-track__pin delivery-track__pin--dropoff">
-          <div className="delivery-track__pin-label">Recipient PIN</div>
+          <div className="delivery-track__pin-label">{tr("ui.recipient_pin", "Recipient PIN")}</div>
           <strong className="delivery-track__pin-code">{dropoffPin}</strong>
           <p className="delivery-track__pin-hint">
             Share this PIN with {delivery.recipient_name || "the recipient"}. They must give it to the courier at delivery.
@@ -78,7 +78,7 @@ export default function DeliveryLiveTracking({
           {photoUrl ? <img src={photoUrl} alt="" /> : (delivery.driver_name || "C").charAt(0).toUpperCase()}
         </div>
         <div className="delivery-track__courier-body">
-          <strong>{delivery.driver_name || "Your courier"}</strong>
+          <strong>{delivery.driver_name || tr("ui.your_courier", "Your courier")}</strong>
           <div className="delivery-track__courier-meta">
             <span>★ {delivery.driver_rating || "4.9"}</span>
             <span className="delivery-track__pill">{courierLabel}</span>
@@ -87,7 +87,7 @@ export default function DeliveryLiveTracking({
         </div>
         <div className="delivery-track__courier-actions">
           {delivery.driver_phone ? (
-            <button type="button" className="delivery-track__action-btn" onClick={onCall} aria-label="Call courier">
+            <button type="button" className="delivery-track__action-btn" onClick={onCall} aria-label={tr("ui.call_courier", "Call courier")}>
               📞
             </button>
           ) : null}
@@ -96,7 +96,7 @@ export default function DeliveryLiveTracking({
               type="button"
               className="delivery-track__action-btn dcc-track-chat-btn"
               onClick={onChat}
-              aria-label="Chat courier"
+              aria-label={tr("ui.chat_courier", "Chat courier")}
             >
               💬
               {chatUnread > 0 ? (
@@ -106,7 +106,7 @@ export default function DeliveryLiveTracking({
               ) : null}
             </button>
           ) : null}
-          <button type="button" className="delivery-track__action-btn is-muted" onClick={onReportIssue} aria-label="Report issue">
+          <button type="button" className="delivery-track__action-btn is-muted" onClick={onReportIssue} aria-label={tr("ui.report_issue", "Report issue")}>
             ⚠️
           </button>
         </div>
@@ -114,15 +114,15 @@ export default function DeliveryLiveTracking({
 
       <section className="delivery-track__summary">
         <div className="delivery-track__summary-row">
-          <span>Pickup</span>
+          <span>{tr("riderHistory.pickup", "Pickup")}</span>
           <strong>{delivery.pickup}</strong>
         </div>
         <div className="delivery-track__summary-row">
-          <span>Drop-off</span>
+          <span>{tr("savedPlaces.dropoff", "Drop-off")}</span>
           <strong>{delivery.destination}</strong>
         </div>
         <div className="delivery-track__summary-row">
-          <span>Delivery fare</span>
+          <span>{tr("ui.delivery_fare", "Delivery fare")}</span>
           <strong>{delivery.fare} MRU</strong>
         </div>
       </section>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { filterLocations } from '../utils/locationFilter';
 import './LocationInput.css';
+import { tr } from "../../i18nText";
 
 /**
  * LocationInput — text input with debounced autocomplete filtering.
@@ -188,7 +189,7 @@ function LocationInput({ label, value, city, savedPlaces, onSelect, onFocus, var
 
       {/* Saved Places Chips */}
       {savedPlaces && savedPlaces.length > 0 && (
-        <div className="location-input__saved-places" role="group" aria-label="Saved places">
+        <div className="location-input__saved-places" role="group" aria-label={tr("riderDashboard.savedPlaces", "Saved places")}>
           {savedPlaces.map((place) => (
             <button
               key={place.key}
@@ -260,9 +261,7 @@ function LocationInput({ label, value, city, savedPlaces, onSelect, onFocus, var
               </li>
             ))
           ) : (
-            <li className="location-input__no-results" role="option" aria-selected="false" aria-disabled="true">
-              No locations found
-            </li>
+            <li className="location-input__no-results" role="option" aria-selected="false" aria-disabled="true">{tr("ui.no_locations_found", "No locations found")}</li>
           )}
         </ul>
       )}

@@ -1,6 +1,7 @@
 import { API_URL } from "../../apiConfig";
 import { calculateDistanceKm } from "../../marketConfig";
 import riderApi from "./authenticatedApi";
+import { tr } from "../../i18nText";
 
 const MIN_RIDE_DISTANCE_KM = 0.1;
 const MAX_RIDE_DISTANCE_KM = 500;
@@ -74,17 +75,17 @@ function handleError(error) {
   if (error.response) {
     const data = error.response.data;
     const message =
-      data?.detail || data?.error || data?.message || "Request failed";
+      data?.detail || data?.error || data?.message || tr("ui.request_failed", "Request failed");
     const status = error.response.status;
     const code = data?.error_code || data?.code || null;
     return new ApiError(message, status, code);
   }
 
   if (error.request) {
-    return new ApiError("Network error — unable to reach server", 0, "network_error");
+    return new ApiError(tr("ui.network_error_unable_to_reach_server", "Network error — unable to reach server"), 0, "network_error");
   }
 
-  return new ApiError(error.message || "Unknown error", null, "unknown");
+  return new ApiError(error.message || tr("ui.unknown_error", "Unknown error"), null, "unknown");
 }
 
 /**

@@ -5,6 +5,7 @@ import { useOptionalPermissions } from "../permissions/PermissionContext";
 import { exportExecutiveReport } from "../executive/executiveApi";
 import { apiErrorMessage } from "../layouts/errors/apiErrorMessage";
 import "./adminHomeDashboard.css";
+import { tr } from "../../i18nText";
 
 /* ------------------------------------------------------------------ icons */
 const I = {
@@ -293,7 +294,7 @@ export default function AdminHomeDashboard({
     alerts.slice(0, 6).forEach((alert, index) => {
       items.push({
         id: `home-alert-${alert?.id ?? index}`,
-        title: alert?.title || alert?.severity || "Operations alert",
+        title: alert?.title || alert?.severity || tr("ui.operations_alert", "Operations alert"),
         message: alert?.message || alert?.summary || alert?.detail || "",
       });
     });

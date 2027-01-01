@@ -33,6 +33,7 @@ import "../documents/documents.css";
 import ChangeWorkingCityModal from "../city/ChangeWorkingCityModal";
 import "../city/ChangeWorkingCityModal.css";
 import { useOptionalPermissions } from "../permissions/PermissionContext";
+import { tr } from "../../i18nText";
 
 const RIDE_HISTORY_PAGE_SIZE = 10;
 const INITIAL_SECTION = { loading: false, error: null, data: null };
@@ -230,7 +231,7 @@ export default function DriverDetailsDrawer({
         setDocuments({ loading: false, error: null, data: data?.documents || [] })
       )
       .catch((err) =>
-        setDocuments({ loading: false, error: err?.message || "Failed to load documents.", data: null })
+        setDocuments({ loading: false, error: err?.message || tr("ui.failed_to_load_documents", "Failed to load documents."), data: null })
       );
   };
 
@@ -275,7 +276,7 @@ export default function DriverDetailsDrawer({
       setDocReason("");
       reloadDocuments();
     } catch (err) {
-      setDocActionError(err?.message || "Document review failed.");
+      setDocActionError(err?.message || tr("ui.document_review_failed", "Document review failed."));
       throw err;
     } finally {
       setDocBusyId(null);
@@ -293,7 +294,7 @@ export default function DriverDetailsDrawer({
       })
       .catch((err) => {
         if (!cancelled)
-          setHistory({ loading: false, error: err?.message || "Failed to load ride history.", data: null });
+          setHistory({ loading: false, error: err?.message || tr("ui.failed_to_load_ride_history", "Failed to load ride history."), data: null });
       });
     return () => {
       cancelled = true;
@@ -361,7 +362,7 @@ export default function DriverDetailsDrawer({
   const auditRows = Array.isArray(audit.data) ? audit.data : [];
 
   return (
-    <Drawer open={open} title={driver.driver_name || driver.email || "Driver details"} onClose={onClose}>
+    <Drawer open={open} title={driver.driver_name || driver.email || tr("ui.driver_details", "Driver details")} onClose={onClose}>
       <div ref={drawerRef} tabIndex={-1} className="drivers-detail-root">
         <div className="drivers-detail__chips">
           <StatusChip label={`Verification: ${verification.label}`} tone={verification.tone} />
@@ -803,7 +804,7 @@ export default function DriverDetailsDrawer({
                                   })),
                                 });
                               } catch (err) {
-                                setDocActionError(err?.message || "The document could not be opened securely.");
+                                setDocActionError(err?.message || tr("driverDocuments.accessError", "The document could not be opened securely."));
                               }
                             }
                           : null
@@ -823,7 +824,7 @@ export default function DriverDetailsDrawer({
                                 link.remove();
                                 window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                               } catch (err) {
-                                setDocActionError(err?.message || "The document could not be downloaded.");
+                                setDocActionError(err?.message || tr("ui.the_document_could_not_be_downloaded", "The document could not be downloaded."));
                               }
                             }
                           : null

@@ -5,6 +5,7 @@ import {
   withPaymentRetry,
 } from "./paymentApi";
 import { beginMoosylCheckout, isMoosylMethod } from "./moosylCheckout";
+import { tr } from "../i18nText";
 
 const DIGITAL_METHODS = new Set(["bankily", "masrvi", "seddad", "card"]);
 
@@ -30,14 +31,14 @@ function buildStatusMessage(method, payment) {
     // Cash is available when the owner relaxes the cashless policy. The ride is NOT
     // settled on the rider's word: it stays pending until the driver confirms receipt,
     // and the normal 30/70 commission is recorded either way.
-    return "Cash recorded. The driver will confirm receipt.";
+    return tr("ui.cash_recorded_the_driver_will_confirm_receipt", "Cash recorded. The driver will confirm receipt.");
   }
 
   if (DIGITAL_METHODS.has(method)) {
-    return "Payment submitted. Awaiting driver verification.";
+    return tr("ui.payment_submitted_awaiting_driver_verification", "Payment submitted. Awaiting driver verification.");
   }
 
-  return "Payment recorded.";
+  return tr("ui.payment_recorded", "Payment recorded.");
 }
 
 /**
@@ -46,7 +47,7 @@ function buildStatusMessage(method, payment) {
  */
 export async function submitRidePayment({ rideId, method, tipPercentage = 0, phoneNumber = "" }) {
   if (!rideId) {
-    throw new Error("Ride ID is required.");
+    throw new Error(tr("ui.ride_id_is_required", "Ride ID is required."));
   }
 
   const normalizedMethod = normalizeMethod(method);
@@ -58,7 +59,7 @@ export async function submitRidePayment({ rideId, method, tipPercentage = 0, pho
     const payment = normalizePaymentResponse(response);
     return {
       payment,
-      message: buildStatusMessage("wallet", payment),
+      message: buildStatusMessage(tr("ui.wallet", "wallet"), payment),
       pendingVerification: false,
     };
   }
@@ -96,7 +97,7 @@ export async function submitRidePayment({ rideId, method, tipPercentage = 0, pho
     if (existingPayment) {
       return {
         payment: existingPayment,
-        message: error?.message || "Payment already exists for this ride.",
+        message: error?.message || tr("ui.payment_already_exists_for_this_ride", "Payment already exists for this ride."),
         pendingVerification: existingPayment.status === "pending_verification",
       };
     }

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { takePhoto, pickFromGallery } from "../../native/camera";
 import { getDocumentDisplayStatus } from "../deliveryDocumentReview";
+import { tr } from "../../i18nText";
 import {
   analyzeNationalIdImageFile,
   dataUrlToFile,
@@ -70,13 +71,13 @@ export default function DeliveryNationalIdCaptureCard({
       setQuality(result);
       setPendingFile(result.passed ? file : null);
       if (!result.passed) {
-        setLocalError(result.messages[0] || "Photo did not pass quality checks.");
+        setLocalError(result.messages[0] || tr("ui.photo_did_not_pass_quality_checks", "Photo did not pass quality checks."));
       }
       return result;
     } catch {
       setQuality({ passed: false, messages: ["Could not analyze this photo."] });
       setPendingFile(null);
-      setLocalError("Could not analyze this photo. Please try again.");
+      setLocalError(tr("ui.could_not_analyze_this_photo_please_try_again", "Could not analyze this photo. Please try again."));
       return { passed: false };
     } finally {
       setAnalyzing(false);
@@ -119,8 +120,7 @@ export default function DeliveryNationalIdCaptureCard({
           </div>
         </div>
         <p className="delivery-national-id-card__quality is-pass" role="status">
-          <span aria-hidden="true">✓</span> Approved National ID on file. No re-upload required.
-        </p>
+          <span aria-hidden="true">✓</span>{tr("ui.approved_national_id_on_file_no_re_upload_required", "Approved National ID on file. No re-upload required.")}</p>
       </article>
     );
   }
@@ -154,9 +154,7 @@ export default function DeliveryNationalIdCaptureCard({
         <p className="delivery-courier-doc-card__reason">{uploaded.rejection_reason}</p>
       ) : null}
 
-      <p className="delivery-courier-doc-card__hint">
-        Use the camera or gallery. Both sides must be clear before submission.
-      </p>
+      <p className="delivery-courier-doc-card__hint">{tr("ui.use_the_camera_or_gallery_both_sides_must_be_clear_before_su", "Use the camera or gallery. Both sides must be clear before submission.")}</p>
 
       <div className="delivery-national-id-card__actions">
         <button
@@ -164,26 +162,20 @@ export default function DeliveryNationalIdCaptureCard({
           className="delivery-uber__btn delivery-uber__btn--sm"
           disabled={disabled || isUploading || analyzing}
           onClick={handleCamera}
-        >
-          Camera
-        </button>
+        >{tr("ui.camera", "Camera")}</button>
         <button
           type="button"
           className="delivery-uber__btn delivery-uber__btn--sm"
           disabled={disabled || isUploading || analyzing}
           onClick={handleGallery}
-        >
-          Gallery
-        </button>
+        >{tr("ui.gallery", "Gallery")}</button>
         {quality ? (
           <button
             type="button"
             className="delivery-uber__btn delivery-uber__btn--sm"
             disabled={disabled || isUploading || analyzing}
             onClick={resetLocal}
-          >
-            Retake
-          </button>
+          >{tr("ui.retake", "Retake")}</button>
         ) : null}
       </div>
 
@@ -200,7 +192,7 @@ export default function DeliveryNationalIdCaptureCard({
           <span aria-hidden="true">{quality.passed ? "✓" : "✕"}</span>{" "}
           {quality.passed
             ? "Photo is clear and readable."
-            : quality.messages[0] || "Photo did not pass quality checks."}
+            : quality.messages[0] || tr("ui.photo_did_not_pass_quality_checks", "Photo did not pass quality checks.")}
         </p>
       ) : null}
 
@@ -209,7 +201,7 @@ export default function DeliveryNationalIdCaptureCard({
       ) : null}
 
       {isUploading ? (
-        <div className="delivery-courier-doc-card__progress" aria-label="Upload progress">
+        <div className="delivery-courier-doc-card__progress" aria-label={tr("ui.upload_progress", "Upload progress")}>
           <div
             className="delivery-courier-doc-card__progress-bar"
             style={{ width: `${Math.max(uploadProgress, 8)}%` }}

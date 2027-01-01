@@ -20,6 +20,7 @@ import {
 } from "./safetyApi";
 import { shareActiveTrip } from "./shareTripService";
 import "./RiderSafetyCenter.css";
+import { tr } from "../i18nText";
 
 const SOS_DEDUP_KEY = "yala_rider_sos_sent";
 
@@ -66,7 +67,7 @@ export default function RiderSafetyCenter({ activeRide: activeRideProp, onBack }
       setIncidents(Array.isArray(data) ? data : []);
       setError("");
     } catch (err) {
-      setError(err.message || "Could not load incident history.");
+      setError(err.message || tr("ui.could_not_load_incident_history", "Could not load incident history."));
     }
   }, [token]);
 
@@ -170,7 +171,7 @@ export default function RiderSafetyCenter({ activeRide: activeRideProp, onBack }
       setMessage(`SOS ${reference} sent. Yala operations have been alerted with your location.`);
       await refreshIncidents();
     } catch (err) {
-      setError(err.message || "SOS could not be sent. Call emergency services directly.");
+      setError(err.message || tr("ui.sos_could_not_be_sent_call_emergency_services_directly", "SOS could not be sent. Call emergency services directly."));
     } finally {
       setWorking("");
     }
@@ -189,7 +190,7 @@ export default function RiderSafetyCenter({ activeRide: activeRideProp, onBack }
         setMessage("Live trip link created and ready to share.");
       }
     } catch (err) {
-      setError(err.message || "Could not share trip.");
+      setError(err.message || tr("ui.could_not_share_trip", "Could not share trip."));
     } finally {
       setWorking("");
     }
@@ -216,7 +217,7 @@ export default function RiderSafetyCenter({ activeRide: activeRideProp, onBack }
       setMessage(`Report ${data.reference} submitted. Our safety team will follow up.`);
       await refreshIncidents();
     } catch (err) {
-      setError(err.message || "Could not submit incident report.");
+      setError(err.message || tr("ui.could_not_submit_incident_report", "Could not submit incident report."));
     } finally {
       setWorking("");
     }

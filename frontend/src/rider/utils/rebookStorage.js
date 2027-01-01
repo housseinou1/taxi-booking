@@ -1,4 +1,5 @@
 import { getLocationByLabel } from "../../marketConfig";
+import { tr } from "../../i18nText";
 
 export const REBOOK_DESTINATION_KEY = "yala_rebook_destination";
 
@@ -6,7 +7,7 @@ function normalizeLocation(raw) {
   if (!raw) return null;
   if (Array.isArray(raw.position) && raw.position.length >= 2) {
     return {
-      label: raw.label || raw.destination_address || "Previous destination",
+      label: raw.label || raw.destination_address || tr("ui.previous_destination", "Previous destination"),
       position: [Number(raw.position[0]), Number(raw.position[1])],
       city: raw.city || "Nouakchott",
     };
@@ -20,7 +21,7 @@ function normalizeLocation(raw) {
 export function locationFromHistoryTrip(trip) {
   if (!trip) return null;
 
-  const label = trip.destination_address || trip.destination || "Previous destination";
+  const label = trip.destination_address || trip.destination || tr("ui.previous_destination", "Previous destination");
   const city = trip.city?.name || trip.city_name || trip.city || "Nouakchott";
 
   const lat = Number(trip.destination_lat);

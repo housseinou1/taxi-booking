@@ -22,6 +22,7 @@ import {
   saveReportConfig,
 } from "./analyticsCenterApi";
 import "../finance/FinanceDashboard.css";
+import { tr } from "../../i18nText";
 
 function downloadBlob(response, filename) {
   const blob = new Blob([response.data]);
@@ -63,7 +64,7 @@ export default function AnalyticsCenter() {
       setTimeout(() => setChartsReady(true), 50);
     } catch (err) {
       if (reqId !== abortRef.current) return;
-      setError(err?.response?.data?.detail || err?.message || "Failed to load analytics center");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_analytics_center", "Failed to load analytics center"));
     } finally {
       if (reqId === abortRef.current) setLoading(false);
     }
@@ -189,7 +190,7 @@ export default function AnalyticsCenter() {
           Last successful refresh: {freshness || "—"} · Time zone: Africa/Nouakchott (platform default) · Currency: MRU
         </p>
         <p className="fin-dash__hint">
-          Source: BI warehouse aggregations · Access: {(governance.access_roles || []).join(", ") || "Analytics roles"} · Incomplete fields shown as —
+          Source: BI warehouse aggregations · Access: {(governance.access_roles || []).join(", ") || tr("ui.analytics_roles", "Analytics roles")} · Incomplete fields shown as —
         </p>
         {quality?.issues?.length ? (
           <ul>

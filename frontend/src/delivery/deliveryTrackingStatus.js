@@ -1,3 +1,4 @@
+import { tr } from "../i18nText";
 export const CUSTOMER_STATUS_LABELS = {
   order_confirmed: "Order confirmed",
   merchant_accepted: "Merchant accepted",
@@ -82,7 +83,7 @@ export function resolveCustomerDisplayStatus(delivery = {}, etaMinutes = null) {
 
 export function getStatusLabel(delivery = {}, etaMinutes = null) {
   const key = resolveCustomerDisplayStatus(delivery, etaMinutes);
-  return CUSTOMER_STATUS_LABELS[key] || "In progress";
+  return CUSTOMER_STATUS_LABELS[key] || tr("ui.in_progress", "In progress");
 }
 
 export function getTimelineSteps(delivery = {}, etaMinutes = null) {

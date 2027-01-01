@@ -12,6 +12,7 @@ import { fetchRidesFinancialSummary } from "./rides/ridesApi";
 import RidersManagement from "./riders/RidersManagement";
 import DriversManagement from "./drivers/DriversManagement";
 import { PermissionProvider } from "./permissions/PermissionContext";
+import { tr } from "../i18nText";
 
 const MARKET_OWNER_PERCENT = MARKET.ownerCommissionPercent;
 const logoSrc = "/yala-admin-logo.png";
@@ -46,7 +47,7 @@ const formatDocumentStatus = (status) => {
   if (status === "valid") return "Valid";
   if (status === "expiring_soon") return "Expiring soon";
   if (status === "expired") return "Expired";
-  return "Missing expiration";
+  return tr("ui.missing_expiration", "Missing expiration");
 };
 
 const formatDateTime = (value) => {
@@ -632,7 +633,7 @@ function AdminDashboard({ embedded = false } = {}) {
       showToast(getApiMessage(data, `Could not approve driver (HTTP ${response.status})`), "error");
     } catch (error) {
       console.error("Approve driver network error:", error);
-      showToast(`Server error approving driver: ${error.message || "Network request failed"}`, "error");
+      showToast(`Server error approving driver: ${error.message || tr("ui.network_request_failed", "Network request failed")}`, "error");
     }
   };
 
@@ -814,7 +815,7 @@ function AdminDashboard({ embedded = false } = {}) {
       fetchWithdrawals();
     } catch (error) {
       console.error(error);
-      showToast(error?.response?.data?.detail || "Could not approve withdrawal", "error");
+      showToast(error?.response?.data?.detail || tr("ui.could_not_approve_withdrawal", "Could not approve withdrawal"), "error");
     }
   };
 
@@ -833,7 +834,7 @@ function AdminDashboard({ embedded = false } = {}) {
       fetchWithdrawals();
     } catch (error) {
       console.error(error);
-      showToast(error?.response?.data?.detail || "Could not reject withdrawal", "error");
+      showToast(error?.response?.data?.detail || tr("ui.could_not_reject_withdrawal", "Could not reject withdrawal"), "error");
     }
   };
 
@@ -852,7 +853,7 @@ function AdminDashboard({ embedded = false } = {}) {
       fetchWithdrawals();
     } catch (error) {
       console.error(error);
-      showToast(error?.response?.data?.error || "Could not mark withdrawal paid", "error");
+      showToast(error?.response?.data?.error || tr("ui.could_not_mark_withdrawal_paid", "Could not mark withdrawal paid"), "error");
     }
   };
 
@@ -898,7 +899,7 @@ function AdminDashboard({ embedded = false } = {}) {
       const message =
         error?.response?.data?.detail ||
         error?.response?.data?.error ||
-        "Could not save withdrawal accounts.";
+        tr("ui.could_not_save_withdrawal_accounts", "Could not save withdrawal accounts.");
       setWithdrawalAccountsMessage(message);
       showToast(message, "error");
     } finally {
@@ -927,7 +928,7 @@ function AdminDashboard({ embedded = false } = {}) {
       setOwnerPayoutMessage(
         data.error || data.detail ||
         (Array.isArray(data.non_field_errors) ? data.non_field_errors.join(" ") : "") ||
-        "Could not save owner payout method."
+        tr("ui.could_not_save_owner_payout_method", "Could not save owner payout method.")
       );
     } finally {
       setOwnerPayoutSaving(false);
@@ -944,7 +945,7 @@ function AdminDashboard({ embedded = false } = {}) {
     } catch (error) {
       console.error("City create error:", error);
       const data = error?.response?.data || {};
-      showToast(data.detail || data.name || "Could not create city", "error");
+      showToast(data.detail || data.name || tr("ui.could_not_create_city", "Could not create city"), "error");
     }
   };
 
@@ -1157,7 +1158,7 @@ function AdminDashboard({ embedded = false } = {}) {
     })),
     ...blockedUsers.slice(0, 3).map((user) => ({
       id: `blocked-${user.id}`,
-      title: user.full_name || user.email || "Blocked user",
+      title: user.full_name || user.email || tr("ui.blocked_user", "Blocked user"),
       status: "blocked",
       detail: "Account blocked. Support may need to review access.",
       severity: "high",
@@ -2222,9 +2223,9 @@ function AdminDashboard({ embedded = false } = {}) {
             ) : null}
 
             <div style={statsGrid}>
-              <StatCard title="Bankily" value={withdrawalAccountsForm.bankily_number || "Not set"} />
-              <StatCard title="Sedad" value={withdrawalAccountsForm.seddad_number || "Not set"} />
-              <StatCard title="Masravi" value={withdrawalAccountsForm.masravi_number || "Not set"} />
+              <StatCard title="Bankily" value={withdrawalAccountsForm.bankily_number || tr("savedPlaces.notSet", "Not set")} />
+              <StatCard title="Sedad" value={withdrawalAccountsForm.seddad_number || tr("savedPlaces.notSet", "Not set")} />
+              <StatCard title="Masravi" value={withdrawalAccountsForm.masravi_number || tr("savedPlaces.notSet", "Not set")} />
             </div>
 
             {withdrawalAccountsMeta.updated_at ? (
@@ -2492,8 +2493,8 @@ function DriverVerificationCard({
         <div style={reviewHeaderStyle}>
           <div>
             <span style={sectionKickerStyle}>Driver application</span>
-            <h2 style={reviewTitleStyle}>{driver.driver_name || "Driver Name"}</h2>
-            <p style={accessMetaStyle}>{driver.driver_email || "No email"}</p>
+            <h2 style={reviewTitleStyle}>{driver.driver_name || tr("ui.driver_name", "Driver Name")}</h2>
+            <p style={accessMetaStyle}>{driver.driver_email || tr("profile.noEmail", "No email")}</p>
           </div>
           <StatusBadge label={driver.status || "pending"} />
         </div>
@@ -3421,7 +3422,7 @@ function UserAccessCard({
             : `${user.rider_rating_count || 0} rider reviews`}
         </p>
         <p style={accessMetaStyle}>
-          National ID: {user.national_id_number || "Not added"}
+          National ID: {user.national_id_number || tr("profile.notAdded", "Not added")}
           {user.national_id_document && (
             <>
               {" · "}

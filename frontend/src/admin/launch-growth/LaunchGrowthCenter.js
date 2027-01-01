@@ -9,6 +9,7 @@ import {
   savePartnership,
 } from "./launchGrowthApi";
 import "./LaunchGrowthCenter.css";
+import { tr } from "../../i18nText";
 
 const REFRESH_MS = 30000;
 
@@ -333,7 +334,7 @@ export default function LaunchGrowthCenter() {
       const payload = await fetchLaunchGrowthCenter(params);
       setData(payload);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load Launch & Growth Center");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_launch_growth_center", "Failed to load Launch & Growth Center"));
     } finally {
       setLoading(false);
     }
@@ -352,7 +353,7 @@ export default function LaunchGrowthCenter() {
       setActionMessage("Saved successfully");
       await load();
     } catch (err) {
-      setActionMessage(err?.response?.data?.detail || err?.message || "Action failed");
+      setActionMessage(err?.response?.data?.detail || err?.message || tr("ui.action_failed", "Action failed"));
     }
   };
 

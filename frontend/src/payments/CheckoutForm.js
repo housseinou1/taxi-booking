@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 import {
   CardElement,
@@ -51,7 +52,7 @@ function CheckoutForm() {
       const data = await response.json();
 
       if (!response.ok) {
-        setNotification(data.error || "Backend payment error");
+        setNotification(data.error || tr("ui.backend_payment_error", "Backend payment error"));
         setLoading(false);
         return;
       }
@@ -105,21 +106,21 @@ function CheckoutForm() {
           </div>
         )}
 
-        <label style={label}>Ride ID</label>
+        <label style={label}>{tr("ui.ride_id", "Ride ID")}</label>
         <input
           type="number"
           value={rideId}
           onChange={(e) => setRideId(e.target.value)}
-          placeholder="Ride ID"
+          placeholder={tr("ui.ride_id", "Ride ID")}
           style={input}
         />
 
-        <label style={label}>Ride Amount</label>
+        <label style={label}>{tr("ui.ride_amount", "Ride Amount")}</label>
         <input
           type="number"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          placeholder="Ride Amount"
+          placeholder={tr("ui.ride_amount", "Ride Amount")}
           style={input}
         />
 

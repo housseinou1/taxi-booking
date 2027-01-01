@@ -7,6 +7,7 @@ import { fetchAdminCouriers } from "./deliveryApi";
 import WalkingCourierPanel from "./WalkingCourierPanel";
 import AccountActionsMenu from "../accountLifecycle/AccountActionsMenu";
 import { accountStatusLabel, accountStatusTone, resolveAccountStatus } from "../accountLifecycle/accountStatus";
+import { tr } from "../../i18nText";
 
 const PAGE_SIZE = 25;
 
@@ -41,7 +42,7 @@ function documentSummaryText(row) {
   const total = row.documents_total ?? 0;
   const approved = row.documents_approved ?? 0;
   const pending = row.documents_pending ?? 0;
-  if (!total) return "No documents";
+  if (!total) return tr("ui.no_documents", "No documents");
   const parts = [`${approved}/${total} approved`];
   if (pending > 0) parts.push(`${pending} pending`);
   return parts.join(", ");
@@ -206,7 +207,7 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
         page_size: data.page_size || PAGE_SIZE,
       });
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not load couriers.");
+      setError(err?.response?.data?.detail || tr("ui.could_not_load_couriers", "Could not load couriers."));
       setRows([]);
     } finally {
       setLoading(false);

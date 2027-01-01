@@ -4,6 +4,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import { isNative, getPlatform } from "./platform";
+import { tr } from "../i18nText";
 import {
   cancelDeliveryOfferAlertNotification,
   showDeliveryOfferAlertNotification,
@@ -124,7 +125,7 @@ function normalizeRideAlertSoundStyle(style) {
 
 export function getRideAlertSoundLabel(style) {
   const resolved = style === undefined ? getRideAlertSoundStyle() : style;
-  return RIDE_ALERT_SOUND_LABELS[normalizeRideAlertSoundStyle(resolved)] || "YALA Premium";
+  return RIDE_ALERT_SOUND_LABELS[normalizeRideAlertSoundStyle(resolved)] || tr("ui.yala_premium", "YALA Premium");
 }
 
 export function getRideAlertSoundStyle() {
@@ -552,8 +553,8 @@ export async function startDeliveryOfferAlertLoop(options = {}) {
   deliveryAlertActive = true;
 
   await showDeliveryOfferAlertNotification({
-    title: options.title || "New Delivery Request",
-    body: options.body || "Pickup nearby — tap to accept or decline",
+    title: options.title || tr("ui.new_delivery_request", "New Delivery Request"),
+    body: options.body || tr("ui.pickup_nearby_tap_to_accept_or_decline", "Pickup nearby — tap to accept or decline"),
   });
 
   await playDeliveryOfferAlert({ force: true });
@@ -561,8 +562,8 @@ export async function startDeliveryOfferAlertLoop(options = {}) {
   deliveryAlertIntervalId = window.setInterval(() => {
     if (!deliveryAlertActive) return;
     showDeliveryOfferAlertNotification({
-      title: options.title || "New Delivery Request",
-      body: options.body || "Pickup nearby — tap to accept or decline",
+      title: options.title || tr("ui.new_delivery_request", "New Delivery Request"),
+      body: options.body || tr("ui.pickup_nearby_tap_to_accept_or_decline", "Pickup nearby — tap to accept or decline"),
     }).catch(() => {});
     playDeliveryOfferAlert({ force: true }).catch(() => {});
   }, 3200);

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import axios from "axios";
 import { API_URL } from "../../apiConfig";
 import { formatMoney } from "../../marketConfig";
+import { tr } from "../../i18nText";
 
 const DATE_RANGES = [
   { key: "today", label: "Today" },
@@ -81,7 +82,7 @@ export default function ShareAdminDashboard() {
       setError(
         err.response?.data?.error ||
           err.response?.data?.detail ||
-          "Failed to load analytics."
+          tr("ui.failed_to_load_analytics", "Failed to load analytics.")
       );
     } finally {
       setLoading(false);

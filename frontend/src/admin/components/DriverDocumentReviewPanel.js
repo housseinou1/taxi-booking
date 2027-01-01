@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
 import { courierDocumentReview } from "../../security/securityApi";
+import { tr } from "../../i18nText";
 
 const DOCUMENT_LABELS = {
   license: "Driver License",
@@ -50,7 +51,7 @@ export default function DriverDocumentReviewPanel({
       setRejectReason("");
       onReviewComplete?.();
     } catch (err) {
-      setError(err.message || "Document review failed");
+      setError(err.message || tr("ui.document_review_failed", "Document review failed"));
     } finally {
       setLoadingId(null);
     }

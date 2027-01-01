@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 function DriverSignup() {
   const [formData, setFormData] = useState({
@@ -27,12 +28,12 @@ function DriverSignup() {
       const token = localStorage.getItem("access");
 
       if (!token) {
-        alert("Please login again.");
+        alert(tr("ui.please_login_again", "Please login again."));
         return;
       }
 
       if (!formData.vehicle_make || !formData.vehicle_model || !formData.plate_number) {
-        alert("Please fill in all vehicle information (make, model, and plate number).");
+        alert(tr("ui.please_fill_in_all_vehicle_information_make_model_and_plate", "Please fill in all vehicle information (make, model, and plate number)."));
         return;
       }
 
@@ -56,18 +57,18 @@ function DriverSignup() {
       const result = await response.json();
 
       if (!response.ok) {
-        alert(result.detail || result.error || "Driver application failed");
+        alert(result.detail || result.error || tr("ui.driver_application_failed", "Driver application failed"));
         return;
       }
 
-      alert("Vehicle saved. Next, sign the Yala Driver Agreement.");
+      alert(tr("ui.vehicle_saved_next_sign_the_yala_driver_agreement", "Vehicle saved. Next, sign the Yala Driver Agreement."));
 
       localStorage.removeItem("needs_vehicle_setup");
 
       window.location.href = "/driver/sign?return=/driver";
     } catch (error) {
       console.error(error);
-      alert("Server error. Please try again.");
+      alert(tr("ui.server_error_please_try_again", "Server error. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -77,8 +78,8 @@ function DriverSignup() {
     <div style={pageStyle}>
       <div style={cardStyle}>
         <div style={heroStyle}>
-          <span style={eyebrowStyle}>Yala driver registration</span>
-          <h1 style={titleStyle}>Add your vehicle information</h1>
+          <span style={eyebrowStyle}>{tr("ui.yala_driver_registration", "Yala driver registration")}</span>
+          <h1 style={titleStyle}>{tr("ui.add_your_vehicle_information", "Add your vehicle information")}</h1>
           <p style={subtitleStyle}>
             Enter your car details to create your driver account. You can upload documents later from the Driver Dashboard.
           </p>
@@ -87,7 +88,7 @@ function DriverSignup() {
         <div style={statusStripStyle}>
           <span style={statusDotStyle} />
           <div>
-            <strong>After registration</strong>
+            <strong>{tr("ui.after_registration", "After registration")}</strong>
             <small>Upload documents from Dashboard → Documents to get approved.</small>
           </div>
         </div>
@@ -95,7 +96,7 @@ function DriverSignup() {
         <input
           type="text"
           name="phone_number"
-          placeholder="Phone Number"
+          placeholder={tr("ui.phone_number", "Phone Number")}
           value={formData.phone_number}
           onChange={handleChange}
           style={inputStyle}
@@ -107,16 +108,16 @@ function DriverSignup() {
           onChange={handleChange}
           style={inputStyle}
         >
-          <option value="regular">Regular</option>
+          <option value="regular">{tr("ui.regular", "Regular")}</option>
           <option value="xl">XL</option>
-          <option value="comfort">Comfort</option>
-          <option value="share">Share</option>
+          <option value="comfort">{tr("ui.comfort", "Comfort")}</option>
+          <option value="share">{tr("riderDashboard.share", "Share")}</option>
         </select>
 
         <input
           type="text"
           name="vehicle_make"
-          placeholder="Vehicle Make - Example: Toyota"
+          placeholder={tr("ui.vehicle_make_example_toyota", "Vehicle Make - Example: Toyota")}
           value={formData.vehicle_make}
           onChange={handleChange}
           style={inputStyle}
@@ -125,7 +126,7 @@ function DriverSignup() {
         <input
           type="text"
           name="vehicle_model"
-          placeholder="Vehicle Model - Example: Corolla"
+          placeholder={tr("ui.vehicle_model_example_corolla", "Vehicle Model - Example: Corolla")}
           value={formData.vehicle_model}
           onChange={handleChange}
           style={inputStyle}
@@ -134,7 +135,7 @@ function DriverSignup() {
         <input
           type="text"
           name="vehicle_color"
-          placeholder="Vehicle Color - Example: White"
+          placeholder={tr("ui.vehicle_color_example_white", "Vehicle Color - Example: White")}
           value={formData.vehicle_color}
           onChange={handleChange}
           style={inputStyle}
@@ -143,7 +144,7 @@ function DriverSignup() {
         <input
           type="text"
           name="plate_number"
-          placeholder="Plate Number - Example: NKC-2026"
+          placeholder={tr("ui.plate_number_example_nkc_2026", "Plate Number - Example: NKC-2026")}
           value={formData.plate_number}
           onChange={handleChange}
           style={inputStyle}

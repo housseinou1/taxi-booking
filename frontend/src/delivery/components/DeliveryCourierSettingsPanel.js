@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import LegalCenter from "../../legal/LegalCenter";
 import DeliveryCourierCityTransfer from "./DeliveryCourierCityTransfer";
 import DeliveryCourierPhoneVerification from "./DeliveryCourierPhoneVerification";
+import { tr } from "../../i18nText";
 
 const SETTINGS = [
   {
@@ -56,12 +57,12 @@ export default function DeliveryCourierSettingsPanel() {
   return (
     <div className="delivery-uber__earnings">
       <div className="delivery-uber-card">
-        <h2>Yala Delivery settings</h2>
-        <p>Manage only your Delivery courier account. Taxi Driver settings are separate.</p>
+        <h2>{tr("ui.yala_delivery_settings", "Yala Delivery settings")}</h2>
+        <p>{tr("ui.manage_only_your_delivery_courier_account_taxi_driver_settin", "Manage only your Delivery courier account. Taxi Driver settings are separate.")}</p>
         <label style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 16 }}>
           <span>
-            <strong>Auto Accept</strong>
-            <p>Accept eligible delivery requests automatically while you are online.</p>
+            <strong>{tr("ui.auto_accept", "Auto Accept")}</strong>
+            <p>{tr("ui.accept_eligible_delivery_requests_automatically_while_you_ar", "Accept eligible delivery requests automatically while you are online.")}</p>
           </span>
           <input type="checkbox" checked={autoAccept} onChange={toggleAutoAccept} />
         </label>
@@ -90,7 +91,7 @@ export default function DeliveryCourierSettingsPanel() {
               <p>{item.description}</p>
             </div>
             <div className="delivery-uber__history-meta">
-              <span>Open</span>
+              <span>{tr("ui.open", "Open")}</span>
             </div>
           </button>
         ))}

@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import authenticatedApi from "../../auth/authenticatedApi";
 import { API_URL } from "../../apiConfig";
 import { subscribeOperationsUpdates } from "../operations/opsSocket";
+import { tr } from "../../i18nText";
 
 /** Background refresh while the dashboard is open (ops centers poll ~8–15s; home is calmer). */
 export const ADMIN_HOME_POLL_MS = 30_000;
@@ -449,7 +450,7 @@ export function buildActivity(command) {
   const list = pick(command, "timeline");
   if (!Array.isArray(list)) return [];
   return list.slice(0, 8).map((e) => ({
-    text: e?.summary || e?.type || "Activity recorded",
+    text: e?.summary || e?.type || tr("ui.activity_recorded", "Activity recorded"),
     meta: e?.at || "",
     tone: "ok",
   }));

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import axios from "axios";
 import { API_URL } from "../../apiConfig";
+import { tr } from "../../i18nText";
 import {
   MARKET,
   formatMoney,
@@ -200,7 +201,7 @@ export default function ShareBookingFlow() {
       const msg =
         err.response?.data?.error ||
         err.response?.data?.detail ||
-        "Something went wrong. Please try again.";
+        tr("ui.something_went_wrong_please_try_again", "Something went wrong. Please try again.");
       setError(msg);
     } finally {
       setLoading(false);

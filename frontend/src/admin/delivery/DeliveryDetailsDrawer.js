@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertBanner, Drawer, StatusChip, formatCurrency, formatTimestamp } from "../components/library";
 import DeliveryMapView from "../../delivery/DeliveryMapView";
 import { fetchAdminDeliveryDetail, fetchAdminDeliveryTracking } from "./deliveryApi";
+import { tr } from "../../i18nText";
 
 const TIMELINE_FIELDS = [
   ["created_at", "Created"],
@@ -87,7 +88,7 @@ export default function DeliveryDetailsDrawer({ deliveryId, onClose }) {
         if (err?.response?.status === 403) {
           setForbidden(true);
         } else {
-          setError(err?.response?.data?.detail || "Could not load this delivery.");
+          setError(err?.response?.data?.detail || tr("ui.could_not_load_this_delivery", "Could not load this delivery."));
         }
       })
       .finally(() => {

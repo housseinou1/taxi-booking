@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShellPage } from "../layouts/AdminShell";
 import { DataTable, KPICard, StatusChip } from "../components/library";
 import { fetchAdminMerchants } from "./deliveryApi";
+import { tr } from "../../i18nText";
 
 const PAGE_SIZE = 25;
 
@@ -100,7 +101,7 @@ export default function MerchantsDirectory({ pathname = "/admin/delivery/merchan
         page_size: data.page_size || PAGE_SIZE,
       });
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not load merchants.");
+      setError(err?.response?.data?.detail || tr("ui.could_not_load_merchants", "Could not load merchants."));
       setRows([]);
     } finally {
       setLoading(false);

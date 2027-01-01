@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { fetchOperatingLocationCitiesWithFallback } from "./operatingCitiesApi";
+import { tr } from "../../i18nText";
 import {
   mapOperatingCitiesToNameFilterOptions,
   mapOperatingCitiesToOptions,
@@ -22,7 +23,7 @@ export function useOperatingCityOptions({ includeAll = true } = {}) {
       const list = await fetchOperatingLocationCitiesWithFallback();
       setCities(list);
     } catch (e) {
-      setError(e?.response?.data?.detail || e?.message || "Could not load operating cities");
+      setError(e?.response?.data?.detail || e?.message || tr("ui.could_not_load_operating_cities", "Could not load operating cities"));
       setCities([]);
     } finally {
       setLoading(false);

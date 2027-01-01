@@ -11,6 +11,7 @@ import {
   updateIncentiveCampaign,
 } from "./incentiveEngineApi";
 import "./DriverIncentivesCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "campaigns", label: "Campaigns" },
@@ -68,7 +69,7 @@ export default function DriverIncentivesCenter() {
       if (tab === "ceo") setCeoData(await fetchIncentiveCeoDashboard());
       if (tab === "finance") setFinanceData(await fetchIncentiveFinanceDashboard());
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load incentive engine");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_incentive_engine", "Failed to load incentive engine"));
     } finally {
       setLoading(false);
     }
@@ -161,7 +162,7 @@ export default function DriverIncentivesCenter() {
             {campaigns.map((campaign) => (
               <article key={campaign.id} className={`incentive-campaign ${campaign.status === "draft" ? "incentive-campaign--draft" : ""}`}>
                 <strong>{campaign.name}</strong> · {campaign.campaign_type.replaceAll("_", " ")}
-                <p>{campaign.description || "No description"}</p>
+                <p>{campaign.description || tr("ui.no_description", "No description")}</p>
                 <p>Target {campaign.target_value} · {formatMoneyOrDash(campaign.reward)} · {campaign.reward_type} · Status: {campaign.status}</p>
                 <p>{campaign.participants} participants · {campaign.completed_count} completed</p>
                 {campaign.status === "draft" ? (

@@ -1,3 +1,4 @@
+import { tr } from "../../i18nText";
 /** Normalize authenticated document blobs so the browser can preview them. */
 
 const JPEG = [0xff, 0xd8, 0xff];
@@ -74,7 +75,7 @@ export async function ensureDocumentBlob(blob) {
   const type = String(blob.type || "").split(";")[0].trim().toLowerCase();
   if (type.includes("json") || type.startsWith("text/")) {
     const message = await readBlobErrorMessage(blob);
-    throw new Error(message || "The document could not be opened securely.");
+    throw new Error(message || tr("driverDocuments.accessError", "The document could not be opened securely."));
   }
   const header = await readBlobHeader(blob);
   if (header[0] === 0x7b || header[0] === 0x5b) {

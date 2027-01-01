@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { WS_URL } from "../../apiConfig";
+import { tr } from "../../i18nText";
 
 /**
  * Calculate exponential backoff delay for reconnection attempts.
@@ -84,7 +85,7 @@ export default function useDriverWebSocket({ isOnline, onMessage, token }) {
     const elapsed = Date.now() - reconnectStartRef.current;
     if (elapsed >= 30000) {
       setConnectionError(
-        "Unable to establish connection. Please check your internet and try again."
+        tr("ui.unable_to_establish_connection_please_check_your_internet_an", "Unable to establish connection. Please check your internet and try again.")
       );
       reconnectStartRef.current = null;
       attemptRef.current = 0;

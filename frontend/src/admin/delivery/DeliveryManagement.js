@@ -11,6 +11,7 @@ import {
 } from "../components/library";
 import AdminModuleHub from "../modules/AdminModuleHub";
 import DeliveryMapView from "../../delivery/DeliveryMapView";
+import { tr } from "../../i18nText";
 import {
   fetchAdminDeliveryDetail,
   fetchAdminDeliveryTracking,
@@ -133,7 +134,7 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
       setLastUpdated(new Date());
     } catch (err) {
       if (!mountedRef.current) return;
-      setError(err?.response?.data?.detail || "Could not load the delivery overview.");
+      setError(err?.response?.data?.detail || tr("ui.could_not_load_the_delivery_overview", "Could not load the delivery overview."));
       setData(null);
     } finally {
       if (mountedRef.current) setLoading(false);
@@ -176,7 +177,7 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
             id,
             {
               tracking: null,
-              error: err?.response?.data?.detail || "Live position unavailable.",
+              error: err?.response?.data?.detail || tr("ui.live_position_unavailable", "Live position unavailable."),
             },
           ];
         }
@@ -219,7 +220,7 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
       .catch((err) => {
         if (cancelled) return;
         setDetail(null);
-        setDetailError(err?.response?.data?.detail || "Could not load this delivery.");
+        setDetailError(err?.response?.data?.detail || tr("ui.could_not_load_this_delivery", "Could not load this delivery."));
       })
       .finally(() => {
         if (!cancelled) setDetailLoading(false);
@@ -311,7 +312,7 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
             <KPICard
               label="Pending deliveries"
               value={opsDeliveries?.pending}
-              subtitle={opsDefinitions.pending || "Requested — no courier has accepted yet"}
+              subtitle={opsDefinitions.pending || tr("ui.requested_no_courier_has_accepted_yet", "Requested — no courier has accepted yet")}
               loading={loading}
               error={error}
               onRefresh={load}
@@ -342,7 +343,7 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
               label="Available couriers"
               value={opsCouriers?.available}
               subtitle={
-                opsDefinitions.available || "Delivery mode on and not busy — can take new jobs"
+                opsDefinitions.available || tr("ui.delivery_mode_on_and_not_busy_can_take_new_jobs", "Delivery mode on and not busy — can take new jobs")
               }
               loading={loading}
               error={error}
@@ -351,7 +352,7 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
             <KPICard
               label="Busy couriers"
               value={opsCouriers?.busy}
-              subtitle={opsDefinitions.busy || "Assigned to an active delivery"}
+              subtitle={opsDefinitions.busy || tr("ui.assigned_to_an_active_delivery", "Assigned to an active delivery")}
               loading={loading}
               error={error}
               onRefresh={load}
@@ -361,7 +362,7 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
               value={opsCouriers?.in_exception}
               subtitle={
                 opsDefinitions.in_exception ||
-                "Assigned to a delivery in exception (not counted as busy)"
+                tr("ui.assigned_to_a_delivery_in_exception_not_counted_as_busy", "Assigned to a delivery in exception (not counted as busy)")
               }
               loading={loading}
               error={error}
@@ -370,7 +371,7 @@ export default function DeliveryManagement({ pathname = "/admin/delivery" } = {}
             <KPICard
               label="Offline couriers"
               value={opsCouriers?.offline}
-              subtitle={opsDefinitions.offline || "Delivery mode off and not busy"}
+              subtitle={opsDefinitions.offline || tr("ui.delivery_mode_off_and_not_busy", "Delivery mode off and not busy")}
               loading={loading}
               error={error}
               onRefresh={load}

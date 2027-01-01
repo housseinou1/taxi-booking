@@ -19,6 +19,7 @@ import DriverPerformanceProfile from "./DriverPerformanceProfile";
 import { buildScoreBandDistribution, isEmptySeries } from "./driverPerformanceCharts";
 import { useOperatingCityOptions } from "../layouts/useOperatingCityOptions";
 import "./driverPerformance.css";
+import { tr } from "../../i18nText";
 
 /**
  * Driver Performance Monitoring.
@@ -90,7 +91,7 @@ function DriverPerformanceInner({ mode }) {
     } else {
       setSummary({
         loading: false,
-        error: summaryResult.reason?.message || "Could not load driver performance.",
+        error: summaryResult.reason?.message || tr("ui.could_not_load_driver_performance", "Could not load driver performance."),
         data: null,
       });
     }

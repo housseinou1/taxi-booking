@@ -21,6 +21,7 @@ import {
   fetchSecurityOverview,
 } from "./securityConsoleApi";
 import "./SecurityOperationsCenter.css";
+import { tr } from "../../i18nText";
 
 const PAGE_SIZE = 25;
 
@@ -140,7 +141,7 @@ export default function SecurityOperationsCenter({ pathname: pathnameProp } = {}
     try {
       setOverview(await fetchSecurityOverview());
     } catch (err) {
-      setOverviewError(err?.response?.data?.detail || "Could not load the security posture.");
+      setOverviewError(err?.response?.data?.detail || tr("ui.could_not_load_the_security_posture", "Could not load the security posture."));
       setOverview(null);
     }
   }, []);
@@ -165,7 +166,7 @@ export default function SecurityOperationsCenter({ pathname: pathnameProp } = {}
         total_pages: data.total_pages || 1,
       });
     } catch (err) {
-      setAuditError(err?.response?.data?.detail || "Could not load the audit stream.");
+      setAuditError(err?.response?.data?.detail || tr("ui.could_not_load_the_audit_stream", "Could not load the audit stream."));
       setAudit([]);
     } finally {
       setAuditLoading(false);
@@ -178,7 +179,7 @@ export default function SecurityOperationsCenter({ pathname: pathnameProp } = {}
       const data = await fetchSecurityAccessReview({ flag: accessFlag });
       setAccess({ results: data.results || [], summary: data.summary || null });
     } catch (err) {
-      setAccessError(err?.response?.data?.detail || "Could not load the access review.");
+      setAccessError(err?.response?.data?.detail || tr("ui.could_not_load_the_access_review", "Could not load the access review."));
       setAccess({ results: [], summary: null });
     }
   }, [accessFlag]);
@@ -188,7 +189,7 @@ export default function SecurityOperationsCenter({ pathname: pathnameProp } = {}
     try {
       setIssues(await fetchOutstandingIssues());
     } catch (err) {
-      setIssuesError(err?.response?.data?.detail || "Could not load the outstanding issues.");
+      setIssuesError(err?.response?.data?.detail || tr("ui.could_not_load_the_outstanding_issues", "Could not load the outstanding issues."));
       setIssues(null);
     }
   }, []);

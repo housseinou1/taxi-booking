@@ -1,3 +1,4 @@
+import { tr } from "../i18nText";
 export const BICYCLE_COURIER_VEHICLE_TYPES = ["bicycle"];
 export const WALKING_COURIER_VEHICLE_TYPES = ["walking"];
 export const MOTOR_VEHICLE_COURIER_TYPES = ["motorcycle", "car"];
@@ -164,10 +165,10 @@ export function getCourierApprovalNotice(onboarding = {}) {
     return COURIER_PROFILE_UNDER_REVIEW_MESSAGE;
   }
   if (onboarding.driver_status === "rejected") {
-    return onboarding.message || "Your courier application was rejected.";
+    return onboarding.message || tr("ui.your_courier_application_was_rejected", "Your courier application was rejected.");
   }
   if (onboarding.courier_status === "suspended" || onboarding.is_suspended) {
-    return onboarding.suspension_reason || onboarding.message || "Your courier account is suspended.";
+    return onboarding.suspension_reason || onboarding.message || tr("ui.your_courier_account_is_suspended", "Your courier account is suspended.");
   }
   return onboarding.message || "";
 }

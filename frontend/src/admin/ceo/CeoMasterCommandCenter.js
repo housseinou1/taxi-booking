@@ -20,6 +20,7 @@ import {
 } from "./ceoMasterApi";
 import { EmptyState, Section } from "../../design-system/components";
 import "./CeoMasterCommandCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "overview", label: "Executive Overview", icon: "📊" },
@@ -159,7 +160,7 @@ export default function CeoMasterCommandCenter() {
 
   const handleFreeze = async (enabled) => {
     try {
-      const result = await postCeoFreeze({ enabled, reason: freezeReason || "CEO emergency freeze" });
+      const result = await postCeoFreeze({ enabled, reason: freezeReason || tr("ui.ceo_emergency_freeze", "CEO emergency freeze") });
       setMessage(`Platform freeze set to ${result.maintenance_mode}`);
       setFreezeReason("");
     } catch (err) {
@@ -294,7 +295,7 @@ export default function CeoMasterCommandCenter() {
 
         {/* Canonical Executive Metrics */}
         {isMetricsAvailable && (
-          <Section title={`Canonical Executive Metrics — ${metrics.period?.label || "Last 30 Days"}`}>
+          <Section title={`Canonical Executive Metrics — ${metrics.period?.label || tr("ui.last_30_days", "Last 30 Days")}`}>
             <p className="ceo-master-note">
               Authoritative platform figures. Drivers and couriers are counted separately and are
               never added together.

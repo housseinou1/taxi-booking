@@ -18,6 +18,7 @@ import { useOptionalPermissions } from "./permissions/PermissionContext";
 import { officialCityNamesForAccess, UNASSIGNED_CITY_VALUE } from "./city/officialCityOptions";
 import { moosylUiEnabled } from "../config/backendFeatureGates";
 import "./AdminPaymentCenter.css";
+import { tr } from "../i18nText";
 
 /**
  * Payment Management Center (/admin/payments).
@@ -83,7 +84,7 @@ function statusTone(status) {
 
 /** Human-readable label for a backend status key (e.g. awaiting_ceo -> Awaiting CEO). */
 function statusLabel(status) {
-  if (status === "awaiting_ceo") return "Awaiting CEO";
+  if (status === "awaiting_ceo") return tr("ui.awaiting_ceo", "Awaiting CEO");
   if (!status) return "Unknown";
   return String(status)
     .split("_")
@@ -548,7 +549,7 @@ export default function AdminPaymentDashboard() {
         <p className="payment-center__notice">
           <strong>Reconciliation:</strong>{" "}
           {oversight?.reconciliation?.note ||
-            "Reconciliation figures are computed from stored records only."}
+            tr("ui.reconciliation_figures_are_computed_from_stored_records_only", "Reconciliation figures are computed from stored records only.")}
           {oversight?.suspicious
             ? ` · Advisory review sampled ${oversight.suspicious.sampled} recent payments and flagged ${oversight.suspicious.flagged}.`
             : ""}

@@ -26,6 +26,7 @@ import {
 } from "./fleetUi";
 import "./fleetUi.css";
 import "./VehicleManagementCenter.css";
+import { tr } from "../../i18nText";
 
 /**
  * Vehicle Management (Fleet).
@@ -126,7 +127,7 @@ export default function VehicleManagementCenter() {
       setError(
         status === 403
           ? "You are not authorized to view the vehicle directory."
-          : err?.response?.data?.detail || err?.message || "Could not load the vehicle directory."
+          : err?.response?.data?.detail || err?.message || tr("ui.could_not_load_the_vehicle_directory", "Could not load the vehicle directory.")
       );
       setRows([]);
       setAlerts([]);
@@ -290,7 +291,7 @@ export default function VehicleManagementCenter() {
       window.URL.revokeObjectURL(url);
       setNotice("Exported the document expiration report (CSV).");
     } catch (err) {
-      setNotice(err?.response?.data?.detail || "Export failed.");
+      setNotice(err?.response?.data?.detail || tr("ui.export_failed", "Export failed."));
     }
   };
 

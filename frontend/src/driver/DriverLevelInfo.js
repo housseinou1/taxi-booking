@@ -4,6 +4,7 @@ import axios from "axios";
 import { API_URL } from "../apiConfig";
 import { useDriverContext } from "./context/DriverContext";
 import "./DriverLevelInfo.css";
+import { tr } from "../i18nText";
 import LevelBadge, {
   LevelProgressBar,
   DemotionWarning,
@@ -108,7 +109,7 @@ export default function DriverLevelInfo() {
       setLevelData(levelRes.data);
       setRequirements(reqRes.data);
     } catch (err) {
-      setError("Failed to load level information. Please try again.");
+      setError(tr("ui.failed_to_load_level_information_please_try_again", "Failed to load level information. Please try again."));
       console.error("Level info fetch error:", err);
     } finally {
       setLoading(false);
@@ -125,7 +126,7 @@ export default function DriverLevelInfo() {
       <div style={containerStyle}>
         <div style={loadingStyle}>
           <span style={loadingSpinnerStyle}>⏳</span>
-          <p style={loadingTextStyle}>Loading level info...</p>
+          <p style={loadingTextStyle}>{tr("ui.loading_level_info", "Loading level info...")}</p>
         </div>
       </div>
     );
@@ -137,9 +138,7 @@ export default function DriverLevelInfo() {
       <div style={containerStyle}>
         <div style={errorCardStyle}>
           <p style={errorTextStyle}>{error}</p>
-          <button style={retryButtonStyle} onClick={fetchLevelData}>
-            Retry
-          </button>
+          <button style={retryButtonStyle} onClick={fetchLevelData}>{tr("ui.retry", "Retry")}</button>
         </div>
       </div>
     );
@@ -173,10 +172,8 @@ export default function DriverLevelInfo() {
 
       {/* Page Header */}
       <div style={headerStyle}>
-        <h1 style={pageTitleStyle}>Driver Level</h1>
-        <p style={pageSubtitleStyle}>
-          Earn rewards and unlock benefits by maintaining great performance
-        </p>
+        <h1 style={pageTitleStyle}>{tr("driverMenu.level", "Driver Level")}</h1>
+        <p style={pageSubtitleStyle}>{tr("ui.earn_rewards_and_unlock_benefits_by_maintaining_great_perfor", "Earn rewards and unlock benefits by maintaining great performance")}</p>
       </div>
 
       {/* Demotion Warning */}
@@ -190,7 +187,7 @@ export default function DriverLevelInfo() {
       {/* Current Level Card */}
       <div style={currentLevelCardStyle}>
         <div style={currentLevelHeaderStyle}>
-          <span style={currentLevelLabelStyle}>Your Current Level</span>
+          <span style={currentLevelLabelStyle}>{tr("ui.your_current_level", "Your Current Level")}</span>
           <LevelBadge level={currentLevel} size="large" showIcon />
         </div>
 
@@ -212,22 +209,22 @@ export default function DriverLevelInfo() {
         {levelData && (
           <div className="dli-metrics-grid" style={metricsGridStyle}>
             <MetricItem
-              label="Rides"
+              label={tr("ui.rides", "Rides")}
               value={levelData.total_rides_completed ?? 0}
               target={nextLevel ? LEVEL_THRESHOLDS[nextLevel]?.rides : null}
             />
             <MetricItem
-              label="Rating"
+              label={tr("driverHome.rating", "Rating")}
               value={Number(levelData.average_rating || 0).toFixed(1)}
               target={nextLevel ? LEVEL_THRESHOLDS[nextLevel]?.rating : null}
             />
             <MetricItem
-              label="Acceptance"
+              label={tr("driverHome.acceptance", "Acceptance")}
               value={`${Number(levelData.acceptance_rate || 0).toFixed(0)}%`}
               target={nextLevel ? `${LEVEL_THRESHOLDS[nextLevel]?.acceptance}%` : null}
             />
             <MetricItem
-              label="Completion"
+              label={tr("driverHome.completion", "Completion")}
               value={`${Number(levelData.completion_rate || 0).toFixed(0)}%`}
               target={nextLevel ? `${LEVEL_THRESHOLDS[nextLevel]?.completion}%` : null}
             />
@@ -237,7 +234,7 @@ export default function DriverLevelInfo() {
 
       {/* All Levels - Benefits & Requirements */}
       <div style={sectionStyle}>
-        <h2 style={sectionTitleStyle}>Levels & Benefits</h2>
+        <h2 style={sectionTitleStyle}>{tr("ui.levels_benefits", "Levels & Benefits")}</h2>
         {LEVELS_ORDER.map((level) => (
           <LevelCard
             key={level}
@@ -283,7 +280,7 @@ function LevelCard({ level, isCurrent, isUnlocked }) {
         <div style={levelCardTitleRowStyle}>
           <LevelBadge level={level} size="medium" showIcon />
           {isCurrent && (
-            <span style={currentTagStyle}>Current</span>
+            <span style={currentTagStyle}>{tr("ui.current", "Current")}</span>
           )}
           {!isUnlocked && (
             <span style={lockedTagStyle}>🔒 Locked</span>
@@ -294,19 +291,19 @@ function LevelCard({ level, isCurrent, isUnlocked }) {
       {/* Requirements */}
       {level !== "bronze" && (
         <div style={requirementsSectionStyle}>
-          <span style={requirementsLabelStyle}>Requirements</span>
+          <span style={requirementsLabelStyle}>{tr("ui.requirements", "Requirements")}</span>
           <div className="dli-requirements-grid" style={requirementsGridStyle}>
-            <RequirementItem label="Rides" value={`${thresholds.rides}+`} />
-            <RequirementItem label="Rating" value={`${thresholds.rating}+`} />
-            <RequirementItem label="Acceptance" value={`${thresholds.acceptance}%+`} />
-            <RequirementItem label="Completion" value={`${thresholds.completion}%+`} />
+            <RequirementItem label={tr("ui.rides", "Rides")} value={`${thresholds.rides}+`} />
+            <RequirementItem label={tr("driverHome.rating", "Rating")} value={`${thresholds.rating}+`} />
+            <RequirementItem label={tr("driverHome.acceptance", "Acceptance")} value={`${thresholds.acceptance}%+`} />
+            <RequirementItem label={tr("driverHome.completion", "Completion")} value={`${thresholds.completion}%+`} />
           </div>
         </div>
       )}
 
       {/* Benefits */}
       <div style={benefitsSectionStyle}>
-        <span style={benefitsLabelStyle}>Benefits</span>
+        <span style={benefitsLabelStyle}>{tr("ui.benefits", "Benefits")}</span>
         <ul style={benefitsListStyle}>
           {benefits.map((benefit, idx) => (
             <li key={idx} style={benefitItemStyle}>

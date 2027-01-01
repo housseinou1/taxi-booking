@@ -16,6 +16,7 @@ import { sectionCopy } from "./deliverySectionCopy";
 import "./delivery-courier-profile.css";
 import "./delivery-courier-flow.css";
 import "./delivery-courier-sections.css";
+import { tr } from "../i18nText";
 
 const DOC_STATUS = {
   approved: { label: "Approved", icon: "✓", tone: "success" },
@@ -261,7 +262,7 @@ export default function DeliveryCourierProfileDashboard() {
               <label className="yds-field">
                 {copy.language}
                 <select value={(i18n.language || "en").slice(0, 2)} onChange={(event) => setLanguage(event.target.value)}>
-                  <option value="en">English</option>
+                  <option value="en">{tr("settings.english", "English")}</option>
                   <option value="fr">Français</option>
                   <option value="ar">العربية</option>
                 </select>

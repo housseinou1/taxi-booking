@@ -10,6 +10,7 @@ import {
   uploadCVFile,
 } from "./academyApi";
 import { EmptyState, SectionHead } from "../fleet/fleetUi";
+import { tr } from "../../i18nText";
 
 /**
  * CV & Resume Builder — CEO-approved workflow:
@@ -83,7 +84,7 @@ export default function CVBuilderPanel() {
       setFile(null);
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || "Upload failed — PDF or DOCX, max 5 MB.");
+      setError(err?.response?.data?.detail || tr("ui.upload_failed_pdf_or_docx_max_5_mb", "Upload failed — PDF or DOCX, max 5 MB."));
     } finally {
       setBusy("");
     }
@@ -120,7 +121,7 @@ export default function CVBuilderPanel() {
           `Reference ${payment.payment_reference}. The download unlocks automatically once the payment confirms.`
       );
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not initiate payment.");
+      setError(err?.response?.data?.detail || tr("ui.could_not_initiate_payment", "Could not initiate payment."));
     } finally {
       setBusy("");
     }
@@ -227,7 +228,7 @@ export default function CVBuilderPanel() {
                     <small>{cv.original_filename}</small>
                     <br />
                     <small>
-                      {cv.extracted_data?.name || "Name not detected"}
+                      {cv.extracted_data?.name || tr("ui.name_not_detected", "Name not detected")}
                       {Array.isArray(cv.extracted_data?.emails) && cv.extracted_data.emails[0]
                         ? ` · ${cv.extracted_data.emails[0]}`
                         : ""}

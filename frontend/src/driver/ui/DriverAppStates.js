@@ -1,5 +1,6 @@
 import React from "react";
 import { DRIVER_UI } from "./driverFoundation";
+import { tr } from "../../i18nText";
 
 const shellStyle = {
   display: "flex",
@@ -85,7 +86,7 @@ export function DriverLoadingState({
 }
 
 export function DriverEmptyState({
-  title = "Nothing here yet",
+  title = tr("ui.nothing_here_yet", "Nothing here yet"),
   message = "",
   actionLabel = "",
   onAction,
@@ -102,7 +103,7 @@ export function DriverEmptyState({
 }
 
 export function DriverErrorState({
-  title = "Something went wrong",
+  title = tr("ui.something_went_wrong", "Something went wrong"),
   message = "Please try again.",
   actionLabel = "Try again",
   onAction,
@@ -119,7 +120,7 @@ export function DriverErrorState({
 }
 
 export function DriverOfflineState({
-  title = "You are offline",
+  title = tr("ui.you_are_offline", "You are offline"),
   message = "Check your connection and try again.",
   actionLabel = "Retry",
   onAction,

@@ -16,6 +16,7 @@ import { CEO_CONTACT } from "./FounderCard";
 import { IconDownload } from "./WebsiteIcons";
 import "./website.css";
 import { applyWebsiteSeo } from "./websiteSeo";
+import { tr } from "../i18nText";
 
 const LOGIN_LINKS_MOBILE = [
   { key: "loginRider", href: "/login?next=%2Frider-dashboard" },
@@ -93,7 +94,7 @@ function SiteHeader({ t, lang, route, onNavigate, onLangChange, onCitySelect }) 
             </span>
           </a>
 
-          <nav className="ys-nav ys-nav--mr" aria-label="Main navigation" id="ys-mainnav">
+          <nav className="ys-nav ys-nav--mr" aria-label={tr("ui.main_navigation", "Main navigation")} id="ys-mainnav">
             <a
               href="#/home"
               data-route="home"
@@ -142,9 +143,9 @@ function SiteHeader({ t, lang, route, onNavigate, onLangChange, onCitySelect }) 
 
           <div className="ys-hdr-actions">
             <label className="ys-lang-select">
-              <span className="ys-visually-hidden">Language</span>
+              <span className="ys-visually-hidden">{tr("settings.language", "Language")}</span>
               <select
-                aria-label="Language"
+                aria-label={tr("settings.language", "Language")}
                 value={lang}
                 onChange={(e) => onLangChange(e.target.value)}
               >
@@ -169,7 +170,7 @@ function SiteHeader({ t, lang, route, onNavigate, onLangChange, onCitySelect }) 
               type="button"
               aria-expanded={open}
               aria-controls="ys-mmenu"
-              aria-label="Toggle menu"
+              aria-label={tr("ui.toggle_menu", "Toggle menu")}
               onClick={() => setOpen((v) => !v)}
             >
               <i />

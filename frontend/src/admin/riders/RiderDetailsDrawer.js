@@ -11,6 +11,7 @@ import {
   getRiderSupport,
 } from "./ridersApi";
 import SecureDocumentViewer from "../documents/SecureDocumentViewer";
+import { tr } from "../../i18nText";
 import {
   getAccountStatus,
   getCompletedRideCount,
@@ -131,7 +132,7 @@ export default function RiderDetailsDrawer({
         if (!cancelled) setHistory({ loading: false, error: null, data });
       })
       .catch((err) => {
-        if (!cancelled) setHistory({ loading: false, error: err.message || "Failed to load ride history.", data: null });
+        if (!cancelled) setHistory({ loading: false, error: err.message || tr("ui.failed_to_load_ride_history", "Failed to load ride history."), data: null });
       });
 
     return () => {
@@ -150,7 +151,7 @@ export default function RiderDetailsDrawer({
         if (!cancelled) setPayments({ loading: false, error: null, data });
       })
       .catch((err) => {
-        if (!cancelled) setPayments({ loading: false, error: err.message || "Failed to load payment history.", data: null });
+        if (!cancelled) setPayments({ loading: false, error: err.message || tr("ui.failed_to_load_payment_history", "Failed to load payment history."), data: null });
       });
 
     setActivity((prev) => ({ ...prev, loading: true, error: null }));
@@ -159,7 +160,7 @@ export default function RiderDetailsDrawer({
         if (!cancelled) setActivity({ loading: false, error: null, data });
       })
       .catch((err) => {
-        if (!cancelled) setActivity({ loading: false, error: err.message || "Failed to load activity.", data: null });
+        if (!cancelled) setActivity({ loading: false, error: err.message || tr("ui.failed_to_load_activity", "Failed to load activity."), data: null });
       });
 
     setAuditLogs((prev) => ({ ...prev, loading: true, error: null }));
@@ -168,7 +169,7 @@ export default function RiderDetailsDrawer({
         if (!cancelled) setAuditLogs({ loading: false, error: null, data });
       })
       .catch((err) => {
-        if (!cancelled) setAuditLogs({ loading: false, error: err.message || "Failed to load account activity.", data: null });
+        if (!cancelled) setAuditLogs({ loading: false, error: err.message || tr("ui.failed_to_load_account_activity", "Failed to load account activity."), data: null });
       });
 
     setSupport((prev) => ({ ...prev, loading: true, error: null }));
@@ -177,7 +178,7 @@ export default function RiderDetailsDrawer({
         if (!cancelled) setSupport({ loading: false, error: null, data });
       })
       .catch((err) => {
-        if (!cancelled) setSupport({ loading: false, error: err.message || "Failed to load support history.", data: null });
+        if (!cancelled) setSupport({ loading: false, error: err.message || tr("ui.failed_to_load_support_history", "Failed to load support history."), data: null });
       });
 
     return () => {
@@ -239,7 +240,7 @@ export default function RiderDetailsDrawer({
     } catch (err) {
       setDocumentState({
         loading: false,
-        error: err?.message || "Could not open the identity document.",
+        error: err?.message || tr("ui.could_not_open_the_identity_document", "Could not open the identity document."),
       });
     }
   };
@@ -258,7 +259,7 @@ export default function RiderDetailsDrawer({
     } catch (err) {
       setActionState({
         busy: false,
-        error: err?.message || "The action failed.",
+        error: err?.message || tr("ui.the_action_failed", "The action failed."),
         notice: null,
       });
     }
@@ -317,7 +318,7 @@ export default function RiderDetailsDrawer({
   );
 
   return (
-    <Drawer open={open} title={rider.full_name || rider.email || "Rider details"} onClose={onClose}>
+    <Drawer open={open} title={rider.full_name || rider.email || tr("ui.rider_details", "Rider details")} onClose={onClose}>
       <div ref={drawerRef} className="riders-detail-root" tabIndex={-1}>
         <div className="riders-detail__chips">
           <StatusChip label={`Verification: ${verification.label}`} tone={verification.tone} />

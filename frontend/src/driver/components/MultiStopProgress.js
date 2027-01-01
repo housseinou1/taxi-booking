@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { tr } from "../../i18nText";
 
 // ─── Yala Branding Colors ───────────────────────────────────────────────────
 const COLORS = {
@@ -93,11 +94,11 @@ export default function MultiStopProgress({ stops = [], rideStatus, onNavigateTo
   }
 
   return (
-    <div style={containerStyle} role="list" aria-label="Multi-stop ride progress">
+    <div style={containerStyle} role="list" aria-label={tr("ui.multi_stop_ride_progress", "Multi-stop ride progress")}>
       {/* Next Stop Navigation Prompt */}
       {rideStatus === "in_progress" && navigationDest && (
         <div style={navigationPromptStyle}>
-          <span style={navigationLabelStyle}>Next Stop:</span>
+          <span style={navigationLabelStyle}>{tr("ui.next_stop", "Next Stop:")}</span>
           <span style={navigationNameStyle}>{navigationDest.location_name}</span>
           {onNavigateToStop && (
             <button
@@ -114,8 +115,8 @@ export default function MultiStopProgress({ stops = [], rideStatus, onNavigateTo
       {/* All stops departed - heading to final destination */}
       {rideStatus === "in_progress" && !navigationDest && sortedStops.length > 0 && (
         <div style={navigationPromptStyle}>
-          <span style={navigationLabelStyle}>Heading to:</span>
-          <span style={navigationNameStyle}>Final Destination</span>
+          <span style={navigationLabelStyle}>{tr("ui.heading_to", "Heading to:")}</span>
+          <span style={navigationNameStyle}>{tr("ui.final_destination", "Final Destination")}</span>
         </div>
       )}
 

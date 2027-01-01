@@ -4,6 +4,7 @@ import axios from "axios";
 import { API_URL } from "../apiConfig";
 import { bindDriverTheme } from "./themeRefresh";
 import "./DriverAchievements.css";
+import { tr } from "../i18nText";
 
 function buildStyles(COLORS) {
   return {
@@ -192,13 +193,11 @@ export default function DriverAchievements() {
     >
       {!yalaUI && (
         <header style={styles.headerStyle}>
-          <h1 style={styles.titleStyle}>Achievements & Rewards</h1>
+          <h1 style={styles.titleStyle}>{tr("ui.achievements_rewards", "Achievements & Rewards")}</h1>
           <div style={styles.headerActionsStyle}>
-            <button style={styles.hallButtonStyle} onClick={() => (window.location.href = "/driver/hall-of-fame")}>
-              Hall of Fame
-            </button>
+            <button style={styles.hallButtonStyle} onClick={() => (window.location.href = "/driver/hall-of-fame")}>{tr("ui.hall_of_fame", "Hall of Fame")}</button>
             <div style={styles.pointsBadgeStyle}>
-              <span style={styles.pointsLabelStyle}>Reward Points</span>
+              <span style={styles.pointsLabelStyle}>{tr("ui.reward_points", "Reward Points")}</span>
               <span style={styles.pointsValueStyle}>{rewardPoints}</span>
             </div>
           </div>
@@ -207,11 +206,9 @@ export default function DriverAchievements() {
 
       {yalaUI && (
         <div style={{ ...styles.headerActionsStyle, marginBottom: 16, justifyContent: "space-between" }}>
-          <button style={styles.hallButtonStyle} onClick={() => (window.location.href = "/driver/hall-of-fame")}>
-            Hall of Fame
-          </button>
+          <button style={styles.hallButtonStyle} onClick={() => (window.location.href = "/driver/hall-of-fame")}>{tr("ui.hall_of_fame", "Hall of Fame")}</button>
           <div style={styles.pointsBadgeStyle}>
-            <span style={styles.pointsLabelStyle}>Reward Points</span>
+            <span style={styles.pointsLabelStyle}>{tr("ui.reward_points", "Reward Points")}</span>
             <span style={styles.pointsValueStyle}>{rewardPoints}</span>
           </div>
         </div>
@@ -221,11 +218,11 @@ export default function DriverAchievements() {
         <section style={{ marginBottom: 20, background: styles.cardStyle.background, borderRadius: 14, padding: 16, border: styles.cardStyle.border }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
             <div>
-              <div style={{ color: styles.pointsLabelStyle.color, fontSize: 11, fontWeight: 700, textTransform: "uppercase" }}>Current Level</div>
+              <div style={{ color: styles.pointsLabelStyle.color, fontSize: 11, fontWeight: 700, textTransform: "uppercase" }}>{tr("ui.current_level", "Current Level")}</div>
               <div style={{ color: styles.titleStyle.color, fontSize: 22, fontWeight: 900 }}>{dashboard.current_level}</div>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div style={{ color: styles.pointsLabelStyle.color, fontSize: 11 }}>Total Points</div>
+              <div style={{ color: styles.pointsLabelStyle.color, fontSize: 11 }}>{tr("ui.total_points", "Total Points")}</div>
               <div style={{ color: styles.pointsValueStyle.color, fontSize: 20, fontWeight: 900 }}>{dashboard.total_points}</div>
             </div>
           </div>
@@ -245,19 +242,19 @@ export default function DriverAchievements() {
               : "Maximum tier reached"}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, fontSize: 12 }}>
-            <div><strong>{dashboard.today_trips}</strong><br />Today trips</div>
-            <div><strong>{dashboard.weekly_trips}</strong><br />Week trips</div>
-            <div><strong>{dashboard.monthly_trips}</strong><br />Month trips</div>
-            <div><strong>{dashboard.today_earnings}</strong><br />Today MRU</div>
-            <div><strong>{dashboard.weekly_earnings}</strong><br />Week MRU</div>
-            <div><strong>{dashboard.monthly_earnings}</strong><br />Month MRU</div>
+            <div><strong>{dashboard.today_trips}</strong><br />{tr("ui.today_trips", "Today trips")}</div>
+            <div><strong>{dashboard.weekly_trips}</strong><br />{tr("ui.week_trips", "Week trips")}</div>
+            <div><strong>{dashboard.monthly_trips}</strong><br />{tr("ui.month_trips", "Month trips")}</div>
+            <div><strong>{dashboard.today_earnings}</strong><br />{tr("ui.today_mru", "Today MRU")}</div>
+            <div><strong>{dashboard.weekly_earnings}</strong><br />{tr("ui.week_mru", "Week MRU")}</div>
+            <div><strong>{dashboard.monthly_earnings}</strong><br />{tr("ui.month_mru", "Month MRU")}</div>
           </div>
         </section>
       )}
 
       {campaigns.length > 0 && (
         <section style={{ marginBottom: 20 }}>
-          <h2 style={{ ...styles.titleStyle, fontSize: 16, marginBottom: 10 }}>Incentive Campaigns</h2>
+          <h2 style={{ ...styles.titleStyle, fontSize: 16, marginBottom: 10 }}>{tr("ui.incentive_campaigns", "Incentive Campaigns")}</h2>
           {bonusSummary ? (
             <div style={{ color: styles.cardDateStyle.color, fontSize: 12, marginBottom: 8 }}>
               Pending {bonusSummary.pending_bonus} MRU · Paid {bonusSummary.paid_bonus} MRU
@@ -294,7 +291,7 @@ export default function DriverAchievements() {
 
       {challenges.length > 0 && (
         <section style={{ marginBottom: 20 }}>
-          <h2 style={{ ...styles.titleStyle, fontSize: 16, marginBottom: 10 }}>Weekly Challenges</h2>
+          <h2 style={{ ...styles.titleStyle, fontSize: 16, marginBottom: 10 }}>{tr("ui.weekly_challenges", "Weekly Challenges")}</h2>
           {challenges.map((c) => (
             <div key={c.id} style={{ ...styles.cardStyle, marginBottom: 8, textAlign: "left", padding: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -320,15 +317,15 @@ export default function DriverAchievements() {
         </section>
       )}
 
-      <h2 style={{ ...styles.titleStyle, fontSize: 16, marginBottom: 10 }}>Achievement Badges</h2>
+      <h2 style={{ ...styles.titleStyle, fontSize: 16, marginBottom: 10 }}>{tr("ui.achievement_badges", "Achievement Badges")}</h2>
 
       {loading ? (
-        <div style={styles.loadingStyle}>Loading achievements...</div>
+        <div style={styles.loadingStyle}>{tr("ui.loading_achievements", "Loading achievements...")}</div>
       ) : achievements.length === 0 ? (
         <div style={styles.emptyStyle}>
           <span style={styles.emptyIconStyle}>🏆</span>
-          <p style={styles.emptyTextStyle}>No achievements earned yet.</p>
-          <p style={styles.emptySubtextStyle}>Complete rides and maintain high ratings to unlock achievements.</p>
+          <p style={styles.emptyTextStyle}>{tr("ui.no_achievements_earned_yet", "No achievements earned yet.")}</p>
+          <p style={styles.emptySubtextStyle}>{tr("ui.complete_rides_and_maintain_high_ratings_to_unlock_achieveme", "Complete rides and maintain high ratings to unlock achievements.")}</p>
         </div>
       ) : (
         <div style={styles.gridStyle}>

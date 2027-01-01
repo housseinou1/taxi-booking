@@ -6,6 +6,7 @@ import "./delivery-uber.css";
 import "./delivery-premium-ui.css";
 import "./delivery-customer-dashboard.css";
 import "../rider/components/BottomSheet.css";
+import { tr } from "../i18nText";
 
 export default function DeliveryCustomerShell({
   children,
@@ -52,7 +53,7 @@ export default function DeliveryCustomerShell({
       <div className="delivery-uber__map-vignette delivery-uber__map-vignette--light" aria-hidden />
 
       <header className="delivery-dash__top">
-        <button type="button" className="delivery-dash__icon-btn" onClick={onMenu} aria-label="Menu">
+        <button type="button" className="delivery-dash__icon-btn" onClick={onMenu} aria-label={tr("ui.menu", "Menu")}>
           <span className="delivery-dash__menu-icon" aria-hidden />
         </button>
         <div className="delivery-dash__top-right">
@@ -61,7 +62,7 @@ export default function DeliveryCustomerShell({
               type="button"
               className="delivery-dash__icon-btn delivery-dash__icon-btn--notify"
               onClick={onNotification}
-              aria-label="Notifications"
+              aria-label={tr("settings.notifications", "Notifications")}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" strokeLinecap="round" strokeLinejoin="round" />
@@ -73,7 +74,7 @@ export default function DeliveryCustomerShell({
             type="button"
             className="delivery-dash__icon-btn delivery-dash__avatar"
             onClick={onProfile}
-            aria-label="Profile"
+            aria-label={tr("settings.profile", "Profile")}
           >
             {profileInitial}
           </button>
@@ -92,7 +93,7 @@ export default function DeliveryCustomerShell({
           type="button"
           className="delivery-dash__locate"
           onClick={onLocate}
-          aria-label="Current location"
+          aria-label={tr("riderHome.currentLocation", "Current location")}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
             <circle cx="12" cy="12" r="3" />

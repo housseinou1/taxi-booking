@@ -1,6 +1,7 @@
 import React from "react";
 
 import { HOME_DELIVERY_CATEGORIES, MORE_DELIVERY_CATEGORIES } from "../deliveryCustomerCategories";
+import { tr } from "../../i18nText";
 
 export default function DeliveryCustomerHome({ onSelectCategory }) {
   return (
@@ -8,9 +9,8 @@ export default function DeliveryCustomerHome({ onSelectCategory }) {
       {/* Hero banner */}
       <section className="delivery-home__hero">
         <div className="delivery-home__hero-content">
-          <span className="delivery-home__hero-badge">Yala Delivery</span>
-          <h1 className="delivery-home__hero-title">
-            What would you like<br />delivered?
+          <span className="delivery-home__hero-badge">{tr("ui.yala_delivery", "Yala Delivery")}</span>
+          <h1 className="delivery-home__hero-title">{tr("ui.what_would_you_like", "What would you like")}<br />delivered?
           </h1>
           <p className="delivery-home__hero-sub">
             Food, groceries, pharmacy, parcels — delivered to your door in minutes.
@@ -24,7 +24,7 @@ export default function DeliveryCustomerHome({ onSelectCategory }) {
       {/* Main categories */}
       <section className="delivery-home__section">
         <div className="delivery-home__section-head">
-          <h2>Delivery services</h2>
+          <h2>{tr("website.hf2", "Delivery services")}</h2>
           <span className="delivery-home__section-count">{HOME_DELIVERY_CATEGORIES.length} services</span>
         </div>
         <div className="delivery-home__grid">
@@ -47,7 +47,7 @@ export default function DeliveryCustomerHome({ onSelectCategory }) {
       {MORE_DELIVERY_CATEGORIES.length > 0 ? (
         <section className="delivery-home__section">
           <div className="delivery-home__section-head">
-            <h2>More services</h2>
+            <h2>{tr("ui.more_services", "More services")}</h2>
           </div>
           <div className="delivery-home__list">
             {MORE_DELIVERY_CATEGORIES.map((cat) => (
@@ -72,8 +72,8 @@ export default function DeliveryCustomerHome({ onSelectCategory }) {
       {/* Promo banner */}
       <section className="delivery-home__promo">
         <div className="delivery-home__promo-content">
-          <strong>Free delivery on your first order</strong>
-          <span>Use code YALA1 at checkout</span>
+          <strong>{tr("ui.free_delivery_on_your_first_order", "Free delivery on your first order")}</strong>
+          <span>{tr("ui.use_code_yala1_at_checkout", "Use code YALA1 at checkout")}</span>
         </div>
         <span className="delivery-home__promo-icon" aria-hidden>🎁</span>
       </section>

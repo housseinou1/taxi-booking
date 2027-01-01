@@ -31,6 +31,7 @@ import RouteTimeline, { buildBookingRoutePoints } from '../../components/RouteTi
 import { getNextPendingStop } from '../../driver/components/MultiStopProgress';
 import { setYalaTransactionActive } from '../../native/appUpdate';
 import './RiderHome.css';
+import { tr } from "../../i18nText";
 
 const ACTIVE_RIDE_STATUSES = new Set([
   'requested',
@@ -65,10 +66,8 @@ function RouteSummary({ pickup, destination, stops, onEdit, onAddStop, canAddSto
   return (
     <div className="rider-home__route-summary">
       <div className="rider-home__route-summary-header">
-        <span>Your route</span>
-        <button type="button" className="rider-home__route-edit" onClick={onEdit}>
-          Edit
-        </button>
+        <span>{tr("ui.your_route", "Your route")}</span>
+        <button type="button" className="rider-home__route-edit" onClick={onEdit}>{tr("broadcast.edit", "Edit")}</button>
       </div>
       <RouteTimeline points={routePoints} compact />
       {canAddStop && onAddStop && (
@@ -964,27 +963,21 @@ function RiderHome() {
             </div>
             <button className="rider-home__lyft-search-card" type="button" onClick={handleDestinationFocus}>
               <span aria-hidden="true">⌕</span>
-              <strong>Search destination</strong>
+              <strong>{tr("ui.search_destination", "Search destination")}</strong>
             </button>
             <div className="rider-home__shortcuts">
               <button type="button" className="rider-home__shortcut" onClick={() => handleNavigate('/saved-places')}>
-                <span className="rider-home__shortcut-icon" aria-hidden="true">⌂</span>
-                Saved
-              </button>
+                <span className="rider-home__shortcut-icon" aria-hidden="true">⌂</span>{tr("geo.saved", "Saved")}</button>
               <button type="button" className="rider-home__shortcut" onClick={() => handleNavigate('/rider-history')}>
-                <span className="rider-home__shortcut-icon" aria-hidden="true">🕐</span>
-                Trips
-              </button>
+                <span className="rider-home__shortcut-icon" aria-hidden="true">🕐</span>{tr("driverHome.trips", "Trips")}</button>
               <button type="button" className="rider-home__shortcut" onClick={() => handleNavigate('/rider-profile')}>
-                <span className="rider-home__shortcut-icon" aria-hidden="true">👤</span>
-                Profile
-              </button>
+                <span className="rider-home__shortcut-icon" aria-hidden="true">👤</span>{tr("settings.profile", "Profile")}</button>
             </div>
             <ServiceHub onNavigate={handleNavigate} />
             <div className="rider-home__saved">
               <div>
-                <span>Saved places</span>
-                <button type="button" onClick={() => handleNavigate('/saved-places')}>See all</button>
+                <span>{tr("riderDashboard.savedPlaces", "Saved places")}</span>
+                <button type="button" onClick={() => handleNavigate('/saved-places')}>{tr("ui.see_all", "See all")}</button>
               </div>
               <div className="rider-home__saved-grid">
                 {savedPlaces.slice(0, 2).map((place) => (
@@ -1235,9 +1228,7 @@ function RiderHome() {
             fontWeight: 700,
             boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
           }}
-        >
-          Updated Yala Ride terms require your acceptance before you can request a ride.
-        </div>
+        >{tr("ui.updated_yala_ride_terms_require_your_acceptance_before_you_c", "Updated Yala Ride terms require your acceptance before you can request a ride.")}</div>
       ) : null}
       {rideStatusMessage ? (
         <div className="rider-home__status-toast" role="status" aria-live="polite">
@@ -1258,7 +1249,7 @@ function RiderHome() {
       {bookingStep === 'idle' && (
         <>
           <header className="rider-home__top-bar">
-            <button className="rider-home__menu-btn" type="button" onClick={() => setShowMenu(true)} aria-label="Open rider menu">
+            <button className="rider-home__menu-btn" type="button" onClick={() => setShowMenu(true)} aria-label={tr("ui.open_rider_menu", "Open rider menu")}>
               <span className="rider-home__menu-icon" aria-hidden="true" />
             </button>
           </header>

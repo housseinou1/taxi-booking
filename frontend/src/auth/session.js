@@ -2,6 +2,7 @@ import { axiosWithApiFallback } from "../apiFallback";
 import { getAppType } from "../native/platform";
 import { getToken, removeToken, setToken } from "../native/storage";
 import { getUserRole } from "./roleRouting";
+import { tr } from "../i18nText";
 
 const SESSION_KEYS = [
   "access",
@@ -190,7 +191,7 @@ export async function refreshAccessToken({
     if (clearOnFailure) {
       clearAuthSession();
     }
-    throw new Error("missing_refresh_token");
+    throw new Error(tr("ui.missing_refresh_token", "missing_refresh_token"));
   }
 
   const refresh = localStorage.getItem("refresh");
@@ -247,7 +248,7 @@ export async function fetchAuthenticatedUser(
 ) {
   const token = accessToken || localStorage.getItem("access");
   if (!token) {
-    throw new Error("missing_access_token");
+    throw new Error(tr("ui.missing_access_token", "missing_access_token"));
   }
 
   const requestConfig =

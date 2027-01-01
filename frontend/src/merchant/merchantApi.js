@@ -1,5 +1,6 @@
 import { API_URL } from "../apiConfig";
 import { authHeaders } from "../delivery/DeliveryShared";
+import { tr } from "../i18nText";
 
 const BASE = `${API_URL}/merchants`;
 
@@ -14,7 +15,7 @@ async function merchantRequest(path, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const details = Object.values(data).flat().join(" ");
-    throw new Error(data.error || data.detail || details || "Request failed.");
+    throw new Error(data.error || data.detail || details || tr("ui.request_failed", "Request failed."));
   }
   return data;
 }

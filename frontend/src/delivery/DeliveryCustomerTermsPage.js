@@ -2,6 +2,7 @@ import React from "react";
 
 import { CUSTOMER_TERMS_SECTIONS, CUSTOMER_TERMS_VERSION } from "./deliveryCustomerTermsContent";
 import "./DeliveryCustomerTermsPage.css";
+import { tr } from "../i18nText";
 
 const SESSION_KEY = "yala_delivery_customer_terms_read";
 
@@ -43,16 +44,16 @@ export default function DeliveryCustomerTermsPage({ showAcceptButton = false, on
   return (
     <div className="delivery-customer-terms-page">
       <header className="delivery-customer-terms-page__header">
-        <button type="button" className="delivery-customer-terms-page__back" onClick={handleBack} aria-label="Back">
+        <button type="button" className="delivery-customer-terms-page__back" onClick={handleBack} aria-label={tr("common.back", "Back")}>
           ←
         </button>
-        <h1>Delivery Terms</h1>
+        <h1>{tr("ui.delivery_terms", "Delivery Terms")}</h1>
         <span />
       </header>
 
       <div className="delivery-customer-terms-page__hero">
-        <small>Yala Delivery</small>
-        <h2>Customer Delivery Terms</h2>
+        <small>{tr("ui.yala_delivery", "Yala Delivery")}</small>
+        <h2>{tr("ui.customer_delivery_terms", "Customer Delivery Terms")}</h2>
         <p>Please read all sections carefully. Version {CUSTOMER_TERMS_VERSION}.</p>
       </div>
 

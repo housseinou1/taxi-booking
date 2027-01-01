@@ -1,6 +1,7 @@
 import React from "react";
+import { tr } from "../../i18nText";
 
-export default function DeliveryChatFab({ onClick, unread = 0, label = "Message" }) {
+export default function DeliveryChatFab({ onClick, unread = 0, label = tr("correspondence.emailMessage", "Message") }) {
   return (
     <button
       type="button"

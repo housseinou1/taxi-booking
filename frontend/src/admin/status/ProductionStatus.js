@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { API_URL } from "../../apiConfig";
 import authenticatedApi from "../../auth/authenticatedApi";
+import { tr } from "../../i18nText";
 
 const CHECK_LABELS = {
   api: "API",
@@ -50,7 +51,7 @@ export default function ProductionStatus() {
       const response = await authenticatedApi.get(`${API_URL}/api/health/status/`);
       setData(response.data);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load status");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_status", "Failed to load status"));
     } finally {
       setLoading(false);
     }

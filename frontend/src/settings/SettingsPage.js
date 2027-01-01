@@ -4,6 +4,7 @@ import { languageOptions, normalizeLanguageCode } from "../i18n";
 import { MARKET } from "../marketConfig";
 import LegalCenter from "../legal/LegalCenter";
 import TrustedContactsSection from "../safety/TrustedContactsSection";
+import { tr } from "../i18nText";
 
 const LOGO_SRC = "/yala-logo.png";
 
@@ -169,7 +170,7 @@ function SettingsPage({ onLogout, riderMode = false }) {
               <button
                 className={`settings-toggle ${notificationsEnabled ? "on" : ""}`}
                 onClick={toggleNotifications}
-                aria-label="Toggle notifications"
+                aria-label={tr("ui.toggle_notifications", "Toggle notifications")}
               >
                 <span />
               </button>

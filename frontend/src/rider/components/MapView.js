@@ -10,6 +10,7 @@ import {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./MapView.css";
+import { tr } from "../../i18nText";
 
 /**
  * Creates a Leaflet DivIcon for a given marker type.
@@ -149,7 +150,7 @@ function MapView({
         attributionControl={true}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">${tr("ui.openstreetmap", "OpenStreetMap")}</a> contributors`}
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 

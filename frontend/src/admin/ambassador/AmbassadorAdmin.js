@@ -16,6 +16,7 @@ import {
 import { formatMoneyOrDash } from "../components/library/utils/formatters";
 
 import "./AmbassadorAdmin.css";
+import { tr } from "../../i18nText";
 
 const CATEGORY_ORDER = ["driver", "rider", "courier"];
 const CATEGORY_LABELS = { driver: "Driver", rider: "Rider", courier: "Delivery" };
@@ -119,7 +120,7 @@ export default function AmbassadorAdmin() {
       setWithdrawals(asList(withdrawalResponse.data));
       setCityFinance(financeResult?.data || null);
     } catch (requestError) {
-      setError(requestError?.response?.data?.detail || "Ambassador management could not be loaded.");
+      setError(requestError?.response?.data?.detail || tr("ui.ambassador_management_could_not_be_loaded", "Ambassador management could not be loaded."));
     } finally {
       setLoading(false);
     }
@@ -252,7 +253,7 @@ export default function AmbassadorAdmin() {
       closeDialog();
       await load();
     } catch (requestError) {
-      setError(requestError?.response?.data?.detail || "The ambassador action could not be completed.");
+      setError(requestError?.response?.data?.detail || tr("ui.the_ambassador_action_could_not_be_completed", "The ambassador action could not be completed."));
     } finally {
       setBusy(false);
     }
@@ -284,7 +285,7 @@ export default function AmbassadorAdmin() {
       return;
     }
     if (dialog.kind === "withdrawal") {
-      const body = dialog.action === "reject" ? { reason: reason.trim() || "Rejected by finance" } : {};
+      const body = dialog.action === "reject" ? { reason: reason.trim() || tr("ui.rejected_by_finance", "Rejected by finance") } : {};
       runAction(() => authenticatedApi.post(`${API_URL}/ambassadors/admin/withdrawals/${dialog.id}/${dialog.action}/`, body));
     }
   };
@@ -301,7 +302,7 @@ export default function AmbassadorAdmin() {
       link.click();
       window.URL.revokeObjectURL(url);
     } catch (requestError) {
-      setError(requestError?.response?.data?.detail || "The financial report could not be exported.");
+      setError(requestError?.response?.data?.detail || tr("ui.the_financial_report_could_not_be_exported", "The financial report could not be exported."));
     } finally {
       setBusy(false);
     }

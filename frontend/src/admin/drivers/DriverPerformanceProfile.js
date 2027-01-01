@@ -23,6 +23,7 @@ import {
   isEmptySeries,
 } from "./driverPerformanceCharts";
 import "./driverPerformance.css";
+import { tr } from "../../i18nText";
 
 /**
  * Individual driver performance profile.
@@ -59,7 +60,7 @@ export default function DriverPerformanceProfile({ row, onClose }) {
       const data = await getDriverEarnings(driverId);
       setEarnings({ state: "done", data, error: "" });
     } catch (error) {
-      setEarnings({ state: "error", data: null, error: error?.message || "Could not load earnings." });
+      setEarnings({ state: "error", data: null, error: error?.message || tr("ui.could_not_load_earnings", "Could not load earnings.") });
     }
   }, [driverId]);
 
@@ -77,7 +78,7 @@ export default function DriverPerformanceProfile({ row, onClose }) {
         setHistory({
           state: "error",
           data: null,
-          error: error?.message || "Could not load ride history.",
+          error: error?.message || tr("riderHistory.errors.load", "Could not load ride history."),
         });
       }
     },

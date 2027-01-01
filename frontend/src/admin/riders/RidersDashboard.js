@@ -5,6 +5,7 @@ import { apiRequest } from "../../delivery/DeliveryShared";
 import { AlertBanner, KPICard, StatusChip, formatTimestamp } from "../components/library";
 import { getVerification } from "./ridersSelectors";
 import "../components/library/adminDashboardViews.css";
+import { tr } from "../../i18nText";
 
 /**
  * Riders Dashboard — the dedicated rider overview.
@@ -67,7 +68,7 @@ export default function RidersDashboard() {
       setPayload(await fetchAllRiders());
     } catch (err) {
       setPayload(null);
-      setError(err?.message || "Unable to load the riders dashboard.");
+      setError(err?.message || tr("ui.unable_to_load_the_riders_dashboard", "Unable to load the riders dashboard."));
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 
 import { getDocumentDisplayStatus, validateDeliveryDocumentFile } from "../deliveryDocumentReview";
+import { tr } from "../../i18nText";
 
 const STATUS_LABELS = {
   approved: "Approved",
@@ -68,7 +69,7 @@ export default function DeliveryCourierOnboardingDocCard({
       ) : null}
 
       {isUploading ? (
-        <div className="delivery-courier-doc-card__progress" aria-label="Upload progress">
+        <div className="delivery-courier-doc-card__progress" aria-label={tr("ui.upload_progress", "Upload progress")}>
           <div
             className="delivery-courier-doc-card__progress-bar"
             style={{ width: `${Math.max(uploadProgress, 8)}%` }}

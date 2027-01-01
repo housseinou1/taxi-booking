@@ -33,6 +33,7 @@ import {
   updateStaffUser,
 } from "./systemAdminApi";
 import "../finance/FinanceDashboard.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "health", label: "Platform Health" },
@@ -89,7 +90,7 @@ export default function SystemAdminDashboard() {
       setLoadMs(Math.round(performance.now() - started));
       setLastRefresh(new Date());
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load system admin");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_system_admin", "Failed to load system admin"));
     } finally {
       setLoading(false);
     }
@@ -697,7 +698,7 @@ export default function SystemAdminDashboard() {
 
       <ConfirmationDialog
         open={Boolean(confirm)}
-        title={confirm?.label || "Confirm administrative action"}
+        title={confirm?.label || tr("ui.confirm_administrative_action", "Confirm administrative action")}
         message="This action is audited. Critical settings require a second approver."
         confirmLabel="Confirm"
         onCancel={() => setConfirm(null)}

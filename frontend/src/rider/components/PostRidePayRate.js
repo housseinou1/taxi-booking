@@ -12,6 +12,7 @@ import { hasPaymentAttempt, submitRidePayment } from "../../payments/ridePayment
 import { describePaymentStatus } from "../../payments/paymentStatus";
 import { readStoredPaymentMethod, storePaymentMethod } from "../utils/paymentMethods";
 import "./PostRidePayRate.css";
+import { tr } from "../../i18nText";
 
 
 const COMPLIMENT_OPTIONS = [
@@ -79,7 +80,7 @@ export default function PostRidePayRate({ ride, onDone }) {
   const vehicleLabel =
     [ride?.vehicle_make, ride?.vehicle_model].filter(Boolean).join(" ") ||
     ride?.vehicle ||
-    "Yala ride";
+    tr("ui.yala_ride", "Yala ride");
   // `destination` may arrive as a display string or as a { label, position }
   // location object. Rendering the object directly throws
   // "Objects are not valid as a React child" and blanks the pay-and-rate screen.
@@ -89,7 +90,7 @@ export default function PostRidePayRate({ ride, onDone }) {
       ? destinationLocation
       : destinationLocation?.label) ||
     ride?.destination_address ||
-    "Your destination";
+    tr("ui.your_destination", "Your destination");
 
   useEffect(() => {
     const loadPayment = async () => {
@@ -113,7 +114,7 @@ export default function PostRidePayRate({ ride, onDone }) {
     });
     storePaymentMethod(selectedMethod);
     setPayment(result.payment);
-    setNotice(result.message || "Payment request submitted.");
+    setNotice(result.message || tr("ui.payment_request_submitted", "Payment request submitted."));
   };
 
   const handleSubmit = async () => {
@@ -125,7 +126,7 @@ export default function PostRidePayRate({ ride, onDone }) {
         if (!selectedMethod) {
           // Incomplete selection (Mobile Money chosen but no provider yet): never
           // submit a payment without a concrete provider.
-          setNotice("Choose a payment method before paying.");
+          setNotice(tr("ui.choose_a_payment_method_before_paying", "Choose a payment method before paying."));
           setSubmitting(false);
           return;
         }
@@ -156,7 +157,7 @@ export default function PostRidePayRate({ ride, onDone }) {
       setNotice(
         error.response?.data?.detail ||
           error.response?.data?.error ||
-          "Could not finish your trip review."
+          tr("ui.could_not_finish_your_trip_review", "Could not finish your trip review.")
       );
     } finally {
       setSubmitting(false);
@@ -174,8 +175,8 @@ export default function PostRidePayRate({ ride, onDone }) {
   return (
     <div className="post-ride">
       <section className="post-ride__hero">
-        <p className="post-ride__eyebrow">Trip complete</p>
-        <h2>How was your trip?</h2>
+        <p className="post-ride__eyebrow">{tr("riderDashboard.status.completed", "Trip complete")}</p>
+        <h2>{tr("ui.how_was_your_trip", "How was your trip?")}</h2>
         <p className="post-ride__destination">{destination}</p>
       </section>
 
@@ -193,7 +194,7 @@ export default function PostRidePayRate({ ride, onDone }) {
         </div>
       </section>
 
-      <section className="post-ride__rating" aria-label="Rate your driver">
+      <section className="post-ride__rating" aria-label={tr("ui.rate_your_driver", "Rate your driver")}>
         <div className="post-ride__stars">
           {[1, 2, 3, 4, 5].map((star) => (
             <button
@@ -229,7 +230,7 @@ export default function PostRidePayRate({ ride, onDone }) {
 
       <section className="post-ride__fare-card">
         <div className="post-ride__fare-row">
-          <span>Ride fare</span>
+          <span>{tr("ui.ride_fare", "Ride fare")}</span>
           <strong>{formatMoney(fare)}</strong>
         </div>
         <div className="post-ride__fare-row">
@@ -237,7 +238,7 @@ export default function PostRidePayRate({ ride, onDone }) {
           <strong>{formatMoney(tipAmount)}</strong>
         </div>
         <div className="post-ride__fare-total">
-          <span>Total</span>
+          <span>{tr("riderPayments.total", "Total")}</span>
           <strong>{formatMoney(totalAmount)}</strong>
         </div>
       </section>
@@ -245,7 +246,7 @@ export default function PostRidePayRate({ ride, onDone }) {
       {!hasAttempt && (
         <>
           <section className="post-ride__tips">
-            <p>Add a tip</p>
+            <p>{tr("ui.add_a_tip", "Add a tip")}</p>
             <div className="post-ride__tip-grid">
               {TIP_OPTIONS.map((percent) => (
                 <button
@@ -294,15 +295,13 @@ export default function PostRidePayRate({ ride, onDone }) {
           className="post-ride__review"
           value={review}
           onChange={(event) => setReview(event.target.value)}
-          placeholder="Add an optional comment..."
+          placeholder={tr("ui.add_an_optional_comment", "Add an optional comment...")}
           rows={3}
         />
       )}
 
       {ratingSubmitted ? (
-        <button type="button" className="post-ride__primary" onClick={handleSkipHome}>
-          Back to home
-        </button>
+        <button type="button" className="post-ride__primary" onClick={handleSkipHome}>{tr("shell.backHome", "Back to home")}</button>
       ) : (
         <button
           type="button"
@@ -315,9 +314,7 @@ export default function PostRidePayRate({ ride, onDone }) {
       )}
 
       {!ratingSubmitted && (
-        <button type="button" className="post-ride__secondary" onClick={handleSkipHome}>
-          Skip for now
-        </button>
+        <button type="button" className="post-ride__secondary" onClick={handleSkipHome}>{tr("ui.skip_for_now", "Skip for now")}</button>
       )}
     </div>
   );

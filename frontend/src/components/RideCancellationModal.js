@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { MARKET } from "../marketConfig";
 import "./RideCancellationModal.css";
+import { tr } from "../i18nText";
 
 export const RIDER_CANCELLATION_REASONS = [
   "Rider not available",
@@ -139,7 +140,7 @@ export default function RideCancellationModal({
 
     if (role === "rider") {
       if (!hasAssignedDriver) {
-        return "No cancellation fee applies before a driver accepts.";
+        return tr("ui.no_cancellation_fee_applies_before_a_driver_accepts", "No cancellation fee applies before a driver accepts.");
       }
       if (ride?.status === "accepted" || ride?.status === "driver_arriving") {
         return `A ${enRouteFee} MRU cancellation fee will apply.`;
@@ -160,11 +161,11 @@ export default function RideCancellationModal({
         );
       }
       if (selectedNoShow) {
-        return "Rider no-show unlocks after Arrived, the max wait timer, and while you are near pickup.";
+        return tr("riderDashboard.driverCancel.feeLocked", "Rider no-show unlocks after Arrived, the max wait timer, and while you are near pickup.");
       }
-      return "A 150 MRU driver cancellation penalty may apply. Your performance score may also be reduced.";
+      return tr("riderDashboard.driverCancel.feeStandard", "A 150 MRU driver cancellation penalty may apply. Your performance score may also be reduced.");
     }
-    return "No cancellation fee applies before a driver accepts.";
+    return tr("ui.no_cancellation_fee_applies_before_a_driver_accepts", "No cancellation fee applies before a driver accepts.");
   }, [role, ride?.driver, ride?.driver_name, ride?.status, selectedNoShow, noShowGate]);
 
   useEffect(() => {

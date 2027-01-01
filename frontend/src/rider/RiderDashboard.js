@@ -14,6 +14,8 @@ import {
   sendRideUpdate,
 } from "../socket";
 import riderApi from "./services/authenticatedApi";
+import i18n from "i18next";
+import { tr } from "../i18nText";
 import {
   languageOptions,
   normalizeLanguageCode,
@@ -953,7 +955,7 @@ export default function RiderDashboard() {
       const cancelError =
         error.response?.data?.detail ||
         error.response?.data?.error ||
-        "Could not cancel ride";
+        tr("ui.could_not_cancel_ride", "Could not cancel ride");
 
       setLastCancellation({
         tone: "error",
@@ -1118,10 +1120,10 @@ export default function RiderDashboard() {
             type="button"
             onClick={() => setShowAccountPanel((current) => !current)}
             style={roundButtonStyle}
-            aria-label="Account"
+            aria-label={tr("settings.account", "Account")}
           >
             {riderIdentity.profile_picture ? (
-              <img src={riderIdentity.profile_picture} alt="Rider" style={accountPhotoStyle} />
+              <img src={riderIdentity.profile_picture} alt={tr("common.rider", "Rider")} style={accountPhotoStyle} />
             ) : (
               "!"
             )}
@@ -1160,7 +1162,7 @@ export default function RiderDashboard() {
               ...roundButtonStyle,
               ...sosButtonStyle,
             }}
-            aria-label="Emergency SOS"
+            aria-label={tr("ui.emergency_sos", "Emergency SOS")}
           >
             SOS
           </button>
@@ -1172,7 +1174,7 @@ export default function RiderDashboard() {
               ...roundButtonStyle,
               opacity: currentRide ? 1 : 0.45,
             }}
-            aria-label="Share trip"
+            aria-label={tr("safetyPanel.shareTrip", "Share trip")}
           >
             ↗
           </button>
@@ -1231,7 +1233,7 @@ export default function RiderDashboard() {
 
         {/* PIN section moved inside Active Ride Container (Task 4) - only shows for driver_arriving/driver_arrived */}
 
-        <nav style={quickLinksStyle} aria-label="Rider shortcuts">
+        <nav style={quickLinksStyle} aria-label={tr("ui.rider_shortcuts", "Rider shortcuts")}>
           {riderQuickLinks.map((item) => (
             <button
               key={item.key}
@@ -1251,7 +1253,7 @@ export default function RiderDashboard() {
           <form onSubmit={saveRiderIdentity} style={accountPanelStyle}>
             {/* Yala Rider Logo */}
             <div style={{ textAlign: "center", marginBottom: 12 }}>
-              <img src={logoSrc} alt="Yala" style={{ width: 64, height: 64, borderRadius: "50%", boxShadow: "0 4px 16px rgba(109,40,217,0.25)" }} />
+              <img src={logoSrc} alt={tr("common.brand", "Yala")} style={{ width: 64, height: 64, borderRadius: "50%", boxShadow: "0 4px 16px rgba(109,40,217,0.25)" }} />
               <div style={{ color: RIDER_PURPLE, fontWeight: 900, fontSize: 16, marginTop: 6 }}>{t("riderDashboard.brand")}</div>
               <div style={{ color: "#9ca3af", fontSize: 11, fontWeight: 700 }}>{t("riderDashboard.tagline")}</div>
             </div>
@@ -1261,7 +1263,7 @@ export default function RiderDashboard() {
             </div>
             <div style={photoStatusStyle}>
               {riderIdentity.profile_picture ? (
-                <img src={riderIdentity.profile_picture} alt="Rider" style={profilePreviewStyle} />
+                <img src={riderIdentity.profile_picture} alt={tr("common.rider", "Rider")} style={profilePreviewStyle} />
               ) : (
                 <div style={profileFallbackStyle}>R</div>
               )}
@@ -1379,7 +1381,7 @@ export default function RiderDashboard() {
             {/* Pickup PIN Section - Task 4 */}
             {(currentRide.status === 'driver_arriving' || currentRide.status === 'driver_arrived') && currentRide.pickup_pin && (
               <section className="sx-pickup-pin-section" style={pinSectionStyle}>
-                <span style={pinLabelStyle}>Your Pickup PIN</span>
+                <span style={pinLabelStyle}>{tr("ui.your_pickup_pin", "Your Pickup PIN")}</span>
                 <div style={pinDigitRowStyle}>
                   {String(currentRide.pickup_pin).split('').map((digit, index) => (
                     <div key={index} style={pinDigitBoxStyle}>
@@ -1387,7 +1389,7 @@ export default function RiderDashboard() {
                     </div>
                   ))}
                 </div>
-                <span style={pinInstructionStyle}>Share this PIN with your driver at pickup</span>
+                <span style={pinInstructionStyle}>{tr("ui.share_this_pin_with_your_driver_at_pickup", "Share this PIN with your driver at pickup")}</span>
               </section>
             )}
 
@@ -1423,7 +1425,7 @@ export default function RiderDashboard() {
                 {/* Top row: Photo + Info stack */}
                 <div style={driverCardTopRowStyle}>
                   {getDriverPhoto(currentRide) ? (
-                    <img src={getDriverPhoto(currentRide)} alt="Driver" style={driverPhotoStyle} />
+                    <img src={getDriverPhoto(currentRide)} alt={tr("common.driver", "Driver")} style={driverPhotoStyle} />
                   ) : (
                     <div style={driverFallbackStyle}>
                       {(currentRide.driver_name || "D").slice(0, 1).toUpperCase()}
@@ -1536,7 +1538,7 @@ export default function RiderDashboard() {
             )}
 
             {/* Status Timeline */}
-            <section className="sx-status-timeline" aria-label="Live ride status">
+            <section className="sx-status-timeline" aria-label={tr("ui.live_ride_status", "Live ride status")}>
               {rideStatusSteps.map((step, index) => {
                 const isDone = index < statusStepIndex;
                 const isActive = index === statusStepIndex;
@@ -1650,7 +1652,7 @@ export default function RiderDashboard() {
             value={city}
             onChange={(event) => setCity(event.target.value)}
             style={citySelectStyle}
-            aria-label="City"
+            aria-label={tr("savedPlaces.city", "City")}
           >
             {WILAYA_CAPITAL_CITIES.map((label) => (
               <option key={label} value={label}>
@@ -1699,7 +1701,7 @@ export default function RiderDashboard() {
                 </div>
               ))}
               <LocationInput
-                label="Drop-off"
+                label={tr("savedPlaces.dropoff", "Drop-off")}
                 value={destination}
                 city={city}
                 savedPlaces={savedPlaces}
@@ -1708,7 +1710,7 @@ export default function RiderDashboard() {
             </div>
           </div>
 
-          <div style={savedPlacesStyle} aria-label="Saved places">
+          <div style={savedPlacesStyle} aria-label={tr("riderDashboard.savedPlaces", "Saved places")}>
             {savedPlaces.map((place) => (
               <button
                 key={place.key}
@@ -1744,7 +1746,7 @@ export default function RiderDashboard() {
           {(!destination || destination === pickup || distance <= 0) ? (
             <div style={fareHintStyle}>
               <span style={fareHintIcon}>📍</span>
-              <p style={fareHintText}>{t("riderDashboard.selectDestinationForFare") || "Select your destination to see fare estimates."}</p>
+              <p style={fareHintText}>{t("riderDashboard.selectDestinationForFare") || tr("ui.select_your_destination_to_see_fare_estimates", "Select your destination to see fare estimates.")}</p>
             </div>
           ) : (
             <>
@@ -1797,9 +1799,7 @@ export default function RiderDashboard() {
               type="button"
               onClick={() => setShowPaymentPicker(!showPaymentPicker)}
               style={paymentSelectorChangeStyle}
-            >
-              Change
-            </button>
+            >{tr("ui.change", "Change")}</button>
           </div>
         )}
         {showPaymentPicker && !currentRide && (
@@ -1869,7 +1869,7 @@ export default function RiderDashboard() {
 
       {cancelModalOpen && (
         <div style={modalBackdropStyle} role="presentation">
-          <section style={modalCardStyle} role="dialog" aria-modal="true" aria-label="Cancel ride">
+          <section style={modalCardStyle} role="dialog" aria-modal="true" aria-label={tr("riderDashboard.cancelRide", "Cancel ride")}>
             <span style={tinyLabelStyle}>{t("riderDashboard.cancelRide")}</span>
             <h2 style={modalTitleStyle}>{t("riderDashboard.cancel.title")}</h2>
             <p style={modalTextStyle}>

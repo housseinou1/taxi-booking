@@ -6,6 +6,7 @@ import {
   updateRiderIdentity,
 } from "./utils/riderProfileSettingsApi";
 import "./RiderProfileEditPage.css";
+import { tr } from "../i18nText";
 
 const emptyForm = {
   first_name: "",
@@ -49,7 +50,7 @@ export default function RiderProfileEditPage() {
         setProfilePhoto(profile.profile_picture || "");
       })
       .catch((requestError) => {
-        setError(requestError.response?.data?.error || "We could not load your profile.");
+        setError(requestError.response?.data?.error || tr("ui.we_could_not_load_your_profile", "We could not load your profile."));
       })
       .finally(() => setLoading(false));
   }, []);
@@ -87,7 +88,7 @@ export default function RiderProfileEditPage() {
       setError(
         requestError.response?.data?.error ||
           requestError.response?.data?.detail ||
-          "Could not save your profile."
+          tr("ui.could_not_save_your_profile", "Could not save your profile.")
       );
     } finally {
       setSaving(false);
@@ -95,22 +96,22 @@ export default function RiderProfileEditPage() {
   };
 
   if (loading) {
-    return <div className="rider-profile-edit"><p role="status">Loading profile...</p></div>;
+    return <div className="rider-profile-edit"><p role="status">{tr("profile.loading", "Loading profile...")}</p></div>;
   }
 
   return (
     <div className="rider-profile-edit">
       <header className="rider-profile-edit__header">
-        <h1>Edit profile</h1>
-        <p>Update the details riders and drivers see during your trips.</p>
+        <h1>{tr("ui.edit_profile", "Edit profile")}</h1>
+        <p>{tr("ui.update_the_details_riders_and_drivers_see_during_your_trips", "Update the details riders and drivers see during your trips.")}</p>
       </header>
 
       <form className="rider-profile-edit__form" onSubmit={saveProfile}>
         <label className="rider-profile-edit__photo">
-          <span>Profile photo</span>
+          <span>{tr("ui.profile_photo", "Profile photo")}</span>
           <div className="rider-profile-edit__photo-row">
             {profilePhoto ? (
-              <img src={profilePhoto} alt="Profile preview" />
+              <img src={profilePhoto} alt={tr("ui.profile_preview", "Profile preview")} />
             ) : (
               <div className="rider-profile-edit__photo-placeholder" aria-hidden="true">+</div>
             )}
@@ -118,29 +119,19 @@ export default function RiderProfileEditPage() {
           </div>
         </label>
 
-        <label>
-          First name
-          <input name="first_name" value={form.first_name} onChange={updateField} required />
+        <label>{tr("auth.firstName", "First name")}<input name="first_name" value={form.first_name} onChange={updateField} required />
         </label>
 
-        <label>
-          Last name
-          <input name="last_name" value={form.last_name} onChange={updateField} required />
+        <label>{tr("auth.lastName", "Last name")}<input name="last_name" value={form.last_name} onChange={updateField} required />
         </label>
 
-        <label>
-          Email
-          <input name="email" type="email" value={form.email} onChange={updateField} required />
+        <label>{tr("auth.email", "Email")}<input name="email" type="email" value={form.email} onChange={updateField} required />
         </label>
 
-        <label>
-          Phone number
-          <input name="phone_number" value={form.phone_number} onChange={updateField} />
+        <label>{tr("profile.phoneNumber", "Phone number")}<input name="phone_number" value={form.phone_number} onChange={updateField} />
         </label>
 
-        <label>
-          City
-          <select name="city" value={form.city} onChange={updateField}>
+        <label>{tr("savedPlaces.city", "City")}<select name="city" value={form.city} onChange={updateField}>
             {cities.map((city) => (
               <option key={city.id} value={city.id}>{city.name}</option>
             ))}
@@ -151,9 +142,7 @@ export default function RiderProfileEditPage() {
         {success ? <p className="rider-profile-edit__success" role="status">{success}</p> : null}
 
         <div className="rider-profile-edit__actions">
-          <button type="button" className="rider-profile-edit__secondary" onClick={() => { window.location.href = "/rider-profile"; }}>
-            Cancel
-          </button>
+          <button type="button" className="rider-profile-edit__secondary" onClick={() => { window.location.href = "/rider-profile"; }}>{tr("driverMenu.cancel", "Cancel")}</button>
           <button type="submit" className="rider-profile-edit__primary" disabled={saving}>
             {saving ? "Saving..." : "Save changes"}
           </button>

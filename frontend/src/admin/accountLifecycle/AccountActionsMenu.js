@@ -16,6 +16,7 @@ import {
 } from "./accountLifecycleApi";
 import { resolveAccountStatus } from "./accountStatus";
 import "./accountLifecycle.css";
+import { tr } from "../../i18nText";
 
 function todayValue() {
   return new Date().toISOString().slice(0, 10);
@@ -148,7 +149,7 @@ export default function AccountActionsMenu({
           ends_at: form.ends_at || null,
         });
       } else if (dialog === "reactivate") {
-        await reactivateAccount(userId, { reason: form.reason || "Account reactivated" });
+        await reactivateAccount(userId, { reason: form.reason || tr("ui.account_reactivated", "Account reactivated") });
       } else if (dialog === "deactivate") {
         await deactivateAccount(userId, { reason: form.reason, notes: form.notes });
       } else if (dialog === "remove") {

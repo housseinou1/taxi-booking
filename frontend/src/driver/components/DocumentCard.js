@@ -1,4 +1,5 @@
 import React from "react";
+import { tr } from "../../i18nText";
 
 const STATUS_CONFIG = {
   approved: { icon: "✅", label: "Approved", color: "#22c55e" },
@@ -52,7 +53,7 @@ export default function DocumentCard({ document, onUpload }) {
       {/* Rejection note */}
       {document.status === "rejected" && document.rejection_note && (
         <div style={styles.rejectionNote}>
-          <strong>Reason:</strong> {document.rejection_note}
+          <strong>{tr("ui.reason", "Reason:")}</strong> {document.rejection_note}
         </div>
       )}
 

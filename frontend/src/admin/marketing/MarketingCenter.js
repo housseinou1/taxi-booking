@@ -25,6 +25,7 @@ import {
   updateCampaign,
 } from "./marketingCenterApi";
 import "../finance/FinanceDashboard.css";
+import { tr } from "../../i18nText";
 
 export default function MarketingCenter() {
   const { canEdit, cityId } = usePermissions();
@@ -79,7 +80,7 @@ export default function MarketingCenter() {
       setLoadMs(Math.round(performance.now() - started));
       setLastRefresh(new Date());
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load marketing center");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_marketing_center", "Failed to load marketing center"));
     } finally {
       setLoading(false);
     }

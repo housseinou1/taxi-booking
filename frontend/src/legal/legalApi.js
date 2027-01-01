@@ -1,6 +1,7 @@
 import { API_URL } from "../apiConfig";
 import { apiRequest } from "../delivery/DeliveryShared";
 import authenticatedApi from "../auth/authenticatedApi";
+import { tr } from "../i18nText";
 
 const BASE = `${API_URL}/legal`;
 
@@ -27,7 +28,7 @@ function toLegalApiError(error) {
   if (error?.request) {
     return new Error("Network error — unable to reach server.");
   }
-  return error instanceof Error ? error : new Error(String(error || "Request failed"));
+  return error instanceof Error ? error : new Error(String(error || tr("ui.request_failed", "Request failed")));
 }
 
 export function fetchLegalVersions() {
@@ -46,7 +47,7 @@ export function submitCourierESign(formData) {
     body: formData,
   }).then(async (res) => {
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || "Could not submit signature.");
+    if (!res.ok) throw new Error(data.detail || data.error || tr("ui.could_not_submit_signature", "Could not submit signature."));
     return data;
   });
 }
@@ -59,7 +60,7 @@ export function submitDriverESign(formData) {
     body: formData,
   }).then(async (res) => {
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || "Could not submit signature.");
+    if (!res.ok) throw new Error(data.detail || data.error || tr("ui.could_not_submit_signature", "Could not submit signature."));
     return data;
   });
 }
@@ -72,7 +73,7 @@ export function submitMerchantESign(formData) {
     body: formData,
   }).then(async (res) => {
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || "Could not submit signature.");
+    if (!res.ok) throw new Error(data.detail || data.error || tr("ui.could_not_submit_signature", "Could not submit signature."));
     return data;
   });
 }

@@ -13,6 +13,7 @@ import {
 } from "./launchCommandApi";
 import "../beta/BetaDashboard.css";
 import "./LaunchCommandCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "live", label: "Live Operations" },
@@ -127,7 +128,7 @@ export default function LaunchCommandCenter() {
       const payload = await fetchCommandDashboard();
       setData(payload);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load command center");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_command_center", "Failed to load command center"));
     } finally {
       setLoading(false);
     }
@@ -154,7 +155,7 @@ export default function LaunchCommandCenter() {
       setBroadcastForm({ audience: "drivers", title: "", message: "" });
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Broadcast failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.broadcast_failed", "Broadcast failed"));
     } finally {
       setActionLoading(false);
     }
@@ -166,7 +167,7 @@ export default function LaunchCommandCenter() {
       await postCommandNotify({ ...notifyForm, user_id: Number(notifyForm.user_id) });
       setNotifyForm({ user_id: "", app_type: "driver", title: "", message: "" });
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Notify failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.notify_failed", "Notify failed"));
     } finally {
       setActionLoading(false);
     }
@@ -178,7 +179,7 @@ export default function LaunchCommandCenter() {
       await postOnboardingPause({ enabled: !onboardingPaused, reason: "Command center toggle" });
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Onboarding toggle failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.onboarding_toggle_failed", "Onboarding toggle failed"));
     } finally {
       setActionLoading(false);
     }
@@ -191,7 +192,7 @@ export default function LaunchCommandCenter() {
       setIncidentForm({ title: "", description: "", severity: "medium" });
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Create incident failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.create_incident_failed", "Create incident failed"));
     } finally {
       setActionLoading(false);
     }
@@ -203,7 +204,7 @@ export default function LaunchCommandCenter() {
       await postCommandIncidentAction(incidentId, payload);
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Incident action failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.incident_action_failed", "Incident action failed"));
     } finally {
       setActionLoading(false);
     }
@@ -214,7 +215,7 @@ export default function LaunchCommandCenter() {
       await postCommandAlertAction(alertId, action);
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Alert action failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.alert_action_failed", "Alert action failed"));
     }
   };
 

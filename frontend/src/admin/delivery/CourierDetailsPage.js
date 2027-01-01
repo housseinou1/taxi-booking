@@ -37,6 +37,7 @@ import {
 import ChangeWorkingCityModal from "../city/ChangeWorkingCityModal";
 import "../city/ChangeWorkingCityModal.css";
 import { usePermissions } from "../permissions/PermissionContext";
+import { tr } from "../../i18nText";
 
 const INITIAL_SECTION = { loading: false, error: null, data: null };
 const HISTORY_PAGE_SIZE = 10;
@@ -199,7 +200,7 @@ export default function CourierDetailsPage({
       setCourier(data);
     } catch (err) {
       setCourier(null);
-      setError(err?.response?.data?.detail || "Could not load courier details.");
+      setError(err?.response?.data?.detail || tr("ui.could_not_load_courier_details", "Could not load courier details."));
     } finally {
       setLoading(false);
     }
@@ -237,7 +238,7 @@ export default function CourierDetailsPage({
         if (!cancelled) {
           setRequirements({
             loading: false,
-            error: err?.response?.data?.detail || "Could not load courier requirements.",
+            error: err?.response?.data?.detail || tr("ui.could_not_load_courier_requirements", "Could not load courier requirements."),
             data: null,
           });
         }
@@ -259,7 +260,7 @@ export default function CourierDetailsPage({
         if (!cancelled) {
           setHistory({
             loading: false,
-            error: err?.response?.data?.detail || "Failed to load delivery history.",
+            error: err?.response?.data?.detail || tr("ui.failed_to_load_delivery_history", "Failed to load delivery history."),
             data: null,
           });
         }
@@ -282,7 +283,7 @@ export default function CourierDetailsPage({
         if (!cancelled) {
           setAudit({
             loading: false,
-            error: err?.response?.data?.detail || "Failed to load account activity.",
+            error: err?.response?.data?.detail || tr("ui.failed_to_load_account_activity", "Failed to load account activity."),
             data: null,
           });
         }
@@ -312,7 +313,7 @@ export default function CourierDetailsPage({
       } catch (err) {
         setDocumentState({
           loadingId: null,
-          error: err?.response?.data?.detail || err?.message || "Could not open the document.",
+          error: err?.response?.data?.detail || err?.message || tr("ui.could_not_open_the_document", "Could not open the document."),
         });
       }
     },
@@ -335,7 +336,7 @@ export default function CourierDetailsPage({
       } catch (err) {
         setDocumentState({
           loadingId: null,
-          error: err?.response?.data?.detail || err?.message || "Could not download the document.",
+          error: err?.response?.data?.detail || err?.message || tr("ui.could_not_download_the_document", "Could not download the document."),
         });
       }
     },
@@ -362,7 +363,7 @@ export default function CourierDetailsPage({
     } catch (err) {
       setDocHistory((prev) => ({
         ...prev,
-        [documentId]: { open: true, error: err?.message || "Could not load history." },
+        [documentId]: { open: true, error: err?.message || tr("driverDocuments.review.historyError", "Could not load history.") },
       }));
     }
   }, []);
@@ -390,7 +391,7 @@ export default function CourierDetailsPage({
         error:
           err?.response?.data?.detail ||
           err?.message ||
-          "Could not open the signature image.",
+          tr("ui.could_not_open_the_signature_image", "Could not open the signature image."),
       });
     }
   }, [courierId]);
@@ -487,7 +488,7 @@ export default function CourierDetailsPage({
           err?.response?.data?.detail ||
           err?.response?.data?.error ||
           err?.message ||
-          "The action could not be completed.",
+          tr("ui.the_action_could_not_be_completed", "The action could not be completed."),
       }));
     }
   }, [action, courierId, loadCourier]);

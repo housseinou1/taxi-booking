@@ -2,6 +2,7 @@ import React from "react";
 
 import { formatMoney } from "../../marketConfig";
 import { toAmount } from "./earningsNormalize";
+import { tr } from "../../i18nText";
 
 export default function DriverIncentivesEarningsPanel({ incentives }) {
   const campaigns = incentives?.campaigns || [];
@@ -11,19 +12,19 @@ export default function DriverIncentivesEarningsPanel({ incentives }) {
 
   if (!campaigns.length && totalBonus <= 0 && !completed.length && !bonusHistory.length) {
     return (
-      <section className="earnings-hub__section" aria-label="Incentives">
-        <h3 className="earnings-hub__section-title">Incentives</h3>
-        <div className="earnings-hub__empty">No active incentive campaigns right now.</div>
+      <section className="earnings-hub__section" aria-label={tr("ui.incentives", "Incentives")}>
+        <h3 className="earnings-hub__section-title">{tr("ui.incentives", "Incentives")}</h3>
+        <div className="earnings-hub__empty">{tr("ui.no_active_incentive_campaigns_right_now", "No active incentive campaigns right now.")}</div>
       </section>
     );
   }
 
   return (
-    <section className="earnings-hub__section" aria-label="Incentives">
-      <h3 className="earnings-hub__section-title">Incentives</h3>
+    <section className="earnings-hub__section" aria-label={tr("ui.incentives", "Incentives")}>
+      <h3 className="earnings-hub__section-title">{tr("ui.incentives", "Incentives")}</h3>
       {totalBonus > 0 ? (
         <div className="earnings-hub__row">
-          <span>Total bonus earned</span>
+          <span>{tr("ui.total_bonus_earned", "Total bonus earned")}</span>
           <strong>{formatMoney(totalBonus)}</strong>
         </div>
       ) : null}
@@ -35,7 +36,7 @@ export default function DriverIncentivesEarningsPanel({ incentives }) {
         const bonus = campaign.estimated_bonus ?? campaign.bonus_amount ?? campaign.bonus;
         return (
           <article key={campaign.id || campaign.title || campaign.name} className="earnings-hub__incentive">
-            <strong>{campaign.title || campaign.name || "Active incentive"}</strong>
+            <strong>{campaign.title || campaign.name || tr("ui.active_incentive", "Active incentive")}</strong>
             <div
               className="earnings-hub__progress"
               role="progressbar"
@@ -58,7 +59,7 @@ export default function DriverIncentivesEarningsPanel({ incentives }) {
       })}
       {completed.length > 0 ? (
         <div className="earnings-hub__sublist">
-          <h4 className="earnings-hub__sublist-title">Recently completed</h4>
+          <h4 className="earnings-hub__sublist-title">{tr("ui.recently_completed", "Recently completed")}</h4>
           {completed.slice(0, 3).map((item) => (
             <div key={item.id || item.title} className="earnings-hub__row">
               <span>{item.title || item.name || "Incentive"}</span>
@@ -69,7 +70,7 @@ export default function DriverIncentivesEarningsPanel({ incentives }) {
       ) : null}
       {bonusHistory.length > 0 ? (
         <div className="earnings-hub__sublist">
-          <h4 className="earnings-hub__sublist-title">Bonus history</h4>
+          <h4 className="earnings-hub__sublist-title">{tr("ui.bonus_history", "Bonus history")}</h4>
           {bonusHistory.slice(0, 5).map((item, index) => (
             <div key={item.id || `${item.title}-${index}`} className="earnings-hub__row">
               <span>{item.title || item.campaign_name || item.description || "Bonus"}</span>

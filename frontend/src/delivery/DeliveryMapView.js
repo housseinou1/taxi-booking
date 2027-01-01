@@ -11,6 +11,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./delivery-map.css";
 import { isInMauritania } from "../geo/placeSearch";
+import { tr } from "../i18nText";
 
 // `L.Icon.Default` is not always available (e.g. under jsdom in tests), so guard the
 // patch rather than crashing on module load.
@@ -138,7 +139,7 @@ export default function DeliveryMapView({
       >
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">${tr("ui.openstreetmap", "OpenStreetMap")}</a> contributors`}
         />
 
         {!activeDelivery && courierPosition ? <MapAutoCenter position={courierPosition} /> : null}

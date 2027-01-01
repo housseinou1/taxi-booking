@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { tr } from "../../i18nText";
 
 /**
  * PromoCodeInput component for entering and applying promotional discount codes.
@@ -28,15 +29,13 @@ function PromoCodeInput({ onApply, currentCode, error, loading }) {
 
   return (
     <div className="promo-code-input">
-      <label className="promo-code-input__label" htmlFor="promo-code-field">
-        Promo Code
-      </label>
+      <label className="promo-code-input__label" htmlFor="promo-code-field">{tr("ui.promo_code", "Promo Code")}</label>
       <div className="promo-code-input__row">
         <input
           id="promo-code-field"
           className="promo-code-input__field"
           type="text"
-          placeholder="Enter promo code"
+          placeholder={tr("ui.enter_promo_code", "Enter promo code")}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -49,7 +48,7 @@ function PromoCodeInput({ onApply, currentCode, error, loading }) {
           type="button"
           onClick={handleSubmit}
           disabled={!code.trim() || loading}
-          aria-label="Apply promo code"
+          aria-label={tr("ui.apply_promo_code", "Apply promo code")}
         >
           {loading ? '...' : 'Apply'}
         </button>

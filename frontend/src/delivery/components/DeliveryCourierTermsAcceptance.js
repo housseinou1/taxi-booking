@@ -1,6 +1,7 @@
 import React from "react";
 
 import { COURIER_TERMS_VERSION } from "../deliveryCourierTermsContent";
+import { tr } from "../../i18nText";
 
 /**
  * Mandatory courier terms checkbox for onboarding.
@@ -31,9 +32,7 @@ export default function DeliveryCourierTermsAcceptance({
               event.preventDefault();
               window.location.href = termsUrl;
             }}
-          >
-            Yala Delivery Courier Terms
-          </button>
+          >{tr("ui.yala_delivery_courier_terms", "Yala Delivery Courier Terms")}</button>
         </span>
       </label>
       <small className="delivery-courier-terms-acceptance__version">Version {COURIER_TERMS_VERSION}</small>

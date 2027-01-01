@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./HrManagementCenter.css";
 import { useHrLang } from "./HrChrome";
+import { tr } from "../../i18nText";
 import {
   ABSENCE_CATEGORIES,
   DISCIPLINE_STAGES,
@@ -89,9 +90,9 @@ function message(error) {
   const detail = error?.response?.data?.detail;
   if (detail) return detail;
   if (error?.response?.status === 403) {
-    return "Your role does not permit this action.";
+    return tr("ui.your_role_does_not_permit_this_action", "Your role does not permit this action.");
   }
-  return "The request could not be completed.";
+  return tr("ui.the_request_could_not_be_completed", "The request could not be completed.");
 }
 
 

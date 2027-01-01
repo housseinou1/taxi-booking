@@ -14,6 +14,7 @@ import {
   getDriverNotificationDeepLink,
 } from "./utils/driverNotificationCategories";
 import "./DriverNotificationsPage.css";
+import { tr } from "../i18nText";
 
 export function formatRelativeTime(value, now = new Date()) {
   if (!value) return "";
@@ -23,7 +24,7 @@ export function formatRelativeTime(value, now = new Date()) {
   const diff = now.getTime() - date.getTime();
   const minutes = Math.floor(diff / (1000 * 60));
 
-  if (diff < 60_000) return "Just now";
+  if (diff < 60_000) return tr("ui.just_now", "Just now");
   if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
 
   const isSameDay = (a, b) => a.toDateString() === b.toDateString();
@@ -175,9 +176,9 @@ export default function DriverNotificationsPage() {
       if (!refresh) setError("");
     } catch {
       if (refresh) {
-        setActionError("Could not refresh. Try again.");
+        setActionError(tr("ui.could_not_refresh_try_again", "Could not refresh. Try again."));
       } else {
-        setError("Could not load notifications. Please try again.");
+        setError(tr("ui.could_not_load_notifications_please_try_again", "Could not load notifications. Please try again."));
       }
     } finally {
       if (refresh) setRefreshing(false);
@@ -201,7 +202,7 @@ export default function DriverNotificationsPage() {
         )
       );
     } catch {
-      setActionError("Could not mark as read. Try again.");
+      setActionError(tr("ui.could_not_mark_as_read_try_again", "Could not mark as read. Try again."));
     } finally {
       setMarkingIds((prev) => {
         const next = new Set(prev);
@@ -221,7 +222,7 @@ export default function DriverNotificationsPage() {
       await authenticatedApi.post(`${API_URL}/notifications/read/`, { ids });
       setItems((current) => current.map((item) => ({ ...item, is_read: true })));
     } catch {
-      setActionError("Could not mark all as read. Try again.");
+      setActionError(tr("ui.could_not_mark_all_as_read_try_again", "Could not mark all as read. Try again."));
     } finally {
       setMarkingAll(false);
     }
@@ -264,8 +265,8 @@ export default function DriverNotificationsPage() {
   if (loading) {
     return (
       <main className="dnp">
-        <h1 className="dnp__title">Notifications</h1>
-        <DriverLoadingState title="Loading notifications" />
+        <h1 className="dnp__title">{tr("settings.notifications", "Notifications")}</h1>
+        <DriverLoadingState title={tr("ui.loading_notifications", "Loading notifications")} />
       </main>
     );
   }
@@ -273,9 +274,9 @@ export default function DriverNotificationsPage() {
   if (error) {
     return (
       <main className="dnp">
-        <h1 className="dnp__title">Notifications</h1>
+        <h1 className="dnp__title">{tr("settings.notifications", "Notifications")}</h1>
         <DriverErrorState
-          title="Could not load notifications"
+          title={tr("ui.could_not_load_notifications", "Could not load notifications")}
           message={error}
           onAction={load}
         />
@@ -317,9 +318,9 @@ export default function DriverNotificationsPage() {
 
   return (
     <main className="dnp">
-      <h1 className="dnp__title">Notifications</h1>
+      <h1 className="dnp__title">{tr("settings.notifications", "Notifications")}</h1>
 
-      <section className="dnp__filters" aria-label="Notification filters">
+      <section className="dnp__filters" aria-label={tr("ui.notification_filters", "Notification filters")}>
         {FILTERS.map((f) => (
           <button
             key={f.id}
@@ -343,7 +344,7 @@ export default function DriverNotificationsPage() {
         className="dnp__summary"
         aria-live="polite"
         aria-atomic="true"
-        aria-label="Notification summary"
+        aria-label={tr("ui.notification_summary", "Notification summary")}
       >
         <span className="dnp__count">
           {summary.total === 0
@@ -357,7 +358,7 @@ export default function DriverNotificationsPage() {
               className="dnp__mark-all"
               onClick={markAllRead}
               disabled={markingAll || refreshing || markingIds.size > 0}
-              aria-label="Mark all notifications as read"
+              aria-label={tr("ui.mark_all_notifications_as_read", "Mark all notifications as read")}
             >
               {markingAll ? "Marking..." : "Mark all as read"}
             </button>
@@ -367,7 +368,7 @@ export default function DriverNotificationsPage() {
             className="dnp__refresh"
             onClick={() => load({ refresh: true })}
             disabled={refreshing || markingAll || markingIds.size > 0}
-            aria-label="Refresh notifications"
+            aria-label={tr("ui.refresh_notifications", "Refresh notifications")}
           >
             {refreshing ? "Refreshing..." : "Refresh"}
           </button>
@@ -388,7 +389,7 @@ export default function DriverNotificationsPage() {
           onAction={emptyProps.onAction}
         />
       ) : (
-        <div className="dnp__groups" role="region" aria-label="Notifications list">
+        <div className="dnp__groups" role="region" aria-label={tr("ui.notifications_list", "Notifications list")}>
           {groups.map((group) => (
             <section key={group.label} className="dnp__group" aria-label={group.label}>
               <h2 className="dnp__group-title">{group.label}</h2>

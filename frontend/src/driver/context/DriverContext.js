@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useReducer } from "react";
 import { EmergencySupportButton } from "../DriverSupport";
+import { tr } from "../../i18nText";
 
 /**
  * DriverContext provides shared state for the premium driver app.
@@ -223,7 +224,7 @@ export function DriverProvider({ children, initialValues }) {
 export function useDriverContext() {
   const context = useContext(DriverContext);
   if (!context) {
-    throw new Error("useDriverContext must be used within a DriverProvider");
+    throw new Error(tr("ui.usedrivercontext_must_be_used_within_a_driverprovider", "useDriverContext must be used within a DriverProvider"));
   }
   return context;
 }

@@ -5,6 +5,7 @@ import DeliveryCourierRequestCard from "./DeliveryCourierRequestCard";
 import DeliveryCourierTypePicker from "./DeliveryCourierTypePicker";
 import DeliveryCourierTodayPeek from "./DeliveryCourierTodayPeek";
 import DeliveryCourierHomeIdle from "./DeliveryCourierHomeIdle";
+import { tr } from "../../i18nText";
 
 export default function DeliveryCourierHomeSheet({
   deliveryMode,
@@ -47,9 +48,7 @@ export default function DeliveryCourierHomeSheet({
               <strong>{alert.label}</strong> expired — update before going online.
             </p>
           ))}
-          <button type="button" onClick={() => { window.location.href = "/delivery/documents"; }}>
-            Update documents
-          </button>
+          <button type="button" onClick={() => { window.location.href = "/delivery/documents"; }}>{tr("ui.update_documents", "Update documents")}</button>
         </div>
       ) : null}
 
@@ -60,22 +59,22 @@ export default function DeliveryCourierHomeSheet({
         compact
       />
 
-      <section className="cce-summary-grid" aria-label="Today summary">
+      <section className="cce-summary-grid" aria-label={tr("ui.today_summary", "Today summary")}>
         <div>
           <strong>{todayEarnings?.count || 0}</strong>
-          <span>Deliveries</span>
+          <span>{tr("ui.deliveries", "Deliveries")}</span>
         </div>
         <div>
           <strong>{todayEarnings?.amount || "0"} MRU</strong>
-          <span>Earnings</span>
+          <span>{tr("dashboard.earnings", "Earnings")}</span>
         </div>
         <div>
           <strong>{onlineTimeLabel || "0h 0m"}</strong>
-          <span>Online</span>
+          <span>{tr("ui.online", "Online")}</span>
         </div>
         <div>
           <strong>{courierStats?.rating || "—"}</strong>
-          <span>Rating</span>
+          <span>{tr("driverHome.rating", "Rating")}</span>
         </div>
         <div>
           <strong>
@@ -83,11 +82,11 @@ export default function DeliveryCourierHomeSheet({
               ? "—"
               : `${courierStats.acceptanceRate}%`}
           </strong>
-          <span>Accept rate</span>
+          <span>{tr("ui.accept_rate", "Accept rate")}</span>
         </div>
       </section>
 
-      <div className="cce-home-tabs" role="tablist" aria-label="Delivery tabs">
+      <div className="cce-home-tabs" role="tablist" aria-label={tr("ui.delivery_tabs", "Delivery tabs")}>
         <button
           type="button"
           role="tab"

@@ -41,6 +41,7 @@ describe("reference app login screens", () => {
   beforeEach(() => {
     global.__ysAppType = "web";
     localStorage.clear();
+    localStorage.setItem("sx_language_code", "fr");
     window.history.replaceState({}, "", "/login");
     document.documentElement.dir = "ltr";
     document.body.dir = "ltr";

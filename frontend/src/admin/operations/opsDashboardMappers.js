@@ -1,3 +1,4 @@
+import { tr } from "../../i18nText";
 const SEVERITY_TONE = {
   critical: "danger",
   high: "danger",
@@ -121,7 +122,7 @@ function recommendedAction(type) {
     fraud_alert: "Escalate to Trust & Safety",
     surge_demand: "Monitor supply; consider broadcast",
   };
-  return map[type] || "Investigate and update status";
+  return map[type] || tr("ui.investigate_and_update_status", "Investigate and update status");
 }
 
 export function buildDriverBoard(fleet = {}) {

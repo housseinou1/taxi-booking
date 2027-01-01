@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import DocumentReviewTimeline from "./DocumentReviewTimeline";
 import { getDocumentDashboardStatus, getDocumentDaysUntilExpiration } from "../utils/documentReview";
+import { tr } from "../../i18nText";
 
 const STATUS_LABELS = {
   valid: "Approved",
@@ -54,7 +55,7 @@ export default function DriverDocumentCard({
           <div>
             <h3 className="driver-doc-card__name">{docType.label}</h3>
             {docType.required === false ? (
-              <span className="driver-doc-card__optional">Optional</span>
+              <span className="driver-doc-card__optional">{tr("ui.optional", "Optional")}</span>
             ) : null}
           </div>
         </div>
@@ -65,11 +66,11 @@ export default function DriverDocumentCard({
 
       <dl className="driver-doc-card__meta">
         <div>
-          <dt>Expiration</dt>
+          <dt>{tr("ui.expiration", "Expiration")}</dt>
           <dd>{doc?.expires_at ? formatDate(doc.expires_at) : "No expiry date"}</dd>
         </div>
         <div>
-          <dt>Days remaining</dt>
+          <dt>{tr("ui.days_remaining", "Days remaining")}</dt>
           <dd>
             {daysRemaining == null
               ? "—"
@@ -79,11 +80,11 @@ export default function DriverDocumentCard({
           </dd>
         </div>
         <div>
-          <dt>Approval</dt>
+          <dt>{tr("ui.approval", "Approval")}</dt>
           <dd>{doc?.status ? STATUS_LABELS[doc.status] || doc.status : "Not uploaded"}</dd>
         </div>
         <div>
-          <dt>Last updated</dt>
+          <dt>{tr("driverDocuments.columns.updated", "Last updated")}</dt>
           <dd>{lastUpdated ? formatDate(lastUpdated) : "—"}</dd>
         </div>
       </dl>
@@ -95,14 +96,12 @@ export default function DriverDocumentCard({
       ) : null}
 
       {dashboardStatus === "expired" ? (
-        <p className="driver-doc-card__alert" role="alert">
-          This document has expired. Renew before going online.
-        </p>
+        <p className="driver-doc-card__alert" role="alert">{tr("ui.this_document_has_expired_renew_before_going_online", "This document has expired. Renew before going online.")}</p>
       ) : null}
 
       {doc?.rejection_reason && dashboardStatus === "rejected" ? (
         <p className="driver-doc-card__rejection">
-          <strong>Reason:</strong> {doc.rejection_reason}
+          <strong>{tr("ui.reason", "Reason:")}</strong> {doc.rejection_reason}
         </p>
       ) : null}
 

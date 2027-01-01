@@ -3,6 +3,7 @@ import GoOnlineButton from "./GoOnlineButton";
 import DriverLevelBadge from "./DriverLevelBadge";
 import MultiStopProgress, { getNextPendingStop } from "./MultiStopProgress";
 import "./DriverStatusPanel.css";
+import { tr } from "../../i18nText";
 
 function openStopNavigation(stop) {
   const lat = Number(stop?.latitude);
@@ -60,7 +61,7 @@ export default function DriverStatusPanel({
     activeRide?.pickup_address ||
     activeRide?.pickup ||
     riderCoords ||
-    "Location unavailable";
+    tr("ui.location_unavailable", "Location unavailable");
   const rideStops = Array.isArray(activeRide?.stops)
     ? activeRide.stops
     : Array.isArray(activeRide?.intermediate_stops)
@@ -94,7 +95,7 @@ export default function DriverStatusPanel({
               </span>
             )}
             <div>
-              <span className="driver-status-panel__rider-label">Rider</span>
+              <span className="driver-status-panel__rider-label">{tr("common.rider", "Rider")}</span>
               <strong className="driver-status-panel__rider-name">
                 {riderName}
               </strong>
@@ -102,7 +103,7 @@ export default function DriverStatusPanel({
           </div>
           <div className="driver-status-panel__rider-meta">
             <span className="driver-status-panel__rider-phone">
-              📞 {riderPhone || "Phone unavailable"}
+              📞 {riderPhone || tr("ui.phone_unavailable", "Phone unavailable")}
             </span>
             <span className="driver-status-panel__rider-location">
               📍 {riderLocation}
@@ -158,9 +159,7 @@ export default function DriverStatusPanel({
               type="button"
               onClick={onCancelRide}
               className="driver-status-panel__cancel-btn"
-            >
-              Cancel Ride
-            </button>
+            >{tr("ui.cancel_ride", "Cancel Ride")}</button>
           )}
         </div>
       ) : (

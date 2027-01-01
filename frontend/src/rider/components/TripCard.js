@@ -1,6 +1,7 @@
 import React from 'react';
 import { getRideTypeIcon, formatFare } from './FareCard';
 import './TripCard.css';
+import { tr } from "../../i18nText";
 
 /**
  * Human-readable labels for ride status values.
@@ -114,25 +115,25 @@ function TripCard({ trip, onExpand, expanded }) {
           className="trip-card__details"
           id={`trip-detail-${trip.id}`}
           role="region"
-          aria-label="Trip details"
+          aria-label={tr("ui.trip_details", "Trip details")}
         >
           {trip.route_path && trip.route_path.length > 0 && (
-            <div className="trip-card__map-placeholder" aria-label="Route map">
+            <div className="trip-card__map-placeholder" aria-label={tr("ui.route_map", "Route map")}>
               <span className="trip-card__map-icon" aria-hidden="true">🗺️</span>
-              <span className="trip-card__map-text">Route map</span>
+              <span className="trip-card__map-text">{tr("ui.route_map", "Route map")}</span>
             </div>
           )}
 
           {trip.driver_name && (
             <div className="trip-card__driver">
-              <span className="trip-card__driver-label">Driver</span>
+              <span className="trip-card__driver-label">{tr("common.driver", "Driver")}</span>
               <span className="trip-card__driver-name">{trip.driver_name}</span>
             </div>
           )}
 
           {trip.rating != null && (
             <div className="trip-card__rating">
-              <span className="trip-card__rating-label">Rating</span>
+              <span className="trip-card__rating-label">{tr("driverHome.rating", "Rating")}</span>
               <span className="trip-card__rating-stars" aria-label={`${trip.rating} out of 5 stars`}>
                 {renderStars(trip.rating)}
               </span>

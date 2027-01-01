@@ -10,6 +10,7 @@ import {
   formatTimestamp,
 } from "../components/library";
 import DeliveryDetailsDrawer from "./DeliveryDetailsDrawer";
+import { tr } from "../../i18nText";
 import {
   DIRECTORY_ORDERING_OPTIONS,
   DIRECTORY_STATUS_OPTIONS,
@@ -148,7 +149,7 @@ export default function DeliveriesDirectory({ pathname = "/admin/delivery/direct
         setError("");
       } else {
         setForbidden(false);
-        setError(err?.response?.data?.detail || "Could not load the delivery directory.");
+        setError(err?.response?.data?.detail || tr("ui.could_not_load_the_delivery_directory", "Could not load the delivery directory."));
       }
     } finally {
       if (mountedRef.current) setLoading(false);

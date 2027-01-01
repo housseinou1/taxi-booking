@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchPendingWithdrawals } from "../executive/executiveApi";
+import { tr } from "../../i18nText";
 import {
   fetchCeoMasterDashboard,
   fetchExecutiveMap,
@@ -45,7 +46,7 @@ export function useCeoDashboardData(cityId) {
         setLoadMs(Math.round(performance.now() - started));
       } catch (err) {
         if (!mountedRef.current) return;
-        setError(err?.response?.data?.detail || err?.message || "Failed to load CEO dashboard");
+        setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_ceo_dashboard", "Failed to load CEO dashboard"));
       } finally {
         if (!mountedRef.current) return;
         setLoading(false);

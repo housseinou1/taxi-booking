@@ -1,5 +1,6 @@
 import React from 'react';
 import './ServiceHub.css';
+import { tr } from "../../i18nText";
 
 /**
  * ServiceHub component displaying quick-access tiles for Delivery, Intercity, and Schedule services.
@@ -79,7 +80,7 @@ function ServiceHub({ onNavigate }) {
   ];
 
   return (
-    <nav className="service-hub" aria-label="Services">
+    <nav className="service-hub" aria-label={tr("riderMenu.services", "Services")}>
       {services.map((service) => (
         <button
           key={service.key}

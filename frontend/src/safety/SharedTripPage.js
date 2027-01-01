@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 
 export default function SharedTripPage({ token }) {
@@ -13,7 +14,7 @@ export default function SharedTripPage({ token }) {
       try {
         const response = await fetch(`${API_URL}/safety/shared-trip/${token}/`);
         const next = await response.json();
-        if (!response.ok) throw new Error(next.detail || "Live trip is unavailable.");
+        if (!response.ok) throw new Error(next.detail || tr("ui.live_trip_is_unavailable", "Live trip is unavailable."));
         if (active) setData(next);
       } catch (requestError) {
         if (active) setError(requestError.message);
@@ -46,8 +47,8 @@ export default function SharedTripPage({ token }) {
             <dl style={detailsStyle}>
               <div><dt>Pickup</dt><dd>{trip.pickup}</dd></div>
               <div><dt>Destination</dt><dd>{trip.destination}</dd></div>
-              <div><dt>Driver</dt><dd>{trip.driver_name || "Driver assignment pending"}</dd></div>
-              <div><dt>City</dt><dd>{trip.city || "Yala service area"}</dd></div>
+              <div><dt>Driver</dt><dd>{trip.driver_name || tr("ui.driver_assignment_pending", "Driver assignment pending")}</dd></div>
+              <div><dt>City</dt><dd>{trip.city || tr("ui.yala_service_area", "Yala service area")}</dd></div>
               <div><dt>Last update</dt><dd>{new Date(data.last_updated).toLocaleString()}</dd></div>
               <div><dt>Link expires</dt><dd>{new Date(data.expires_at).toLocaleString()}</dd></div>
             </dl>

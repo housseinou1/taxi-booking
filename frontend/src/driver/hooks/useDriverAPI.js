@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import axios from "axios";
 import { API_URL } from "../../apiConfig";
+import { tr } from "../../i18nText";
 
 /**
  * useDriverAPI - Centralized API hook for all driver endpoints.
@@ -67,7 +68,7 @@ export default function useDriverAPI() {
           err.response?.data?.detail ||
           err.response?.data?.message ||
           err.message ||
-          "Request failed";
+          tr("ui.request_failed", "Request failed");
 
         return { data: null, error: message };
       }

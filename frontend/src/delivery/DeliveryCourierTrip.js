@@ -8,6 +8,7 @@ import DeliveryPickupProof from "./DeliveryPickupProof";
 import DeliveryChatFab from "./components/DeliveryChatFab";
 import { isDeliveryChatAvailable } from "./deliveryChatUtils";
 import { hasInstructionContent } from "./deliveryInstructionUtils";
+import { tr } from "../i18nText";
 import {
   getCourierTimelineStep,
   getCourierTripEta,
@@ -116,9 +117,7 @@ export default function DeliveryCourierTrip({
               iconName="navigate"
               onClick={() => openExternalNavigation(navPoint)}
               ariaLabel="Navigate to pickup"
-            >
-              Navigate to Pickup
-            </CourierActionButton>
+            >{tr("ui.navigate_to_pickup_2", "Navigate to Pickup")}</CourierActionButton>
           ) : (
             <CourierActionButton
               variant="accept"
@@ -143,18 +142,14 @@ export default function DeliveryCourierTrip({
             loading={busy}
             onClick={onStart}
             ariaLabel="Start delivery"
-          >
-            Start Delivery
-          </CourierActionButton>
+          >{tr("ui.start_delivery", "Start Delivery")}</CourierActionButton>
           {navPoint ? (
             <CourierActionButton
               variant="accept"
               iconName="navigate"
               onClick={() => openExternalNavigation(navPoint)}
               ariaLabel="Navigate to dropoff"
-            >
-              Navigate to Dropoff
-            </CourierActionButton>
+            >{tr("ui.navigate_to_dropoff", "Navigate to Dropoff")}</CourierActionButton>
           ) : (
             <CourierActionButton
               variant="accept"
@@ -162,9 +157,7 @@ export default function DeliveryCourierTrip({
               loading={busy}
               onClick={onStart}
               ariaLabel="Start delivery"
-            >
-              Picked Up
-            </CourierActionButton>
+            >{tr("ui.picked_up", "Picked Up")}</CourierActionButton>
           )}
         </CourierStickyActionBar>
       );
@@ -180,9 +173,7 @@ export default function DeliveryCourierTrip({
             loading={busy}
             onClick={() => setDropoffArrived(true)}
             ariaLabel="Arrived at dropoff"
-          >
-            Arrived at Dropoff
-          </CourierActionButton>
+          >{tr("ui.arrived_at_dropoff", "Arrived at Dropoff")}</CourierActionButton>
         </CourierStickyActionBar>
       );
     }
@@ -209,11 +200,11 @@ export default function DeliveryCourierTrip({
           </div>
           <div className="cce-trip__eta-item">
             <strong>{delivery.distance_km ?? "—"} km</strong>
-            <span>Distance</span>
+            <span>{tr("riderDashboard.distance", "Distance")}</span>
           </div>
           <div className="cce-trip__eta-item is-accent">
             <strong>{delivery.fare} MRU</strong>
-            <span>Earnings</span>
+            <span>{tr("dashboard.earnings", "Earnings")}</span>
           </div>
         </header>
 
@@ -319,8 +310,8 @@ export default function DeliveryCourierTrip({
 
         {delivery.status === "delivery_exception" ? (
           <div className="cce-location-card">
-            <strong>Sent to Yala support</strong>
-            <p style={{ margin: "6px 0 0" }}>This delivery is waiting for admin review.</p>
+            <strong>{tr("ui.sent_to_yala_support", "Sent to Yala support")}</strong>
+            <p style={{ margin: "6px 0 0" }}>{tr("ui.this_delivery_is_waiting_for_admin_review", "This delivery is waiting for admin review.")}</p>
           </div>
         ) : null}
 
@@ -330,20 +321,18 @@ export default function DeliveryCourierTrip({
             fullWidth
             disabled={busy}
             onClick={() => {
-              if (window.confirm("Cancel this delivery? The customer will be notified.")) {
+              if (window.confirm(tr("ui.cancel_this_delivery_the_customer_will_be_notified", "Cancel this delivery? The customer will be notified."))) {
                 onCancel(delivery);
               }
             }}
-          >
-            Cancel delivery
-          </CourierActionButton>
+          >{tr("ui.cancel_delivery", "Cancel delivery")}</CourierActionButton>
         ) : null}
       </div>
 
       {renderStickyActions()}
 
       {onChat && isDeliveryChatAvailable(delivery.status) ? (
-        <DeliveryChatFab onClick={onChat} unread={chatUnread} label="Message customer" />
+        <DeliveryChatFab onClick={onChat} unread={chatUnread} label={tr("ui.message_customer", "Message customer")} />
       ) : null}
     </div>
   );

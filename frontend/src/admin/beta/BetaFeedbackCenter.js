@@ -8,6 +8,7 @@ import {
   updateSupportTicket,
 } from "./supportApi";
 import "../beta/BetaDashboard.css";
+import { tr } from "../../i18nText";
 
 const CATEGORY_OPTIONS = [
   "emergency",
@@ -76,7 +77,7 @@ export default function BetaFeedbackCenter() {
       setDashboard(response.data.dashboard);
       setReports(response.data.reports || []);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load support queue");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_support_queue", "Failed to load support queue"));
     } finally {
       setLoading(false);
     }

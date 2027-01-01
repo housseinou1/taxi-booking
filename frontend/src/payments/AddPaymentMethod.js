@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 const METHOD_OPTIONS = [
   { id: "card", label: "Card" },
@@ -47,7 +48,7 @@ function AddPaymentMethod({ onCardSaved }) {
       const token = localStorage.getItem("access");
 
       if (!token) {
-        setMessage("Please login again.");
+        setMessage(tr("ui.please_login_again", "Please login again."));
         return;
       }
 
@@ -57,14 +58,14 @@ function AddPaymentMethod({ onCardSaved }) {
         },
       });
 
-      setMessage("Payment method saved successfully.");
+      setMessage(tr("ui.payment_method_saved_successfully", "Payment method saved successfully."));
       setFormData(defaultFormData);
 
       if (onCardSaved) {
         onCardSaved();
       }
     } catch (error) {
-      setMessage("Failed to save payment method. Please check the information.");
+      setMessage(tr("ui.failed_to_save_payment_method_please_check_the_information", "Failed to save payment method. Please check the information."));
     } finally {
       setLoading(false);
     }
@@ -75,9 +76,9 @@ function AddPaymentMethod({ onCardSaved }) {
       <AddPaymentMethodStyles />
 
       <div className="sx-add-payment-head">
-        <span>Payment setup</span>
-        <h2>Add payment method</h2>
-        <p>Save a card, mobile wallet, cash preference, or bank account for Yala rides.</p>
+        <span>{tr("ui.payment_setup", "Payment setup")}</span>
+        <h2>{tr("ui.add_payment_method", "Add payment method")}</h2>
+        <p>{tr("ui.save_a_card_mobile_wallet_cash_preference_or_bank_account_fo", "Save a card, mobile wallet, cash preference, or bank account for Yala rides.")}</p>
       </div>
 
       <div className="sx-add-payment-grid">
@@ -86,7 +87,7 @@ function AddPaymentMethod({ onCardSaved }) {
           <strong>
             {formData.payment_type === "card"
               ? `•••• ${formData.card_last4 || "0000"}`
-              : formData.phone_number || formData.account_reference || "Ready to save"}
+              : formData.phone_number || formData.account_reference || tr("ui.ready_to_save", "Ready to save")}
           </strong>
           <small>
             {formData.payment_type === "card"
@@ -96,7 +97,7 @@ function AddPaymentMethod({ onCardSaved }) {
         </aside>
 
         <form className="sx-method-form" onSubmit={savePaymentMethod}>
-          <div className="sx-method-tabs" aria-label="Payment type">
+          <div className="sx-method-tabs" aria-label={tr("ui.payment_type", "Payment type")}>
             {METHOD_OPTIONS.map((option) => (
               <button
                 key={option.id}
@@ -111,30 +112,24 @@ function AddPaymentMethod({ onCardSaved }) {
 
           {formData.payment_type === "card" && (
             <>
-              <label>
-                Card holder
-                <input
+              <label>{tr("ui.card_holder", "Card holder")}<input
                   type="text"
                   name="card_holder_name"
-                  placeholder="Full name"
+                  placeholder={tr("ui.full_name", "Full name")}
                   value={formData.card_holder_name}
                   onChange={handleChange}
                 />
               </label>
 
               <div className="sx-form-row">
-                <label>
-                  Card type
-                  <select name="card_type" value={formData.card_type} onChange={handleChange}>
-                    <option value="visa">Visa</option>
-                    <option value="mastercard">Mastercard</option>
-                    <option value="amex">American Express</option>
+                <label>{tr("ui.card_type", "Card type")}<select name="card_type" value={formData.card_type} onChange={handleChange}>
+                    <option value="visa">{tr("ui.visa", "Visa")}</option>
+                    <option value="mastercard">{tr("ui.mastercard", "Mastercard")}</option>
+                    <option value="amex">{tr("ui.american_express", "American Express")}</option>
                   </select>
                 </label>
 
-                <label>
-                  Last 4 digits
-                  <input
+                <label>{tr("ui.last_4_digits", "Last 4 digits")}<input
                     type="text"
                     name="card_last4"
                     placeholder="1234"
@@ -147,9 +142,7 @@ function AddPaymentMethod({ onCardSaved }) {
               </div>
 
               <div className="sx-form-row">
-                <label>
-                  Expiry month
-                  <input
+                <label>{tr("ui.expiry_month", "Expiry month")}<input
                     type="text"
                     name="expiry_month"
                     placeholder="MM"
@@ -160,9 +153,7 @@ function AddPaymentMethod({ onCardSaved }) {
                   />
                 </label>
 
-                <label>
-                  Expiry year
-                  <input
+                <label>{tr("ui.expiry_year", "Expiry year")}<input
                     type="text"
                     name="expiry_year"
                     placeholder="YYYY"
@@ -178,23 +169,19 @@ function AddPaymentMethod({ onCardSaved }) {
 
           {formData.payment_type === "bank_account" && (
             <>
-              <label>
-                Bank name
-                <input
+              <label>{tr("ui.bank_name", "Bank name")}<input
                   type="text"
                   name="bank_name"
-                  placeholder="Bank name"
+                  placeholder={tr("ui.bank_name", "Bank name")}
                   value={formData.bank_name}
                   onChange={handleChange}
                 />
               </label>
 
-              <label>
-                Account number or reference
-                <input
+              <label>{tr("ui.account_number_or_reference", "Account number or reference")}<input
                   type="text"
                   name="account_reference"
-                  placeholder="Account reference"
+                  placeholder={tr("ui.account_reference", "Account reference")}
                   value={formData.account_reference}
                   onChange={handleChange}
                 />
@@ -204,9 +191,7 @@ function AddPaymentMethod({ onCardSaved }) {
 
           {["bankily", "masrvi", "seddad"].includes(formData.payment_type) && (
             <>
-              <label>
-                Phone number
-                <input
+              <label>{tr("profile.phoneNumber", "Phone number")}<input
                   type="text"
                   name="phone_number"
                   placeholder="22114373"
@@ -215,12 +200,10 @@ function AddPaymentMethod({ onCardSaved }) {
                 />
               </label>
 
-              <label>
-                Wallet ID or reference
-                <input
+              <label>{tr("ui.wallet_id_or_reference", "Wallet ID or reference")}<input
                   type="text"
                   name="wallet_id"
-                  placeholder="Optional"
+                  placeholder={tr("ui.optional", "Optional")}
                   value={formData.wallet_id}
                   onChange={handleChange}
                 />
@@ -240,9 +223,7 @@ function AddPaymentMethod({ onCardSaved }) {
               name="is_default"
               checked={formData.is_default}
               onChange={handleChange}
-            />
-            Set as default payment method
-          </label>
+            />{tr("ui.set_as_default_payment_method", "Set as default payment method")}</label>
 
           {message && <div className="sx-save-message">{message}</div>}
 

@@ -7,6 +7,7 @@ import { apiRequest } from "./DeliveryShared";
 import { getDeliveryCategoryLabel } from "./deliveryCategories";
 import "./delivery-admin-uber.css";
 import "./delivery-customer-dashboard.css";
+import { tr } from "../i18nText";
 
 const TABS = [
   { key: "overview", label: "Overview" },
@@ -161,12 +162,10 @@ export default function DeliveryAdminPanel({ embedded = false }) {
       {!embedded ? (
         <header className="delivery-admin-uber__header">
           <div>
-            <h1>Yala Delivery Admin</h1>
+            <h1>{tr("ui.yala_delivery_admin", "Yala Delivery Admin")}</h1>
             <p>Operations dashboard · Revenue, couriers, merchants, and analytics</p>
           </div>
-          <button type="button" className="delivery-admin-uber__back" onClick={() => (window.location.href = "/admin")}>
-            Back to admin
-          </button>
+          <button type="button" className="delivery-admin-uber__back" onClick={() => (window.location.href = "/admin")}>{tr("ui.back_to_admin", "Back to admin")}</button>
         </header>
       ) : null}
 
@@ -200,13 +199,13 @@ export default function DeliveryAdminPanel({ embedded = false }) {
                 onChange={(e) => setFilters((prev) => ({ ...prev, date_to: e.target.value }))}
               />
               <select value={filters.category} onChange={(e) => setFilters((prev) => ({ ...prev, category: e.target.value }))}>
-                <option value="">All categories</option>
-                <option value="food">Food</option>
-                <option value="pharmacy">Pharmacy</option>
-                <option value="grocery">Grocery</option>
-                <option value="package">Parcel</option>
-                <option value="documents">Documents</option>
-                <option value="shopping">Shopping</option>
+                <option value="">{tr("ui.all_categories", "All categories")}</option>
+                <option value="food">{tr("delivery.home.food", "Food")}</option>
+                <option value="pharmacy">{tr("ui.pharmacy", "Pharmacy")}</option>
+                <option value="grocery">{tr("ui.grocery", "Grocery")}</option>
+                <option value="package">{tr("ui.parcel", "Parcel")}</option>
+                <option value="documents">{tr("driverHome.documents", "Documents")}</option>
+                <option value="shopping">{tr("ui.shopping", "Shopping")}</option>
               </select>
             </div>
 
@@ -214,39 +213,39 @@ export default function DeliveryAdminPanel({ embedded = false }) {
               <div className="delivery-admin-uber__stats">
                 <div className="delivery-admin-uber__stat">
                   <strong>{analytics.total}</strong>
-                  <span>Total deliveries</span>
+                  <span>{tr("ui.total_deliveries", "Total deliveries")}</span>
                 </div>
                 <div className="delivery-admin-uber__stat">
                   <strong>{analytics.active}</strong>
-                  <span>Active deliveries</span>
+                  <span>{tr("accountLifecycle.dep.active_deliveries", "Active deliveries")}</span>
                 </div>
                 <div className="delivery-admin-uber__stat">
                   <strong>{activeCouriers.length}</strong>
-                  <span>Active couriers</span>
+                  <span>{tr("ui.active_couriers", "Active couriers")}</span>
                 </div>
                 <div className="delivery-admin-uber__stat">
                   <strong>{pendingDeliveries.length}</strong>
-                  <span>Pending deliveries</span>
+                  <span>{tr("ui.pending_deliveries", "Pending deliveries")}</span>
                 </div>
                 <div className="delivery-admin-uber__stat">
                   <strong>{analytics.cancelled}</strong>
-                  <span>Cancelled</span>
+                  <span>{tr("riderDashboard.status.cancelled", "Cancelled")}</span>
                 </div>
                 <div className="delivery-admin-uber__stat">
                   <strong>{analytics.exceptions || exceptionDeliveries.length}</strong>
-                  <span>Delivery exceptions</span>
+                  <span>{tr("ui.delivery_exceptions", "Delivery exceptions")}</span>
                 </div>
                 <div className="delivery-admin-uber__stat">
                   <strong>{Number(analytics.revenue).toFixed(0)} MRU</strong>
-                  <span>Delivery revenue</span>
+                  <span>{tr("ui.delivery_revenue", "Delivery revenue")}</span>
                 </div>
               </div>
             ) : null}
 
             <div className="delivery-admin-uber__panel">
-              <h3>Revenue by category</h3>
+              <h3>{tr("ui.revenue_by_category", "Revenue by category")}</h3>
               {chartRows.length === 0 ? (
-                <div className="delivery-admin-uber__empty">No revenue data yet.</div>
+                <div className="delivery-admin-uber__empty">{tr("ui.no_revenue_data_yet", "No revenue data yet.")}</div>
               ) : (
                 <div className="delivery-admin-uber__chart">
                   {chartRows.map((row) => (
@@ -264,7 +263,7 @@ export default function DeliveryAdminPanel({ embedded = false }) {
 
             {analytics?.avg_delivery_minutes != null || analytics?.dispute_count != null ? (
               <div className="delivery-admin-uber__panel">
-                <h3>Performance</h3>
+                <h3>{tr("ui.performance", "Performance")}</h3>
                 <p>
                   Average delivery time:{" "}
                   <strong>
@@ -285,7 +284,7 @@ export default function DeliveryAdminPanel({ embedded = false }) {
 
         {tab === "deliveries" ? (
           <div className="delivery-admin-uber__panel">
-            <h3>Delivery orders</h3>
+            <h3>{tr("ui.delivery_orders", "Delivery orders")}</h3>
             <div className="delivery-dash__chip-row" style={{ marginBottom: 12 }}>
               {[
                 { key: "all", label: "All" },
@@ -304,9 +303,9 @@ export default function DeliveryAdminPanel({ embedded = false }) {
                 </button>
               ))}
             </div>
-            {loading ? <div className="delivery-admin-uber__empty">Loading deliveries...</div> : null}
+            {loading ? <div className="delivery-admin-uber__empty">{tr("ui.loading_deliveries", "Loading deliveries...")}</div> : null}
             {!loading && filteredDeliveries.length === 0 ? (
-              <div className="delivery-admin-uber__empty">No deliveries in this filter.</div>
+              <div className="delivery-admin-uber__empty">{tr("ui.no_deliveries_in_this_filter", "No deliveries in this filter.")}</div>
             ) : null}
             {filteredDeliveries.length > 0 ? (
               <div className="delivery-admin-uber__table-wrap">
@@ -314,14 +313,14 @@ export default function DeliveryAdminPanel({ embedded = false }) {
                   <thead>
                     <tr>
                       <th>ID</th>
-                      <th>Status</th>
-                      <th>Category</th>
-                      <th>City</th>
-                      <th>Customer</th>
-                      <th>Courier</th>
-                      <th>Route</th>
-                      <th>Fare</th>
-                      <th>Review</th>
+                      <th>{tr("broadcast.colStatus", "Status")}</th>
+                      <th>{tr("cityManagement.category", "Category")}</th>
+                      <th>{tr("savedPlaces.city", "City")}</th>
+                      <th>{tr("ui.customer", "Customer")}</th>
+                      <th>{tr("deliveryMenu.courier", "Courier")}</th>
+                      <th>{tr("ui.route", "Route")}</th>
+                      <th>{tr("riderHistory.fare", "Fare")}</th>
+                      <th>{tr("correspondence.review", "Review")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -344,11 +343,11 @@ export default function DeliveryAdminPanel({ embedded = false }) {
                         <td>
                           {delivery.status === "delivery_exception" ? (
                             <div className="delivery-admin-uber__exception-actions">
-                              <strong>{delivery.exception_reason?.replace(/_/g, " ") || "No PIN"}</strong>
+                              <strong>{delivery.exception_reason?.replace(/_/g, " ") || tr("ui.no_pin", "No PIN")}</strong>
                               <span>{delivery.recipient_name} · {delivery.recipient_phone}</span>
                               {delivery.exception_note ? <span>{delivery.exception_note}</span> : null}
                               {delivery.proof_of_delivery ? (
-                                <a href={delivery.proof_of_delivery} target="_blank" rel="noreferrer">View proof photo</a>
+                                <a href={delivery.proof_of_delivery} target="_blank" rel="noreferrer">{tr("ui.view_proof_photo", "View proof photo")}</a>
                               ) : null}
                               <div>
                                 <button
@@ -357,12 +356,10 @@ export default function DeliveryAdminPanel({ embedded = false }) {
                                     setChatDeliveryId(delivery.id);
                                     setTab("chat");
                                   }}
-                                >
-                                  View chat
-                                </button>
-                                <button type="button" onClick={() => resolveException(delivery.id, "approve")}>Approve delivery</button>
-                                <button type="button" onClick={() => resolveException(delivery.id, "reject")}>Reject</button>
-                                <button type="button" onClick={() => resolveException(delivery.id, "refund")}>Refund</button>
+                                >{tr("ui.view_chat", "View chat")}</button>
+                                <button type="button" onClick={() => resolveException(delivery.id, "approve")}>{tr("ui.approve_delivery", "Approve delivery")}</button>
+                                <button type="button" onClick={() => resolveException(delivery.id, "reject")}>{tr("delivery.walking.reject", "Reject")}</button>
+                                <button type="button" onClick={() => resolveException(delivery.id, "refund")}>{tr("ui.refund", "Refund")}</button>
                               </div>
                             </div>
                           ) : (
@@ -380,9 +377,9 @@ export default function DeliveryAdminPanel({ embedded = false }) {
 
         {tab === "couriers" ? (
           <div className="delivery-admin-uber__panel">
-            <h3>Active couriers</h3>
+            <h3>{tr("ui.active_couriers", "Active couriers")}</h3>
             {activeCouriers.length === 0 ? (
-              <div className="delivery-admin-uber__empty">No active couriers right now.</div>
+              <div className="delivery-admin-uber__empty">{tr("ui.no_active_couriers_right_now", "No active couriers right now.")}</div>
             ) : (
               <div className="delivery-admin-uber__courier-grid">
                 {activeCouriers.map((courier) => (
@@ -401,29 +398,29 @@ export default function DeliveryAdminPanel({ embedded = false }) {
 
         {tab === "merchants" ? (
           <div className="delivery-admin-uber__panel">
-            <h3>Merchant & store management</h3>
-            <SecurityAdminPanel defaultTab="merchants" title="Stores & merchants" />
+            <h3>{tr("ui.merchant_store_management", "Merchant & store management")}</h3>
+            <SecurityAdminPanel defaultTab="merchants" title={tr("ui.stores_merchants", "Stores & merchants")} />
           </div>
         ) : null}
 
         {tab === "approvals" ? (
           <div className="delivery-admin-uber__panel">
-            <h3>Courier & merchant approvals</h3>
-            <SecurityAdminPanel defaultTab="couriers" title="Pending approvals" />
+            <h3>{tr("ui.courier_merchant_approvals", "Courier & merchant approvals")}</h3>
+            <SecurityAdminPanel defaultTab="couriers" title={tr("ui.pending_approvals", "Pending approvals")} />
           </div>
         ) : null}
 
         {tab === "legal" ? (
           <div className="delivery-admin-uber__panel">
-            <h3>Legal center</h3>
-            <SecurityAdminPanel defaultTab="legal" title="Legal compliance" />
+            <h3>{tr("ui.legal_center", "Legal center")}</h3>
+            <SecurityAdminPanel defaultTab="legal" title={tr("ui.legal_compliance", "Legal compliance")} />
           </div>
         ) : null}
 
         {tab === "disputes" ? (
           <div className="delivery-admin-uber__panel">
-            <h3>Disputes</h3>
-            {disputes.length === 0 ? <div className="delivery-admin-uber__empty">No open disputes.</div> : null}
+            <h3>{tr("accountLifecycle.dep.disputes", "Disputes")}</h3>
+            {disputes.length === 0 ? <div className="delivery-admin-uber__empty">{tr("ui.no_open_disputes", "No open disputes.")}</div> : null}
             {disputes.map((dispute) => (
               <article key={dispute.id} className="delivery-admin-uber__courier-card" style={{ marginBottom: 12 }}>
                 <strong>Dispute #{dispute.id}</strong>
@@ -441,32 +438,24 @@ export default function DeliveryAdminPanel({ embedded = false }) {
                       setChatDeliveryId(dispute.delivery_id);
                       setTab("chat");
                     }}
-                  >
-                    View chat
-                  </button>
+                  >{tr("ui.view_chat", "View chat")}</button>
                 {dispute.status !== "resolved" ? (
                   <>
                     <button
                       type="button"
                       className="delivery-admin-uber__tab is-active"
                       onClick={() => resolveDispute(dispute.id, "refund_full")}
-                    >
-                      Full refund
-                    </button>
+                    >{tr("ui.full_refund", "Full refund")}</button>
                     <button
                       type="button"
                       className="delivery-admin-uber__tab"
                       onClick={() => resolveDispute(dispute.id, "refund_partial")}
-                    >
-                      Partial refund
-                    </button>
+                    >{tr("ui.partial_refund", "Partial refund")}</button>
                     <button
                       type="button"
                       className="delivery-admin-uber__tab"
                       onClick={() => resolveDispute(dispute.id, "reject")}
-                    >
-                      Reject
-                    </button>
+                    >{tr("delivery.walking.reject", "Reject")}</button>
                   </>
                 ) : (
                   <p>Resolved: {dispute.resolution}</p>
@@ -479,7 +468,7 @@ export default function DeliveryAdminPanel({ embedded = false }) {
 
         {tab === "chat" ? (
           <div className="delivery-admin-uber__panel delivery-admin-uber__panel--chat">
-            <h3>Delivery chat safety</h3>
+            <h3>{tr("ui.delivery_chat_safety", "Delivery chat safety")}</h3>
             <p className="delivery-admin-uber__muted">
               Review chat only for disputes, complaints, failed deliveries, PIN issues, and delivery exceptions.
             </p>

@@ -9,6 +9,7 @@ import {
 } from "./businessApi";
 import "../launch/LaunchHub.css";
 import "./BusinessHub.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "finance", label: "Finance" },
@@ -52,7 +53,7 @@ export default function BusinessHub() {
       const response = await fetchBusinessHub();
       setData(response.data);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load business hub");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_business_hub", "Failed to load business hub"));
     } finally {
       setLoading(false);
     }

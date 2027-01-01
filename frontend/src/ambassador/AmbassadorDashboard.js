@@ -5,6 +5,7 @@ import authenticatedApi from "../auth/authenticatedApi";
 import { getAppType } from "../native/platform";
 import { API_URL } from "../apiConfig";
 import "./ambassador.css";
+import { tr } from "../i18nText";
 
 const COPY = {
   en: {
@@ -139,7 +140,7 @@ export default function AmbassadorDashboard() {
       setData(response.data);
       setNotice(copy.withdraw);
     } catch (err) {
-      setNotice(err?.response?.data?.detail || "Withdrawal was not accepted.");
+      setNotice(err?.response?.data?.detail || tr("ui.withdrawal_was_not_accepted", "Withdrawal was not accepted."));
     }
   }
 

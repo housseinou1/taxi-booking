@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { API_URL } from "../apiConfig";
 import authenticatedApi from "../auth/authenticatedApi";
 import { formatMoneyOrDash } from "./components/library/utils/formatters";
+import { tr } from "../i18nText";
 
 // ─── Design tokens (Uber-inspired) ──────────────────────────────────────────
 const T = {
@@ -403,7 +404,7 @@ function AdminActivityHeatMap({ cityId = "" }) {
         </ChartPanel>
       </div>
 
-      <ChartPanel title="Peak request hours" subtitle={`Busiest: ${busiest_hours.map(hour => `${hour.label} (${hour.requests})`).join(", ") || "No requests"}`}>
+      <ChartPanel title="Peak request hours" subtitle={`Busiest: ${busiest_hours.map(hour => `${hour.label} (${hour.requests})`).join(", ") || tr("ui.no_requests", "No requests")}`}>
         <PeakHoursChart data={peak_hours} />
       </ChartPanel>
     </section>

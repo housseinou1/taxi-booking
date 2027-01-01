@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { AlertBanner, InlineError, StatusChip, formatTimestamp } from "../components/library";
 import { fetchWithdrawalDetail } from "./withdrawalsApi";
+import { tr } from "../../i18nText";
 
 /**
  * Read-only withdrawal review drawer (Phase 7).
@@ -58,7 +59,7 @@ export default function WithdrawalDetailsDrawer({
     } catch (err) {
       setDetail({
         loading: false,
-        error: err?.response?.data?.detail || "Could not load withdrawal detail.",
+        error: err?.response?.data?.detail || tr("ui.could_not_load_withdrawal_detail", "Could not load withdrawal detail."),
         data: null,
       });
     }

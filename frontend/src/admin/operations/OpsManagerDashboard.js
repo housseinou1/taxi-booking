@@ -51,6 +51,7 @@ import {
 } from "./opsDashboardMappers";
 import { useOpsDashboardData } from "./useOpsDashboardData";
 import "./OpsManagerDashboard.css";
+import { tr } from "../../i18nText";
 
 const RIDE_STATUS_OPTIONS = [
   { value: "", label: "All active statuses" },
@@ -762,7 +763,7 @@ export default function OpsManagerDashboard() {
             handovers.map((row) => (
               <article key={row.id} className="ops-md__handover-card">
                 <strong>#{row.id}</strong> from {row.outgoing_operator?.name}
-                <p>{row.important_notes || "No notes"}</p>
+                <p>{row.important_notes || tr("ui.no_notes", "No notes")}</p>
                 <label className="admin-field">
                   <span className="admin-field__label">Follow-up notes</span>
                   <textarea rows={2} value={followUp} onChange={(e) => setFollowUp(e.target.value)} />

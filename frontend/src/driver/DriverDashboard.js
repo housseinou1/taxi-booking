@@ -19,6 +19,7 @@ import RideRequestCard from "./components/RideRequestCard";
 import LevelBadge from "./components/LevelBadge";
 import HamburgerMenu from "./components/HamburgerMenu";
 import { playRideAlertChime, vibrateNative, preloadNotificationSound } from "../native/sound";
+import { tr } from "../i18nText";
 
 // ─── Yala Branding Colors ───────────────────────────────────────────────────
 const COLORS = {
@@ -157,7 +158,7 @@ export default function DriverDashboard() {
           addNotification({
             id: Date.now(),
             type: "chat_message",
-            message: data.message || "New message from rider",
+            message: data.message || tr("ui.new_message_from_rider", "New message from rider"),
             timestamp: new Date().toISOString(),
           });
           break;
@@ -386,10 +387,8 @@ export default function DriverDashboard() {
           <button
             style={gpsErrorButtonStyle}
             onClick={() => window.location.reload()}
-            aria-label="Retry enabling GPS"
-          >
-            Enable Location & Retry
-          </button>
+            aria-label={tr("ui.retry_enabling_gps", "Retry enabling GPS")}
+          >{tr("ui.enable_location_retry", "Enable Location & Retry")}</button>
           <p style={gpsErrorHintStyle}>
             Settings → Privacy → Location Services → Enable
           </p>
@@ -428,7 +427,7 @@ export default function DriverDashboard() {
             type="button"
             onClick={() => setMenuOpen(true)}
             style={hamburgerButtonStyle}
-            aria-label="Open menu"
+            aria-label={tr("driverHome.openMenu", "Open menu")}
           >
             ☰
           </button>
@@ -460,13 +459,11 @@ export default function DriverDashboard() {
           <button
             style={driverHeaderSafetyButtonStyle}
             onClick={() => setShowSafetyPanel(true)}
-            aria-label="Open driver safety center"
-          >
-            Safety
-          </button>
+            aria-label={tr("ui.open_driver_safety_center", "Open driver safety center")}
+          >{tr("riderDashboard.safety", "Safety")}</button>
           <button
             style={notificationButtonStyle}
-            aria-label="Notifications"
+            aria-label={tr("settings.notifications", "Notifications")}
             onClick={() => { window.location.href = "/driver/notifications"; }}
           >
             <span style={bellIconStyle}>🔔</span>
@@ -497,7 +494,7 @@ export default function DriverDashboard() {
                 // Also send WebSocket notification for real-time broadcast
                 sendMessage({ type: "ride_accept", ride_id: rideRequest.ride_id || rideRequest.id });
               } catch (error) {
-                const errorMsg = error.response?.data?.detail || error.response?.data?.error || "Could not accept ride";
+                const errorMsg = error.response?.data?.detail || error.response?.data?.error || tr("ui.could_not_accept_ride", "Could not accept ride");
                 setRideRequest(null);
                 // Show error briefly
                 alert(errorMsg);
@@ -570,7 +567,7 @@ function ActiveRideCard({ ride, onStatusChange }) {
       {(ride.rider_name || ride.rider_first_name) && (
         <div style={riderInfoRowStyle}>
           {ride.rider_picture ? (
-            <img src={ride.rider_picture} alt="Rider" style={riderPhotoStyle} />
+            <img src={ride.rider_picture} alt={tr("common.rider", "Rider")} style={riderPhotoStyle} />
           ) : (
             <div style={riderFallbackStyle}>
               {(ride.rider_name || ride.rider_first_name || "R").slice(0, 1).toUpperCase()}
@@ -591,9 +588,7 @@ function ActiveRideCard({ ride, onStatusChange }) {
           <span style={routeIconStyle}>🏁</span> {ride.destination || ride.destination_address || "Destination"}
         </p>
       </div>
-      <button type="button" style={driverSosButtonStyle} onClick={() => setShowSafety(true)}>
-        SOS Safety
-      </button>
+      <button type="button" style={driverSosButtonStyle} onClick={() => setShowSafety(true)}>{tr("ui.sos_safety", "SOS Safety")}</button>
       <RideStatusButtons ride={ride} onStatusChange={onStatusChange} />
       {showSafety && (
         <div style={driverSafetyOverlayStyle}>

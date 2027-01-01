@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { KPICard, StatusChip } from "../components/library";
+import { tr } from "../../i18nText";
 import {
   activateWalkingConfig,
   deactivateWalkingConfig,
@@ -87,7 +88,7 @@ export default function WalkingCourierPanel() {
       setConfig(updated);
       setNotice("Proposed rate card saved — nothing is live until activation.");
     } catch (err) {
-      setNotice(err?.response?.data?.error || "Unable to save the rate card.");
+      setNotice(err?.response?.data?.error || tr("ui.unable_to_save_the_rate_card", "Unable to save the rate card."));
     } finally {
       setSaving(false);
     }
@@ -104,7 +105,7 @@ export default function WalkingCourierPanel() {
       setConfig(updated);
       setNotice("Walking courier rate card is now live.");
     } catch (err) {
-      setNotice(err?.response?.data?.error || "Activation refused.");
+      setNotice(err?.response?.data?.error || tr("ui.activation_refused", "Activation refused."));
     } finally {
       setSaving(false);
     }
@@ -121,7 +122,7 @@ export default function WalkingCourierPanel() {
       setConfig(updated);
       setNotice("Walking courier bookings are now disabled.");
     } catch (err) {
-      setNotice(err?.response?.data?.error || "Unable to deactivate.");
+      setNotice(err?.response?.data?.error || tr("ui.unable_to_deactivate", "Unable to deactivate."));
     } finally {
       setSaving(false);
     }

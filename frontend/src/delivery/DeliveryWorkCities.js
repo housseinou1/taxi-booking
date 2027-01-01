@@ -1,6 +1,7 @@
 import React from "react";
 
 import { DEFAULT_DELIVERY_CITY, MAURITANIA_DELIVERY_CITIES } from "./deliveryCities";
+import { tr } from "../i18nText";
 
 export default function DeliveryWorkCities({
   cities = [],
@@ -29,9 +30,7 @@ export default function DeliveryWorkCities({
         {compact ? "Work cities" : "Cities you deliver in"}
       </label>
       {!compact ? (
-        <p className="delivery-work-cities__hint">
-          Choose the Mauritania cities where you accept delivery requests.
-        </p>
+        <p className="delivery-work-cities__hint">{tr("ui.choose_the_mauritania_cities_where_you_accept_delivery_reque", "Choose the Mauritania cities where you accept delivery requests.")}</p>
       ) : null}
       <select
         id="delivery-city-add"

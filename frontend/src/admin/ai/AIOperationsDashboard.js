@@ -8,6 +8,7 @@ import {
   refreshRecommendations,
 } from "./aiOperationsApi";
 import "./AIOperationsDashboard.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -91,7 +92,7 @@ export default function AIOperationsDashboard() {
       setMessage(`Recommendation ${action}d`);
       await load();
     } catch (err) {
-      setMessage(err?.response?.data?.error || "Action failed");
+      setMessage(err?.response?.data?.error || tr("ui.action_failed", "Action failed"));
     }
   };
 

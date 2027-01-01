@@ -1,5 +1,6 @@
 import React from 'react';
 import './SOSButton.css';
+import { tr } from "../../i18nText";
 
 /**
  * SOSButton — visually distinct emergency button for rider safety.
@@ -16,7 +17,7 @@ function SOSButton({ onClick, className = '' }) {
     <button
       className={`sos-button ${className}`.trim()}
       onClick={onClick}
-      aria-label="Emergency SOS"
+      aria-label={tr("ui.emergency_sos", "Emergency SOS")}
       type="button"
     >
       <span className="sos-button__icon" aria-hidden="true">

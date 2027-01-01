@@ -1,4 +1,5 @@
 import React from "react";
+import { tr } from "../../i18nText";
 /* Styles loaded once from HamburgerMenu (same chunk as this component) to keep CSS import order stable for production builds. */
 
 const getInitials = (name = "") =>
@@ -38,8 +39,8 @@ export default function DriverAvatar({
       {isVerified && (
         <span
           className={verifiedClassName}
-          aria-label="Verified driver"
-          title="Verified driver"
+          aria-label={tr("profile.verifiedDriver", "Verified driver")}
+          title={tr("profile.verifiedDriver", "Verified driver")}
           role="img"
         >
           <span aria-hidden="true">✓</span>

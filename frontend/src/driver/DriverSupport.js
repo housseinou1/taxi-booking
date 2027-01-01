@@ -8,6 +8,7 @@ import SupportReportForm from "../support/SupportReportForm";
 import { DRIVER_REPORT_OPTIONS } from "../support/supportCategories";
 import "../support/support-mobile.css";
 import "./DriverSupport.css";
+import { tr } from "../i18nText";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -211,15 +212,15 @@ export function EmergencySupportButton() {
       if (usedFallback) {
         setEmergencyStatus("fallback");
         setStatusMessage(
-          "Emergency alert sent. Note: Location shared may not be current (GPS unavailable)."
+          tr("ui.emergency_alert_sent_note_location_shared_may_not_be_current", "Emergency alert sent. Note: Location shared may not be current (GPS unavailable).")
         );
       } else {
         setEmergencyStatus("success");
-        setStatusMessage("Emergency alert sent. Support team has your location.");
+        setStatusMessage(tr("ui.emergency_alert_sent_support_team_has_your_location", "Emergency alert sent. Support team has your location."));
       }
     } catch {
       setEmergencyStatus("error");
-      setStatusMessage("Failed to send emergency alert. Please call emergency services directly.");
+      setStatusMessage(tr("ui.failed_to_send_emergency_alert_please_call_emergency_service", "Failed to send emergency alert. Please call emergency services directly."));
     } finally {
       setIsActivating(false);
       // Auto-dismiss status after 8 seconds
@@ -236,8 +237,8 @@ export function EmergencySupportButton() {
         style={emergencyButtonStyle}
         onClick={handleEmergency}
         disabled={isActivating}
-        aria-label="Emergency Support"
-        title="Emergency Support - Tap to alert support team with your location"
+        aria-label={tr("ui.emergency_support", "Emergency Support")}
+        title={tr("ui.emergency_support_tap_to_alert_support_team_with_your_locati", "Emergency Support - Tap to alert support team with your location")}
       >
         {isActivating ? "..." : "🆘"}
       </button>
@@ -310,9 +311,9 @@ export default function DriverSupport() {
     setSelectedCategory(null);
     setContactSubject("Lost and Found Item");
     setContactMessage(
-      "I found an item after a ride.\n\nRide details:\nItem description:\nWhere the item is now:\nBest contact time:"
+      tr("ui.i_found_an_item_after_a_ride_n_nride_details_nitem_descripti", "I found an item after a ride.\\n\\nRide details:\\nItem description:\\nWhere the item is now:\\nBest contact time:")
     );
-    setChatMessage("Lost and found item report");
+    setChatMessage(tr("ui.lost_and_found_item_report", "Lost and found item report"));
   }, []);
 
   // ─── FAQ Search ───────────────────────────────────────────────────────────
@@ -331,7 +332,7 @@ export default function DriverSupport() {
         );
         setFaqArticles(response.data.results || response.data || []);
       } catch {
-        setFaqError("Failed to load FAQ articles. Please try again.");
+        setFaqError(tr("ui.failed_to_load_faq_articles_please_try_again", "Failed to load FAQ articles. Please try again."));
       } finally {
         setFaqLoading(false);
       }
@@ -409,7 +410,7 @@ export default function DriverSupport() {
     try {
       await axios.post(
         `${API_URL}/drivers/me/support/chat/`,
-        { ticket_type: "live_chat", message: chatMessage.trim() || "Live chat request" },
+        { ticket_type: "live_chat", message: chatMessage.trim() || tr("ui.live_chat_request", "Live chat request") },
         authHeaders
       );
       setChatStatus("queued");
@@ -425,7 +426,7 @@ export default function DriverSupport() {
     <div style={tabContentStyle}>
       {!selectedCategory ? (
         <>
-          <p style={sectionDescStyle}>Browse help articles by category</p>
+          <p style={sectionDescStyle}>{tr("ui.browse_help_articles_by_category", "Browse help articles by category")}</p>
           <div style={categoryGridStyle}>
             {HELP_CATEGORIES.map((cat) => (
               <button
@@ -445,7 +446,7 @@ export default function DriverSupport() {
           <button
             style={backButtonStyle}
             onClick={() => setSelectedCategory(null)}
-            aria-label="Back to categories"
+            aria-label={tr("ui.back_to_categories", "Back to categories")}
           >
             ← Back to Categories
           </button>
@@ -468,7 +469,7 @@ export default function DriverSupport() {
 
   const renderContactForm = () => (
     <div style={tabContentStyle}>
-      <p style={sectionDescStyle}>Send a message to our support team</p>
+      <p style={sectionDescStyle}>{tr("ui.send_a_message_to_our_support_team", "Send a message to our support team")}</p>
 
       {contactSubject === "Lost and Found Item" && (
         <div style={lostFoundNoticeStyle}>
@@ -491,31 +492,27 @@ export default function DriverSupport() {
 
       <form onSubmit={handleContactSubmit} style={formStyle}>
         <div style={formGroupStyle}>
-          <label style={formLabelStyle} htmlFor="contact-subject">
-            Subject
-          </label>
+          <label style={formLabelStyle} htmlFor="contact-subject">{tr("correspondence.subject", "Subject")}</label>
           <input
             id="contact-subject"
             type="text"
             style={formInputStyle}
             value={contactSubject}
             onChange={(e) => setContactSubject(e.target.value)}
-            placeholder="Brief description of your issue"
+            placeholder={tr("ui.brief_description_of_your_issue", "Brief description of your issue")}
             maxLength={200}
             required
           />
         </div>
 
         <div style={formGroupStyle}>
-          <label style={formLabelStyle} htmlFor="contact-message">
-            Message
-          </label>
+          <label style={formLabelStyle} htmlFor="contact-message">{tr("correspondence.emailMessage", "Message")}</label>
           <textarea
             id="contact-message"
             style={formTextareaStyle}
             value={contactMessage}
             onChange={(e) => setContactMessage(e.target.value)}
-            placeholder="Describe your issue in detail..."
+            placeholder={tr("ui.describe_your_issue_in_detail", "Describe your issue in detail...")}
             maxLength={1000}
             rows={5}
             required
@@ -539,18 +536,14 @@ export default function DriverSupport() {
 
   const renderLiveChat = () => (
     <div style={tabContentStyle}>
-      <p style={sectionDescStyle}>
-        Connect with a support agent in real time
-      </p>
+      <p style={sectionDescStyle}>{tr("ui.connect_with_a_support_agent_in_real_time", "Connect with a support agent in real time")}</p>
 
       {chatStatus === "queued" && (
         <div style={queueConfirmationStyle} role="status" aria-live="polite">
           <span style={queueIconStyle}>✅</span>
           <div>
-            <strong style={queueTitleStyle}>Request Queued</strong>
-            <p style={queueMessageStyle}>
-              Your chat request has been queued. A support agent will connect with you shortly.
-            </p>
+            <strong style={queueTitleStyle}>{tr("ui.request_queued", "Request Queued")}</strong>
+            <p style={queueMessageStyle}>{tr("ui.your_chat_request_has_been_queued_a_support_agent_will_conne", "Your chat request has been queued. A support agent will connect with you shortly.")}</p>
           </div>
         </div>
       )}
@@ -564,15 +557,13 @@ export default function DriverSupport() {
       {chatStatus !== "queued" && (
         <div style={chatInitiateStyle}>
           <div style={formGroupStyle}>
-            <label style={formLabelStyle} htmlFor="chat-message">
-              Describe your issue (optional)
-            </label>
+            <label style={formLabelStyle} htmlFor="chat-message">{tr("ui.describe_your_issue_optional", "Describe your issue (optional)")}</label>
             <textarea
               id="chat-message"
               style={formTextareaStyle}
               value={chatMessage}
               onChange={(e) => setChatMessage(e.target.value)}
-              placeholder="Briefly describe what you need help with..."
+              placeholder={tr("ui.briefly_describe_what_you_need_help_with", "Briefly describe what you need help with...")}
               maxLength={500}
               rows={3}
             />
@@ -581,7 +572,7 @@ export default function DriverSupport() {
           <button
             style={chatStartButtonStyle}
             onClick={handleInitiateChat}
-            aria-label="Start live chat with support agent"
+            aria-label={tr("ui.start_live_chat_with_support_agent", "Start live chat with support agent")}
           >
             💬 Start Live Chat
           </button>
@@ -592,9 +583,7 @@ export default function DriverSupport() {
 
   const renderFaq = () => (
     <div style={tabContentStyle}>
-      <p style={sectionDescStyle}>
-        Find answers to common questions
-      </p>
+      <p style={sectionDescStyle}>{tr("ui.find_answers_to_common_questions", "Find answers to common questions")}</p>
 
       {/* Search Input */}
       <div style={searchContainerStyle}>
@@ -603,14 +592,14 @@ export default function DriverSupport() {
           style={searchInputStyle}
           value={faqSearch}
           onChange={(e) => handleFaqSearch(e.target.value)}
-          placeholder="Search FAQ by keyword..."
-          aria-label="Search FAQ articles"
+          placeholder={tr("ui.search_faq_by_keyword", "Search FAQ by keyword...")}
+          aria-label={tr("ui.search_faq_articles", "Search FAQ articles")}
         />
         {faqSearch && (
           <button
             style={searchClearStyle}
             onClick={() => handleFaqSearch("")}
-            aria-label="Clear search"
+            aria-label={tr("ui.clear_search", "Clear search")}
           >
             ✕
           </button>
@@ -620,8 +609,7 @@ export default function DriverSupport() {
       {/* FAQ Results */}
       {faqLoading && (
         <div style={faqLoadingStyle}>
-          <span>⏳</span> Searching...
-        </div>
+          <span>⏳</span>{tr("ui.searching", "Searching...")}</div>
       )}
 
       {faqError && (
@@ -633,7 +621,7 @@ export default function DriverSupport() {
       {!faqLoading && !faqError && faqArticles.length === 0 && faqSearch && (
         <div style={emptyStateStyle}>
           <p style={emptyTextStyle}>No results found for "{faqSearch}"</p>
-          <p style={emptyHintStyle}>Try different keywords or browse the Help Center</p>
+          <p style={emptyHintStyle}>{tr("ui.try_different_keywords_or_browse_the_help_center", "Try different keywords or browse the Help Center")}</p>
         </div>
       )}
 
@@ -665,15 +653,13 @@ export default function DriverSupport() {
 
   const renderSafetyCenter = () => (
     <div style={tabContentStyle}>
-      <p style={sectionDescStyle}>
-        Your safety is our priority. Access emergency tools and safety resources.
-      </p>
+      <p style={sectionDescStyle}>{tr("ui.your_safety_is_our_priority_access_emergency_tools_and_safet", "Your safety is our priority. Access emergency tools and safety resources.")}</p>
 
       {/* Emergency Quick Action */}
       <div style={safetyEmergencyBannerStyle}>
         <div style={safetyEmergencyIconStyle}>🆘</div>
         <div style={safetyEmergencyContentStyle}>
-          <strong style={safetyEmergencyTitleStyle}>Need Immediate Help?</strong>
+          <strong style={safetyEmergencyTitleStyle}>{tr("ui.need_immediate_help", "Need Immediate Help?")}</strong>
           <p style={safetyEmergencyDescStyle}>
             Tap the red emergency button (bottom-right) to instantly share your location with our support team.
           </p>
@@ -681,7 +667,7 @@ export default function DriverSupport() {
       </div>
 
       {/* Safety Resources */}
-      <h3 style={safetySectionTitleStyle}>Safety Resources</h3>
+      <h3 style={safetySectionTitleStyle}>{tr("ui.safety_resources", "Safety Resources")}</h3>
       <div style={safetyResourcesListStyle}>
         {SAFETY_RESOURCES.map((resource) => (
           <div key={resource.id} style={safetyResourceCardStyle}>
@@ -698,7 +684,7 @@ export default function DriverSupport() {
 
   const renderReportCenter = () => (
     <div style={tabContentStyle}>
-      <p style={sectionDescStyle}>Report rider, payment, GPS, vehicle, or withdrawal issues.</p>
+      <p style={sectionDescStyle}>{tr("ui.report_rider_payment_gps_vehicle_or_withdrawal_issues", "Report rider, payment, GPS, vehicle, or withdrawal issues.")}</p>
       {!reportCategory ? (
         <div className="support-hub-grid">
           {DRIVER_REPORT_OPTIONS.map((option) => (
@@ -747,12 +733,12 @@ export default function DriverSupport() {
       {!yalaUI && (
       <div style={headerStyle}>
         <h1 style={pageTitleStyle}>🛟 Support Center</h1>
-        <p style={pageSubtitleStyle}>Get help, chat with support, or report an emergency</p>
+        <p style={pageSubtitleStyle}>{tr("ui.get_help_chat_with_support_or_report_an_emergency", "Get help, chat with support, or report an emergency")}</p>
       </div>
       )}
 
       {/* Tab Navigation */}
-      <div style={tabNavStyle} role="tablist" aria-label="Support sections">
+      <div style={tabNavStyle} role="tablist" aria-label={tr("ui.support_sections", "Support sections")}>
         {SUPPORT_TABS.map((tab) => (
           <button
             key={tab.key}
@@ -807,7 +793,7 @@ function FaqItem({ article }) {
       {expanded && (
         <div style={faqAnswerStyle}>
           <p style={faqAnswerTextStyle}>
-            {article.summary || article.answer || "No additional details available."}
+            {article.summary || article.answer || tr("ui.no_additional_details_available", "No additional details available.")}
           </p>
         </div>
       )}

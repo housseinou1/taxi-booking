@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { getRideHistory } from '../services/apiService';
 import TripCard from './TripCard';
 import './RideHistory.css';
+import { tr } from "../../i18nText";
 
 /**
  * Sort trips by date in descending order (most recent first).
@@ -52,10 +53,10 @@ function RideHistory() {
 
   if (loading) {
     return (
-      <div className="ride-history ride-history--lyft" role="status" aria-label="Loading ride history">
+      <div className="ride-history ride-history--lyft" role="status" aria-label={tr("ui.loading_ride_history", "Loading ride history")}>
         <div className="ride-history__loading">
           <span className="ride-history__spinner" aria-hidden="true" />
-          <span>Loading your trips...</span>
+          <span>{tr("ui.loading_your_trips", "Loading your trips...")}</span>
         </div>
       </div>
     );
@@ -70,9 +71,7 @@ function RideHistory() {
             className="ride-history__retry-btn"
             type="button"
             onClick={fetchHistory}
-          >
-            Try again
-          </button>
+          >{tr("ui.try_again", "Try again")}</button>
         </div>
       </div>
     );
@@ -83,10 +82,8 @@ function RideHistory() {
       <div className="ride-history ride-history--lyft">
         <div className="ride-history__empty">
           <span className="ride-history__empty-icon" aria-hidden="true">🚗</span>
-          <h2 className="ride-history__empty-title">No trips yet</h2>
-          <p className="ride-history__empty-message">
-            Book your first ride and it will appear here.
-          </p>
+          <h2 className="ride-history__empty-title">{tr("profile.noTrips", "No trips yet")}</h2>
+          <p className="ride-history__empty-message">{tr("ui.book_your_first_ride_and_it_will_appear_here", "Book your first ride and it will appear here.")}</p>
         </div>
       </div>
     );
@@ -94,7 +91,7 @@ function RideHistory() {
 
   return (
     <div className="ride-history ride-history--lyft">
-      <h1 className="ride-history__title">Ride history</h1>
+      <h1 className="ride-history__title">{tr("dashboard.rideHistory", "Ride history")}</h1>
       <div className="ride-history__list" role="list">
         {trips.map((trip) => (
           <div key={trip.id} role="listitem">

@@ -1,5 +1,6 @@
 import React from "react";
 import { getDocumentDashboardStatus } from "../utils/documentReview";
+import { tr } from "../../i18nText";
 
 const STEPS = [
   { key: "uploaded", label: "Uploaded" },
@@ -36,10 +37,10 @@ export default function DocumentReviewTimeline({ document, docType }) {
 
   if (activeStep === "expired") {
     return (
-      <ol className="driver-docs-timeline" aria-label="Document review timeline">
-        <li className="driver-docs-timeline__step driver-docs-timeline__step--done">Uploaded</li>
-        <li className="driver-docs-timeline__step driver-docs-timeline__step--done">Approved</li>
-        <li className="driver-docs-timeline__step driver-docs-timeline__step--expired">Expired</li>
+      <ol className="driver-docs-timeline" aria-label={tr("ui.document_review_timeline", "Document review timeline")}>
+        <li className="driver-docs-timeline__step driver-docs-timeline__step--done">{tr("ui.uploaded", "Uploaded")}</li>
+        <li className="driver-docs-timeline__step driver-docs-timeline__step--done">{tr("correspondence.statusName.approved", "Approved")}</li>
+        <li className="driver-docs-timeline__step driver-docs-timeline__step--expired">{tr("driverDocuments.status.expired", "Expired")}</li>
       </ol>
     );
   }
@@ -47,14 +48,14 @@ export default function DocumentReviewTimeline({ document, docType }) {
   if (activeStep === "rejected") {
     return (
       <div className="driver-docs-timeline-wrap">
-        <ol className="driver-docs-timeline" aria-label="Document review timeline">
-          <li className="driver-docs-timeline__step driver-docs-timeline__step--done">Uploaded</li>
-          <li className="driver-docs-timeline__step driver-docs-timeline__step--done">Under Review</li>
-          <li className="driver-docs-timeline__step driver-docs-timeline__step--rejected">Rejected</li>
+        <ol className="driver-docs-timeline" aria-label={tr("ui.document_review_timeline", "Document review timeline")}>
+          <li className="driver-docs-timeline__step driver-docs-timeline__step--done">{tr("ui.uploaded", "Uploaded")}</li>
+          <li className="driver-docs-timeline__step driver-docs-timeline__step--done">{tr("ui.under_review", "Under Review")}</li>
+          <li className="driver-docs-timeline__step driver-docs-timeline__step--rejected">{tr("driverDocuments.status.rejected", "Rejected")}</li>
         </ol>
         {document.rejection_reason ? (
           <p className="driver-docs-timeline__reason">
-            <strong>Reason:</strong> {document.rejection_reason}
+            <strong>{tr("ui.reason", "Reason:")}</strong> {document.rejection_reason}
           </p>
         ) : null}
       </div>
@@ -64,7 +65,7 @@ export default function DocumentReviewTimeline({ document, docType }) {
   const stepIndex = STEPS.findIndex((step) => step.key === activeStep);
 
   return (
-    <ol className="driver-docs-timeline" aria-label="Document review timeline">
+    <ol className="driver-docs-timeline" aria-label={tr("ui.document_review_timeline", "Document review timeline")}>
       {STEPS.map((step, index) => {
         let state = "upcoming";
         if (index < stepIndex) state = "done";

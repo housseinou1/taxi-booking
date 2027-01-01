@@ -7,6 +7,7 @@ import "./DriverDocuments.css";
 import "./components/DocumentsUnderReviewBanner.css";
 import DocumentsUnderReviewBanner from "./components/DocumentsUnderReviewBanner";
 import Icon from "../design-system/components/Icon";
+import { tr } from "../i18nText";
 import {
   DOCUMENTS_UNDER_REVIEW_MESSAGE,
   DOCUMENT_EXPIRATION_ALERT_DAYS,
@@ -139,7 +140,7 @@ export default function DriverDocuments() {
         })
       );
     } catch (err) {
-      setError("Failed to load documents. Please try again.");
+      setError(tr("ui.failed_to_load_documents_please_try_again", "Failed to load documents. Please try again."));
       console.error("Documents fetch error:", err);
     } finally {
       setLoading(false);
@@ -215,7 +216,7 @@ export default function DriverDocuments() {
       if (docType?.imageOnly) {
         const ext = "." + file.name.split(".").pop().toLowerCase();
         if (ext === ".pdf" || file.type === "application/pdf") {
-          setUploadError("Plate Number requires an image file (JPEG or PNG). PDF is not accepted.");
+          setUploadError(tr("ui.plate_number_requires_an_image_file_jpeg_or_png_pdf_is_not_a", "Plate Number requires an image file (JPEG or PNG). PDF is not accepted."));
           return;
         }
       }
@@ -262,7 +263,7 @@ export default function DriverDocuments() {
         const serverError =
           err.response?.data?.error ||
           err.response?.data?.detail ||
-          "Upload failed. Please try again.";
+          tr("ui.upload_failed_please_try_again", "Upload failed. Please try again.");
         setUploadError(serverError);
       } finally {
         setUploadingType(null);
@@ -301,7 +302,7 @@ export default function DriverDocuments() {
       <main className="dd-container">
         <div className="dd-state" role="status" aria-live="polite">
           <span className="dd-state__icon" aria-hidden="true"><Icon name="clock" size="24px" /></span>
-          <p className="dd-state__text">Loading documents...</p>
+          <p className="dd-state__text">{tr("ui.loading_documents", "Loading documents...")}</p>
         </div>
       </main>
     );
@@ -314,9 +315,7 @@ export default function DriverDocuments() {
       <main className="dd-container">
         <div className="dd-state">
           <p className="dd-state__text">{error}</p>
-          <button type="button" className="dd-retry-btn" onClick={fetchDocuments}>
-            Retry
-          </button>
+          <button type="button" className="dd-retry-btn" onClick={fetchDocuments}>{tr("ui.retry", "Retry")}</button>
         </div>
       </main>
     );
@@ -334,14 +333,14 @@ export default function DriverDocuments() {
         accept=".jpg,.jpeg,.png,.pdf"
         className="dd-hidden-input"
         onChange={handleFileSelected}
-        aria-label="Upload document file"
+        aria-label={tr("ui.upload_document_file", "Upload document file")}
       />
 
       {documentAlerts.length > 0 && (
         <div className="dd-alert dd-alert--danger" role="alert" aria-live="assertive">
           <span className="dd-alert__icon" aria-hidden="true"><Icon name="error" size="20px" /></span>
           <div className="dd-alert__content">
-            <strong className="dd-alert__title">Action Required</strong>
+            <strong className="dd-alert__title">{tr("ui.action_required", "Action Required")}</strong>
             <p className="dd-alert__message">
               Upload renewed documents before going online.{" "}
               {documentAlerts.map((alert, idx) => (
@@ -359,9 +358,7 @@ export default function DriverDocuments() {
         <div className="dd-alert dd-alert--warning" role="status" aria-live="polite">
           <span className="dd-alert__icon" aria-hidden="true"><Icon name="warning" size="20px" /></span>
           <div className="dd-alert__content">
-            <strong className="dd-alert__title dd-alert__title--warning">
-              Documents expiring soon
-            </strong>
+            <strong className="dd-alert__title dd-alert__title--warning">{tr("ui.documents_expiring_soon", "Documents expiring soon")}</strong>
             <p className="dd-alert__message">
               {expiringSoonDocuments.map((item, idx) => (
                 <span key={item.key}>
@@ -413,9 +410,7 @@ export default function DriverDocuments() {
               type="button"
               onClick={() => setPendingUpload(null)}
               className="dd-btn dd-btn--outline"
-            >
-              Cancel
-            </button>
+            >{tr("driverMenu.cancel", "Cancel")}</button>
             <button
               type="button"
               onClick={submitPendingUpload}
@@ -490,7 +485,7 @@ function DocumentCard({
         <div className="dd-document-info">
           <span className="dd-document-icon" aria-hidden="true">
             {docType.icon}
-            {showExpiredBadge ? <span className="dd-document-icon__dot" aria-label="Expired document" /> : null}
+            {showExpiredBadge ? <span className="dd-document-icon__dot" aria-label={tr("ui.expired_document", "Expired document")} /> : null}
           </span>
           <div className="dd-document-meta">
             <h3 className="dd-document-name">{docType.label}</h3>
@@ -519,15 +514,15 @@ function DocumentCard({
       )}
 
       {showExpiredBadge && (
-        <div className="dd-expired-badge" aria-label="Expired">
+        <div className="dd-expired-badge" aria-label={tr("driverDocuments.status.expired", "Expired")}>
           <Icon name="error" size="16px" />
-          <span>Expired</span>
+          <span>{tr("driverDocuments.status.expired", "Expired")}</span>
         </div>
       )}
 
       {status === "rejected" && doc?.rejection_reason && (
         <div className="dd-rejection-reason">
-          <strong>Reason:</strong> {doc.rejection_reason}
+          <strong>{tr("ui.reason", "Reason:")}</strong> {doc.rejection_reason}
         </div>
       )}
 

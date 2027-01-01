@@ -10,6 +10,7 @@ import {
 import { filterRiders, getAccountStatus, getVerification } from "./ridersSelectors";
 import { getFileUrl, useRiderAdminActions } from "./useRiderAdminActions";
 import "./riders.css";
+import { tr } from "../../i18nText";
 
 const PAGE_SIZE = 25;
 
@@ -51,7 +52,7 @@ export default function CustomerProfilesPage() {
       const data = await fetchAllAdminRiders();
       setRiders(Array.isArray(data?.results) ? data.results : []);
     } catch (err) {
-      setLoadError(err?.message || "Failed to load customers.");
+      setLoadError(err?.message || tr("ui.failed_to_load_customers", "Failed to load customers."));
     } finally {
       setLoading(false);
     }

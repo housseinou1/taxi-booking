@@ -37,6 +37,7 @@ import {
   rejectRefund,
 } from "../operations/operationsControlApi";
 import "./FinanceDashboard.css";
+import { tr } from "../../i18nText";
 
 const LARGE_REFUND_MRU = 50000;
 
@@ -164,7 +165,7 @@ export default function FinanceDashboard() {
         await markWithdrawalPaid(confirm.id, { admin_note: note.trim(), payment_reference: note.trim() });
       } else if (confirm.type === "batch_approve") {
         for (const id of confirm.ids) {
-          await approveWithdrawal(id, { admin_note: note || "Batch approve" });
+          await approveWithdrawal(id, { admin_note: note || tr("ui.batch_approve", "Batch approve") });
         }
       }
       push({ tone: "success", title: "Done", message: confirm.label });

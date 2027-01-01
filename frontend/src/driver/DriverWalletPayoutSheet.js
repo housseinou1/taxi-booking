@@ -7,6 +7,7 @@ import {
   PAYOUT_METHODS,
 } from "./wallet/walletUtils";
 import "./DriverWallet.css";
+import { tr } from "../i18nText";
 
 const EMPTY_FORM = {
   account_holder_name: "",
@@ -40,16 +41,16 @@ export default function DriverWalletPayoutSheet({ payoutMethods, onClose, onSave
   const handleSave = async (event) => {
     event.preventDefault();
     if (!selectedConfig?.supported) {
-      setError("This payout method is not available yet.");
+      setError(tr("ui.this_payout_method_is_not_available_yet", "This payout method is not available yet."));
       return;
     }
     if (selectedMethodId === "bank_account") {
       if (!form.bank_name.trim() || !form.account_reference.trim()) {
-        setError("Bank name and account number are required.");
+        setError(tr("ui.bank_name_and_account_number_are_required", "Bank name and account number are required."));
         return;
       }
     } else if (!form.phone_number.trim()) {
-      setError("Phone number is required.");
+      setError(tr("ui.phone_number_is_required", "Phone number is required."));
       return;
     }
 
@@ -66,7 +67,7 @@ export default function DriverWalletPayoutSheet({ payoutMethods, onClose, onSave
       });
       onSaved?.();
     } catch (saveError) {
-      setError(saveError.response?.data?.error || "Could not save payout method.");
+      setError(saveError.response?.data?.error || tr("ui.could_not_save_payout_method", "Could not save payout method."));
     } finally {
       setSaving(false);
     }
@@ -74,10 +75,10 @@ export default function DriverWalletPayoutSheet({ payoutMethods, onClose, onSave
 
   return (
     <>
-      <button type="button" className="dw-sheet-backdrop" aria-label="Close" onClick={onClose} />
-      <section className="dw-sheet" role="dialog" aria-modal="true" aria-label="Manage payout method">
+      <button type="button" className="dw-sheet-backdrop" aria-label={tr("safetyPanel.close", "Close")} onClick={onClose} />
+      <section className="dw-sheet" role="dialog" aria-modal="true" aria-label={tr("ui.manage_payout_method", "Manage payout method")}>
         <div className="dw-sheet__handle" />
-        <h2 className="dw-sheet__title">Manage payout method</h2>
+        <h2 className="dw-sheet__title">{tr("ui.manage_payout_method", "Manage payout method")}</h2>
 
         <div className="dw-method-list">
           {PAYOUT_METHODS.filter((method) => method.supported).map((method) => {
@@ -98,16 +99,14 @@ export default function DriverWalletPayoutSheet({ payoutMethods, onClose, onSave
                     {saved ? maskPayoutMethod(saved) : "Not configured"}
                   </p>
                 </span>
-                {saved?.is_default ? <span className="dw-method-card__badge">Default</span> : null}
+                {saved?.is_default ? <span className="dw-method-card__badge">{tr("profile.default", "Default")}</span> : null}
               </button>
             );
           })}
         </div>
 
         <form onSubmit={handleSave}>
-          <label className="dw-input-label" htmlFor="sheet-holder">
-            Account holder name
-            <input
+          <label className="dw-input-label" htmlFor="sheet-holder">{tr("ui.account_holder_name", "Account holder name")}<input
               id="sheet-holder"
               className="dw-input"
               value={form.account_holder_name}
@@ -120,9 +119,7 @@ export default function DriverWalletPayoutSheet({ payoutMethods, onClose, onSave
           </label>
           {selectedMethodId === "bank_account" ? (
             <>
-              <label className="dw-input-label" htmlFor="sheet-bank">
-                Bank name
-                <input
+              <label className="dw-input-label" htmlFor="sheet-bank">{tr("ui.bank_name", "Bank name")}<input
                   id="sheet-bank"
                   className="dw-input"
                   value={form.bank_name}
@@ -132,9 +129,7 @@ export default function DriverWalletPayoutSheet({ payoutMethods, onClose, onSave
                   required
                 />
               </label>
-              <label className="dw-input-label" htmlFor="sheet-account">
-                Account number / RIB
-                <input
+              <label className="dw-input-label" htmlFor="sheet-account">{tr("ui.account_number_rib", "Account number / RIB")}<input
                   id="sheet-account"
                   className="dw-input"
                   value={form.account_reference}

@@ -63,6 +63,7 @@ import {
   sumAudienceTotals,
 } from "./academyUi";
 import "./AcademyCenter.css";
+import { tr } from "../../i18nText";
 
 /**
  * YALA Academy Center - training, certification and compliance management.
@@ -264,7 +265,7 @@ function CourseCard({ enrollment, audienceByCourseId, certificate, actionLabel, 
     <article className="acad-course">
       <header className="acad-course__head">
         <h4 className="acad-course__title" title={enrollment.course_title}>
-          {enrollment.course_title || "Untitled course"}
+          {enrollment.course_title || tr("ui.untitled_course", "Untitled course")}
         </h4>
         <EnrollmentStatusPill status={enrollment.status} />
       </header>
@@ -667,7 +668,7 @@ export default function AcademyCenter() {
       setCerts(myCerts || []);
       setAvailable(availableCourses || []);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load academy data");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_academy_data", "Failed to load academy data"));
       setLoading(false);
       return;
     }
@@ -734,7 +735,7 @@ export default function AcademyCenter() {
       setError(
         failure.reason?.response?.data?.detail ||
           failure.reason?.message ||
-          "Some academy reports could not be loaded"
+          tr("ui.some_academy_reports_could_not_be_loaded", "Some academy reports could not be loaded")
       );
     } else {
       setError("");
@@ -888,7 +889,7 @@ export default function AcademyCenter() {
       form.reset();
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not create the course");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_create_the_course", "Could not create the course"));
     }
   };
 
@@ -908,7 +909,7 @@ export default function AcademyCenter() {
       form.reset();
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not create the module");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_create_the_module", "Could not create the module"));
     }
   };
 
@@ -934,7 +935,7 @@ export default function AcademyCenter() {
       form.reset();
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not create the question");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_create_the_question", "Could not create the question"));
     }
   };
 
@@ -951,7 +952,7 @@ export default function AcademyCenter() {
       form.reset();
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not assign the course");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_assign_the_course", "Could not assign the course"));
     }
   };
 
@@ -967,7 +968,7 @@ export default function AcademyCenter() {
       form.reset();
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Bulk assignment failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.bulk_assignment_failed", "Bulk assignment failed"));
     }
   };
 
@@ -980,7 +981,7 @@ export default function AcademyCenter() {
       notify(course.status === "published" ? "Course unpublished." : "Course published.");
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not update the course");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_update_the_course", "Could not update the course"));
     } finally {
       setBusyCourseId(null);
     }
@@ -997,7 +998,7 @@ export default function AcademyCenter() {
       notify("Course deleted.");
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not delete the course");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_delete_the_course", "Could not delete the course"));
     } finally {
       setBusyCourseId(null);
     }
@@ -1007,7 +1008,7 @@ export default function AcademyCenter() {
     try {
       setSelectedCourse(await fetchCourseDetail(courseId));
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not load the course");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_load_the_course", "Could not load the course"));
     }
   };
 
@@ -1021,7 +1022,7 @@ export default function AcademyCenter() {
       if (selectedCourse) setSelectedCourse(await fetchCourseDetail(selectedCourse.id));
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not update progress");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_update_progress", "Could not update progress"));
     }
   };
 
@@ -1033,7 +1034,7 @@ export default function AcademyCenter() {
       setExamExpiresAt(data?.expires_at || null);
       setAnswers({});
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not start the assessment");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_start_the_assessment", "Could not start the assessment"));
     }
   };
 
@@ -1051,7 +1052,7 @@ export default function AcademyCenter() {
       setAnswers({});
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not submit the assessment");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_submit_the_assessment", "Could not submit the assessment"));
     }
   };
 
@@ -1063,7 +1064,7 @@ export default function AcademyCenter() {
       notify("Certificate issued.");
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not issue the certificate");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_issue_the_certificate", "Could not issue the certificate"));
     }
   };
 
@@ -1073,7 +1074,7 @@ export default function AcademyCenter() {
       notify("Certificate suspended.");
       load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Could not suspend the certificate");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.could_not_suspend_the_certificate", "Could not suspend the certificate"));
     }
   };
 
@@ -1088,7 +1089,7 @@ export default function AcademyCenter() {
       window.URL.revokeObjectURL(url);
       notify("Training report exported.");
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Export failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.export_failed", "Export failed"));
     }
   };
 

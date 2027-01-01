@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import { API_URL, WS_URL } from "../../apiConfig";
 import { formatMoney } from "../../marketConfig";
+import { tr } from "../../i18nText";
 
 const STATUS_STEPS = [
   { key: "matching", label: "Matching" },
@@ -36,7 +37,7 @@ export default function ShareRideScreen({ rideId }) {
       setError(
         err.response?.data?.error ||
           err.response?.data?.detail ||
-          "Failed to load ride details."
+          tr("ui.failed_to_load_ride_details", "Failed to load ride details.")
       );
     } finally {
       setLoading(false);

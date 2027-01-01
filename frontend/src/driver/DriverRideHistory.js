@@ -12,6 +12,7 @@ import {
 } from "./utils/driverReceipt";
 import RouteTimeline, { buildLiveRoutePoints } from "../components/RouteTimeline";
 import "./DriverRideHistory.css";
+import { tr } from "../i18nText";
 
 const STATUS_OPTIONS = [
   { key: "", label: "All" },
@@ -135,7 +136,7 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
       </div>
 
       <div className="drh-card-footer">
-        <span className="drh-earning-label">Earning</span>
+        <span className="drh-earning-label">{tr("ui.earning", "Earning")}</span>
         <strong className="drh-earning">{formatEarning(display)}</strong>
       </div>
 
@@ -163,20 +164,16 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
                 type="button"
                 className="drh-detail-retry"
                 onClick={onRetry}
-              >
-                Try again
-              </button>
+              >{tr("ui.try_again", "Try again")}</button>
             </div>
           ) : (
             <div
               className="drh-detail-body"
               aria-labelledby={detailTitleId}
             >
-              <h3 id={detailTitleId} className="drh-detail-title">
-                Ride details
-              </h3>
+              <h3 id={detailTitleId} className="drh-detail-title">{tr("ui.ride_details", "Ride details")}</h3>
 
-              <section className="drh-detail-timeline" aria-label="Trip route">
+              <section className="drh-detail-timeline" aria-label={tr("ui.trip_route", "Trip route")}>
                 <RouteTimeline
                   points={buildLiveRoutePoints({
                     ...display,
@@ -192,10 +189,10 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
               </section>
 
               <section className="drh-detail-section">
-                <h4 className="drh-detail-section-title">Trip</h4>
+                <h4 className="drh-detail-section-title">{tr("driverHome.trip", "Trip")}</h4>
                 <dl className="drh-detail-grid">
                   <DetailRow
-                    label="Fare"
+                    label={tr("riderHistory.fare", "Fare")}
                     value={
                       display.fare != null
                         ? formatMoney(Number(display.fare))
@@ -203,7 +200,7 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
                     }
                   />
                   <DetailRow
-                    label="Distance"
+                    label={tr("riderDashboard.distance", "Distance")}
                     value={
                       display.distance_km != null
                         ? `${Number(display.distance_km).toFixed(1)} km`
@@ -211,29 +208,29 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
                     }
                   />
                   <DetailRow
-                    label="Status"
+                    label={tr("broadcast.colStatus", "Status")}
                     value={display.status || "—"}
                   />
                   <DetailRow
-                    label="Ride type"
+                    label={tr("ui.ride_type_2", "Ride type")}
                     value={display.ride_type || "—"}
                   />
                   <DetailRow
-                    label="Created"
+                    label={tr("ui.created", "Created")}
                     value={formatRideDate(display.created_at)}
                   />
                   <DetailRow
-                    label="Completed"
+                    label={tr("riderHistory.filters.completed", "Completed")}
                     value={formatRideDate(display.completed_at)}
                   />
                 </dl>
               </section>
 
               <section className="drh-detail-section">
-                <h4 className="drh-detail-section-title">Driver payout</h4>
+                <h4 className="drh-detail-section-title">{tr("ui.driver_payout", "Driver payout")}</h4>
                 <dl className="drh-detail-grid">
                   <DetailRow
-                    label="Earning"
+                    label={tr("ui.earning", "Earning")}
                     value={
                       display.driver_earning != null
                         ? formatMoney(Number(display.driver_earning))
@@ -242,7 +239,7 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
                   />
                   {display.app_fee ? (
                     <DetailRow
-                      label="Commission"
+                      label={tr("ui.commission", "Commission")}
                       value={formatMoney(Number(display.app_fee))}
                     />
                   ) : null}
@@ -251,25 +248,23 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
 
               {hasAdditional ? (
                 <section className="drh-detail-section">
-                  <h4 className="drh-detail-section-title">
-                    Additional amounts
-                  </h4>
+                  <h4 className="drh-detail-section-title">{tr("ui.additional_amounts", "Additional amounts")}</h4>
                   <dl className="drh-detail-grid">
                     {display.waiting_fee ? (
                       <DetailRow
-                        label="Waiting fee"
+                        label={tr("ui.waiting_fee", "Waiting fee")}
                         value={formatMoney(Number(display.waiting_fee))}
                       />
                     ) : null}
                     {display.payment_tip_amount ? (
                       <DetailRow
-                        label="Tip"
+                        label={tr("riderPayments.tip", "Tip")}
                         value={formatMoney(Number(display.payment_tip_amount))}
                       />
                     ) : null}
                     {display.bonus ? (
                       <DetailRow
-                        label="Bonus"
+                        label={tr("ui.bonus", "Bonus")}
                         value={formatMoney(Number(display.bonus))}
                       />
                     ) : null}
@@ -279,7 +274,7 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
 
               {display.notes ? (
                 <section className="drh-detail-section">
-                  <h4 className="drh-detail-section-title">Notes</h4>
+                  <h4 className="drh-detail-section-title">{tr("ui.notes", "Notes")}</h4>
                   <p className="drh-detail-notes">{display.notes}</p>
                 </section>
               ) : null}
@@ -290,31 +285,25 @@ function RideCard({ ride, expanded, detail, loading, error, onExpand, onRetry })
                   className="drh-receipt-btn"
                   onClick={() => printDriverReceipt(display)}
                   disabled={!canReceipt}
-                  aria-label="Print receipt"
+                  aria-label={tr("riderPayments.printReceipt", "Print receipt")}
                 >
                   <span className="drh-receipt-icon" aria-hidden="true">
                     🖨
-                  </span>
-                  Print receipt
-                </button>
+                  </span>{tr("riderPayments.printReceipt", "Print receipt")}</button>
                 <button
                   type="button"
                   className="drh-receipt-btn"
                   onClick={() => shareDriverReceipt(display)}
                   disabled={!canReceipt}
-                  aria-label="Share receipt"
+                  aria-label={tr("ui.share_receipt", "Share receipt")}
                 >
                   <span className="drh-receipt-icon" aria-hidden="true">
                     ↗
-                  </span>
-                  Share receipt
-                </button>
+                  </span>{tr("ui.share_receipt", "Share receipt")}</button>
               </div>
 
               {!canReceipt ? (
-                <p className="drh-receipt-disabled">
-                  Receipt actions are available once details load.
-                </p>
+                <p className="drh-receipt-disabled">{tr("ui.receipt_actions_are_available_once_details_load", "Receipt actions are available once details load.")}</p>
               ) : null}
             </div>
           )}
@@ -387,7 +376,7 @@ export default function DriverRideHistory() {
         setHasPrevious(current > 1);
         setHasNext(current < total);
       } catch (err) {
-        setError("Could not load ride history. Please try again.");
+        setError(tr("ui.could_not_load_ride_history_please_try_again", "Could not load ride history. Please try again."));
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -501,42 +490,42 @@ export default function DriverRideHistory() {
   }, [statusFilter, dateFrom, dateTo, search]);
 
   const emptyTitle = useMemo(() => {
-    if (debouncedSearch) return "No rides match the current search.";
-    if (statusFilter || dateFrom || dateTo) return "No rides match these filters.";
-    return "No rides yet.";
+    if (debouncedSearch) return tr("ui.no_rides_match_the_current_search", "No rides match the current search.");
+    if (statusFilter || dateFrom || dateTo) return tr("ui.no_rides_match_these_filters", "No rides match these filters.");
+    return tr("ui.no_rides_yet", "No rides yet.");
   }, [debouncedSearch, statusFilter, dateFrom, dateTo]);
 
   const emptyMessage = useMemo(() => {
-    if (debouncedSearch) return "Try a different search term.";
-    if (statusFilter || dateFrom || dateTo) return "Try adjusting your filters.";
-    return "Your completed and cancelled rides will appear here.";
+    if (debouncedSearch) return tr("ui.try_a_different_search_term", "Try a different search term.");
+    if (statusFilter || dateFrom || dateTo) return tr("ui.try_adjusting_your_filters", "Try adjusting your filters.");
+    return tr("ui.your_completed_and_cancelled_rides_will_appear_here", "Your completed and cancelled rides will appear here.");
   }, [debouncedSearch, statusFilter, dateFrom, dateTo]);
 
   if (loading && rides.length === 0) {
     return (
-      <main className="drh-page" aria-label="Ride history">
+      <main className="drh-page" aria-label={tr("dashboard.rideHistory", "Ride history")}>
         <header className="drh-hero">
           <div className="drh-hero-text">
-            <h1 className="drh-title">Ride History</h1>
-            <p className="drh-subtitle">Track every trip, fare, and reward.</p>
+            <h1 className="drh-title">{tr("ui.ride_history", "Ride History")}</h1>
+            <p className="drh-subtitle">{tr("ui.track_every_trip_fare_and_reward", "Track every trip, fare, and reward.")}</p>
           </div>
         </header>
-        <DriverLoadingState title="Loading ride history..." />
+        <DriverLoadingState title={tr("ui.loading_ride_history_2", "Loading ride history...")} />
       </main>
     );
   }
 
   if (error && rides.length === 0) {
     return (
-      <main className="drh-page" aria-label="Ride history">
+      <main className="drh-page" aria-label={tr("dashboard.rideHistory", "Ride history")}>
         <header className="drh-hero">
           <div className="drh-hero-text">
-            <h1 className="drh-title">Ride History</h1>
-            <p className="drh-subtitle">Track every trip, fare, and reward.</p>
+            <h1 className="drh-title">{tr("ui.ride_history", "Ride History")}</h1>
+            <p className="drh-subtitle">{tr("ui.track_every_trip_fare_and_reward", "Track every trip, fare, and reward.")}</p>
           </div>
         </header>
         <DriverErrorState
-          title="Could not load ride history"
+          title={tr("ui.could_not_load_ride_history", "Could not load ride history")}
           message={error}
           actionLabel="Try again"
           onAction={() => fetchRides({ showLoading: true })}
@@ -546,11 +535,11 @@ export default function DriverRideHistory() {
   }
 
   return (
-    <main className="drh-page" aria-label="Ride history">
+    <main className="drh-page" aria-label={tr("dashboard.rideHistory", "Ride history")}>
       <header className="drh-hero">
         <div className="drh-hero-text">
-          <h1 className="drh-title">Ride History</h1>
-          <p className="drh-subtitle">Track every trip, fare, and reward.</p>
+          <h1 className="drh-title">{tr("ui.ride_history", "Ride History")}</h1>
+          <p className="drh-subtitle">{tr("ui.track_every_trip_fare_and_reward", "Track every trip, fare, and reward.")}</p>
         </div>
         {visibleCount > 0 ? (
           <span className="drh-total" aria-live="polite">
@@ -559,11 +548,9 @@ export default function DriverRideHistory() {
         ) : null}
       </header>
 
-      <section className="drh-filters" aria-label="Filter rides">
+      <section className="drh-filters" aria-label={tr("ui.filter_rides", "Filter rides")}>
         <div className="drh-search">
-          <label className="drh-filter-label" htmlFor="drh-search-input">
-            Search rides
-          </label>
+          <label className="drh-filter-label" htmlFor="drh-search-input">{tr("ui.search_rides", "Search rides")}</label>
           <div className="drh-search-field">
             <input
               id="drh-search-input"
@@ -571,15 +558,15 @@ export default function DriverRideHistory() {
               className="drh-search-input"
               value={search}
               onChange={(e) => handleSearch(e.target.value)}
-              placeholder="Pickup, destination, rider, status, type"
-              aria-label="Search rides"
+              placeholder={tr("ui.pickup_destination_rider_status_type", "Pickup, destination, rider, status, type")}
+              aria-label={tr("ui.search_rides", "Search rides")}
             />
             {search ? (
               <button
                 type="button"
                 className="drh-clear-search"
                 onClick={clearSearch}
-                aria-label="Clear search"
+                aria-label={tr("ui.clear_search", "Clear search")}
               >
                 ×
               </button>
@@ -588,9 +575,7 @@ export default function DriverRideHistory() {
         </div>
 
         <div className="drh-filter-group">
-          <span className="drh-filter-label" id="drh-status-label">
-            Status
-          </span>
+          <span className="drh-filter-label" id="drh-status-label">{tr("broadcast.colStatus", "Status")}</span>
           <div className="drh-status-list" role="group" aria-labelledby="drh-status-label">
             {STATUS_OPTIONS.map((option) => (
               <button
@@ -608,9 +593,7 @@ export default function DriverRideHistory() {
 
         <div className="drh-filter-group">
           <div className="drh-date-field">
-            <label className="drh-filter-label" htmlFor="drh-date-from">
-              From
-            </label>
+            <label className="drh-filter-label" htmlFor="drh-date-from">{tr("ui.from", "From")}</label>
             <input
               id="drh-date-from"
               type="date"
@@ -654,10 +637,8 @@ export default function DriverRideHistory() {
               type="button"
               className="drh-clear-filters"
               onClick={clearFilters}
-              aria-label="Clear all filters"
-            >
-              Clear filters
-            </button>
+              aria-label={tr("ui.clear_all_filters", "Clear all filters")}
+            >{tr("ui.clear_filters", "Clear filters")}</button>
           </div>
         ) : null}
       </section>
@@ -674,7 +655,7 @@ export default function DriverRideHistory() {
         </div>
       ) : null}
 
-      <section className="drh-results" aria-label="Ride results">
+      <section className="drh-results" aria-label={tr("ui.ride_results", "Ride results")}>
         <p className="drh-count" aria-live="polite" aria-atomic="true">
           Showing {visibleCount} {visibleCount === 1 ? "ride" : "rides"} · Page {currentPage} of {totalPages}
         </p>
@@ -691,9 +672,7 @@ export default function DriverRideHistory() {
                 type="button"
                 className="drh-clear-filters"
                 onClick={clearFilters}
-              >
-                Clear all filters
-              </button>
+              >{tr("ui.clear_all_filters", "Clear all filters")}</button>
             ) : null}
           </div>
         ) : (
@@ -714,16 +693,14 @@ export default function DriverRideHistory() {
         )}
 
         {visibleRides.length > 0 ? (
-          <nav className="drh-pagination" aria-label="Pagination">
+          <nav className="drh-pagination" aria-label={tr("ui.pagination", "Pagination")}>
             <button
               type="button"
               className="drh-page-btn"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={!hasPrevious}
-              aria-label="Previous page"
-            >
-              Previous
-            </button>
+              aria-label={tr("driverDocuments.viewer.previousPage", "Previous page")}
+            >{tr("correspondence.previous", "Previous")}</button>
             <span className="drh-page-info" aria-live="polite">
               Page {currentPage} of {totalPages}
             </span>
@@ -732,10 +709,8 @@ export default function DriverRideHistory() {
               className="drh-page-btn"
               onClick={() => setPage((p) => p + 1)}
               disabled={!hasNext}
-              aria-label="Next page"
-            >
-              Next
-            </button>
+              aria-label={tr("driverDocuments.viewer.nextPage", "Next page")}
+            >{tr("correspondence.next", "Next")}</button>
           </nav>
         ) : null}
       </section>

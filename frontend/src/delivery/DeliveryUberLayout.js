@@ -14,6 +14,7 @@ import "./delivery-courier-flow.css";
 import "./delivery-courier-eats.css";
 import "./delivery-mauritania.css";
 import "./delivery-instructions.css";
+import { tr } from "../i18nText";
 
 export function DeliveryUberPage({ title, onBack, children }) {
   if (!isDeliveryUberUI()) {
@@ -24,7 +25,7 @@ export function DeliveryUberPage({ title, onBack, children }) {
     <div className="delivery-uber-page">
       <header className="delivery-uber-page__header">
         {onBack ? (
-          <button type="button" className="delivery-uber__icon-btn" onClick={onBack} aria-label="Back">
+          <button type="button" className="delivery-uber__icon-btn" onClick={onBack} aria-label={tr("common.back", "Back")}>
             ←
           </button>
         ) : (
@@ -104,11 +105,11 @@ export function DeliveryCourierShell({
         notificationCount={notifyCount}
       />
 
-      <div className="cce-map-controls" aria-label="Map controls">
+      <div className="cce-map-controls" aria-label={tr("ui.map_controls", "Map controls")}>
         <button
           type="button"
           className="cce-glass-btn cce-map-controls__btn"
-          aria-label="Recenter map on your location"
+          aria-label={tr("ui.recenter_map_on_your_location", "Recenter map on your location")}
           onClick={() => setMapRecenterToken((value) => value + 1)}
         >
           ⌖
@@ -116,7 +117,7 @@ export function DeliveryCourierShell({
       </div>
 
       <header className="cce-topbar">
-        <button type="button" className="cce-glass-btn cce-menu-btn" onClick={() => setMenuOpen(true)} aria-label="Menu">
+        <button type="button" className="cce-glass-btn cce-menu-btn" onClick={() => setMenuOpen(true)} aria-label={tr("ui.menu", "Menu")}>
           ☰
         </button>
 
@@ -167,7 +168,7 @@ export function DeliveryCourierShell({
               </span>
             ) : null}
           </button>
-          <button type="button" className="cce-glass-btn cce-refresh-btn" onClick={onRefresh} aria-label="Refresh delivery dashboard">
+          <button type="button" className="cce-glass-btn cce-refresh-btn" onClick={onRefresh} aria-label={tr("ui.refresh_delivery_dashboard", "Refresh delivery dashboard")}>
             ↻
           </button>
         </div>

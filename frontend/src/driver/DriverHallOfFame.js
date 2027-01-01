@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { API_URL } from "../apiConfig";
 import { isDriverYalaUI } from "./yalaColors";
 import "./DriverHallOfFame.css";
+import { tr } from "../i18nText";
 
 export default function DriverHallOfFame() {
   const yalaUI = isDriverYalaUI();
@@ -31,30 +32,28 @@ export default function DriverHallOfFame() {
             type="button"
             className="hof-hero__back"
             onClick={() => (window.location.href = "/driver/achievements")}
-            aria-label="Back to achievements"
-          >
-            Back
-          </button>
+            aria-label={tr("ui.back_to_achievements", "Back to achievements")}
+          >{tr("common.back", "Back")}</button>
         )}
-        <span className="hof-hero__eyebrow" aria-hidden="true">Yala Driver Recognition</span>
-        <h1>Hall of Fame</h1>
-        <p>Celebrating Mauritania's most loyal, trusted, and accomplished Yala drivers.</p>
+        <span className="hof-hero__eyebrow" aria-hidden="true">{tr("ui.yala_driver_recognition", "Yala Driver Recognition")}</span>
+        <h1>{tr("ui.hall_of_fame", "Hall of Fame")}</h1>
+        <p>{tr("ui.celebrating_mauritania_s_most_loyal_trusted_and_accomplished", "Celebrating Mauritania's most loyal, trusted, and accomplished Yala drivers.")}</p>
       </header>
-      {loading ? <p className="hof-loading">Calculating Hall of Fame rankings...</p> : (
+      {loading ? <p className="hof-loading">{tr("ui.calculating_hall_of_fame_rankings", "Calculating Hall of Fame rankings...")}</p> : (
         <>
-          <RecognitionSection title="Your Hall of Fame" items={data.my_recognitions} empty="Complete lifetime milestones and lead your city to earn recognition." />
+          <RecognitionSection title={tr("ui.your_hall_of_fame", "Your Hall of Fame")} items={data.my_recognitions} empty="Complete lifetime milestones and lead your city to earn recognition." />
           <section className="hof-section" aria-labelledby="lifetime-progress">
-            <h2 id="lifetime-progress">Your Lifetime Progress</h2>
-            <div className="hof-progress" role="list" aria-label="Lifetime statistics">
-              <div role="listitem"><b>{data.my_stats?.lifetime_completed_rides || 0}</b><span>Lifetime completed rides</span></div>
-              <div role="listitem"><b>{data.my_stats?.years_with_yala || 0}</b><span>Years with Yala</span></div>
-              <div role="listitem"><b>{data.my_stats?.performance_score || 0}</b><span>Performance score</span></div>
+            <h2 id="lifetime-progress">{tr("ui.your_lifetime_progress", "Your Lifetime Progress")}</h2>
+            <div className="hof-progress" role="list" aria-label={tr("ui.lifetime_statistics", "Lifetime statistics")}>
+              <div role="listitem"><b>{data.my_stats?.lifetime_completed_rides || 0}</b><span>{tr("ui.lifetime_completed_rides", "Lifetime completed rides")}</span></div>
+              <div role="listitem"><b>{data.my_stats?.years_with_yala || 0}</b><span>{tr("ui.years_with_yala", "Years with Yala")}</span></div>
+              <div role="listitem"><b>{data.my_stats?.performance_score || 0}</b><span>{tr("ui.performance_score", "Performance score")}</span></div>
             </div>
           </section>
           <section className="hof-section" aria-labelledby="achievement-badges">
-            <h2 id="achievement-badges">Achievement Badges</h2>
+            <h2 id="achievement-badges">{tr("ui.achievement_badges", "Achievement Badges")}</h2>
             {data.achievement_badges?.length ? (
-              <ul className="hof-achievements" aria-label="Achievement badges">
+              <ul className="hof-achievements" aria-label={tr("ui.achievement_badges_2", "Achievement badges")}>
                 {data.achievement_badges.map((item) => (
                   <li key={item.id}>
                     <b aria-hidden="true">{item.icon || "Badge"}</b>
@@ -63,11 +62,11 @@ export default function DriverHallOfFame() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="hof-empty">No achievement badges earned yet.</p>}
+            ) : <p className="hof-empty">{tr("ui.no_achievement_badges_earned_yet", "No achievement badges earned yet.")}</p>}
           </section>
-          <RecognitionSection title="Driver of the Month" items={data.driver_of_month} />
-          <RecognitionSection title="Top Drivers in Mauritania" items={data.top_mauritania} />
-          <RecognitionSection title="Top Drivers by City" items={data.top_city} />
+          <RecognitionSection title={tr("ui.driver_of_the_month", "Driver of the Month")} items={data.driver_of_month} />
+          <RecognitionSection title={tr("ui.top_drivers_in_mauritania", "Top Drivers in Mauritania")} items={data.top_mauritania} />
+          <RecognitionSection title={tr("ui.top_drivers_by_city", "Top Drivers by City")} items={data.top_city} />
         </>
       )}
     </main>
@@ -97,9 +96,9 @@ function RecognitionCard({ item, rank }) {
       <strong>{item.driver_name}</strong>
       <p>{item.city || "Mauritania"} · {item.month ? `${item.month}/` : ""}{item.year}</p>
       <div className="hof-stats">
-        <div><b>{item.lifetime_completed_rides}</b><small>Lifetime rides</small></div>
-        <div><b>{item.years_with_yala}</b><small>Years with Yala</small></div>
-        <div><b>{item.performance_score}</b><small>Performance</small></div>
+        <div><b>{item.lifetime_completed_rides}</b><small>{tr("ui.lifetime_rides", "Lifetime rides")}</small></div>
+        <div><b>{item.years_with_yala}</b><small>{tr("ui.years_with_yala", "Years with Yala")}</small></div>
+        <div><b>{item.performance_score}</b><small>{tr("ui.performance", "Performance")}</small></div>
       </div>
     </li>
   );

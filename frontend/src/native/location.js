@@ -5,6 +5,7 @@
  */
 
 import { isNative, getPlatform, isDeliveryCourierApp } from './platform';
+import { tr } from "../i18nText";
 
 let Geolocation = null;
 let BackgroundGeolocation = null;
@@ -94,7 +95,7 @@ export async function watchForegroundLocation({
   maximumAge = 5000,
 }) {
   const handleError = (error) => {
-    const message = error?.message || "GPS unavailable";
+    const message = error?.message || tr("ui.gps_unavailable", "GPS unavailable");
     const code = error?.code;
     if (onError) onError({ code, message });
   };

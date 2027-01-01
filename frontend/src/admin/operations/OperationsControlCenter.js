@@ -25,6 +25,7 @@ import {
 import { subscribeOperationsUpdates } from "./opsSocket";
 import "./OperationsCenter.css";
 import "./OperationsControlCenter.css";
+import { tr } from "../../i18nText";
 
 const MODULES = [
   { id: "dispatch", label: "Live Dispatch" },
@@ -747,7 +748,7 @@ export default function OperationsControlCenter() {
       const payload = await fetchOperationsControlBundle();
       setBundle(payload);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load operations control center");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_operations_control_center", "Failed to load operations control center"));
     } finally {
       setLoading(false);
     }

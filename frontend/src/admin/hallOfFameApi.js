@@ -1,4 +1,5 @@
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 /**
  * YALA Hall of Fame - admin API access.
@@ -41,7 +42,7 @@ export async function fetchRecognitions({ year, month, city } = {}) {
 
   if (!response.ok) {
     throw new HallOfFameError(
-      data?.detail || "Unable to load Hall of Fame recognitions.",
+      data?.detail || tr("ui.unable_to_load_hall_of_fame_recognitions", "Unable to load Hall of Fame recognitions."),
       response.status
     );
   }

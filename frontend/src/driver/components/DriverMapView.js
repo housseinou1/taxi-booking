@@ -10,6 +10,7 @@ import {
 import "leaflet/dist/leaflet.css";
 import "./DriverMapView.css";
 import L from "leaflet";
+import { tr } from "../../i18nText";
 
 // Fix default marker icon issue with webpack.
 // `L.Icon.Default` is not always available (e.g. under jsdom in tests), so guard the
@@ -125,7 +126,7 @@ function DriverMapCanvas({
       >
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">${tr("ui.openstreetmap", "OpenStreetMap")}</a> contributors`}
         />
 
         {!activeRide && driverPosition ? <MapAutoCenter position={driverPosition} /> : null}

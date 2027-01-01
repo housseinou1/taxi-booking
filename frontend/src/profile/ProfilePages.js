@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { API_URL } from "../apiConfig";
 import { MARKET, formatMoney } from "../marketConfig";
 import { isRiderLyftUI } from "../native/platform";
+import { tr } from "../i18nText";
 
 const authConfig = () => ({
   headers: {
@@ -466,7 +467,7 @@ function describeMethod(method) {
   if (method.wallet_id) return method.wallet_id;
   if (method.account_reference) return method.account_reference;
   if (method.bank_name) return method.bank_name;
-  return "Saved on account";
+  return tr("ui.saved_on_account", "Saved on account");
 }
 
 function ProfileStyles() {

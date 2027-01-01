@@ -4,6 +4,7 @@ import { API_URL } from "../../apiConfig";
 import { apiRequest } from "../../delivery/DeliveryShared";
 import { AlertBanner, KPICard, StatusChip, formatTimestamp } from "../components/library";
 import "../components/library/adminDashboardViews.css";
+import { tr } from "../../i18nText";
 
 /**
  * Drivers Dashboard — the dedicated driver/fleet overview.
@@ -73,7 +74,7 @@ export default function DriversDashboard() {
     // queued driver list can never leave the cards on skeletons.
     fetchFleet("/operations/fleet/overview/")
       .then((payload) => setOverview(payload?.overview || {}))
-      .catch((err) => setError(err?.message || "Unable to load the drivers dashboard."))
+      .catch((err) => setError(err?.message || tr("ui.unable_to_load_the_drivers_dashboard", "Unable to load the drivers dashboard.")))
       .finally(() => setLoadingOverview(false));
 
     fetchFleet("/operations/fleet/drivers/")

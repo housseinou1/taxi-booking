@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { formatMoneyOrDash } from "../components/library/utils/formatters";
 import { fetchBetaDashboard } from "./betaApi";
 import "./BetaDashboard.css";
+import { tr } from "../../i18nText";
 
 function MetricCard({ label, value, sub }) {
   return (
@@ -117,7 +118,7 @@ export default function BetaDashboard() {
       const response = await fetchBetaDashboard();
       setData(response.data);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load beta dashboard");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_beta_dashboard", "Failed to load beta dashboard"));
     } finally {
       setLoading(false);
     }

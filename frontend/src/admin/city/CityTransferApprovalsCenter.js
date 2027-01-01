@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import authenticatedApi from "../../auth/authenticatedApi";
 import { API_URL } from "../../apiConfig";
 import { usePermissions } from "../permissions/PermissionContext";
+import { tr } from "../../i18nText";
 
 const API = `${API_URL}/operations/operating-city-transfers`;
 
@@ -29,7 +30,7 @@ export default function CityTransferApprovalsCenter() {
       const res = await authenticatedApi.get(`${API}/`, { params });
       setRows(res.data?.results || []);
     } catch (e) {
-      setError(e?.response?.data?.detail || e?.message || "Failed to load transfers");
+      setError(e?.response?.data?.detail || e?.message || tr("ui.failed_to_load_transfers", "Failed to load transfers"));
       setRows([]);
     } finally {
       setLoading(false);
@@ -60,7 +61,7 @@ export default function CityTransferApprovalsCenter() {
       });
       await load();
     } catch (e) {
-      setError(e?.response?.data?.detail || e?.message || "Action failed");
+      setError(e?.response?.data?.detail || e?.message || tr("ui.action_failed", "Action failed"));
     } finally {
       setBusyId(null);
     }

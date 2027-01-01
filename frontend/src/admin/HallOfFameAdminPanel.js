@@ -36,6 +36,7 @@ import {
   selectedPeriodLabel,
 } from "./hallOfFameUi";
 import "./HallOfFameAdminPanel.css";
+import { tr } from "../i18nText";
 
 /**
  * YALA Hall of Fame - admin oversight of the driver recognition programme.
@@ -86,7 +87,7 @@ function TierBadge({ badge }) {
 
 /** Driver identity with a photo when the engine supplied one, else initials. */
 function DriverIdentity({ member }) {
-  const name = member.driver_name || "Unknown driver";
+  const name = member.driver_name || tr("ui.unknown_driver", "Unknown driver");
   return (
     <div className="hof-award__driver">
       <span className="hof-award__avatar" aria-hidden="true">
@@ -197,10 +198,10 @@ function MilestoneCard({ member, onView }) {
       </span>
       <span className="hof-milestone__text">
         <span className="hof-milestone__title" title={member.title}>
-          {member.title || "Lifetime milestone"}
+          {member.title || tr("ui.lifetime_milestone", "Lifetime milestone")}
         </span>
         <span className="hof-milestone__meta">
-          {member.driver_name || "Unknown driver"}
+          {member.driver_name || tr("ui.unknown_driver", "Unknown driver")}
           {member.city ? ` \u00B7 ${member.city}` : ""}
           {` \u00B7 ${periodLabel(member)}`}
         </span>
@@ -311,7 +312,7 @@ function RecognitionDetail({ member, onClose }) {
         <div className="hof-detail">
           <div>
             <dt>Driver</dt>
-            <dd>{member.driver_name || "Unknown driver"}</dd>
+            <dd>{member.driver_name || tr("ui.unknown_driver", "Unknown driver")}</dd>
           </div>
           <div>
             <dt>Award tier</dt>
@@ -447,7 +448,7 @@ export default function HallOfFameAdminPanel({ cities = [] }) {
       setMembers(data.members);
     } catch (err) {
       setMembers([]);
-      setError(err?.message || "Unable to load Hall of Fame recognitions.");
+      setError(err?.message || tr("ui.unable_to_load_hall_of_fame_recognitions", "Unable to load Hall of Fame recognitions."));
     } finally {
       setLoading(false);
       setLoaded(true);
@@ -915,7 +916,7 @@ export default function HallOfFameAdminPanel({ cities = [] }) {
                       <td className="hof-table__period">{formatAwardDate(member.awarded_at)}</td>
                       <td>
                         <span className="hof-strong" title={member.driver_name}>
-                          {member.driver_name || "Unknown driver"}
+                          {member.driver_name || tr("ui.unknown_driver", "Unknown driver")}
                         </span>
                       </td>
                       <td>{categoryLabel(member.category)}</td>

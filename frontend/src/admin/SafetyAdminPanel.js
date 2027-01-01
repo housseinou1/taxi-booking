@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 import {
   fetchAdminActiveTrips,
   fetchAdminResponseLog,
@@ -151,11 +152,11 @@ export default function SafetyAdminPanel() {
                 </div>
                 <div className="incident-details">
                   <p><strong>Reporter:</strong> {incident.reporter_name} ({incident.reporter_role})</p>
-                  <p><strong>Reported user:</strong> {incident.reported_user_name || "Not specified"}</p>
-                  <p><strong>Ride:</strong> {incident.ride || "Not linked"}</p>
+                  <p><strong>Reported user:</strong> {incident.reported_user_name || tr("ui.not_specified", "Not specified")}</p>
+                  <p><strong>Ride:</strong> {incident.ride || tr("ui.not_linked", "Not linked")}</p>
                   <p><strong>Created:</strong> {new Date(incident.created_at).toLocaleString()}</p>
                   <p><strong>Location:</strong> {incident.latitude && incident.longitude ? `${incident.latitude}, ${incident.longitude}` : "GPS unavailable"}</p>
-                  <p><strong>Description:</strong> {incident.description || "No description"}</p>
+                  <p><strong>Description:</strong> {incident.description || tr("ui.no_description", "No description")}</p>
                 </div>
                 {incident.latitude && incident.longitude && (
                   <a href={`https://www.google.com/maps?q=${incident.latitude},${incident.longitude}`} target="_blank" rel="noreferrer">

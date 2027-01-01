@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import { API_URL, WS_URL } from "../../apiConfig";
 import { formatMoney } from "../../marketConfig";
+import { tr } from "../../i18nText";
 
 export default function DriverShareView({ sessionId }) {
   const [session, setSession] = useState(null);
@@ -31,7 +32,7 @@ export default function DriverShareView({ sessionId }) {
       setError(
         err.response?.data?.error ||
           err.response?.data?.detail ||
-          "Failed to load session."
+          tr("ui.failed_to_load_session", "Failed to load session.")
       );
     } finally {
       setLoading(false);
@@ -120,7 +121,7 @@ export default function DriverShareView({ sessionId }) {
       // Refresh stops
       await fetchSession();
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to confirm pickup.");
+      setError(err.response?.data?.error || tr("ui.failed_to_confirm_pickup", "Failed to confirm pickup."));
     } finally {
       setActionLoading(false);
     }
@@ -137,7 +138,7 @@ export default function DriverShareView({ sessionId }) {
       );
       await fetchSession();
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to confirm drop-off.");
+      setError(err.response?.data?.error || tr("ui.failed_to_confirm_drop_off", "Failed to confirm drop-off."));
     } finally {
       setActionLoading(false);
     }

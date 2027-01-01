@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
 import { API_URL } from "../../apiConfig";
+import { tr } from "../../i18nText";
 
 // ─── Yala Branding Colors ───────────────────────────────────────────────────
 const COLORS = {
@@ -103,7 +104,7 @@ export default function FavoriteAreas({ onSelectArea, onError }) {
       setAreas(Array.isArray(response.data) ? response.data : []);
       setError(null);
     } catch (err) {
-      const msg = err.response?.data?.error || err.response?.data?.detail || "Failed to load favorite areas.";
+      const msg = err.response?.data?.error || err.response?.data?.detail || tr("ui.failed_to_load_favorite_areas", "Failed to load favorite areas.");
       setError(msg);
       if (onError) onError(msg);
     } finally {
@@ -154,7 +155,7 @@ export default function FavoriteAreas({ onSelectArea, onError }) {
       const msg =
         err.response?.data?.error ||
         err.response?.data?.detail ||
-        "Failed to add favorite area.";
+        tr("ui.failed_to_add_favorite_area", "Failed to add favorite area.");
       setError(msg);
       if (onError) onError(msg);
     } finally {
@@ -172,7 +173,7 @@ export default function FavoriteAreas({ onSelectArea, onError }) {
       const msg =
         err.response?.data?.error ||
         err.response?.data?.detail ||
-        "Failed to remove favorite area.";
+        tr("ui.failed_to_remove_favorite_area", "Failed to remove favorite area.");
       setError(msg);
       if (onError) onError(msg);
     }
@@ -207,10 +208,10 @@ export default function FavoriteAreas({ onSelectArea, onError }) {
 
   // ─── Render ─────────────────────────────────────────────────────────────
   return (
-    <div style={containerStyle} aria-label="Favorite Areas">
+    <div style={containerStyle} aria-label={tr("ui.favorite_areas", "Favorite Areas")}>
       {/* Header */}
       <div style={headerStyle}>
-        <h3 style={titleStyle}>Favorite Areas</h3>
+        <h3 style={titleStyle}>{tr("ui.favorite_areas", "Favorite Areas")}</h3>
         <span style={countStyle}>
           {areas.length}/{MAX_FAVORITE_AREAS}
         </span>
@@ -218,23 +219,21 @@ export default function FavoriteAreas({ onSelectArea, onError }) {
 
       {/* Error Banner */}
       {error && (
-        <div style={errorBannerStyle} role="alert" aria-label="Favorite areas error">
+        <div style={errorBannerStyle} role="alert" aria-label={tr("ui.favorite_areas_error", "Favorite areas error")}>
           {error}
         </div>
       )}
 
       {/* Loading State */}
       {isLoading && (
-        <div style={loadingStyle} aria-label="Loading favorite areas">
-          Loading...
-        </div>
+        <div style={loadingStyle} aria-label={tr("ui.loading_favorite_areas", "Loading favorite areas")}>{tr("ui.loading", "Loading...")}</div>
       )}
 
       {/* Areas List */}
       {!isLoading && (
-        <div style={listStyle} role="list" aria-label="Favorite areas list">
+        <div style={listStyle} role="list" aria-label={tr("ui.favorite_areas_list", "Favorite areas list")}>
           {areas.length === 0 && !showAddForm && (
-            <p style={emptyStyle}>No favorite areas saved yet.</p>
+            <p style={emptyStyle}>{tr("ui.no_favorite_areas_saved_yet", "No favorite areas saved yet.")}</p>
           )}
 
           {areas.map((area) => (
@@ -271,7 +270,7 @@ export default function FavoriteAreas({ onSelectArea, onError }) {
 
       {/* Add Form */}
       {showAddForm && (
-        <div style={addFormStyle} aria-label="Add favorite area form">
+        <div style={addFormStyle} aria-label={tr("ui.add_favorite_area_form", "Add favorite area form")}>
           {formErrors.length > 0 && (
             <div style={formErrorStyle} role="alert">
               {formErrors.map((err, i) => (
@@ -282,31 +281,31 @@ export default function FavoriteAreas({ onSelectArea, onError }) {
 
           <input
             type="text"
-            placeholder="Area label (e.g., Airport)"
+            placeholder={tr("ui.area_label_e_g_airport", "Area label (e.g., Airport)")}
             value={formData.label}
             onChange={(e) => setFormData((prev) => ({ ...prev, label: e.target.value }))}
             style={inputStyle}
-            aria-label="Area label"
+            aria-label={tr("ui.area_label", "Area label")}
             maxLength={100}
           />
 
           <div style={coordRowStyle}>
             <input
               type="number"
-              placeholder="Latitude"
+              placeholder={tr("ui.latitude", "Latitude")}
               value={formData.lat}
               onChange={(e) => setFormData((prev) => ({ ...prev, lat: e.target.value }))}
               style={{ ...inputStyle, flex: 1 }}
-              aria-label="Latitude"
+              aria-label={tr("ui.latitude", "Latitude")}
               step="any"
             />
             <input
               type="number"
-              placeholder="Longitude"
+              placeholder={tr("ui.longitude", "Longitude")}
               value={formData.lng}
               onChange={(e) => setFormData((prev) => ({ ...prev, lng: e.target.value }))}
               style={{ ...inputStyle, flex: 1 }}
-              aria-label="Longitude"
+              aria-label={tr("ui.longitude", "Longitude")}
               step="any"
             />
           </div>
@@ -323,15 +322,13 @@ export default function FavoriteAreas({ onSelectArea, onError }) {
                 setFormData({ label: "", lat: "", lng: "" });
                 setFormErrors([]);
               }}
-              aria-label="Cancel adding area"
-            >
-              Cancel
-            </button>
+              aria-label={tr("ui.cancel_adding_area", "Cancel adding area")}
+            >{tr("driverMenu.cancel", "Cancel")}</button>
             <button
               style={saveButtonStyle}
               onClick={handleAdd}
               disabled={isSubmitting}
-              aria-label="Save favorite area"
+              aria-label={tr("ui.save_favorite_area", "Save favorite area")}
             >
               {isSubmitting ? "Saving..." : "Save Area"}
             </button>
@@ -344,7 +341,7 @@ export default function FavoriteAreas({ onSelectArea, onError }) {
         <button
           style={addButtonStyle}
           onClick={handleAddButtonClick}
-          aria-label="Add favorite area"
+          aria-label={tr("ui.add_favorite_area", "Add favorite area")}
         >
           + Add Favorite Area
         </button>

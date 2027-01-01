@@ -1,6 +1,7 @@
 import React from "react";
 
 import GoogleTripMap from "../maps/GoogleTripMap";
+import { tr } from "../i18nText";
 
 const toPoint = (lat, lng) => {
   const point = [Number(lat), Number(lng)];
@@ -274,13 +275,13 @@ function DriverMap({ driverLocation, activeRide, availableRides = [], onRouteUpd
 
 const getRouteInstruction = (steps) => {
   const step = steps.find((item) => item?.maneuver?.type && item.maneuver.type !== "depart") || steps[0];
-  if (!step) return "Continue toward the pickup";
+  if (!step) return tr("ui.continue_toward_the_pickup", "Continue toward the pickup");
 
   const road = step.name ? ` onto ${step.name}` : "";
   const modifier = String(step.maneuver?.modifier || "").replace(/_/g, " ");
   const type = step.maneuver?.type;
 
-  if (type === "arrive") return "Arrive at your destination";
+  if (type === "arrive") return tr("ui.arrive_at_your_destination", "Arrive at your destination");
   if (type === "turn") return `Turn ${modifier || "ahead"}${road}`;
   if (type === "roundabout" || type === "rotary") return `Enter the roundabout${road}`;
   if (type === "merge") return `Merge ${modifier}${road}`.trim();
@@ -323,7 +324,7 @@ const fetchGoogleDirections = (start, end) =>
 const stripInstructionHtml = (instruction) => {
   const element = document.createElement("div");
   element.innerHTML = instruction;
-  return element.textContent || element.innerText || "Continue toward the pickup";
+  return element.textContent || element.innerText || tr("ui.continue_toward_the_pickup", "Continue toward the pickup");
 };
 
 const mapBoxStyle = {

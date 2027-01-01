@@ -5,6 +5,7 @@ import authenticatedApi from "./auth/authenticatedApi";
 import WaitingFeeBanner from "./components/WaitingFeeBanner";
 import { ARRIVE_MAX_DISTANCE_M } from "./utils/rideGeo";
 import { PrimaryButton } from "./design-system/components";
+import { tr } from "./i18nText";
 
 const SLIDE_PHRASES = {
   en: {
@@ -326,7 +327,7 @@ function RideStatusButtons({
     } catch (error) {
       console.error(error);
       setActionError(
-        error.response?.data?.detail || error.response?.data?.error || "Server error updating stop."
+        error.response?.data?.detail || error.response?.data?.error || tr("ui.server_error_updating_stop", "Server error updating stop.")
       );
     } finally {
       setWorkingAction("");

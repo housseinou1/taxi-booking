@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { tr } from "../../i18nText";
 
 function StarRow({ label, value, onChange }) {
   return (
@@ -39,26 +40,26 @@ export default function DeliveryRatingScreen({
   return (
     <div className="delivery-track__rating">
       <div className="delivery-track__rating-hero">
-        <h2>Rate your delivery</h2>
-        <p>Your feedback helps us improve Yala Delivery.</p>
+        <h2>{tr("ui.rate_your_delivery", "Rate your delivery")}</h2>
+        <p>{tr("ui.your_feedback_helps_us_improve_yala_delivery", "Your feedback helps us improve Yala Delivery.")}</p>
       </div>
 
       <section className="delivery-track__rating-card">
-        <StarRow label="Courier" value={courierRating} onChange={setCourierRating} />
+        <StarRow label={tr("deliveryMenu.courier", "Courier")} value={courierRating} onChange={setCourierRating} />
         {hasMerchant ? (
-          <StarRow label="Merchant / store" value={merchantRating} onChange={setMerchantRating} />
+          <StarRow label={tr("ui.merchant_store", "Merchant / store")} value={merchantRating} onChange={setMerchantRating} />
         ) : null}
-        <StarRow label="Delivery experience" value={experienceRating} onChange={setExperienceRating} />
+        <StarRow label={tr("ui.delivery_experience", "Delivery experience")} value={experienceRating} onChange={setExperienceRating} />
       </section>
 
       <section className="delivery-track__rating-card">
         <label className="delivery-track__field">
-          <span>Write a review (optional)</span>
+          <span>{tr("ui.write_a_review_optional", "Write a review (optional)")}</span>
           <textarea
             rows={3}
             value={review}
             onChange={(event) => setReview(event.target.value)}
-            placeholder="Tell us how the delivery went..."
+            placeholder={tr("ui.tell_us_how_the_delivery_went", "Tell us how the delivery went...")}
           />
         </label>
       </section>
@@ -74,9 +75,7 @@ export default function DeliveryRatingScreen({
         <button type="button" className="delivery-track__secondary-btn" onClick={() => fileRef.current?.click()}>
           {complaintPhoto ? `Photo: ${complaintPhoto.name}` : "Upload complaint photo"}
         </button>
-        <button type="button" className="delivery-track__link-btn" onClick={onReportIssue}>
-          Report an issue
-        </button>
+        <button type="button" className="delivery-track__link-btn" onClick={onReportIssue}>{tr("ui.report_an_issue", "Report an issue")}</button>
       </section>
 
       <button

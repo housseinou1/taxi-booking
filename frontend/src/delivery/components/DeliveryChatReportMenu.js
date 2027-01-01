@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { API_URL } from "../../apiConfig";
 import { apiRequest } from "../DeliveryShared";
 import { CHAT_REPORT_REASONS } from "../deliveryChatUtils";
+import { tr } from "../../i18nText";
 
 export default function DeliveryChatReportMenu({ deliveryId, messageId = null, onReported, onClose }) {
   const [reason, setReason] = useState(CHAT_REPORT_REASONS[0].key);
@@ -26,21 +27,19 @@ export default function DeliveryChatReportMenu({ deliveryId, messageId = null, o
       onReported?.();
       onClose?.();
     } catch (err) {
-      setError(err.message || "Could not submit report.");
+      setError(err.message || tr("ui.could_not_submit_report", "Could not submit report."));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="dcc-report" role="dialog" aria-label="Report message">
+    <div className="dcc-report" role="dialog" aria-label={tr("ui.report_message", "Report message")}>
       <div className="dcc-report__card">
         <strong>Report {messageId ? "message" : "chat"}</strong>
         <p>Yala support will review this only if there is a dispute, safety issue, or refund case.</p>
 
-        <label className="dcc-report__label" htmlFor="dcc-report-reason">
-          Reason
-        </label>
+        <label className="dcc-report__label" htmlFor="dcc-report-reason">{tr("driverDocuments.review.reason", "Reason")}</label>
         <select
           id="dcc-report-reason"
           className="dcc-report__select"
@@ -54,9 +53,7 @@ export default function DeliveryChatReportMenu({ deliveryId, messageId = null, o
           ))}
         </select>
 
-        <label className="dcc-report__label" htmlFor="dcc-report-details">
-          Details (optional)
-        </label>
+        <label className="dcc-report__label" htmlFor="dcc-report-details">{tr("ui.details_optional", "Details (optional)")}</label>
         <textarea
           id="dcc-report-details"
           className="dcc-report__textarea"
@@ -64,15 +61,13 @@ export default function DeliveryChatReportMenu({ deliveryId, messageId = null, o
           maxLength={1000}
           value={details}
           onChange={(event) => setDetails(event.target.value)}
-          placeholder="What happened?"
+          placeholder={tr("ui.what_happened", "What happened?")}
         />
 
         {error ? <p className="dcc-report__error">{error}</p> : null}
 
         <div className="dcc-report__actions">
-          <button type="button" onClick={onClose} disabled={submitting}>
-            Cancel
-          </button>
+          <button type="button" onClick={onClose} disabled={submitting}>{tr("driverMenu.cancel", "Cancel")}</button>
           <button type="button" className="is-primary" onClick={submit} disabled={submitting}>
             {submitting ? "Sending…" : "Submit report"}
           </button>

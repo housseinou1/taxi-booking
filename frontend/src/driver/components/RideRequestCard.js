@@ -4,6 +4,7 @@ import { formatMoney } from "../../marketConfig";
 import { startRideRequestAlertLoop, stopRideRequestAlertLoop } from "../../native/sound";
 import "./RideRequestCard.css";
 import { PrimaryButton, SecondaryButton, Badge, Chip } from "../../design-system/components";
+import { tr } from "../../i18nText";
 
 const RIDE_TYPE_ICONS = {
   Comfort:  "🚙",
@@ -26,7 +27,7 @@ function formatEtaMinutes(seconds) {
 function SurgeBadge({ multiplier }) {
   if (!multiplier || multiplier <= 1) return null;
   return (
-    <Badge intent="warning" label="Surge multiplier" className="ride-request-sheet__surge">
+    <Badge intent="warning" label={tr("ui.surge_multiplier", "Surge multiplier")} className="ride-request-sheet__surge">
       <span aria-hidden="true">⚡</span> {multiplier}x
     </Badge>
   );
@@ -141,20 +142,20 @@ export default function RideRequestCard({
     <div className="ride-request-overlay" role="alert" aria-live="assertive">
       <div className="ride-request-overlay__backdrop" />
       <section className="ride-request-sheet ride-request-sheet--expired">
-        <p className="ride-request-sheet__expired-title">Request expired</p>
-        <p className="ride-request-sheet__expired-copy">Waiting for the next rider nearby.</p>
+        <p className="ride-request-sheet__expired-title">{tr("ui.request_expired", "Request expired")}</p>
+        <p className="ride-request-sheet__expired-copy">{tr("ui.waiting_for_the_next_rider_nearby", "Waiting for the next rider nearby.")}</p>
       </section>
     </div>
   ) : (
-    <div className="ride-request-overlay" role="dialog" aria-modal="true" aria-label="New ride request">
+    <div className="ride-request-overlay" role="dialog" aria-modal="true" aria-label={tr("ui.new_ride_request", "New ride request")}>
       <div className="ride-request-overlay__backdrop" />
       <section className={`ride-request-sheet${isUrgent ? " ride-request-sheet--urgent" : ""}`}>
         <div className="ride-request-sheet__handle" aria-hidden="true" />
 
         <div className="ride-request-sheet__header">
           <div>
-            <p className="ride-request-sheet__eyebrow">New ride offer</p>
-            <h2 className="ride-request-sheet__title">Accept this trip?</h2>
+            <p className="ride-request-sheet__eyebrow">{tr("ui.new_ride_offer", "New ride offer")}</p>
+            <h2 className="ride-request-sheet__title">{tr("ui.accept_this_trip", "Accept this trip?")}</h2>
           </div>
           <div
             className="ride-request-sheet__timer"
@@ -204,8 +205,7 @@ export default function RideRequestCard({
           </div>
         </div>
         {driverEarning != null && (
-          <p className="ride-request-sheet__earning">
-            Est. earnings: <strong>{formatMoney(driverEarning)}</strong>
+          <p className="ride-request-sheet__earning">{tr("ui.est_earnings", "Est. earnings:")}<strong>{formatMoney(driverEarning)}</strong>
           </p>
         )}
 
@@ -235,15 +235,13 @@ export default function RideRequestCard({
               <span className="ride-request-sheet__route-line" />
             </div>
             <p className="ride-request-sheet__route-text">
-              <span className="ride-request-sheet__route-label">Pickup</span>
+              <span className="ride-request-sheet__route-label">{tr("riderHistory.pickup", "Pickup")}</span>
               {pickupLabel}
               {Number.isFinite(Number(ride?.pickup_lat)) && Number.isFinite(Number(ride?.pickup_lng)) ? (
                 <small>
                   GPS {Number(ride.pickup_lat).toFixed(5)}, {Number(ride.pickup_lng).toFixed(5)}
                   {" · "}
-                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${ride.pickup_lat},${ride.pickup_lng}&travelmode=driving`}>
-                    Directions
-                  </a>
+                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${ride.pickup_lat},${ride.pickup_lng}&travelmode=driving`}>{tr("ui.directions", "Directions")}</a>
                 </small>
               ) : null}
             </p>
@@ -253,7 +251,7 @@ export default function RideRequestCard({
               <span className="ride-request-sheet__route-square" />
             </div>
             <p className="ride-request-sheet__route-text">
-              <span className="ride-request-sheet__route-label">Drop-off</span>
+              <span className="ride-request-sheet__route-label">{tr("savedPlaces.dropoff", "Drop-off")}</span>
               {destinationLabel}
               {Number.isFinite(Number(ride?.destination_lat)) && Number.isFinite(Number(ride?.destination_lng)) ? (
                 <small>
@@ -271,7 +269,7 @@ export default function RideRequestCard({
             isLoading={accepting}
             disabled={accepting}
             onClick={onAccept}
-            aria-label="Accept ride request"
+            aria-label={tr("ui.accept_ride_request", "Accept ride request")}
           >
             {accepting ? "Accepting..." : "Accept"}
           </PrimaryButton>
@@ -280,10 +278,8 @@ export default function RideRequestCard({
             fullWidth
             disabled={accepting}
             onClick={onDecline}
-            aria-label="Decline ride request"
-          >
-            Decline
-          </SecondaryButton>
+            aria-label={tr("ui.decline_ride_request", "Decline ride request")}
+          >{tr("ui.decline", "Decline")}</SecondaryButton>
         </div>
       </section>
     </div>

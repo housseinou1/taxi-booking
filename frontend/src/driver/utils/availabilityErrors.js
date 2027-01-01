@@ -1,19 +1,20 @@
+import { tr } from "../../i18nText";
 export function formatAvailabilityApiError(error) {
   const status = error?.response?.status;
   const data = error?.response?.data;
 
   if (status === 503) {
-    return "Driver service is temporarily unavailable. You remain in your current status. Please try again.";
+    return tr("ui.driver_service_is_temporarily_unavailable_you_remain_in_your", "Driver service is temporarily unavailable. You remain in your current status. Please try again.");
   }
 
   if (!data) {
     if (error?.code === "ECONNABORTED") {
-      return "Request timed out. Check your connection and try again.";
+      return tr("ui.request_timed_out_check_your_connection_and_try_again", "Request timed out. Check your connection and try again.");
     }
     if (status) {
-      return "Could not update availability. Please try again.";
+      return tr("ui.could_not_update_availability_please_try_again", "Could not update availability. Please try again.");
     }
-    return error?.message || "Network error. Check your connection and try again.";
+    return error?.message || tr("ui.network_error_check_your_connection_and_try_again", "Network error. Check your connection and try again.");
   }
 
   const messages = [];
@@ -32,11 +33,11 @@ export function formatAvailabilityApiError(error) {
   }
 
   if (status === 503) {
-    return "Server is busy. Retrying automatically — you can stay online.";
+    return tr("ui.server_is_busy_retrying_automatically_you_can_stay_online", "Server is busy. Retrying automatically — you can stay online.");
   }
 
   if (status === 429) {
-    return "Too many requests. Please wait a moment and try again.";
+    return tr("ui.too_many_requests_please_wait_a_moment_and_try_again", "Too many requests. Please wait a moment and try again.");
   }
 
   return status ? `Request failed (HTTP ${status}).` : "Could not toggle availability.";

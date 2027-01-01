@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { subscribeOperationsUpdates } from "./opsSocket";
+import { tr } from "../../i18nText";
 import {
   fetchOpsAlerts,
   fetchOpsDashboard,
@@ -53,7 +54,7 @@ export function useOpsDashboardData(cityId) {
         setLoadMs(Math.round(performance.now() - started));
       } catch (err) {
         if (!mountedRef.current) return;
-        setError(err?.response?.data?.detail || err?.response?.data?.error || err?.message || "Failed to load operations");
+        setError(err?.response?.data?.detail || err?.response?.data?.error || err?.message || tr("ui.failed_to_load_operations", "Failed to load operations"));
       } finally {
         if (!mountedRef.current) return;
         setLoading(false);
@@ -70,7 +71,7 @@ export function useOpsDashboardData(cityId) {
       const trips = await fetchOpsTrips({ ...params, ...filters });
       setTripsPage(trips);
     } catch (err) {
-      setError(err?.response?.data?.error || err?.message || "Failed to refresh trips");
+      setError(err?.response?.data?.error || err?.message || tr("ui.failed_to_refresh_trips", "Failed to refresh trips"));
     }
   }, [cityId, tripFilters]);
 

@@ -21,6 +21,7 @@ import {
 } from "./apiGatewayApi";
 import "../beta/BetaDashboard.css";
 import "./APIGatewayCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "portal", label: "Developer Portal" },
@@ -90,7 +91,7 @@ export default function APIGatewayCenter() {
       setApiKeys(await fetchApiKeys());
       setDocContent(await fetchGatewayDocs("integration"));
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load API gateway data");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_api_gateway_data", "Failed to load API gateway data"));
     }
   }, []);
 

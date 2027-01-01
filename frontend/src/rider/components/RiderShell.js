@@ -1,5 +1,6 @@
 import React from "react";
 import "./RiderShell.css";
+import { tr } from "../../i18nText";
 
 /**
  * Lyft-style page shell for rider secondary screens:
@@ -27,7 +28,7 @@ export default function RiderShell({
           type="button"
           className="rider-shell__back"
           onClick={handleBack}
-          aria-label="Go back"
+          aria-label={tr("ui.go_back", "Go back")}
         >
           <span aria-hidden="true" />
         </button>

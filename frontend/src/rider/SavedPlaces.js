@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { tr } from "../i18nText";
 import {
   MARKET,
   getLocationByLabel,
@@ -131,8 +132,8 @@ function SavedPlaces() {
       </div>
 
       <section className="rider-secondary-stats saved-places-feature-grid">
-        <PlaceFeature title="Home" label={typeLabel("Home")} place={homePlace} displayNote={displayNote} onUse={handleUsePlaceForRide} onRemove={removePlace} />
-        <PlaceFeature title="Work" label={typeLabel("Work")} place={workPlace} displayNote={displayNote} onUse={handleUsePlaceForRide} onRemove={removePlace} />
+        <PlaceFeature title={tr("common.home", "Home")} label={typeLabel("Home")} place={homePlace} displayNote={displayNote} onUse={handleUsePlaceForRide} onRemove={removePlace} />
+        <PlaceFeature title={tr("riderDashboard.work", "Work")} label={typeLabel("Work")} place={workPlace} displayNote={displayNote} onUse={handleUsePlaceForRide} onRemove={removePlace} />
         <div className="rider-secondary-stat-card">
           <span>{t("savedPlaces.favorites")}</span>
           <strong>{favoritePlaces.length}</strong>

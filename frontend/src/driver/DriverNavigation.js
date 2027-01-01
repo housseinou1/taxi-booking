@@ -1,6 +1,7 @@
 import React from "react";
 import { Icon } from "../design-system";
 import { navigateInApp } from "../navigation/inAppNavigation";
+import { tr } from "../i18nText";
 
 const TABS = [
   { key: "dashboard", label: "Home", path: "/driver", icon: "home" },
@@ -24,7 +25,7 @@ export default function DriverNavigation() {
   const activeTab = getActiveTab(currentPath);
 
   return (
-    <nav className="yds-bottom-nav driver-nav" aria-label="Driver navigation">
+    <nav className="yds-bottom-nav driver-nav" aria-label={tr("ui.driver_navigation", "Driver navigation")}>
       {TABS.map((tab) => {
         const isActive = activeTab === tab.key;
         return (

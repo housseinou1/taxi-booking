@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { API_URL } from "../apiConfig";
 import { MARKET } from "../marketConfig";
+import { tr } from "../i18nText";
 
 export default function SafetyEmergencyPanel({ role = "rider", currentRide, onClose }) {
   const [contacts, setContacts] = useState([]);
@@ -64,7 +65,7 @@ export default function SafetyEmergencyPanel({ role = "rider", currentRide, onCl
         body: JSON.stringify(contact),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Could not save contact.");
+      if (!response.ok) throw new Error(data.detail || tr("ui.could_not_save_contact", "Could not save contact."));
       setContact({ name: "", phone_number: "", relationship: "" });
       setMessage("Emergency contact saved.");
       await refresh();
@@ -87,7 +88,7 @@ export default function SafetyEmergencyPanel({ role = "rider", currentRide, onCl
         body: JSON.stringify({ ride_id: currentRideId, description, ...position }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "SOS could not be sent.");
+      if (!response.ok) throw new Error(data.detail || tr("ui.sos_could_not_be_sent", "SOS could not be sent."));
       setMessage(`SOS ${data.incident.reference} sent. Yala safety staff have been alerted.`);
       await refresh();
     } catch (error) {
@@ -113,7 +114,7 @@ export default function SafetyEmergencyPanel({ role = "rider", currentRide, onCl
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Safety report could not be sent.");
+      if (!response.ok) throw new Error(data.detail || tr("ui.safety_report_could_not_be_sent", "Safety report could not be sent."));
       setDescription("");
       setMessage(`Safety report ${data.reference} sent to Yala.`);
       await refresh();
@@ -134,7 +135,7 @@ export default function SafetyEmergencyPanel({ role = "rider", currentRide, onCl
         body: JSON.stringify({ ride_id: currentRideId }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Could not create sharing link.");
+      if (!response.ok) throw new Error(data.detail || tr("ui.could_not_create_sharing_link", "Could not create sharing link."));
       if (navigator.share) {
         await navigator.share({ title: "Yala live trip", url: data.share_url });
       } else {

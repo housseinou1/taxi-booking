@@ -49,6 +49,7 @@ import "./delivery-uber.css";
 import "./delivery-instructions.css";
 import "./delivery-live-tracking.css";
 import "./DeliveryCustomerTermsPage.css";
+import { tr } from "../i18nText";
 
 function isCustomerDeliveryLegalOnRecord(data = {}) {
   return Boolean(data.delivery_terms_accepted && data.privacy_policy_accepted);
@@ -216,7 +217,7 @@ export default function DeliveryCustomerApp() {
         window.location.href = `tel:${session.dial_number}`;
       }
     } catch (err) {
-      setError(err.message || "Could not start call.");
+      setError(err.message || tr("ui.could_not_start_call", "Could not start call."));
     }
   }, [activeDelivery?.id]);
 
@@ -405,7 +406,7 @@ export default function DeliveryCustomerApp() {
       return;
     }
     if (distanceKm == null) {
-      setError("Confirm both locations on the map or with GPS before continuing. A neighborhood name alone is not used as a distance.");
+      setError(tr("ui.confirm_both_locations_on_the_map_or_with_gps_before_continu", "Confirm both locations on the map or with GPS before continuing. A neighborhood name alone is not used as a distance."));
       return;
     }
     setError("");
@@ -421,7 +422,7 @@ export default function DeliveryCustomerApp() {
 
     const needsTerms = !customerTermsOnRecord;
     if (needsTerms && (!customerTermsChecked || !customerPrivacyChecked)) {
-      setError("Please accept the Terms & Conditions and Privacy Policy before placing your order.");
+      setError(tr("ui.please_accept_the_terms_conditions_and_privacy_policy_before", "Please accept the Terms & Conditions and Privacy Policy before placing your order."));
       return;
     }
     setBusyAction("payment");
@@ -429,7 +430,8 @@ export default function DeliveryCustomerApp() {
     setPhoneGate(false);
     try {
       const verification = await getCustomerVerification();
-      if (!verification?.phone_verified) {
+      const phoneRequired = verification?.phone_verification_required !== false;
+      if (phoneRequired && !verification?.phone_verified) {
         setPhoneGate(true);
         setBusyAction(null);
         return;
@@ -520,7 +522,7 @@ export default function DeliveryCustomerApp() {
   const submitReportIssue = useCallback(async () => {
     if (!activeDelivery?.id) return;
     if (reportIssueText.trim().length < 5) {
-      setReportIssueError("Please describe the issue (at least 5 characters).");
+      setReportIssueError(tr("ui.please_describe_the_issue_at_least_5_characters", "Please describe the issue (at least 5 characters)."));
       return;
     }
     setReportIssueSubmitting(true);
@@ -533,7 +535,7 @@ export default function DeliveryCustomerApp() {
       setReportIssueOpen(false);
       setError("");
     } catch (err) {
-      setReportIssueError(err.message || "Could not report issue.");
+      setReportIssueError(err.message || tr("ui.could_not_report_issue", "Could not report issue."));
     } finally {
       setReportIssueSubmitting(false);
     }
@@ -665,20 +667,16 @@ export default function DeliveryCustomerApp() {
     if (screen === SCREENS.TRACK_EMPTY) {
       return (
         <div className="delivery-home">
-          <h2>No delivery to track</h2>
-          <p>You do not have a delivery in progress. Start one, or review past deliveries.</p>
+          <h2>{tr("ui.no_delivery_to_track", "No delivery to track")}</h2>
+          <p>{tr("ui.you_do_not_have_a_delivery_in_progress_start_one_or_review_p", "You do not have a delivery in progress. Start one, or review past deliveries.")}</p>
           <button type="button" className="delivery-track__primary-btn" onClick={() => {
             intentRef.current = "order";
             setScreen(SCREENS.HOME);
-          }}>
-            Request a delivery
-          </button>
+          }}>{tr("riderMenu.orderDelivery", "Request a delivery")}</button>
           <button type="button" className="delivery-track__secondary-btn" onClick={() => {
             intentRef.current = "history";
             setScreen(SCREENS.HISTORY);
-          }}>
-            Delivery history
-          </button>
+          }}>{tr("ui.delivery_history", "Delivery history")}</button>
         </div>
       );
     }
@@ -734,13 +732,13 @@ export default function DeliveryCustomerApp() {
       return (
         <div className="delivery-track">
           <div className="delivery-track__head-copy">
-            <span className="delivery-track__status-pill">Order confirmed</span>
+            <span className="delivery-track__status-pill">{tr("ui.order_confirmed", "Order confirmed")}</span>
             <p>Order #{placedOrder.id} · {placedOrder.total} MRU</p>
           </div>
           <MerchantStatusCard
             merchantOrder={{
               status: placedOrder.status,
-              status_label: placedOrder.status_display || "Preparing your order",
+              status_label: placedOrder.status_display || tr("ui.preparing_your_order", "Preparing your order"),
               merchant_name: placedOrder.merchant_name || selectedStore?.business_name,
               progress: [
                 { key: "order_received", label: "Order received", complete: true, active: false },
@@ -750,8 +748,8 @@ export default function DeliveryCustomerApp() {
             }}
             merchantName={placedOrder.merchant_name || selectedStore?.business_name}
           />
-          <p className="delivery-uber__muted">We will assign a courier when your order is ready.</p>
-          <button type="button" className="delivery-track__primary-btn" onClick={resetFlow}>Back to home</button>
+          <p className="delivery-uber__muted">{tr("ui.we_will_assign_a_courier_when_your_order_is_ready", "We will assign a courier when your order is ready.")}</p>
+          <button type="button" className="delivery-track__primary-btn" onClick={resetFlow}>{tr("shell.backHome", "Back to home")}</button>
         </div>
       );
     }
@@ -911,7 +909,7 @@ export default function DeliveryCustomerApp() {
             pickup_lat: lat,
             pickup_lng: lng,
             pickup_coord_source: "gps",
-            pickup: prev.pickup || "Current location",
+            pickup: prev.pickup || tr("geo.currentLocation", "Current location"),
           }));
         });
       }}
@@ -931,8 +929,7 @@ export default function DeliveryCustomerApp() {
         </div>
       ) : null}
       {(pickupPin || activeDelivery?.pickup_pin) && ["accepted", "courier_arriving"].includes(activeDelivery?.status) ? (
-        <div className="delivery-uber__pin-banner delivery-uber__pin-banner--pickup">
-          Pickup PIN: <strong>{pickupPin || activeDelivery?.pickup_pin}</strong>
+        <div className="delivery-uber__pin-banner delivery-uber__pin-banner--pickup">{tr("ui.pickup_pin", "Pickup PIN:")}<strong>{pickupPin || activeDelivery?.pickup_pin}</strong>
         </div>
       ) : null}
       {renderBody()}
@@ -947,16 +944,16 @@ export default function DeliveryCustomerApp() {
         />
       ) : null}
       {reportIssueOpen ? (
-        <div className="delivery-uber__modal-overlay" role="dialog" aria-modal="true" aria-label="Report delivery issue">
+        <div className="delivery-uber__modal-overlay" role="dialog" aria-modal="true" aria-label={tr("ui.report_delivery_issue", "Report delivery issue")}>
           <div className="delivery-uber__modal">
-            <h3>Report an issue</h3>
-            <p>Describe the problem with this delivery:</p>
+            <h3>{tr("ui.report_an_issue", "Report an issue")}</h3>
+            <p>{tr("ui.describe_the_problem_with_this_delivery", "Describe the problem with this delivery:")}</p>
             <textarea
               className="delivery-uber__textarea"
               rows={4}
               value={reportIssueText}
               onChange={(e) => setReportIssueText(e.target.value)}
-              placeholder="e.g. Package not arrived, wrong address..."
+              placeholder={tr("ui.e_g_package_not_arrived_wrong_address", "e.g. Package not arrived, wrong address...")}
               autoFocus
             />
             {reportIssueError ? <p className="delivery-uber__toast is-error">{reportIssueError}</p> : null}
@@ -966,9 +963,7 @@ export default function DeliveryCustomerApp() {
                 className="delivery-uber__btn delivery-uber__btn--secondary"
                 onClick={() => setReportIssueOpen(false)}
                 disabled={reportIssueSubmitting}
-              >
-                Cancel
-              </button>
+              >{tr("driverMenu.cancel", "Cancel")}</button>
               <button
                 type="button"
                 className="delivery-uber__primary-btn"

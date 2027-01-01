@@ -17,6 +17,7 @@ import {
 import { subscribeOperationsUpdates } from "./opsSocket";
 import { usePermissions } from "../permissions/PermissionContext";
 import "./OperationsCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -288,7 +289,7 @@ export default function OperationsCenter() {
       const payload = await fetchOperationsCenter();
       setData(payload);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load operations center");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_operations_center", "Failed to load operations center"));
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,7 @@ import React from "react";
 
 import { COURIER_TERMS_SECTIONS, COURIER_TERMS_VERSION } from "./deliveryCourierTermsContent";
 import "./DeliveryCourierTermsPage.css";
+import { tr } from "../i18nText";
 
 const SESSION_KEY = "yala_delivery_courier_terms_read";
 
@@ -43,16 +44,16 @@ export default function DeliveryCourierTermsPage({ showAcceptButton = false, onA
   return (
     <div className="delivery-courier-terms-page">
       <header className="delivery-courier-terms-page__header">
-        <button type="button" className="delivery-courier-terms-page__back" onClick={handleBack} aria-label="Back">
+        <button type="button" className="delivery-courier-terms-page__back" onClick={handleBack} aria-label={tr("common.back", "Back")}>
           ←
         </button>
-        <h1>Courier Terms</h1>
+        <h1>{tr("ui.courier_terms", "Courier Terms")}</h1>
         <span />
       </header>
 
       <div className="delivery-courier-terms-page__hero">
-        <small>Yala Delivery</small>
-        <h2>Courier Terms & Conditions</h2>
+        <small>{tr("ui.yala_delivery", "Yala Delivery")}</small>
+        <h2>{tr("ui.courier_terms_conditions", "Courier Terms & Conditions")}</h2>
         <p>Please read all sections carefully. Version {COURIER_TERMS_VERSION}.</p>
       </div>
 

@@ -6,6 +6,7 @@ import DeliveryCourierOnboarding from "./DeliveryCourierOnboarding";
 import DeliveryCourierDashboard from "./DeliveryCourierDashboard";
 import { apiRequest } from "./DeliveryShared";
 import "./delivery-uber.css";
+import { tr } from "../i18nText";
 
 function DocumentAlertBanner({ onboarding, onNavigate }) {
   const expiredDocs = onboarding?.expired_document_types || [];
@@ -25,14 +26,12 @@ function DocumentAlertBanner({ onboarding, onNavigate }) {
       {isSuspended && (
         <p className="delivery-alert-banner__item is-critical">
           <span className="delivery-alert-dot" aria-hidden="true" />
-          {onboarding?.suspension_reason || "Your courier account is suspended. Contact support."}
+          {onboarding?.suspension_reason || tr("ui.your_courier_account_is_suspended_contact_support", "Your courier account is suspended. Contact support.")}
         </p>
       )}
       {driverStatus === "rejected" && !isSuspended && (
         <p className="delivery-alert-banner__item is-critical">
-          <span className="delivery-alert-dot" aria-hidden="true" />
-          Your courier application was rejected. Update your profile and resubmit.
-        </p>
+          <span className="delivery-alert-dot" aria-hidden="true" />{tr("ui.your_courier_application_was_rejected_update_your_profile_an", "Your courier application was rejected. Update your profile and resubmit.")}</p>
       )}
       {expiredDocs.map((doc) => (
         <p key={doc} className="delivery-alert-banner__item is-expired">
@@ -50,9 +49,7 @@ function DocumentAlertBanner({ onboarding, onNavigate }) {
         type="button"
         className="delivery-alert-banner__action"
         onClick={onNavigate}
-      >
-        Update documents
-      </button>
+      >{tr("ui.update_documents", "Update documents")}</button>
     </div>
   );
 }
@@ -62,9 +59,7 @@ function PendingReviewBanner({ driverStatus }) {
   return (
     <div className="delivery-alert-banner delivery-alert-banner--review" role="status">
       <p className="delivery-alert-banner__item">
-        <span className="delivery-alert-dot is-pending" aria-hidden="true" />
-        Your Yala Delivery profile is under review. You'll be notified once approved.
-      </p>
+        <span className="delivery-alert-dot is-pending" aria-hidden="true" />{tr("ui.your_yala_delivery_profile_is_under_review_you_ll_be_notifie", "Your Yala Delivery profile is under review. You'll be notified once approved.")}</p>
     </div>
   );
 }
@@ -73,12 +68,8 @@ function ResignRequiredBanner({ onNavigate }) {
   return (
     <div className="delivery-alert-banner" role="alert">
       <p className="delivery-alert-banner__item is-critical">
-        <span className="delivery-alert-dot" aria-hidden="true" />
-        Updated terms require your electronic signature before you can deliver.
-      </p>
-      <button type="button" className="delivery-alert-banner__action" onClick={onNavigate}>
-        Sign agreement
-      </button>
+        <span className="delivery-alert-dot" aria-hidden="true" />{tr("ui.updated_terms_require_your_electronic_signature_before_you_c", "Updated terms require your electronic signature before you can deliver.")}</p>
+      <button type="button" className="delivery-alert-banner__action" onClick={onNavigate}>{tr("ui.sign_agreement", "Sign agreement")}</button>
     </div>
   );
 }
@@ -102,7 +93,7 @@ export default function DeliveryCourierGate() {
       // Cache for instant return navigation
       try { sessionStorage.setItem("yala_courier_onboarding", JSON.stringify(state)); } catch {}
     } catch (err) {
-      setError(err.message || "Could not load courier profile.");
+      setError(err.message || tr("ui.could_not_load_courier_profile", "Could not load courier profile."));
       // Try to use cached state
       if (!onboarding) {
         try {
@@ -123,7 +114,7 @@ export default function DeliveryCourierGate() {
     return (
       <div className={isDeliveryUberUI() ? "delivery-uber-page" : "delivery-onboarding delivery-onboarding--loading"}>
         <div className={isDeliveryUberUI() ? "delivery-uber__empty" : undefined} style={{ minHeight: "50vh", display: "grid", placeItems: "center" }}>
-          <p>Loading courier profile...</p>
+          <p>{tr("ui.loading_courier_profile", "Loading courier profile...")}</p>
         </div>
       </div>
     );
@@ -135,9 +126,7 @@ export default function DeliveryCourierGate() {
       <div className={isDeliveryUberUI() ? "delivery-uber-page" : "delivery-onboarding delivery-onboarding--error"}>
         <div className="delivery-uber-page__content" style={{ textAlign: "center", paddingTop: 48 }}>
           <p>{error}</p>
-          <button type="button" className="delivery-uber__btn" onClick={loadOnboarding}>
-            Try again
-          </button>
+          <button type="button" className="delivery-uber__btn" onClick={loadOnboarding}>{tr("ui.try_again", "Try again")}</button>
         </div>
       </div>
     );

@@ -1,3 +1,4 @@
+import { tr } from "../../../i18nText";
 /**
  * Turn a failed API call into a precise, user-facing message.
  *
@@ -28,7 +29,7 @@ export function apiErrorMessage(error, { resource = "records", action = "load" }
   }
 
   if (status === 401) {
-    return "Your session has expired. Sign in again to continue.";
+    return tr("ui.your_session_has_expired_sign_in_again_to_continue", "Your session has expired. Sign in again to continue.");
   }
   if (status === 403) {
     return `Access denied. Your role is not permitted to ${action} ${resource}.`;
@@ -37,7 +38,7 @@ export function apiErrorMessage(error, { resource = "records", action = "load" }
     return `The ${resource} endpoint was not found on this backend (HTTP 404). This is a configuration problem, not missing data.`;
   }
   if (status === 429) {
-    return "Too many requests. Wait a moment and try again.";
+    return tr("ui.too_many_requests_wait_a_moment_and_try_again", "Too many requests. Wait a moment and try again.");
   }
   if (status >= 500) {
     return detail

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { InlineError } from "../components/library";
+import { tr } from "../../i18nText";
 import {
   PASSPORT_PHOTO_REQUIREMENTS,
   analyzePassportIdPhotoFile,
@@ -72,7 +73,7 @@ export default function PassportIdPhotoCapture({
       setPreviewUrl(url);
       setQuality(result);
       if (!result.passed) {
-        setLocalError(result.messages[0] || "Photo needs to be retaken.");
+        setLocalError(result.messages[0] || tr("ui.photo_needs_to_be_retaken", "Photo needs to be retaken."));
         onChange?.({ file: null, passed: false, quality: result });
       } else {
         onChange?.({ file, passed: true, quality: result });

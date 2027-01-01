@@ -6,6 +6,7 @@ import { DELIVERY_REPORT_OPTIONS } from "../support/supportCategories";
 import "../support/support-mobile.css";
 import { DeliveryUberPage } from "./DeliveryUberLayout";
 import "./delivery-uber.css";
+import { tr } from "../i18nText";
 
 const DELIVERY_FAQS = [
   {
@@ -35,14 +36,14 @@ export default function DeliveryCourierSupport() {
 
   return (
     <DeliveryUberPage
-      title="Help & support"
+      title={tr("ui.help_support", "Help & support")}
       onBack={() => {
         window.location.href = "/delivery/courier";
       }}
     >
       <section className="delivery-uber-card delivery-courier-support-card">
-        <h2>Safety & emergency</h2>
-        <p>Use these numbers only for real emergencies.</p>
+        <h2>{tr("ui.safety_emergency", "Safety & emergency")}</h2>
+        <p>{tr("ui.use_these_numbers_only_for_real_emergencies", "Use these numbers only for real emergencies.")}</p>
         <div className="delivery-courier-emergency-grid">
           {MARKET.emergencyNumbers.map((contact) => (
             <a key={contact.number} href={`tel:${contact.number}`} className="delivery-courier-emergency-link">
@@ -54,15 +55,15 @@ export default function DeliveryCourierSupport() {
       </section>
 
       <section className="delivery-uber-card delivery-courier-support-card">
-        <h2>Call Yala support</h2>
-        <p>Speak with the Yala Delivery support team.</p>
+        <h2>{tr("ui.call_yala_support", "Call Yala support")}</h2>
+        <p>{tr("ui.speak_with_the_yala_delivery_support_team", "Speak with the Yala Delivery support team.")}</p>
         <a href={`tel:${MARKET.privateCallNumber}`} className="delivery-uber__primary-btn delivery-courier-support-call">
           Call {MARKET.privateCallLabel}
         </a>
       </section>
 
       <section className="delivery-uber-card delivery-courier-support-card">
-        <h2>Report an issue</h2>
+        <h2>{tr("ui.report_an_issue", "Report an issue")}</h2>
         {!reportCategory ? (
           <div className="support-hub-grid">
             {DELIVERY_REPORT_OPTIONS.map((option) => (

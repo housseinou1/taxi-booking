@@ -1,4 +1,5 @@
 import React from "react";
+import { tr } from "../../i18nText";
 
 export default function DocumentUploadSheet({
   open,
@@ -47,7 +48,7 @@ export default function DocumentUploadSheet({
             <span className="driver-docs-sheet__file">{fileName}</span>
             {showExpiryField ? (
               <label className="driver-docs-sheet__expiry">
-                <span>Expiration date</span>
+                <span>{tr("ui.expiration_date", "Expiration date")}</span>
                 <input
                   type="date"
                   value={expiresAt || ""}
@@ -79,9 +80,7 @@ export default function DocumentUploadSheet({
         ) : null}
 
         <div className="driver-docs-sheet__actions">
-          <button type="button" className="driver-docs-sheet__cancel" onClick={onClose} disabled={uploading}>
-            Cancel
-          </button>
+          <button type="button" className="driver-docs-sheet__cancel" onClick={onClose} disabled={uploading}>{tr("driverMenu.cancel", "Cancel")}</button>
           {fileName ? (
             <button
               type="button"

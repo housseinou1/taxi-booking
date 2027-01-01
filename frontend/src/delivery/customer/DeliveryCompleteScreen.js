@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { formatDeliveryDuration } from "../deliveryTrackingStatus";
 import { DELIVERY_PAYMENT_METHODS } from "../../payments/paymentApi";
 import { getDeliveryPaymentLabel } from "../../payments/deliveryPayment";
+import { tr } from "../../i18nText";
 
 export default function DeliveryCompleteScreen({ delivery, onContinue, busy = false }) {
   const duration = delivery.delivery_duration_minutes;
@@ -16,14 +17,14 @@ export default function DeliveryCompleteScreen({ delivery, onContinue, busy = fa
       </div>
 
       <div className="delivery-track__complete-hero">
-        <h2>Delivered!</h2>
-        <p>Your package arrived safely.</p>
+        <h2>{tr("ui.delivered_2", "Delivered!")}</h2>
+        <p>{tr("ui.your_package_arrived_safely", "Your package arrived safely.")}</p>
       </div>
 
       <section className="delivery-track__payment-card">
-        <h3>Delivery summary</h3>
+        <h3>{tr("ui.delivery_summary", "Delivery summary")}</h3>
         <div className="delivery-track__summary-row">
-          <span>Delivery fare</span>
+          <span>{tr("ui.delivery_fare", "Delivery fare")}</span>
           <strong>{Number(delivery.fare || 0).toFixed(2)} MRU</strong>
         </div>
         {delivery.tip_amount ? (
@@ -33,20 +34,20 @@ export default function DeliveryCompleteScreen({ delivery, onContinue, busy = fa
           </div>
         ) : null}
         <div className="delivery-track__summary-row delivery-track__summary-row--total">
-          <span>Total paid</span>
+          <span>{tr("ui.total_paid", "Total paid")}</span>
           <strong>{totalPaid.toFixed(2)} MRU</strong>
         </div>
         <div className="delivery-track__summary-row">
-          <span>Payment method</span>
+          <span>{tr("payments.methods.label", "Payment method")}</span>
           <strong>{getDeliveryPaymentLabel(delivery.payment_method)}</strong>
         </div>
         <div className="delivery-track__summary-row">
-          <span>Delivery duration</span>
+          <span>{tr("ui.delivery_duration", "Delivery duration")}</span>
           <strong>{formatDeliveryDuration(duration)}</strong>
         </div>
         <div className="delivery-track__summary-row">
-          <span>Courier</span>
-          <strong>{delivery.driver_name || "Yala courier"}</strong>
+          <span>{tr("deliveryMenu.courier", "Courier")}</span>
+          <strong>{delivery.driver_name || tr("ui.yala_courier", "Yala courier")}</strong>
         </div>
       </section>
 

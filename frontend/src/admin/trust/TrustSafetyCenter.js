@@ -14,6 +14,7 @@ import {
 } from "./trustSafetyApi";
 import "../beta/BetaDashboard.css";
 import "./TrustSafetyCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -92,7 +93,7 @@ export default function TrustSafetyCenter({ initialTab = "overview" }) {
         setMonitoring(await fetchMonitoringPanel());
       }
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load Trust & Safety Center");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_trust_safety_center", "Failed to load Trust & Safety Center"));
     } finally {
       setLoading(false);
     }
@@ -379,7 +380,7 @@ function IncidentCard({ incident, onAction, compact = false }) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
         <div>
           <strong>{incident.reference}</strong> · {incident.incident_type}
-          <p>{incident.description || "No description"}</p>
+          <p>{incident.description || tr("ui.no_description", "No description")}</p>
           {!compact ? (
             <>
               <p>Status: {incident.status} · Priority: {incident.priority}</p>

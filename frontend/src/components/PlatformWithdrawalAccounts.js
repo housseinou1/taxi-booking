@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { API_URL } from "../apiConfig";
 import authenticatedApi from "../auth/authenticatedApi";
 import "./PlatformWithdrawalAccounts.css";
+import { tr } from "../i18nText";
 
 const METHOD_ORDER = ["bankily", "sedad", "masravi"];
 
@@ -50,7 +51,7 @@ export default function PlatformWithdrawalAccounts({
         setError(
           loadError.response?.data?.detail ||
             loadError.response?.data?.error ||
-            "Could not load withdrawal accounts."
+            tr("ui.could_not_load_withdrawal_accounts", "Could not load withdrawal accounts.")
         );
       } finally {
         if (active) setLoading(false);

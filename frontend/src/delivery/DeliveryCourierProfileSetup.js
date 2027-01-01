@@ -24,6 +24,7 @@ import "./delivery-uber.css";
 import "./delivery-customer-dashboard.css";
 import "./delivery-courier-onboarding.css";
 import "./DeliveryCourierTermsPage.css";
+import { tr } from "../i18nText";
 
 const TOTAL_STEPS = 4;
 const PROFILE_SAVE_TIMEOUT_MS = 30000;
@@ -96,10 +97,10 @@ function getRequestErrorMessage(err, fallback) {
 
   if (apiMessage) return apiMessage;
   if (err?.code === "ECONNABORTED" || /timeout/i.test(err?.message || "")) {
-    return "Saving took too long. Check your internet connection and try again.";
+    return tr("ui.saving_took_too_long_check_your_internet_connection_and_try", "Saving took too long. Check your internet connection and try again.");
   }
   if (/Failed to fetch|NetworkError|Network request failed/i.test(err?.message || "")) {
-    return "Cannot reach the Yala Delivery server. Check the backend connection and try again.";
+    return tr("ui.cannot_reach_the_yala_delivery_server_check_the_backend_conn", "Cannot reach the Yala Delivery server. Check the backend connection and try again.");
   }
   return err?.message || fallback;
 }
@@ -107,10 +108,10 @@ function getRequestErrorMessage(err, fallback) {
 function validateProfilePhoto(file) {
   if (!file) return "";
   if (file.size > PROFILE_PHOTO_MAX_SIZE_BYTES) {
-    return "Profile photo is too large. Please choose an image under 5 MB.";
+    return tr("ui.profile_photo_is_too_large_please_choose_an_image_under_5_mb", "Profile photo is too large. Please choose an image under 5 MB.");
   }
   if (file.type && !PROFILE_PHOTO_TYPES.includes(file.type)) {
-    return "Profile photo must be JPEG, PNG, or WebP.";
+    return tr("ui.profile_photo_must_be_jpeg_png_or_webp", "Profile photo must be JPEG, PNG, or WebP.");
   }
   return "";
 }
@@ -127,7 +128,7 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = PROFILE_SAVE_
     return data;
   } catch (err) {
     if (err.name === "AbortError") {
-      throw new Error("Saving took too long. Check your internet connection and try again.");
+      throw new Error(tr("ui.saving_took_too_long_check_your_internet_connection_and_try", "Saving took too long. Check your internet connection and try again."));
     }
     throw err;
   } finally {
@@ -158,19 +159,19 @@ function getDisplayStepNumber(stepId) {
 }
 
 function getStepTitle(stepId, deliveryVehicleType) {
-  if (stepId === "type") return "Choose courier type";
-  if (stepId === "personal") return "Personal information";
+  if (stepId === "type") return tr("ui.choose_courier_type", "Choose courier type");
+  if (stepId === "personal") return tr("ui.personal_information", "Personal information");
   if (stepId === "vehicle") {
     return deliveryVehicleType === "motorcycle" ? "Motorcycle information" : "Vehicle information";
   }
-  if (stepId === "documents") return "Upload documents";
-  if (stepId === "review") return "Review application";
-  return "Delivery profile setup";
+  if (stepId === "documents") return tr("driverHome.uploadDocuments", "Upload documents");
+  if (stepId === "review") return tr("ui.review_application", "Review application");
+  return tr("ui.delivery_profile_setup", "Delivery profile setup");
 }
 
 function getStepSubtitle(stepId, deliveryVehicleType) {
-  if (stepId === "type") return "Select how you will deliver with Yala Delivery.";
-  if (stepId === "personal") return "Add your name, contact details, city, and profile photo.";
+  if (stepId === "type") return tr("ui.select_how_you_will_deliver_with_yala_delivery", "Select how you will deliver with Yala Delivery.");
+  if (stepId === "personal") return tr("ui.add_your_name_contact_details_city_and_profile_photo", "Add your name, contact details, city, and profile photo.");
   if (stepId === "vehicle") {
     return deliveryVehicleType === "motorcycle"
       ? "Add the motorcycle details customers and admins need to verify."
@@ -181,7 +182,7 @@ function getStepSubtitle(stepId, deliveryVehicleType) {
       ? "Bicycle couriers only need a National ID."
       : "Upload your identity, license, insurance, and registration documents.";
   }
-  if (stepId === "review") return "Confirm everything before sending your application to admin.";
+  if (stepId === "review") return tr("ui.confirm_everything_before_sending_your_application_to_admin", "Confirm everything before sending your application to admin.");
   return "";
 }
 
@@ -291,7 +292,7 @@ export default function DeliveryCourierProfileSetup() {
         setStepIndex(initialIndex >= 0 ? initialIndex : 0);
       }
     } catch (err) {
-      setError(err.message || "Could not load profile setup.");
+      setError(err.message || tr("ui.could_not_load_profile_setup", "Could not load profile setup."));
     } finally {
       setLoading(false);
     }
@@ -319,7 +320,7 @@ export default function DeliveryCourierProfileSetup() {
 
   const saveCourierType = async () => {
     if (!deliveryVehicleType) {
-      setError("Select bicycle, motorcycle, or vehicle/car to continue.");
+      setError(tr("ui.select_bicycle_motorcycle_or_vehicle_car_to_continue", "Select bicycle, motorcycle, or vehicle/car to continue."));
       return false;
     }
 
@@ -333,7 +334,7 @@ export default function DeliveryCourierProfileSetup() {
       );
       return true;
     } catch (err) {
-      setError(err.response?.data?.detail || err.message || "Could not save courier type.");
+      setError(err.response?.data?.detail || err.message || tr("ui.could_not_save_courier_type", "Could not save courier type."));
       return false;
     } finally {
       setSaving(false);
@@ -343,23 +344,23 @@ export default function DeliveryCourierProfileSetup() {
   const savePersonalInfo = async () => {
     const { first_name, last_name } = splitFullName(personal.full_name);
     if (!first_name) {
-      setError("Enter your full name.");
+      setError(tr("ui.enter_your_full_name", "Enter your full name."));
       return false;
     }
     if (!personal.email.trim()) {
-      setError("Email is required.");
+      setError(tr("ui.email_is_required", "Email is required."));
       return false;
     }
     if (!personal.phone_number.trim()) {
-      setError("Phone number is required.");
+      setError(tr("ui.phone_number_is_required", "Phone number is required."));
       return false;
     }
     if (!personal.city) {
-      setError("Select your city.");
+      setError(tr("ui.select_your_city", "Select your city."));
       return false;
     }
     if (!profilePhoto && !existingPhotoUrl) {
-      setError("Profile photo is required.");
+      setError(tr("ui.profile_photo_is_required", "Profile photo is required."));
       return false;
     }
     const photoError = validateProfilePhoto(profilePhoto);
@@ -412,15 +413,15 @@ export default function DeliveryCourierProfileSetup() {
 
   const saveVehicleInfo = async () => {
     if (!vehicle.vehicle_make.trim() || !vehicle.vehicle_model.trim()) {
-      setError("Enter the make and model.");
+      setError(tr("ui.enter_the_make_and_model", "Enter the make and model."));
       return false;
     }
     if (!vehicle.vehicle_color.trim()) {
-      setError("Color is required.");
+      setError(tr("ui.color_is_required", "Color is required."));
       return false;
     }
     if (!vehicle.plate_number.trim()) {
-      setError("Plate number is required.");
+      setError(tr("ui.plate_number_is_required", "Plate number is required."));
       return false;
     }
 
@@ -479,7 +480,7 @@ export default function DeliveryCourierProfileSetup() {
     if (docType?.imageOnly) {
       const ext = "." + file.name.split(".").pop().toLowerCase();
       if (ext === ".pdf" || file.type === "application/pdf") {
-        setError("This document must be an image (JPEG or PNG).");
+        setError(tr("ui.this_document_must_be_an_image_jpeg_or_png", "This document must be an image (JPEG or PNG)."));
         return;
       }
     }
@@ -504,7 +505,7 @@ export default function DeliveryCourierProfileSetup() {
       await refreshDocuments();
       setNotice(`${docType?.label || "Document"} uploaded.`);
     } catch (err) {
-      setError(err.response?.data?.error || err.response?.data?.detail || "Upload failed.");
+      setError(err.response?.data?.error || err.response?.data?.detail || tr("ui.upload_failed", "Upload failed."));
       URL.revokeObjectURL(previewUrl);
       setPendingDocPreviews((current) => {
         const next = { ...current };
@@ -529,7 +530,7 @@ export default function DeliveryCourierProfileSetup() {
 
   const submitApplication = async () => {
     if (!signatureStatus?.signature_complete) {
-      setError("Complete your electronic signature before submitting your application.");
+      setError(tr("ui.complete_your_electronic_signature_before_submitting_your_ap", "Complete your electronic signature before submitting your application."));
       return false;
     }
 
@@ -600,7 +601,7 @@ export default function DeliveryCourierProfileSetup() {
     cities.find((city) => String(city.id) === String(personal.city))?.name || "";
 
   const renderStepper = () => (
-    <div className="delivery-courier-stepper" aria-label="Onboarding progress">
+    <div className="delivery-courier-stepper" aria-label={tr("ui.onboarding_progress", "Onboarding progress")}>
       <div className="delivery-courier-stepper__meta">
         <span className="delivery-courier-stepper__count">
           {showSuccess
@@ -650,8 +651,8 @@ export default function DeliveryCourierProfileSetup() {
         <div className="delivery-courier-success__icon" aria-hidden="true">
           ✓
         </div>
-        <h2>Application submitted</h2>
-        <p>Your Yala Delivery application is under review.</p>
+        <h2>{tr("ui.application_submitted", "Application submitted")}</h2>
+        <p>{tr("ui.your_yala_delivery_application_is_under_review", "Your Yala Delivery application is under review.")}</p>
         <p className="delivery-courier-success__hint">
           We will notify you once an admin approves your courier profile. You can check back here anytime.
         </p>
@@ -661,9 +662,7 @@ export default function DeliveryCourierProfileSetup() {
           onClick={() => {
             window.location.href = "/delivery/courier";
           }}
-        >
-          Back to courier home
-        </button>
+        >{tr("ui.back_to_courier_home", "Back to courier home")}</button>
       </div>
     </div>
   );
@@ -671,51 +670,51 @@ export default function DeliveryCourierProfileSetup() {
   const renderReview = () => (
     <div className="delivery-courier-step-panel">
       <div className="delivery-uber-card">
-        <span className="delivery-profile-setup__eyebrow">Final submit</span>
-        <h2>Review your application</h2>
-        <p>Check every detail before sending your application for admin approval.</p>
+        <span className="delivery-profile-setup__eyebrow">{tr("ui.final_submit", "Final submit")}</span>
+        <h2>{tr("ui.review_your_application", "Review your application")}</h2>
+        <p>{tr("ui.check_every_detail_before_sending_your_application_for_admin", "Check every detail before sending your application for admin approval.")}</p>
       </div>
       <div className="delivery-uber-card delivery-profile-setup__review delivery-courier-review">
         <div className="delivery-courier-review__section delivery-courier-review__section--highlight">
-          <h3>Courier type</h3>
+          <h3>{tr("ui.courier_type_2", "Courier type")}</h3>
           <p>
             {getDeliveryVehicleIcon(deliveryVehicleType)} {getDeliveryVehicleLabel(deliveryVehicleType)}
           </p>
         </div>
         <div className="delivery-courier-review__section">
-          <h3>Personal information</h3>
+          <h3>{tr("ui.personal_information", "Personal information")}</h3>
           <p>
-            <strong>Name:</strong> {personal.full_name}
+            <strong>{tr("ui.name", "Name:")}</strong> {personal.full_name}
           </p>
           <p>
-            <strong>Phone:</strong> {personal.phone_number}
+            <strong>{tr("ui.phone", "Phone:")}</strong> {personal.phone_number}
           </p>
           <p>
-            <strong>Email:</strong> {personal.email}
+            <strong>{tr("website.ftrCeoEmail", "Email:")}</strong> {personal.email}
           </p>
           <p>
-            <strong>City:</strong> {selectedCityName || "—"}
+            <strong>{tr("ui.city", "City:")}</strong> {selectedCityName || "—"}
           </p>
           <p>
-            <strong>Profile photo:</strong> {profilePhoto || existingPhotoUrl ? "Added" : "Missing"}
+            <strong>{tr("ui.profile_photo_2", "Profile photo:")}</strong> {profilePhoto || existingPhotoUrl ? "Added" : "Missing"}
           </p>
         </div>
         {requiresVehicleFields ? (
           <div className="delivery-courier-review__section">
-            <h3>Vehicle information</h3>
+            <h3>{tr("ui.vehicle_information", "Vehicle information")}</h3>
             <p>
-              <strong>Make / model:</strong> {vehicle.vehicle_make} {vehicle.vehicle_model}
+              <strong>{tr("ui.make_model", "Make / model:")}</strong> {vehicle.vehicle_make} {vehicle.vehicle_model}
             </p>
             <p>
-              <strong>Color:</strong> {vehicle.vehicle_color}
+              <strong>{tr("ui.color_2", "Color:")}</strong> {vehicle.vehicle_color}
             </p>
             <p>
-              <strong>Plate:</strong> {vehicle.plate_number}
+              <strong>{tr("ui.plate_2", "Plate:")}</strong> {vehicle.plate_number}
             </p>
           </div>
         ) : null}
         <div className="delivery-courier-review__section">
-          <h3>Uploaded documents</h3>
+          <h3>{tr("driverDocuments.columns.uploaded", "Uploaded documents")}</h3>
           <ul className="delivery-courier-review__docs">
             {documentTypes.map((docType) => {
               const uploaded = uploadedMap[docType.key];
@@ -731,7 +730,7 @@ export default function DeliveryCourierProfileSetup() {
         </div>
       </div>
       <section className="delivery-uber-card">
-        <h3 style={{ marginTop: 0 }}>Electronic signature</h3>
+        <h3 style={{ marginTop: 0 }}>{tr("ui.electronic_signature", "Electronic signature")}</h3>
         <p style={{ margin: "0 0 12px", color: "#6b7280", fontSize: 14, lineHeight: 1.45 }}>
           Draw your signature and accept the courier agreement (version {LEGAL_VERSION.courier}).
         </p>
@@ -753,9 +752,7 @@ export default function DeliveryCourierProfileSetup() {
             onClick={() => {
               window.location.href = "/delivery/courier/sign?return=/delivery/profile-setup";
             }}
-          >
-            Sign & Submit Application
-          </button>
+          >{tr("ui.sign_submit_application", "Sign & Submit Application")}</button>
         )}
       </section>
     </div>
@@ -768,8 +765,8 @@ export default function DeliveryCourierProfileSetup() {
       return (
         <div className="delivery-courier-step-panel">
           <div className="delivery-uber-card delivery-profile-setup__hero-card">
-            <span className="delivery-profile-setup__eyebrow">Step 1 of 4</span>
-            <h2>How will you deliver?</h2>
+            <span className="delivery-profile-setup__eyebrow">{tr("ui.step_1_of_4", "Step 1 of 4")}</span>
+            <h2>{tr("ui.how_will_you_deliver", "How will you deliver?")}</h2>
             <p>Choose bicycle, motorcycle, or vehicle/car. We tailor every next step to your courier type.</p>
           </div>
           <div className="delivery-uber-card delivery-courier-form-card delivery-profile-setup__type-card">
@@ -777,7 +774,7 @@ export default function DeliveryCourierProfileSetup() {
               value={deliveryVehicleType}
               onChange={setDeliveryVehicleType}
               disabled={saving}
-              label="Courier type"
+              label={tr("ui.courier_type_2", "Courier type")}
             />
             {deliveryVehicleType ? (
               <div className="delivery-profile-setup__selected-type">
@@ -801,24 +798,20 @@ export default function DeliveryCourierProfileSetup() {
       return (
         <div className="delivery-courier-step-panel">
           <div className="delivery-uber-card delivery-profile-setup__hero-card">
-            <span className="delivery-profile-setup__eyebrow">Step 2 of 4</span>
-            <h2>Personal information</h2>
-            <p>Add your contact details and profile photo.</p>
+            <span className="delivery-profile-setup__eyebrow">{tr("ui.step_2_of_4", "Step 2 of 4")}</span>
+            <h2>{tr("ui.personal_information", "Personal information")}</h2>
+            <p>{tr("ui.add_your_contact_details_and_profile_photo", "Add your contact details and profile photo.")}</p>
           </div>
           <div className="delivery-uber-card delivery-courier-form-card">
-            <label className="delivery-uber-field">
-              Full name
-              <input
+            <label className="delivery-uber-field">{tr("ui.full_name", "Full name")}<input
                 name="full_name"
                 value={personal.full_name}
                 onChange={updatePersonal}
-                placeholder="First and last name"
+                placeholder={tr("ui.first_and_last_name", "First and last name")}
                 required
               />
             </label>
-            <label className="delivery-uber-field">
-              Phone number
-              <input
+            <label className="delivery-uber-field">{tr("profile.phoneNumber", "Phone number")}<input
                 type="tel"
                 name="phone_number"
                 placeholder="+222XXXXXXXX"
@@ -827,9 +820,7 @@ export default function DeliveryCourierProfileSetup() {
                 required
               />
             </label>
-            <label className="delivery-uber-field">
-              Email
-              <input
+            <label className="delivery-uber-field">{tr("auth.email", "Email")}<input
                 type="email"
                 name="email"
                 autoComplete="email"
@@ -839,10 +830,8 @@ export default function DeliveryCourierProfileSetup() {
                 required
               />
             </label>
-            <label className="delivery-uber-field">
-              City
-              <select name="city" value={personal.city} onChange={updatePersonal} required>
-                <option value="">Select city</option>
+            <label className="delivery-uber-field">{tr("savedPlaces.city", "City")}<select name="city" value={personal.city} onChange={updatePersonal} required>
+                <option value="">{tr("ui.select_city", "Select city")}</option>
                 {cities.map((city) => (
                   <option key={city.id} value={city.id}>
                     {city.place_kind === "village" ? `${city.name} (village)` : city.name}
@@ -866,7 +855,7 @@ export default function DeliveryCourierProfileSetup() {
       return (
         <div className="delivery-courier-step-panel">
           <div className="delivery-uber-card delivery-profile-setup__hero-card">
-            <span className="delivery-profile-setup__eyebrow">Step 3 of 4</span>
+            <span className="delivery-profile-setup__eyebrow">{tr("ui.step_3_of_4", "Step 3 of 4")}</span>
             <h2>{vehicleLabels.title}</h2>
             <p>{vehicleLabels.subtitle}</p>
           </div>
@@ -883,9 +872,7 @@ export default function DeliveryCourierProfileSetup() {
               {vehicleLabels.color}
               <input name="vehicle_color" value={vehicle.vehicle_color} onChange={updateVehicle} required />
             </label>
-            <label className="delivery-uber-field">
-              Plate number
-              <input name="plate_number" value={vehicle.plate_number} onChange={updateVehicle} required />
+            <label className="delivery-uber-field">{tr("profile.plateNumber", "Plate number")}<input name="plate_number" value={vehicle.plate_number} onChange={updateVehicle} required />
             </label>
           </div>
         </div>
@@ -896,14 +883,14 @@ export default function DeliveryCourierProfileSetup() {
       return (
         <div className="delivery-courier-step-panel">
           <div className="delivery-uber-card delivery-profile-setup__hero-card">
-            <span className="delivery-profile-setup__eyebrow">Step 4 of 4</span>
-            <h2>Upload documents</h2>
+            <span className="delivery-profile-setup__eyebrow">{tr("ui.step_4_of_4", "Step 4 of 4")}</span>
+            <h2>{tr("driverHome.uploadDocuments", "Upload documents")}</h2>
             <p>
               {isBicycleCourier(deliveryVehicleType)
                 ? "Upload your National ID to verify your identity."
                 : "Upload your National ID, driver license, insurance, and registration."}
             </p>
-            <div className="delivery-courier-docs-progress" aria-label="Document upload progress">
+            <div className="delivery-courier-docs-progress" aria-label={tr("ui.document_upload_progress", "Document upload progress")}>
               <div className="delivery-courier-docs-progress__bar">
                 <div
                   className="delivery-courier-docs-progress__fill"
@@ -958,9 +945,7 @@ export default function DeliveryCourierProfileSetup() {
             className="delivery-uber__btn delivery-uber__btn--secondary"
             onClick={goBack}
             disabled={saving}
-          >
-            Back
-          </button>
+          >{tr("common.back", "Back")}</button>
         ) : null}
         <button
           type="button"
@@ -982,8 +967,8 @@ export default function DeliveryCourierProfileSetup() {
 
   if (loading) {
     return (
-      <DeliveryUberPage title="Profile setup" onBack={null}>
-        <p className="delivery-uber__empty">Loading profile setup...</p>
+      <DeliveryUberPage title={tr("ui.profile_setup", "Profile setup")} onBack={null}>
+        <p className="delivery-uber__empty">{tr("ui.loading_profile_setup", "Loading profile setup...")}</p>
       </DeliveryUberPage>
     );
   }
@@ -991,7 +976,7 @@ export default function DeliveryCourierProfileSetup() {
   if (uberUI) {
     return (
       <DeliveryUberPage
-        title="Delivery profile setup"
+        title={tr("ui.delivery_profile_setup", "Delivery profile setup")}
         onBack={
           showSuccess
             ? null

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { acceptRideLegal } from "./legalApi";
 import RiderTermsAcceptance, { useRiderLegalAcceptance } from "./components/RiderTermsAcceptance";
 import "./legal-compliance.css";
+import { tr } from "../i18nText";
 
 function getReturnPath() {
   const params = new URLSearchParams(window.location.search);
@@ -41,7 +42,7 @@ export default function RiderLegalAccept({ onAccepted, onBack }) {
       onAccepted?.();
       window.location.href = returnPath;
     } catch (err) {
-      setError(err.message || "Could not save your acceptance. Please try again.");
+      setError(err.message || tr("ui.could_not_save_your_acceptance_please_try_again", "Could not save your acceptance. Please try again."));
     } finally {
       setLoading(false);
     }

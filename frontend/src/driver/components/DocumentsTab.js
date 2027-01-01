@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { API_URL } from "../../apiConfig";
 import authenticatedApi from "../../auth/authenticatedApi";
 import DocumentCard from "./DocumentCard";
+import { tr } from "../../i18nText";
 
 export default function DocumentsTab({ onDocumentsChanged }) {
   const [documents, setDocuments] = useState([]);
@@ -51,7 +52,7 @@ export default function DocumentsTab({ onDocumentsChanged }) {
         setUploadError(
           error.response?.data?.error ||
           error.response?.data?.detail ||
-          "Upload failed. Please try again."
+          tr("ui.upload_failed_please_try_again", "Upload failed. Please try again.")
         );
       } finally {
         setUploading(false);
@@ -85,13 +86,13 @@ export default function DocumentsTab({ onDocumentsChanged }) {
   const vehicleDocs = VEHICLE_DOCS.map((d) => ({ ...d, ...getDocData(d.type) }));
 
   if (loading) {
-    return <div style={styles.loading}>Loading documents...</div>;
+    return <div style={styles.loading}>{tr("ui.loading_documents", "Loading documents...")}</div>;
   }
 
   return (
     <div style={styles.container}>
       {uploading && (
-        <div style={styles.uploadingBanner}>Uploading document...</div>
+        <div style={styles.uploadingBanner}>{tr("ui.uploading_document", "Uploading document...")}</div>
       )}
       {uploadError ? (
         <div style={styles.uploadErrorBanner} role="alert">{uploadError}</div>

@@ -5,6 +5,7 @@ import RouteTimeline, { buildBookingRoutePoints } from '../../components/RouteTi
 import RiderTermsAcceptance from '../../legal/components/RiderTermsAcceptance';
 import { filterRiderPaymentOptions } from '../../config/backendFeatureGates';
 import './BookingConfirmation.css';
+import { tr } from "../../i18nText";
 /**
  * Ride type display labels.
  */
@@ -120,10 +121,10 @@ function BookingConfirmation({
   }, [loading, onConfirm, legalReady]);
 
   return (
-    <div className="booking-confirmation" role="region" aria-label="Booking confirmation">
+    <div className="booking-confirmation" role="region" aria-label={tr("ui.booking_confirmation", "Booking confirmation")}>
       {/* Booking Summary */}
       <div className="booking-confirmation__summary">
-        <h2 className="booking-confirmation__title">Confirm Your Ride</h2>
+        <h2 className="booking-confirmation__title">{tr("ui.confirm_your_ride", "Confirm Your Ride")}</h2>
 
         <div className="booking-confirmation__route-card">
           <RouteTimeline points={routePoints} compact />
@@ -131,7 +132,7 @@ function BookingConfirmation({
 
         {/* Ride Type */}
         <div className="booking-confirmation__ride-types">
-          <span className="booking-confirmation__detail-label">Choose ride type</span>
+          <span className="booking-confirmation__detail-label">{tr("ui.choose_ride_type", "Choose ride type")}</span>
           <RideTypeSelector
             distance={routeInfo?.distanceKm || 1}
             etaMinutes={routeInfo?.etaMinutes}
@@ -143,7 +144,7 @@ function BookingConfirmation({
         <div className="booking-confirmation__row">
           <span className="booking-confirmation__icon" aria-hidden="true">🚗</span>
           <div className="booking-confirmation__detail">
-            <span className="booking-confirmation__detail-label">Ride Type</span>
+            <span className="booking-confirmation__detail-label">{tr("ui.ride_type", "Ride Type")}</span>
             <span className="booking-confirmation__detail-value">
               {RIDE_TYPE_LABELS[rideType] || rideType}
             </span>
@@ -151,7 +152,7 @@ function BookingConfirmation({
         </div>
         {/* Fare */}
         <div className="booking-confirmation__fare-section">
-          <span className="booking-confirmation__fare-label">Estimated Fare</span>
+          <span className="booking-confirmation__fare-label">{tr("ui.estimated_fare", "Estimated Fare")}</span>
           <div className="booking-confirmation__fare-value">
             {hasDiscount && (
               <span className="booking-confirmation__fare-original">
@@ -164,7 +165,7 @@ function BookingConfirmation({
           </div>
         </div>
 
-        <dl className="booking-confirmation__estimate-grid" aria-label="Fare estimate details">
+        <dl className="booking-confirmation__estimate-grid" aria-label={tr("ui.fare_estimate_details", "Fare estimate details")}>
           {estimateItems.map(([label, value]) => (
             <div className="booking-confirmation__estimate-item" key={label}>
               <dt>{label}</dt>
@@ -174,8 +175,8 @@ function BookingConfirmation({
         </dl>
       </div>
 
-      <div className="booking-confirmation__payment-section" role="group" aria-label="Payment method">
-        <span className="booking-confirmation__detail-label">Payment method</span>
+      <div className="booking-confirmation__payment-section" role="group" aria-label={tr("payments.methods.label", "Payment method")}>
+        <span className="booking-confirmation__detail-label">{tr("payments.methods.label", "Payment method")}</span>
         <div className="booking-confirmation__payment-options">
           {PAYMENT_OPTIONS.map((option) => (
             <button

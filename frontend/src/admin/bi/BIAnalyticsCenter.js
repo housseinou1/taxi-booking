@@ -11,6 +11,7 @@ import {
 } from "./biAnalyticsApi";
 import "../beta/BetaDashboard.css";
 import "./BIAnalyticsCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "overview", label: "Data Warehouse Overview" },
@@ -108,7 +109,7 @@ export default function BIAnalyticsCenter() {
       if (tab === "geo") setDetail(await fetchBiGeographicIntelligence(params));
       if (tab === "predictive") setDetail(await fetchBiPredictiveAnalytics(params));
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load BI analytics");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_bi_analytics", "Failed to load BI analytics"));
     } finally {
       setLoading(false);
     }
@@ -125,7 +126,7 @@ export default function BIAnalyticsCenter() {
       const ext = fmt === "excel" ? "xlsx" : fmt;
       downloadBlob(response, `yala-bi-${reportType}-${period}.${ext}`);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Export failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.export_failed", "Export failed"));
     }
   };
 

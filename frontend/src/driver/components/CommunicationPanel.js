@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDriverContext } from "../context/DriverContext";
 import { getNavigationDestination } from "./MultiStopProgress";
+import { tr } from "../../i18nText";
 
 // ─── Yala Branding Colors ───────────────────────────────────────────────────
 const COLORS = {
@@ -84,7 +85,7 @@ export function getNavDestination(ride) {
           location: {
             latitude: nextStop.latitude,
             longitude: nextStop.longitude,
-            name: nextStop.location_name || "Next Stop",
+            name: nextStop.location_name || tr("ui.next_stop", "Next Stop"),
           },
         };
       }
@@ -306,11 +307,11 @@ export default function CommunicationPanel({ sendMessage, onCall, onNavigate }) 
     if (!navDestination) return "";
     switch (navDestination.type) {
       case "pickup":
-        return "Navigate to Pickup";
+        return tr("ui.navigate_to_pickup_2", "Navigate to Pickup");
       case "stop":
         return `Navigate to ${navDestination.location.name}`;
       case "dropoff":
-        return "Navigate to Drop-off";
+        return tr("ui.navigate_to_drop_off", "Navigate to Drop-off");
       default:
         return "Navigate";
     }
@@ -321,17 +322,17 @@ export default function CommunicationPanel({ sendMessage, onCall, onNavigate }) 
   if (!showCommunication && !showNavigation) return null;
 
   return (
-    <div style={containerStyle} role="region" aria-label="Communication panel">
+    <div style={containerStyle} role="region" aria-label={tr("ui.communication_panel", "Communication panel")}>
       {/* ─── Communication Buttons (Call & Chat) ─────────────────────────── */}
       {showCommunication && (
         <div style={communicationRowStyle}>
           <button
             onClick={handleCallRider}
             style={callButtonStyle}
-            aria-label="Call Rider"
+            aria-label={tr("riderDashboard.driverCancel.callRider", "Call Rider")}
           >
             <span style={buttonIconStyle}>📞</span>
-            <span style={buttonTextStyle}>Call Rider</span>
+            <span style={buttonTextStyle}>{tr("riderDashboard.driverCancel.callRider", "Call Rider")}</span>
           </button>
 
           <button
@@ -342,24 +343,22 @@ export default function CommunicationPanel({ sendMessage, onCall, onNavigate }) 
                 ? COLORS.goldAccent
                 : "rgba(212, 175, 55, 0.15)",
             }}
-            aria-label="Chat Rider"
+            aria-label={tr("ui.chat_rider", "Chat Rider")}
             aria-expanded={isChatOpen}
           >
             <span style={buttonIconStyle}>💬</span>
-            <span style={buttonTextStyle}>Chat Rider</span>
+            <span style={buttonTextStyle}>{tr("ui.chat_rider", "Chat Rider")}</span>
           </button>
         </div>
       )}
 
       {/* ─── Chat Interface ──────────────────────────────────────────────── */}
       {showCommunication && isChatOpen && (
-        <div style={chatContainerStyle} role="region" aria-label="Chat interface">
+        <div style={chatContainerStyle} role="region" aria-label={tr("ui.chat_interface", "Chat interface")}>
           {/* Messages List */}
           <div style={messagesListStyle} aria-live="polite">
             {messages.length === 0 && (
-              <div style={emptyMessageStyle}>
-                Send a message to the rider
-              </div>
+              <div style={emptyMessageStyle}>{tr("ui.send_a_message_to_the_rider", "Send a message to the rider")}</div>
             )}
             {messages.map((msg) => (
               <div key={msg.id} style={messageItemStyle}>
@@ -368,27 +367,23 @@ export default function CommunicationPanel({ sendMessage, onCall, onNavigate }) 
                 </div>
                 <div style={messageMetaStyle}>
                   {msg.status === "sending" && (
-                    <span style={sendingIndicatorStyle} aria-label="Sending">
-                      Sending...
-                    </span>
+                    <span style={sendingIndicatorStyle} aria-label={tr("ui.sending", "Sending")}>{tr("geo.suggestSending", "Sending...")}</span>
                   )}
                   {msg.status === "delivered" && (
-                    <span style={deliveredIndicatorStyle} aria-label="Delivered">
+                    <span style={deliveredIndicatorStyle} aria-label={tr("ui.delivered", "Delivered")}>
                       ✓ Delivered
                     </span>
                   )}
                   {msg.status === "failed" && (
                     <span style={failedContainerStyle}>
-                      <span style={failedIndicatorStyle} aria-label="Delivery failed">
+                      <span style={failedIndicatorStyle} aria-label={tr("ui.delivery_failed", "Delivery failed")}>
                         ✗ Failed
                       </span>
                       <button
                         onClick={() => handleRetryMessage(msg.id)}
                         style={retryButtonStyle}
-                        aria-label="Retry sending message"
-                      >
-                        Retry
-                      </button>
+                        aria-label={tr("ui.retry_sending_message", "Retry sending message")}
+                      >{tr("ui.retry", "Retry")}</button>
                     </span>
                   )}
                 </div>
@@ -408,10 +403,10 @@ export default function CommunicationPanel({ sendMessage, onCall, onNavigate }) 
                   handleSendMessage();
                 }
               }}
-              placeholder="Type a message..."
+              placeholder={tr("ui.type_a_message", "Type a message...")}
               maxLength={MAX_MESSAGE_LENGTH}
               style={chatInputStyle}
-              aria-label="Chat message input"
+              aria-label={tr("ui.chat_message_input", "Chat message input")}
             />
             <span
               style={{
@@ -430,10 +425,8 @@ export default function CommunicationPanel({ sendMessage, onCall, onNavigate }) 
                 opacity: !chatInput.trim() ? 0.5 : 1,
                 cursor: !chatInput.trim() ? "not-allowed" : "pointer",
               }}
-              aria-label="Send message"
-            >
-              Send
-            </button>
+              aria-label={tr("ui.send_message", "Send message")}
+            >{tr("ui.send", "Send")}</button>
           </div>
         </div>
       )}

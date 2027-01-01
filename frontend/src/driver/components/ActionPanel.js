@@ -3,6 +3,7 @@ import axios from "axios";
 
 import { API_URL } from "../../apiConfig";
 import { useDriverContext } from "../context/DriverContext";
+import { tr } from "../../i18nText";
 
 // ─── Yala Branding Colors ───────────────────────────────────────────────────
 const COLORS = {
@@ -106,7 +107,7 @@ export default function ActionPanel({ onRideAction, onError, driverPosition = nu
       const errorMsg =
         err.response?.data?.error ||
         err.response?.data?.detail ||
-        "Failed to update availability. Please try again.";
+        tr("ui.failed_to_update_availability_please_try_again", "Failed to update availability. Please try again.");
       setError(errorMsg);
       addNotification({ type: "error", message: errorMsg, timestamp: Date.now() });
       if (onError) onError(errorMsg);
@@ -132,7 +133,7 @@ export default function ActionPanel({ onRideAction, onError, driverPosition = nu
       const errorMsg =
         err.response?.data?.error ||
         err.response?.data?.detail ||
-        "Failed to verify pickup PIN. Please try again.";
+        tr("ui.failed_to_verify_pickup_pin_please_try_again", "Failed to verify pickup PIN. Please try again.");
       setError(errorMsg);
       addNotification({ type: "error", message: errorMsg, timestamp: Date.now() });
       if (onError) onError(errorMsg);
@@ -213,9 +214,7 @@ export default function ActionPanel({ onRideAction, onError, driverPosition = nu
 
       {activeRide?.status === "driver_arrived" && !pinVerified && (
         <div style={pickupPinCardStyle}>
-          <label htmlFor="driver-pickup-pin" style={pickupPinLabelStyle}>
-            Rider pickup PIN
-          </label>
+          <label htmlFor="driver-pickup-pin" style={pickupPinLabelStyle}>{tr("ui.rider_pickup_pin", "Rider pickup PIN")}</label>
           <input
             id="driver-pickup-pin"
             type="text"
@@ -227,9 +226,7 @@ export default function ActionPanel({ onRideAction, onError, driverPosition = nu
             placeholder="4-digit PIN"
             style={pickupPinInputStyle}
           />
-          <span style={pickupPinHelpStyle}>
-            Ask the rider for the PIN after checking that they are at the pickup point.
-          </span>
+          <span style={pickupPinHelpStyle}>{tr("ui.ask_the_rider_for_the_pin_after_checking_that_they_are_at_th", "Ask the rider for the PIN after checking that they are at the pickup point.")}</span>
           <button
             type="button"
             onClick={handleVerifyPin}

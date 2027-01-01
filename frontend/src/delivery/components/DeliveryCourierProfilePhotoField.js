@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { tr } from "../../i18nText";
 
 export default function DeliveryCourierProfilePhotoField({
   existingPhotoUrl,
@@ -30,7 +31,7 @@ export default function DeliveryCourierProfilePhotoField({
       <div className="delivery-courier-photo__row">
         <div className={`delivery-courier-photo__preview ${previewUrl ? "has-photo" : ""}`}>
           {previewUrl ? (
-            <img src={previewUrl} alt="Profile preview" />
+            <img src={previewUrl} alt={tr("ui.profile_preview", "Profile preview")} />
           ) : (
             <span aria-hidden="true">📷</span>
           )}
@@ -44,7 +45,7 @@ export default function DeliveryCourierProfilePhotoField({
           >
             {previewUrl ? "Change photo" : "Add photo"}
           </button>
-          <p className="delivery-courier-photo__hint">JPEG or PNG</p>
+          <p className="delivery-courier-photo__hint">{tr("ui.jpeg_or_png", "JPEG or PNG")}</p>
           {selectedFile ? <p className="delivery-courier-photo__filename">{selectedFile.name}</p> : null}
         </div>
       </div>

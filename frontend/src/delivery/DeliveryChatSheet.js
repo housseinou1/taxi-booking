@@ -15,6 +15,7 @@ import { API_URL } from "../apiConfig";
 import { apiRequest } from "./DeliveryShared";
 import { formatChatTime, isDeliveryChatAvailable, quickRepliesForRole } from "./deliveryChatUtils";
 import "./delivery-chat.css";
+import { tr } from "../i18nText";
 
 const TYPING_DEBOUNCE_MS = 1200;
 
@@ -29,13 +30,13 @@ function ChatImageBubble({ msg, onExpand }) {
       type="button"
       className="dcc-bubble__image-btn"
       onClick={() => onExpand(msg.image_url)}
-      aria-label="View shared photo"
+      aria-label={tr("ui.view_shared_photo", "View shared photo")}
     >
       {!loaded && !failed ? <span className="dcc-bubble__image-placeholder" aria-hidden /> : null}
-      {failed ? <span className="dcc-bubble__image-failed">Could not load image</span> : null}
+      {failed ? <span className="dcc-bubble__image-failed">{tr("ui.could_not_load_image", "Could not load image")}</span> : null}
       <img
         src={msg.image_url}
-        alt={msg.message || "Shared photo"}
+        alt={msg.message || tr("ui.shared_photo", "Shared photo")}
         loading="lazy"
         className={loaded ? "is-loaded" : ""}
         onLoad={() => setLoaded(true)}
@@ -127,7 +128,7 @@ export default function DeliveryChatSheet({
         prev.map((msg) => (msg.is_mine ? msg : { ...msg, is_read: true }))
       );
     } catch (err) {
-      setError(err.message || "Could not load chat.");
+      setError(err.message || tr("ui.could_not_load_chat", "Could not load chat."));
     } finally {
       setLoading(false);
     }
@@ -169,7 +170,7 @@ export default function DeliveryChatSheet({
 
       if (event.type === "chat_closed") {
         setChatAvailable(false);
-        setError("Chat is closed for this delivery.");
+        setError(tr("ui.chat_is_closed_for_this_delivery", "Chat is closed for this delivery."));
       }
     });
 
@@ -205,7 +206,7 @@ export default function DeliveryChatSheet({
     if (!shot?.dataUrl) return;
     const file = dataUrlToFile(shot.dataUrl, `chat-${Date.now()}.jpg`);
     if (file.size > 5 * 1024 * 1024) {
-      setError("Image is too large (max 5 MB).");
+      setError(tr("ui.image_is_too_large_max_5_mb", "Image is too large (max 5 MB)."));
       return;
     }
     setError("");
@@ -228,11 +229,11 @@ export default function DeliveryChatSheet({
     event.target.value = "";
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp", "image/jpg"].includes(file.type)) {
-      setError("Unsupported image type. Use JPG, PNG, or WebP.");
+      setError(tr("ui.unsupported_image_type_use_jpg_png_or_webp", "Unsupported image type. Use JPG, PNG, or WebP."));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError("Image is too large (max 5 MB).");
+      setError(tr("ui.image_is_too_large_max_5_mb", "Image is too large (max 5 MB)."));
       return;
     }
     const reader = new FileReader();
@@ -273,7 +274,7 @@ export default function DeliveryChatSheet({
       clearPendingPreview();
       setRetryPayload(null);
     } catch (err) {
-      setError(err.message || "Could not send message.");
+      setError(err.message || tr("ui.could_not_send_message", "Could not send message."));
       setRetryPayload({ messageText: body, imageFile });
     } finally {
       setSending(false);
@@ -323,11 +324,11 @@ export default function DeliveryChatSheet({
               type="button"
               className="dcc-sheet__report-chat"
               onClick={() => setReportTarget({ messageId: null })}
-              aria-label="Report chat"
+              aria-label={tr("ui.report_chat", "Report chat")}
             >
               ⚠
             </button>
-            <button type="button" className="dcc-sheet__close" onClick={onClose} aria-label="Close chat">
+            <button type="button" className="dcc-sheet__close" onClick={onClose} aria-label={tr("ui.close_chat", "Close chat")}>
               ×
             </button>
           </div>
@@ -337,9 +338,7 @@ export default function DeliveryChatSheet({
           <div className="dcc-sheet__error">
             <span>{error}</span>
             {retryPayload ? (
-              <button type="button" className="dcc-sheet__retry" onClick={handleRetry}>
-                Retry
-              </button>
+              <button type="button" className="dcc-sheet__retry" onClick={handleRetry}>{tr("ui.retry", "Retry")}</button>
             ) : null}
           </div>
         ) : null}
@@ -378,10 +377,8 @@ export default function DeliveryChatSheet({
                       type="button"
                       className="dcc-bubble__report"
                       onClick={() => setReportTarget({ messageId: msg.id })}
-                      aria-label="Report message"
-                    >
-                      Report
-                    </button>
+                      aria-label={tr("ui.report_message", "Report message")}
+                    >{tr("broadcast.report", "Report")}</button>
                   ) : null}
                 </div>
               ) : null}
@@ -402,14 +399,10 @@ export default function DeliveryChatSheet({
 
         {pendingPreview ? (
           <div className="dcc-sheet__preview">
-            <img src={pendingPreview.dataUrl} alt="Photo preview" />
+            <img src={pendingPreview.dataUrl} alt={tr("ui.photo_preview", "Photo preview")} />
             <div className="dcc-sheet__preview-actions">
-              <button type="button" onClick={clearPendingPreview} disabled={sending}>
-                Remove
-              </button>
-              <button type="button" onClick={() => sendMessage()} disabled={sending}>
-                Send photo
-              </button>
+              <button type="button" onClick={clearPendingPreview} disabled={sending}>{tr("savedPlaces.remove", "Remove")}</button>
+              <button type="button" onClick={() => sendMessage()} disabled={sending}>{tr("ui.send_photo", "Send photo")}</button>
             </div>
           </div>
         ) : null}
@@ -435,21 +428,15 @@ export default function DeliveryChatSheet({
               className="dcc-sheet__attach"
               disabled={!chatAvailable || sending}
               onClick={() => setShowAttachMenu((open) => !open)}
-              aria-label="Add photo"
+              aria-label={tr("ui.add_photo", "Add photo")}
             >
               📷
             </button>
             {showAttachMenu ? (
               <div className="dcc-sheet__attach-menu">
-                <button type="button" onClick={handleTakePhoto}>
-                  Take photo
-                </button>
-                <button type="button" onClick={handlePickGallery}>
-                  Choose from gallery
-                </button>
-                <button type="button" onClick={() => fileInputRef.current?.click()}>
-                  Upload file
-                </button>
+                <button type="button" onClick={handleTakePhoto}>{tr("ui.take_photo", "Take photo")}</button>
+                <button type="button" onClick={handlePickGallery}>{tr("ui.choose_from_gallery", "Choose from gallery")}</button>
+                <button type="button" onClick={() => fileInputRef.current?.click()}>{tr("ui.upload_file", "Upload file")}</button>
               </div>
             ) : null}
             <input
@@ -467,7 +454,7 @@ export default function DeliveryChatSheet({
             placeholder={chatAvailable ? "Type a message…" : "Chat closed"}
             disabled={!chatAvailable || sending}
             onChange={handleTextChange}
-            aria-label="Message"
+            aria-label={tr("correspondence.emailMessage", "Message")}
           />
           <button
             type="submit"
@@ -482,13 +469,13 @@ export default function DeliveryChatSheet({
         <div
           className="dcc-lightbox"
           role="dialog"
-          aria-label="Photo preview"
+          aria-label={tr("ui.photo_preview", "Photo preview")}
           onClick={() => setExpandedImage(null)}
         >
-          <button type="button" className="dcc-lightbox__close" aria-label="Close photo">
+          <button type="button" className="dcc-lightbox__close" aria-label={tr("ui.close_photo", "Close photo")}>
             ×
           </button>
-          <img src={expandedImage} alt="Shared delivery photo" onClick={(event) => event.stopPropagation()} />
+          <img src={expandedImage} alt={tr("ui.shared_delivery_photo", "Shared delivery photo")} onClick={(event) => event.stopPropagation()} />
         </div>
       ) : null}
 

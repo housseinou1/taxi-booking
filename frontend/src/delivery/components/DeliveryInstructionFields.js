@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { tr } from "../../i18nText";
 
 import {
   emptyInstructions,
@@ -7,7 +8,7 @@ import {
 } from "../deliveryInstructionUtils";
 
 export default function DeliveryInstructionFields({
-  title = "Delivery instructions",
+  title = tr("ui.delivery_instructions", "Delivery instructions"),
   subtitle = "Help your courier find you faster.",
   instructions,
   onChange,
@@ -61,9 +62,7 @@ export default function DeliveryInstructionFields({
       {showAltPhone ? (
         <label className="delivery-instr__field">
           <span className="delivery-instr__label">
-            <em aria-hidden>📞</em>
-            Recipient alternative phone
-          </span>
+            <em aria-hidden>📞</em>{tr("ui.recipient_alternative_phone", "Recipient alternative phone")}</span>
           <input
             type="tel"
             value={recipientAltPhone}
@@ -81,16 +80,16 @@ export default function DeliveryInstructionFields({
               checked={saveAddress}
               onChange={(event) => onSaveAddressChange?.(event.target.checked)}
             />
-            <span>Save this address</span>
+            <span>{tr("ui.save_this_address", "Save this address")}</span>
           </label>
           {saveAddress ? (
             <label className="delivery-instr__field delivery-instr__field--inline">
-              <span className="delivery-instr__label">Address label</span>
+              <span className="delivery-instr__label">{tr("ui.address_label", "Address label")}</span>
               <input
                 type="text"
                 value={addressLabel}
                 onChange={(event) => onAddressLabelChange?.(event.target.value)}
-                placeholder="Home, Work..."
+                placeholder={tr("ui.home_work", "Home, Work...")}
               />
             </label>
           ) : null}
@@ -100,7 +99,7 @@ export default function DeliveryInstructionFields({
               checked={saveInstructions}
               onChange={(event) => onSaveInstructionsChange?.(event.target.checked)}
             />
-            <span>Save delivery instructions for next time</span>
+            <span>{tr("ui.save_delivery_instructions_for_next_time", "Save delivery instructions for next time")}</span>
           </label>
         </div>
       ) : null}

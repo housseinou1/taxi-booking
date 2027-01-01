@@ -1,4 +1,5 @@
 import React from "react";
+import { tr } from "../../i18nText";
 
 const STATUS_ITEMS = [
   { key: "valid", label: "Valid", tone: "valid" },
@@ -11,10 +12,10 @@ export default function DriverDocumentsDashboard({ summary, compliancePercentage
   if (!summary) return null;
 
   return (
-    <section className="driver-docs-dashboard" aria-label="Document compliance overview">
+    <section className="driver-docs-dashboard" aria-label={tr("ui.document_compliance_overview", "Document compliance overview")}>
       <div className="driver-docs-dashboard__ring">
         <span className="driver-docs-dashboard__pct">{compliancePercentage}%</span>
-        <span className="driver-docs-dashboard__pct-label">Compliant</span>
+        <span className="driver-docs-dashboard__pct-label">{tr("ui.compliant", "Compliant")}</span>
       </div>
       <div className="driver-docs-dashboard__stats">
         {STATUS_ITEMS.map((item) => (

@@ -11,6 +11,7 @@ import {
   updateCorporateInvoice,
 } from "./businessApi";
 import "../beta/BetaDashboard.css";
+import { tr } from "../../i18nText";
 
 function MetricCard({ label, value, sub }) {
   return (
@@ -37,7 +38,7 @@ export default function BusinessAccountsCenter() {
       setData(dash.data);
       setInvoices(inv.data || []);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load business accounts");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_business_accounts", "Failed to load business accounts"));
     }
   }, []);
 

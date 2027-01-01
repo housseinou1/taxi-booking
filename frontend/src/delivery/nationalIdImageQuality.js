@@ -1,3 +1,4 @@
+import { tr } from "../i18nText";
 /**
  * Client-side National ID photo quality checks (canvas heuristics).
  * Green check only when checks pass — never merely because a file was chosen.
@@ -22,7 +23,7 @@ function loadImageFromFile(file) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("Could not read this image."));
+      reject(new Error(tr("ui.could_not_read_this_image", "Could not read this image.")));
     };
     img.src = url;
   });

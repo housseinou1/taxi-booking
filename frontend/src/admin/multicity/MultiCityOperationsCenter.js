@@ -9,6 +9,7 @@ import {
 import { operatingCityKey, MAJOR_OPERATING_CITY_NAMES } from "../city/majorOperatingCities";
 import "../beta/BetaDashboard.css";
 import "./MultiCityOperationsCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "admin", label: "City Management" },
@@ -55,7 +56,7 @@ export default function MultiCityOperationsCenter() {
       const payload = await fetchMultiCityDashboard(params);
       setData(payload);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load multi-city dashboard");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_multi_city_dashboard", "Failed to load multi-city dashboard"));
     } finally {
       setLoading(false);
     }

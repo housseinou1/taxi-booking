@@ -12,6 +12,7 @@ import {
 } from "./merchantPlatformApi";
 import "../beta/BetaDashboard.css";
 import "./MerchantPlatformCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -46,7 +47,7 @@ export default function MerchantPlatformCenter() {
       if (tab === "ceo") setCeoData(await fetchMerchantCeoDashboard());
       if (tab === "finance") setFinanceData(await fetchMerchantFinanceDashboard());
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load merchant platform");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_merchant_platform", "Failed to load merchant platform"));
     } finally {
       setLoading(false);
     }

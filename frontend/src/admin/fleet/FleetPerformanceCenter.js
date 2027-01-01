@@ -39,6 +39,7 @@ import {
   formatPct,
 } from "./fleetUi";
 import { useOperatingCityOptions } from "../layouts/useOperatingCityOptions";
+import { tr } from "../../i18nText";
 
 const REFRESH_MS = 30000;
 const PAGE_SIZE = 10;
@@ -190,7 +191,7 @@ export default function FleetPerformanceCenter() {
         setLastLoaded(new Date());
       } catch (err) {
         setError(
-          err?.response?.data?.detail || err?.message || "Failed to load the fleet center"
+          err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_the_fleet_center", "Failed to load the fleet center")
         );
       } finally {
         setLoading(false);
@@ -209,7 +210,7 @@ export default function FleetPerformanceCenter() {
     } catch (err) {
       setVehicles(null);
       setVehiclesError(
-        err?.response?.data?.detail || err?.message || "Vehicle directory is unavailable"
+        err?.response?.data?.detail || err?.message || tr("ui.vehicle_directory_is_unavailable", "Vehicle directory is unavailable")
       );
     }
   }, [cityId]);
@@ -244,7 +245,7 @@ export default function FleetPerformanceCenter() {
   const periodField =
     PERIOD_OPTIONS.find((option) => option.value === period)?.field || "revenue_month";
   const periodLabel =
-    PERIOD_OPTIONS.find((option) => option.value === period)?.label || "This month";
+    PERIOD_OPTIONS.find((option) => option.value === period)?.label || tr("cityPerformance.period.month", "This month");
 
   const cityOptions = useMemo(
     () =>
@@ -293,7 +294,7 @@ export default function FleetPerformanceCenter() {
       window.URL.revokeObjectURL(url);
       setNotice(`Exported ${type} as ${format.toUpperCase()}`);
     } catch (err) {
-      setNotice(err?.response?.data?.detail || "Export failed");
+      setNotice(err?.response?.data?.detail || tr("ui.export_failed", "Export failed"));
     } finally {
       setBusyAction("");
     }
@@ -307,7 +308,7 @@ export default function FleetPerformanceCenter() {
       if (action === "reactivate") await reactivateFleetDriver(driver.user_id);
       if (action === "notify") {
         await notifyFleetDriver(driver.user_id, {
-          message: notifyMessage || "Message from Yala Operations",
+          message: notifyMessage || tr("ui.message_from_yala_operations", "Message from Yala Operations"),
         });
         setNotifyMessage("");
       }
@@ -318,7 +319,7 @@ export default function FleetPerformanceCenter() {
       setSelectedDriver(null);
       await load({ silent: true });
     } catch (err) {
-      setNotice(err?.response?.data?.detail || "Action failed");
+      setNotice(err?.response?.data?.detail || tr("ui.action_failed", "Action failed"));
     } finally {
       setBusyAction("");
     }
@@ -333,7 +334,7 @@ export default function FleetPerformanceCenter() {
       setNotice(`Document ${action === "approve" ? "approved" : "rejected"}`);
       await load({ silent: true });
     } catch (err) {
-      setNotice(err?.response?.data?.detail || "Document action failed");
+      setNotice(err?.response?.data?.detail || tr("ui.document_action_failed", "Document action failed"));
     } finally {
       setBusyAction("");
     }
@@ -851,7 +852,7 @@ export default function FleetPerformanceCenter() {
                       {(map.busy_zones || []).slice(0, 8).map((zone) => (
                         <div key={`busy-${zone.lat}-${zone.lng}`} className="fleet-zone-item">
                           <span className="fleet-zone-item__label" title={zone.label}>
-                            {zone.label || "Unnamed zone"}
+                            {zone.label || tr("ui.unnamed_zone", "Unnamed zone")}
                           </span>
                           <span className="fleet-zone-item__meta">
                             {formatCount(zone.waiting_riders)} waiting Â·{" "}
@@ -873,7 +874,7 @@ export default function FleetPerformanceCenter() {
                       {(map.low_coverage_zones || []).slice(0, 8).map((zone) => (
                         <div key={`low-${zone.lat}-${zone.lng}`} className="fleet-zone-item">
                           <span className="fleet-zone-item__label" title={zone.label}>
-                            {zone.label || "Unnamed zone"}
+                            {zone.label || tr("ui.unnamed_zone", "Unnamed zone")}
                           </span>
                           <span className="fleet-zone-item__meta">
                             demand ratio {zone.demand_supply_ratio ?? "â€”"}
@@ -1387,7 +1388,7 @@ export default function FleetPerformanceCenter() {
                 unit="pts"
                 icon="ðŸ¤"
                 tone="ok"
-                sub={acceptanceTrend.label || "Fleet acceptance points (7-day snapshot)"}
+                sub={acceptanceTrend.label || tr("ui.fleet_acceptance_points_7_day_snapshot", "Fleet acceptance points (7-day snapshot)")}
               />
               <KpiCard
                 label="Cancellation trend"
@@ -1704,7 +1705,7 @@ export default function FleetPerformanceCenter() {
             <div className="fleet-drawer__head">
               <div>
                 <h3 className="fleet-drawer__title">
-                  {selectedDriver.driver_name || selectedDriver.email || "Driver details"}
+                  {selectedDriver.driver_name || selectedDriver.email || tr("ui.driver_details", "Driver details")}
                 </h3>
                 <p className="fleet-panel__note">
                   Driver profile id {selectedDriver.driver_id} Â· user id {selectedDriver.user_id}

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { formatMoney } from "../../marketConfig";
 import { PrimaryButton } from "../../design-system/components";
 import "./TripCompletionSummary.css";
+import { tr } from "../../i18nText";
 
 /**
  * UI-only completed-trip summary sheet.
@@ -81,7 +82,7 @@ export default function TripCompletionSummary({ ride, onDismiss }) {
       className="trip-summary-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Trip completed summary"
+      aria-label={tr("ui.trip_completed_summary", "Trip completed summary")}
     >
       <div className="trip-summary-overlay__backdrop" />
       <section className="trip-summary-sheet">
@@ -89,7 +90,7 @@ export default function TripCompletionSummary({ ride, onDismiss }) {
 
         <div className="trip-summary__hero">
           <span className="trip-summary__check" aria-hidden="true">✓</span>
-          <h2 className="trip-summary__title">Trip completed</h2>
+          <h2 className="trip-summary__title">{tr("riderDashboard.timeline.completedTitle", "Trip completed")}</h2>
           {completedAt && (
             <p className="trip-summary__subtitle">Finished at {completedAt}</p>
           )}
@@ -97,36 +98,32 @@ export default function TripCompletionSummary({ ride, onDismiss }) {
 
         {ride?.fare != null && (
           <div className="trip-summary__fare-block">
-            <span className="trip-summary__fare-label">Fare</span>
+            <span className="trip-summary__fare-label">{tr("riderHistory.fare", "Fare")}</span>
             <strong className="trip-summary__fare">{formatMoney(ride.fare)}</strong>
           </div>
         )}
 
         <div className="trip-summary__rows">
-          <SummaryRow label="Passenger" value={riderName} />
+          <SummaryRow label={tr("ui.passenger", "Passenger")} value={riderName} />
           {waitingFee > 0 && (
-            <SummaryRow label="Waiting fee" value={formatMoney(waitingFee)} />
+            <SummaryRow label={tr("ui.waiting_fee", "Waiting fee")} value={formatMoney(waitingFee)} />
           )}
-          <SummaryRow label="Distance" value={distance} />
-          <SummaryRow label="Duration" value={duration} />
-          <SummaryRow label="Payment" value={paymentMethod} />
+          <SummaryRow label={tr("riderDashboard.distance", "Distance")} value={distance} />
+          <SummaryRow label={tr("ui.duration", "Duration")} value={duration} />
+          <SummaryRow label={tr("dashboard.payment", "Payment")} value={paymentMethod} />
           {driverEarning != null && (
-            <SummaryRow label="Your earnings" value={formatMoney(driverEarning)} strong />
+            <SummaryRow label={tr("ui.your_earnings", "Your earnings")} value={formatMoney(driverEarning)} strong />
           )}
         </div>
 
-        <p className="trip-summary__ready" aria-live="polite">
-          Ready for next ride
-        </p>
+        <p className="trip-summary__ready" aria-live="polite">{tr("ui.ready_for_next_ride", "Ready for next ride")}</p>
 
         <PrimaryButton
           fullWidth
           size="lg"
           onClick={onDismiss}
-          aria-label="Return to dashboard"
-        >
-          Return to dashboard
-        </PrimaryButton>
+          aria-label={tr("ui.return_to_dashboard", "Return to dashboard")}
+        >{tr("ui.return_to_dashboard", "Return to dashboard")}</PrimaryButton>
       </section>
     </div>
   );

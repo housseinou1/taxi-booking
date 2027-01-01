@@ -1,4 +1,5 @@
 import { formatMoney } from "../../marketConfig";
+import { tr } from "../../i18nText";
 
 function getAddress(ride, key) {
   return ride[key] || ride[`${key}_address`] || (key === "pickup" ? "Pickup" : "Destination");
@@ -33,7 +34,7 @@ export function getDriverTripEarning(ride) {
 
 export function buildDriverReceiptText(ride) {
   const riderName = ride.rider_name || "Rider";
-  const riderPhone = ride.private_call_number || ride.rider_phone || "Not available";
+  const riderPhone = ride.private_call_number || ride.rider_phone || tr("ui.not_available", "Not available");
   const pickup = getAddress(ride, "pickup");
   const destination = getAddress(ride, "destination");
   const fare = Number(ride.fare || 0);
@@ -57,7 +58,7 @@ export function buildDriverReceiptText(ride) {
 
 export function buildDriverReceiptHtml(ride) {
   const riderName = ride.rider_name || "Rider";
-  const riderPhone = ride.private_call_number || ride.rider_phone || "Not available";
+  const riderPhone = ride.private_call_number || ride.rider_phone || tr("ui.not_available", "Not available");
   const pickup = getAddress(ride, "pickup");
   const destination = getAddress(ride, "destination");
   const fare = Number(ride.fare || 0);
@@ -90,22 +91,22 @@ export function buildDriverReceiptHtml(ride) {
       <div class="head">
         <div>
           <div class="brand">YALA</div>
-          <strong>Driver receipt</strong>
+          <strong>${tr("ui.driver_receipt", "Driver receipt")}</strong>
         </div>
         <div class="meta">
           <div>#${escapeReceiptText(ride.id)}</div>
           <div>${escapeReceiptText(paidAt)}</div>
         </div>
       </div>
-      <div class="row"><span>Rider</span><strong>${escapeReceiptText(riderName)}</strong></div>
-      <div class="row"><span>Phone</span><strong>${escapeReceiptText(riderPhone)}</strong></div>
-      <div class="row"><span>Pickup</span><strong>${escapeReceiptText(pickup)}</strong></div>
-      <div class="row"><span>Destination</span><strong>${escapeReceiptText(destination)}</strong></div>
-      <div class="row"><span>Fare</span><strong>${escapeReceiptText(formatMoney(fare))}</strong></div>
+      <div class="row"><span>${tr("common.rider", "Rider")}</span><strong>${escapeReceiptText(riderName)}</strong></div>
+      <div class="row"><span>${tr("supportCenter.phone", "Phone")}</span><strong>${escapeReceiptText(riderPhone)}</strong></div>
+      <div class="row"><span>${tr("riderHistory.pickup", "Pickup")}</span><strong>${escapeReceiptText(pickup)}</strong></div>
+      <div class="row"><span>${tr("riderHistory.destination", "Destination")}</span><strong>${escapeReceiptText(destination)}</strong></div>
+      <div class="row"><span>${tr("riderHistory.fare", "Fare")}</span><strong>${escapeReceiptText(formatMoney(fare))}</strong></div>
       <div class="row"><span>Tip</span><strong>${escapeReceiptText(formatMoney(tip))}</strong></div>
-      <div class="row"><span>Payment</span><strong>${escapeReceiptText(paymentStatus.replace(/_/g, " "))}</strong></div>
-      <div class="total"><span>Your earning</span><strong>${escapeReceiptText(formatMoney(earning))}</strong></div>
-      <p class="note">Shared by Yala Driver App</p>
+      <div class="row"><span>${tr("dashboard.payment", "Payment")}</span><strong>${escapeReceiptText(paymentStatus.replace(/_/g, " "))}</strong></div>
+      <div class="total"><span>${tr("ui.your_earning", "Your earning")}</span><strong>${escapeReceiptText(formatMoney(earning))}</strong></div>
+      <p class="note">${tr("ui.shared_by_yala_driver_app", "Shared by Yala Driver App")}</p>
     </main>
   </body>
 </html>`;

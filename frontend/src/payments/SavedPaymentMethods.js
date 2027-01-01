@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect } from "react";
 import axios from "axios";
 import { API_URL } from "../apiConfig";
+import { tr } from "../i18nText";
 
 function SavedPaymentMethods({ methods, setMethods, refreshKey }) {
   const removeMethod = async (methodId) => {
@@ -20,7 +21,7 @@ function SavedPaymentMethods({ methods, setMethods, refreshKey }) {
     } catch (error) {
       console.log("Remove payment method error:", error.response?.data || error);
       setMethods(previousMethods);
-      alert(error.response?.data?.error || "Could not remove payment method.");
+      alert(error.response?.data?.error || tr("ui.could_not_remove_payment_method", "Could not remove payment method."));
     }
   };
 
@@ -50,14 +51,14 @@ function SavedPaymentMethods({ methods, setMethods, refreshKey }) {
       <SavedPaymentMethodsStyles />
 
       <div className="sx-saved-head">
-        <span>Wallet</span>
-        <h2>Saved payment methods</h2>
+        <span>{tr("riderPayments.methods.wallet", "Wallet")}</span>
+        <h2>{tr("profile.savedPaymentMethods", "Saved payment methods")}</h2>
       </div>
 
       {methods.length === 0 ? (
         <div className="sx-method-empty">
-          <strong>No saved methods yet</strong>
-          <p>Add a card, wallet, bank account, or cash preference before requesting rides.</p>
+          <strong>{tr("ui.no_saved_methods_yet", "No saved methods yet")}</strong>
+          <p>{tr("ui.add_a_card_wallet_bank_account_or_cash_preference_before_req", "Add a card, wallet, bank account, or cash preference before requesting rides.")}</p>
         </div>
       ) : (
         <div className="sx-saved-grid">
@@ -68,14 +69,12 @@ function SavedPaymentMethods({ methods, setMethods, refreshKey }) {
                 <h3>{getMethodTitle(method)}</h3>
                 <p>{getMethodDescription(method)}</p>
               </div>
-              {method.is_default && <span>Default</span>}
+              {method.is_default && <span>{tr("profile.default", "Default")}</span>}
               <button
                 className="sx-remove-method"
                 type="button"
                 onClick={() => removeMethod(method.id)}
-              >
-                Remove
-              </button>
+              >{tr("savedPlaces.remove", "Remove")}</button>
             </article>
           ))}
         </div>
@@ -93,13 +92,13 @@ function getMethodTitle(method) {
     return `${(method.card_type || "Card").toUpperCase()} •••• ${method.card_last4 || "0000"}`;
   }
 
-  if (method.payment_type === "bank_account") return "Bank account";
+  if (method.payment_type === "bank_account") return tr("riderPayments.methods.bankAccount", "Bank account");
   if (method.payment_type === "bankily") return "Bankily";
   if (method.payment_type === "masrvi") return "Masravi";
   if (method.payment_type === "seddad") return "Seddad";
   if (method.payment_type === "cash") return "Cash";
 
-  return "Payment method";
+  return tr("supportCenter.paymentMethod", "Payment method");
 }
 
 function getMethodDescription(method) {
@@ -107,22 +106,22 @@ function getMethodDescription(method) {
     const expiry = method.expiry_month && method.expiry_year
       ? `Expires ${method.expiry_month}/${method.expiry_year}`
       : "Card on file";
-    return `${method.card_holder_name || "Card holder"} - ${expiry}`;
+    return `${method.card_holder_name || tr("ui.card_holder", "Card holder")} - ${expiry}`;
   }
 
   if (method.payment_type === "bank_account") {
-    return `${method.bank_name || "Bank"} - ${method.account_reference || "Account reference"}`;
+    return `${method.bank_name || "Bank"} - ${method.account_reference || tr("ui.account_reference", "Account reference")}`;
   }
 
   if (["bankily", "masrvi", "seddad"].includes(method.payment_type)) {
-    return method.phone_number || method.wallet_id || "Mobile wallet";
+    return method.phone_number || method.wallet_id || tr("ui.mobile_wallet", "Mobile wallet");
   }
 
   if (method.payment_type === "cash") {
-    return "Pay driver directly after drop-off";
+    return tr("ui.pay_driver_directly_after_drop_off", "Pay driver directly after drop-off");
   }
 
-  return "Saved for checkout";
+  return tr("ui.saved_for_checkout", "Saved for checkout");
 }
 
 function SavedPaymentMethodsStyles() {

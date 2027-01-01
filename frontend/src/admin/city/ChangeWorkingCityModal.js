@@ -5,6 +5,7 @@ import { API_URL } from "../../apiConfig";
 import { SearchableSelect } from "../components/library";
 import { buildWorkingCitySelectOptions } from "./majorOperatingCities";
 import "./ChangeWorkingCityModal.css";
+import { tr } from "../../i18nText";
 
 const ADMIN_CHANGE_URL = `${API_URL}/operations/operating-city-admin-change/`;
 /** Registry operating catalog (13 principal cities) — not the full locations dump. */
@@ -55,7 +56,7 @@ export default function ChangeWorkingCityModal({
       } catch (err) {
         if (!cancelled) {
           setCityCatalog([]);
-          setCityError(err?.response?.data?.detail || err?.message || "Failed to load cities.");
+          setCityError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_cities", "Failed to load cities."));
         }
       } finally {
         if (!cancelled) setLoadingCities(false);
@@ -115,7 +116,7 @@ export default function ChangeWorkingCityModal({
         err?.response?.data?.detail ||
           err?.response?.data?.error ||
           err?.message ||
-          "City change failed."
+          tr("ui.city_change_failed", "City change failed.")
       );
     } finally {
       setSubmitting(false);

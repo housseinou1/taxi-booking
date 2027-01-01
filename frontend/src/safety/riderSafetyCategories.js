@@ -1,3 +1,4 @@
+import { tr } from "../i18nText";
 export const RIDER_INCIDENT_CATEGORIES = [
   { id: "report_driver", label: "Dangerous driving", icon: "🚗", backendType: "report_driver" },
   { id: "harassment", label: "Harassment", icon: "🛑", backendType: "harassment" },
@@ -40,7 +41,7 @@ export function getVerificationFields(ride = {}) {
     vehicle:
       [ride.vehicle_make, ride.vehicle_model].filter(Boolean).join(" ") ||
       ride.vehicle ||
-      "Vehicle pending",
+      tr("riderHistory.vehiclePending", "Vehicle pending"),
     color: ride.vehicle_color || ride.car_color || "—",
     plate: ride.plate_number || ride.vehicle_plate || ride.driver_vehicle_plate || "—",
     verified: Boolean(ride.driver_verified),

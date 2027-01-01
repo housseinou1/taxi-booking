@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { API_URL } from "../../apiConfig";
 import { addCartItem, fetchStoreProducts } from "../../merchant/merchantApi";
+import { tr } from "../../i18nText";
 
 function mediaUrl(path) {
   if (!path) return null;
@@ -53,7 +54,7 @@ export default function StoreDetail({ store, onBack, onOpenCart }) {
     <div className="store-detail">
       {/* Store header */}
       <header className="store-detail__header">
-        <button type="button" className="store-detail__back" onClick={onBack} aria-label="Back">←</button>
+        <button type="button" className="store-detail__back" onClick={onBack} aria-label={tr("common.back", "Back")}>←</button>
         <div className="store-detail__info">
           {logoUrl ? (
             <img className="store-detail__logo" src={logoUrl} alt="" />
@@ -128,7 +129,7 @@ export default function StoreDetail({ store, onBack, onOpenCart }) {
           );
         })}
         {products.length === 0 ? (
-          <p className="store-detail__empty">No products available yet.</p>
+          <p className="store-detail__empty">{tr("ui.no_products_available_yet", "No products available yet.")}</p>
         ) : null}
       </div>
 
@@ -138,8 +139,7 @@ export default function StoreDetail({ store, onBack, onOpenCart }) {
         className="store-detail__cart-btn"
         onClick={() => onOpenCart(store)}
       >
-        <span>🛒</span> View cart
-      </button>
+        <span>🛒</span>{tr("ui.view_cart", "View cart")}</button>
 
       <StoreDetailStyles />
     </div>

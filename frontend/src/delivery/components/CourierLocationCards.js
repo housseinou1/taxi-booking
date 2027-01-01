@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { instructionRows } from "../deliveryInstructionUtils";
 import { CourierInstructionPanel } from "./DeliveryInstructionFields";
+import { tr } from "../../i18nText";
 
 function ActionButton({ icon, label, onClick, variant = "ghost" }) {
   if (!onClick) return null;
@@ -64,7 +65,7 @@ function AddressCard({
         <div className="cce-address-card__body">
           {phones.length ? (
             <div className="cce-address-card__phones">
-              <span className="cce-address-card__phones-label">Recipient phone</span>
+              <span className="cce-address-card__phones-label">{tr("delivery.home.recipientPhone", "Recipient phone")}</span>
               {phones.map((phone) => (
                 <a key={phone} href={`tel:${phone}`} className="cce-address-card__phone">
                   📞 {phone}
@@ -80,9 +81,9 @@ function AddressCard({
           />
 
           <div className="cce-address-card__actions">
-            <ActionButton icon="💬" label="Chat" onClick={onChat} variant="chat" />
-            <ActionButton icon="📞" label="Call" onClick={onCall} variant="call" />
-            <ActionButton icon="↗" label="Navigate" onClick={onNavigate} variant="navigate" />
+            <ActionButton icon="💬" label={tr("riderDashboard.chat", "Chat")} onClick={onChat} variant="chat" />
+            <ActionButton icon="📞" label={tr("ui.call", "Call")} onClick={onCall} variant="call" />
+            <ActionButton icon="↗" label={tr("ui.navigate", "Navigate")} onClick={onNavigate} variant="navigate" />
           </div>
         </div>
       ) : null}
@@ -116,7 +117,7 @@ export default function CourierLocationCards({
     <div className="cce-address-cards">
       <AddressCard
         type="pickup"
-        label="Pickup"
+        label={tr("riderHistory.pickup", "Pickup")}
         address={pickup}
         contactName={pickupName}
         contactPhone={pickupPhone}
@@ -131,7 +132,7 @@ export default function CourierLocationCards({
       />
       <AddressCard
         type="dropoff"
-        label="Dropoff"
+        label={tr("ui.dropoff", "Dropoff")}
         address={dropoff}
         contactName={dropoffName}
         contactPhone={dropoffPhone}

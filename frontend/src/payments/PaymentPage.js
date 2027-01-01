@@ -6,6 +6,7 @@ import { formatMoney } from "../marketConfig";
 import { isRiderLyftUI } from "../native/platform";
 import PostRidePayRate from "../rider/components/PostRidePayRate";
 import { submitRidePayment } from "./ridePaymentService";
+import { tr } from "../i18nText";
 
 const PAYMENT_METHODS = [
   // Phase 11 — Yala is 100% cashless: cash was removed from checkout and is
@@ -162,8 +163,8 @@ function buildReceiptPrintHtml({ payment, ride, rows, total }) {
         <main class="receipt">
           <header class="brand">
             <div>
-              <h1>Yala</h1>
-              <strong>Ride Anywhere</strong>
+              <h1>${tr("common.brand", "Yala")}</h1>
+              <strong>${tr("ui.ride_anywhere", "Ride Anywhere")}</strong>
             </div>
             <div class="meta">
               <div>${escapeReceiptText(status).toUpperCase()}</div>
@@ -171,8 +172,8 @@ function buildReceiptPrintHtml({ payment, ride, rows, total }) {
             </div>
           </header>
           <section>
-            <div class="row"><span>Ride</span><strong>${escapeReceiptText(rideId)}</strong></div>
-            <div class="row"><span>Transaction</span><strong>${escapeReceiptText(transactionId)}</strong></div>
+            <div class="row"><span>${tr("landing.rideTitle", "Ride")}</span><strong>${escapeReceiptText(rideId)}</strong></div>
+            <div class="row"><span>${tr("riderPayments.transaction", "Transaction")}</span><strong>${escapeReceiptText(transactionId)}</strong></div>
             ${rows
               .map(
                 (row) =>
@@ -180,8 +181,8 @@ function buildReceiptPrintHtml({ payment, ride, rows, total }) {
               )
               .join("")}
           </section>
-          <div class="total"><span>Total</span><strong>${escapeReceiptText(total)}</strong></div>
-          <p class="thanks">Thank you for riding with Yala.</p>
+          <div class="total"><span>${tr("riderPayments.total", "Total")}</span><strong>${escapeReceiptText(total)}</strong></div>
+          <p class="thanks">${tr("ui.thank_you_for_riding_with_yala", "Thank you for riding with Yala.")}</p>
         </main>
       </body>
     </html>`;
@@ -189,7 +190,7 @@ function buildReceiptPrintHtml({ payment, ride, rows, total }) {
 
 function printReceiptDocument(receiptData) {
   const printFrame = document.createElement("iframe");
-  printFrame.title = "Yala receipt print";
+  printFrame.title = tr("ui.yala_receipt_print", "Yala receipt print");
   printFrame.style.position = "fixed";
   printFrame.style.right = "0";
   printFrame.style.bottom = "0";

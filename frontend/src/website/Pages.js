@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import FounderCard from "./FounderCard";
 import MauritaniaFlag from "./MauritaniaFlag";
+import { tr } from "../i18nText";
 
 /* =============================================================================
    YALA public website — remaining pages (Slices 2–4)
@@ -27,7 +28,7 @@ export function PageHero({ t, crumb, icon, tone = "", title, lead, cta1, cta2, a
     <section className={`ys-phero ${tone}`.trim()}>
       <div className="ys-wrap ys-phero-grid">
         <div>
-          <nav className="ys-crumb" aria-label="Breadcrumb">
+          <nav className="ys-crumb" aria-label={tr("ui.breadcrumb", "Breadcrumb")}>
             <a href="/">{t("navHome")}</a>
             <span className="ys-sep" aria-hidden="true">/</span>
             <span>{crumb}</span>
@@ -387,7 +388,7 @@ function ContactForm({ t }) {
       <form className="ys-cform" onSubmit={submit} noValidate>
         {/* spam honeypot: hidden from users, tempting to naive bots */}
         <div className="ys-hp" aria-hidden="true">
-          <label htmlFor="ys-website">Website</label>
+          <label htmlFor="ys-website">{tr("ui.website", "Website")}</label>
           <input id="ys-website" name="website" type="text" tabIndex={-1} autoComplete="off" ref={websiteRef} />
         </div>
 

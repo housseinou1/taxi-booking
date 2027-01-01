@@ -8,6 +8,7 @@ import WaitingFeeBanner from '../../components/WaitingFeeBanner';
 import LocationInput from './LocationInput';
 import { getNextPendingStop } from '../../driver/components/MultiStopProgress';
 import './RideTracker.css';
+import { tr } from "../../i18nText";
 
 const MAX_STOPS = 3;
 
@@ -404,10 +405,10 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
     const fareLabel = ride.fare != null ? `${Math.round(Number(ride.fare))} MRU` : '—';
 
     return (
-      <div className="ride-tracker ride-tracker--completed" aria-label="Trip completed">
+      <div className="ride-tracker ride-tracker--completed" aria-label={tr("riderDashboard.timeline.completedTitle", "Trip completed")}>
         <div className="ride-tracker__complete-badge" aria-hidden="true">✓</div>
         <h2 className="ride-tracker__complete-title">You&apos;ve arrived</h2>
-        <p className="ride-tracker__complete-subtitle">Thanks for riding with Yala</p>
+        <p className="ride-tracker__complete-subtitle">{tr("ui.thanks_for_riding_with_yala", "Thanks for riding with Yala")}</p>
 
         <div className="ride-tracker__complete-driver">
           {driverPhoto ? (
@@ -427,25 +428,23 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
         </div>
 
         <div className="ride-tracker__complete-fare">
-          <span>Trip total</span>
+          <span>{tr("ui.trip_total", "Trip total")}</span>
           <strong>{fareLabel}</strong>
         </div>
 
         <button
           className="ride-tracker__btn ride-tracker__btn--pay-rate"
           onClick={onPayRate}
-          aria-label="Rate your driver"
+          aria-label={tr("ui.rate_your_driver", "Rate your driver")}
           type="button"
-        >
-          Rate your driver
-        </button>
+        >{tr("ui.rate_your_driver", "Rate your driver")}</button>
       </div>
     );
   }
 
   return (
-    <div className="ride-tracker" aria-label="Ride tracking panel">
-      <section className="ride-tracker__route" aria-label="Trip route">
+    <div className="ride-tracker" aria-label={tr("ui.ride_tracking_panel", "Ride tracking panel")}>
+      <section className="ride-tracker__route" aria-label={tr("ui.trip_route", "Trip route")}>
         <RouteTimeline points={routePoints} compact />
         {canAddMoreStops && (
           <div className="ride-tracker__add-stop">
@@ -474,9 +473,7 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
                     setAddStopError(null);
                   }}
                   disabled={addingStop}
-                >
-                  Cancel
-                </button>
+                >{tr("driverMenu.cancel", "Cancel")}</button>
               </div>
             )}
             {addStopError && (
@@ -485,24 +482,20 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
               </p>
             )}
             {addingStop && (
-              <p className="ride-tracker__add-stop-loading">Adding stop...</p>
+              <p className="ride-tracker__add-stop-loading">{tr("ui.adding_stop", "Adding stop...")}</p>
             )}
           </div>
         )}
         {ride.status === 'in_progress' && stopCount === 0 && (
-          <p className="ride-tracker__route-hint">
-            Stops must be added before the trip starts.
-          </p>
+          <p className="ride-tracker__route-hint">{tr("ui.stops_must_be_added_before_the_trip_starts", "Stops must be added before the trip starts.")}</p>
         )}
       </section>
 
       {/* Driver Info */}
       {driverAssigned ? (
-        <section className="ride-tracker__assignment" aria-label="Driver and vehicle information">
+        <section className="ride-tracker__assignment" aria-label={tr("ui.driver_and_vehicle_information", "Driver and vehicle information")}>
           <div className="ride-tracker__verified-banner">
-            <span aria-hidden="true">✓</span>
-            Verified by Yala
-          </div>
+            <span aria-hidden="true">✓</span>{tr("ui.verified_by_yala", "Verified by Yala")}</div>
 
           <div className="ride-tracker__driver">
             {driverPhoto ? (
@@ -519,7 +512,7 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
             <div className="ride-tracker__driver-details">
               <div className="ride-tracker__driver-title">
                 <p className="ride-tracker__driver-name">{driverName}</p>
-                {ride.driver_verified && <span className="ride-tracker__verified-badge">Verified</span>}
+                {ride.driver_verified && <span className="ride-tracker__verified-badge">{tr("riderMenu.status.verified", "Verified")}</span>}
               </div>
               <p className="ride-tracker__driver-meta">
                 <strong>★ {driverRating}</strong>
@@ -546,7 +539,7 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
               </p>
               <span className="ride-tracker__plate">{plateNumber || 'Plate pending'}</span>
             </div>
-            {ride.vehicle_verified && <span className="ride-tracker__vehicle-verified">Verified vehicle</span>}
+            {ride.vehicle_verified && <span className="ride-tracker__vehicle-verified">{tr("ui.verified_vehicle", "Verified vehicle")}</span>}
           </div>
           <p className="ride-tracker__movement">
             📍{' '}
@@ -616,7 +609,7 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
             </span>
           </div>
           <div className="ride-tracker__pin">
-            <span className="ride-tracker__pin-label">Ride PIN</span>
+            <span className="ride-tracker__pin-label">{tr("ui.ride_pin", "Ride PIN")}</span>
             <span className="ride-tracker__pin-value">{pinCode || '—'}</span>
           </div>
         </div>
@@ -628,36 +621,30 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
           <a
             className="ride-tracker__btn ride-tracker__btn--call"
             href={`tel:${callNumber}`}
-            aria-label="Call driver"
-          >
-            Call
-          </a>
+            aria-label={tr("ui.call_driver", "Call driver")}
+          >{tr("ui.call", "Call")}</a>
         )}
 
         <button
           className="ride-tracker__btn ride-tracker__btn--chat"
           onClick={onChat}
-          aria-label="Chat with driver"
+          aria-label={tr("ui.chat_with_driver", "Chat with driver")}
           type="button"
           disabled={!driverAssigned}
-        >
-          Chat
-        </button>
+        >{tr("riderDashboard.chat", "Chat")}</button>
 
         <button
           className="ride-tracker__btn ride-tracker__btn--share"
           onClick={onShare}
-          aria-label="Share trip"
+          aria-label={tr("safetyPanel.shareTrip", "Share trip")}
           type="button"
           disabled={!driverAssigned}
-        >
-          Share
-        </button>
+        >{tr("riderDashboard.share", "Share")}</button>
 
         <button
           className="ride-tracker__btn ride-tracker__btn--sos"
           onClick={onSOS}
-          aria-label="Emergency SOS"
+          aria-label={tr("ui.emergency_sos", "Emergency SOS")}
           type="button"
         >
           SOS
@@ -667,11 +654,9 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
           <button
             className="ride-tracker__btn ride-tracker__btn--cancel"
             onClick={() => setShowCancelModal(true)}
-            aria-label="Cancel ride"
+            aria-label={tr("riderDashboard.cancelRide", "Cancel ride")}
             type="button"
-          >
-            Cancel Ride
-          </button>
+          >{tr("ui.cancel_ride", "Cancel Ride")}</button>
         )}
       </div>
 
@@ -694,16 +679,14 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
           onPointerUp={(event) => event.stopPropagation()}
         >
           <div className="ride-tracker__modal">
-            <h2 id="cancel-modal-title" className="ride-tracker__modal-title">
-              Cancel Ride
-            </h2>
+            <h2 id="cancel-modal-title" className="ride-tracker__modal-title">{tr("ui.cancel_ride", "Cancel Ride")}</h2>
             <p className="ride-tracker__modal-fee">
               {ride.driver || ride.driver_name
                 ? 'Free cancellation for the first 2 minutes. After that, up to a 75 MRU fee may apply depending on the driver status.'
                 : 'No cancellation fee applies before a driver accepts.'}
             </p>
 
-            <div className="ride-tracker__modal-reasons" role="radiogroup" aria-label="Cancellation reason">
+            <div className="ride-tracker__modal-reasons" role="radiogroup" aria-label={tr("ui.cancellation_reason", "Cancellation reason")}>
               {CANCEL_REASONS.map((reason) => {
                 const isSelected = cancelReason === reason;
                 return (
@@ -724,15 +707,13 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
 
             {cancelReason === 'Other' && (
               <div className="ride-tracker__other-reason">
-                <label htmlFor="cancel-other-text" className="ride-tracker__other-label">
-                  Please explain your reason, minimum 10 characters.
-                </label>
+                <label htmlFor="cancel-other-text" className="ride-tracker__other-label">{tr("ui.please_explain_your_reason_minimum_10_characters", "Please explain your reason, minimum 10 characters.")}</label>
                 <textarea
                   id="cancel-other-text"
                   className="ride-tracker__other-textarea"
                   value={cancelOtherText}
                   onChange={(e) => { setCancelOtherText(e.target.value); setCancelError(null); }}
-                  placeholder="Family emergency, Wrong destination, Changed plans"
+                  placeholder={tr("ui.family_emergency_wrong_destination_changed_plans", "Family emergency, Wrong destination, Changed plans")}
                   rows={3}
                   maxLength={500}
                 />
@@ -753,9 +734,7 @@ function RideTracker({ ride, driverPosition, city = 'Nouakchott', onAddStop, onC
                 className="ride-tracker__modal-btn ride-tracker__modal-btn--dismiss"
                 onClick={handleDismissModal}
                 type="button"
-              >
-                Keep Ride
-              </button>
+              >{tr("ui.keep_ride", "Keep Ride")}</button>
               <button
                 className="ride-tracker__modal-btn ride-tracker__modal-btn--confirm"
                 onClick={handleConfirmCancel}

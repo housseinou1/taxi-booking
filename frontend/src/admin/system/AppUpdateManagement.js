@@ -5,6 +5,7 @@ import { StatusChip, useToast } from "../components/library";
 import { useOptionalPermissions } from "../permissions/PermissionContext";
 import { fetchAppUpdates, updateAppRelease } from "./systemAdminApi";
 import "../finance/FinanceDashboard.css";
+import { tr } from "../../i18nText";
 
 const APP_LABELS = { rider: "YALA Rider", driver: "YALA Driver", delivery: "YALA Delivery" };
 const PLATFORM_LABELS = { android: "Android", ios: "iOS" };
@@ -42,7 +43,7 @@ export default function AppUpdateManagement() {
       setRows(payload.rows || []);
       if (payload.severities?.length) setSeverities(payload.severities);
     } catch (err) {
-      setError(err?.response?.data?.detail || err.message || "Could not load app update matrix.");
+      setError(err?.response?.data?.detail || err.message || tr("ui.could_not_load_app_update_matrix", "Could not load app update matrix."));
     } finally {
       setLoading(false);
     }
@@ -96,7 +97,7 @@ export default function AppUpdateManagement() {
       setEditing(null);
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err.message || "Could not save release settings.");
+      setError(err?.response?.data?.detail || err.message || tr("ui.could_not_save_release_settings", "Could not save release settings."));
     } finally {
       setBusy(false);
     }

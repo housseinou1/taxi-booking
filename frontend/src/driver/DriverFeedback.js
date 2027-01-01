@@ -5,6 +5,7 @@ import { API_URL } from "../apiConfig";
 import { bindDriverTheme } from "./themeRefresh";
 import StarRating from "./components/StarRating";
 import "./DriverFeedback.css";
+import { tr } from "../i18nText";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 const REVIEWS_PER_PAGE = 20;
@@ -23,7 +24,7 @@ function RatingHistoryChart({ data }) {
     return (
       <div style={styles.emptyChart}>
         <span style={styles.emptyChartIcon}>📊</span>
-        <p style={styles.emptyChartText}>No rating history available</p>
+        <p style={styles.emptyChartText}>{tr("ui.no_rating_history_available", "No rating history available")}</p>
       </div>
     );
   }
@@ -130,10 +131,10 @@ function RatingHistoryChart({ data }) {
       {/* X-axis label */}
       <div style={styles.chartXAxis}>
         <span style={styles.chartXLabel}>30 days ago</span>
-        <span style={styles.chartXLabel}>Today</span>
+        <span style={styles.chartXLabel}>{tr("driverHome.today", "Today")}</span>
       </div>
 
-      <ol className="df-chart-data" aria-label="Rating history data">
+      <ol className="df-chart-data" aria-label={tr("ui.rating_history_data", "Rating history data")}>
         {points.map((p, i) => (
           <li key={i}>
             {p.date}: {p.rating} out of 5
@@ -168,7 +169,7 @@ function ReviewCard({ review }) {
       {text ? (
         <p style={styles.reviewText}>{text.slice(0, 500)}</p>
       ) : (
-        <p style={styles.reviewNoText}>No written review</p>
+        <p style={styles.reviewNoText}>{tr("ui.no_written_review", "No written review")}</p>
       )}
     </article>
   );
@@ -285,7 +286,7 @@ export default function DriverFeedback() {
           fetchReviews(1),
         ]);
       } catch (err) {
-        setError("Failed to load feedback data. Please try again.");
+        setError(tr("ui.failed_to_load_feedback_data_please_try_again", "Failed to load feedback data. Please try again."));
       } finally {
         setLoading(false);
       }
@@ -320,7 +321,7 @@ export default function DriverFeedback() {
       <div style={styles.container}>
         <div style={styles.loadingContainer}>
           <div style={styles.spinner} />
-          <p style={styles.loadingText}>Loading feedback...</p>
+          <p style={styles.loadingText}>{tr("ui.loading_feedback", "Loading feedback...")}</p>
         </div>
       </div>
     );
@@ -336,9 +337,7 @@ export default function DriverFeedback() {
             type="button"
             onClick={() => window.location.reload()}
             style={styles.retryButton}
-          >
-            Retry
-          </button>
+          >{tr("ui.retry", "Retry")}</button>
         </div>
       </div>
     );
@@ -355,7 +354,7 @@ export default function DriverFeedback() {
       {/* Header */}
       {!yalaUI && (
       <div style={styles.header}>
-        <h1 style={styles.title}>Feedback Center</h1>
+        <h1 style={styles.title}>{tr("ui.feedback_center", "Feedback Center")}</h1>
       </div>
       )}
 
@@ -363,31 +362,29 @@ export default function DriverFeedback() {
       <div style={styles.ratingCard}>
         {hasRatings ? (
           <>
-            <span style={styles.ratingLabel}>Your Average Rating</span>
+            <span style={styles.ratingLabel}>{tr("ui.your_average_rating", "Your Average Rating")}</span>
             <h2 style={styles.ratingValue}>{formattedRating}</h2>
             <StarRating rating={Number(formattedRating)} size="large" />
           </>
         ) : (
           <div style={styles.emptyRatingState}>
             <span style={styles.emptyRatingIcon}>⭐</span>
-            <p style={styles.emptyRatingText}>No ratings yet</p>
-            <p style={styles.emptyRatingSubtext}>
-              Complete rides to start receiving ratings from riders
-            </p>
+            <p style={styles.emptyRatingText}>{tr("profile.noRatings", "No ratings yet")}</p>
+            <p style={styles.emptyRatingSubtext}>{tr("ui.complete_rides_to_start_receiving_ratings_from_riders", "Complete rides to start receiving ratings from riders")}</p>
           </div>
         )}
       </div>
 
       {/* 30-Day Rating History */}
       <div style={styles.sectionCard}>
-        <h3 style={styles.sectionTitle}>Rating History (30 Days)</h3>
+        <h3 style={styles.sectionTitle}>{tr("ui.rating_history_30_days", "Rating History (30 Days)")}</h3>
         <RatingHistoryChart data={historyData} />
       </div>
 
       {/* Compliment Categories */}
       <div style={styles.sectionCard}>
-        <h3 style={styles.sectionTitle}>Compliments</h3>
-        <ul style={styles.complimentsGrid} aria-label="Compliments">
+        <h3 style={styles.sectionTitle}>{tr("ui.compliments", "Compliments")}</h3>
+        <ul style={styles.complimentsGrid} aria-label={tr("ui.compliments", "Compliments")}>
           {COMPLIMENT_CATEGORIES.map((category) => (
             <ComplimentCard
               key={category.key}
@@ -401,7 +398,7 @@ export default function DriverFeedback() {
 
       {/* Reviews Section */}
       <div style={styles.sectionCard}>
-        <h3 style={styles.sectionTitle}>Rider Reviews</h3>
+        <h3 style={styles.sectionTitle}>{tr("ui.rider_reviews", "Rider Reviews")}</h3>
 
         {reviewsLoading ? (
           <div style={styles.reviewsLoadingContainer}>
@@ -410,7 +407,7 @@ export default function DriverFeedback() {
         ) : reviews.length === 0 ? (
           <div style={styles.emptyReviews}>
             <span style={styles.emptyReviewsIcon}>💬</span>
-            <p style={styles.emptyReviewsText}>No reviews yet</p>
+            <p style={styles.emptyReviewsText}>{tr("ui.no_reviews_yet", "No reviews yet")}</p>
           </div>
         ) : (
           <>

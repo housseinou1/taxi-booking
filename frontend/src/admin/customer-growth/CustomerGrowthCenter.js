@@ -11,6 +11,7 @@ import {
 } from "./customerGrowthApi";
 import "../beta/BetaDashboard.css";
 import "./CustomerGrowthCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -58,7 +59,7 @@ export default function CustomerGrowthCenter() {
       if (tab === "ceo") setCeoData(await fetchCustomerGrowthCeo());
       if (tab === "finance") setFinanceData(await fetchCustomerGrowthFinance());
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load customer growth platform");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_customer_growth_platform", "Failed to load customer growth platform"));
     } finally {
       setLoading(false);
     }
@@ -90,7 +91,7 @@ export default function CustomerGrowthCenter() {
       setPromoForm({ code: "", discount_type: "percentage", discount_value: "10", campaign_type: "general", first_ride_only: false });
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to create promo");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_create_promo", "Failed to create promo"));
     }
   };
 
@@ -101,7 +102,7 @@ export default function CustomerGrowthCenter() {
       setCampaignForm({ name: "", channel: "promo", audience: "all_riders" });
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to create campaign");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_create_campaign", "Failed to create campaign"));
     }
   };
 

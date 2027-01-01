@@ -1,6 +1,7 @@
 import React from "react";
 
 import { buildFareBreakdownLines } from "../deliveryPricing";
+import { tr } from "../../i18nText";
 
 function formatAmount(amount) {
   const value = Number(amount) || 0;
@@ -16,7 +17,7 @@ export default function DeliveryFareBreakdown({ fare, promoMessage = "" }) {
   return (
     <div className="delivery-uber__fare-card">
       <div className="delivery-uber__fare-card-head">
-        <strong>Fare breakdown</strong>
+        <strong>{tr("ui.fare_breakdown", "Fare breakdown")}</strong>
         <span>{fare.distanceKm} km</span>
       </div>
 
@@ -35,7 +36,7 @@ export default function DeliveryFareBreakdown({ fare, promoMessage = "" }) {
       {promoMessage ? <p className="delivery-uber__fare-promo">{promoMessage}</p> : null}
 
       <div className="delivery-uber__fare-total">
-        <span>Total price</span>
+        <span>{tr("ui.total_price", "Total price")}</span>
         <strong>{fare.total} MRU</strong>
       </div>
 

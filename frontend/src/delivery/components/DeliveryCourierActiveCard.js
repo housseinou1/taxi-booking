@@ -1,6 +1,7 @@
 import React from "react";
 
 import { getDeliveryCategoryLabel } from "../deliveryCategories";
+import { tr } from "../../i18nText";
 
 const STATUS_LABELS = {
   accepted: "Accepted",
@@ -35,11 +36,11 @@ export default function DeliveryCourierActiveCard({ delivery }) {
 
       <div className="cce-active-card__route">
         <div>
-          <small>Pickup</small>
+          <small>{tr("riderHistory.pickup", "Pickup")}</small>
           <strong>{delivery.pickup}</strong>
         </div>
         <div>
-          <small>Dropoff</small>
+          <small>{tr("ui.dropoff", "Dropoff")}</small>
           <strong>{delivery.destination}</strong>
         </div>
       </div>

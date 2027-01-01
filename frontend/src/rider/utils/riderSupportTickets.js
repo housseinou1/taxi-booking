@@ -1,3 +1,4 @@
+import { tr } from "../../i18nText";
 const STORAGE_KEY = "yala_rider_support_tickets";
 
 export const RIDER_SUPPORT_CATEGORIES = [
@@ -47,7 +48,7 @@ export function saveRiderSupportTicket(ticket = {}) {
           {
             at: ticket.created_at || new Date().toISOString(),
             author: "you",
-            message: ticket.description || "Support request submitted.",
+            message: ticket.description || tr("ui.support_request_submitted", "Support request submitted."),
           },
         ],
   };
@@ -65,7 +66,7 @@ export function appendRiderSupportReply(reference, reply = {}) {
   const timelineEntry = {
     at: reply.at || new Date().toISOString(),
     author: reply.author || "support",
-    message: reply.message || reply.body || "Support replied to your ticket.",
+    message: reply.message || reply.body || tr("ui.support_replied_to_your_ticket", "Support replied to your ticket."),
   };
 
   tickets[index] = {

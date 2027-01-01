@@ -37,6 +37,7 @@ import {
 import authenticatedApi from "../../auth/authenticatedApi";
 import { API_URL } from "../../apiConfig";
 import "../finance/FinanceDashboard.css";
+import { tr } from "../../i18nText";
 
 function downloadBlob(response, filename) {
   const blob = new Blob([response.data]);
@@ -79,7 +80,7 @@ export default function DriverOpsDashboard() {
       setLoadMs(Math.round(performance.now() - started));
       setLastRefresh(new Date());
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load driver operations");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_driver_operations", "Failed to load driver operations"));
     } finally {
       setLoading(false);
     }

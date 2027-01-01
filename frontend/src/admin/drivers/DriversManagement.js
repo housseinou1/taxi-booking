@@ -23,6 +23,7 @@ import {
   sortDrivers,
 } from "./driversSelectors";
 import "./drivers.css";
+import { tr } from "../../i18nText";
 
 const PAGE_SIZE = 25;
 
@@ -231,7 +232,7 @@ export default function DriversManagement({
         render: (row) => (
           <div className="drivers-contact">
             <span>{row.driver_category_label || row.car_type || "—"}</span>
-            <span className="drivers-cell-hint">{row.vehicle_plate || row.plate_number || "No plate"}</span>
+            <span className="drivers-cell-hint">{row.vehicle_plate || row.plate_number || tr("ui.no_plate", "No plate")}</span>
           </div>
         ),
       },

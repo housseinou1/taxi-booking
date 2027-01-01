@@ -12,6 +12,7 @@ import { formatMoneyOrDash } from "../components/library/utils/formatters";
 import { fetchMoosylOverview, setMoosylMethod } from "./moosylApi";
 
 import "./MoosylPaymentPanel.css";
+import { tr } from "../../i18nText";
 
 const PROVIDERS = [
   { code: "bankily", label: "Bankily", withdrawal: "Separate YALA payout flow" },
@@ -59,9 +60,9 @@ function eventIsSandbox(event, panelSandbox) {
 }
 
 function merchantLabel(status) {
-  if (status === "pending_confirmation") return "Awaiting confirmation";
+  if (status === "pending_confirmation") return tr("ui.awaiting_confirmation", "Awaiting confirmation");
   if (status === "approved" || status === "active") return "Approved";
-  if (!status) return "Not confirmed";
+  if (!status) return tr("ui.not_confirmed", "Not confirmed");
   return String(status).replaceAll("_", " ");
 }
 
@@ -117,7 +118,7 @@ function ProviderMark({ label }) {
 }
 
 function recordedMoney(value) {
-  if (value === null || value === undefined || value === "") return "Not recorded";
+  if (value === null || value === undefined || value === "") return tr("ui.not_recorded", "Not recorded");
   return formatMoneyOrDash(value);
 }
 
@@ -141,7 +142,7 @@ export default function MoosylPaymentPanel() {
         setLoadError("");
       })
       .catch((err) => {
-        if (active) setLoadError(err?.response?.data?.error || err?.message || "Could not load Moosyl status.");
+        if (active) setLoadError(err?.response?.data?.error || err?.message || tr("ui.could_not_load_moosyl_status", "Could not load Moosyl status."));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -253,7 +254,7 @@ export default function MoosylPaymentPanel() {
       setPending(null);
       load();
     } catch (err) {
-      setActionError(err?.response?.data?.error || err?.message || "Could not update this method.");
+      setActionError(err?.response?.data?.error || err?.message || tr("ui.could_not_update_this_method", "Could not update this method."));
       setPending(null);
     } finally {
       setBusy(false);

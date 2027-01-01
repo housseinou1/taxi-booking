@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { fetchPaymentOptions, fetchWallet, fetchWalletHistory, topUpWallet } from "./paymentApi";
 import "./WalletPage.css";
+import { tr } from "../i18nText";
 
 const PROVIDERS = [
   { value: "bankily", name: "Bankily", mark: "BK" },
@@ -63,7 +64,7 @@ export default function WalletPage({ onBack }) {
       if (loadId.current !== id) return;
       const raw = String(error.message || "");
       if (/abort/i.test(raw)) return;
-      setMessageKind("failed");
+      setMessageKind(tr("ui.failed", "failed"));
       const technical = /failed to fetch|network|token|secret|traceback/i.test(raw);
       setMessage(technical ? t("riderWallet.failedMessage") : raw || t("riderWallet.failedMessage"));
     }
@@ -96,7 +97,7 @@ export default function WalletPage({ onBack }) {
     try {
       await load();
     } catch (error) {
-      setMessageKind("failed");
+      setMessageKind(tr("ui.failed", "failed"));
       setMessage(error.message || t("riderWallet.failedMessage"));
     } finally {
       setRefreshing(false);
@@ -114,22 +115,22 @@ export default function WalletPage({ onBack }) {
       const result = await topUpWallet(parsedAmount, method, idempotencyKey);
       const status = String(result.status || "pending").toLowerCase();
       if ((status === "completed" || status === "paid") && result.credited === true) {
-        setMessageKind("success");
+        setMessageKind(tr("ui.success", "success"));
         setMessage(t("riderWallet.successMessage"));
       } else if (status === "cancelled" || status === "canceled") {
-        setMessageKind("cancelled");
+        setMessageKind(tr("ui.cancelled", "cancelled"));
         setMessage(t("riderWallet.cancelledMessage"));
       } else if (status === "failed") {
-        setMessageKind("failed");
+        setMessageKind(tr("ui.failed", "failed"));
         setMessage(t("riderWallet.failedMessage"));
       } else {
-        setMessageKind("pending");
+        setMessageKind(tr("riderHistory.pending", "pending"));
         setMessage(t("riderWallet.pendingMessage"));
       }
       setAmount("");
       await load();
     } catch (error) {
-      setMessageKind("failed");
+      setMessageKind(tr("ui.failed", "failed"));
       const raw = String(error.message || "");
       const technical = /failed to fetch|network|token|secret|traceback/i.test(raw);
       setMessage(technical ? t("riderWallet.failedMessage") : raw || t("riderWallet.failedMessage"));

@@ -15,6 +15,7 @@ import {
   markDeliveryCourierSession,
 } from "../native/platform";
 import "../delivery/delivery-uber.css";
+import { tr } from "../i18nText";
 
 const logoSrc = "/yala-logo.png";
 const riderLogoSrc = "/yala-rider-logo.png";
@@ -300,7 +301,7 @@ function Register() {
     setFieldErrors({});
 
     if (!formData.city) {
-      setErrorMessage("Please select your city.");
+      setErrorMessage(tr("ui.please_select_your_city", "Please select your city."));
       return;
     }
 
@@ -319,12 +320,12 @@ function Register() {
     const ALLOWED_DOC_TYPES = [...ALLOWED_IMAGE_TYPES, "application/pdf"];
 
     if (profilePicture && !ALLOWED_IMAGE_TYPES.includes(profilePicture.type)) {
-      setErrorMessage("Profile photo must be a JPG, PNG, or WebP image.");
+      setErrorMessage(tr("ui.profile_photo_must_be_a_jpg_png_or_webp_image", "Profile photo must be a JPG, PNG, or WebP image."));
       return;
     }
 
     if (nationalIdDocument && !ALLOWED_DOC_TYPES.includes(nationalIdDocument.type)) {
-      setErrorMessage("National ID must be uploaded as a PDF, JPG, PNG, or WebP file. Other formats like AVIF or AVI are not supported.");
+      setErrorMessage(tr("ui.national_id_must_be_uploaded_as_a_pdf_jpg_png_or_webp_file_o", "National ID must be uploaded as a PDF, JPG, PNG, or WebP file. Other formats like AVIF or AVI are not supported."));
       return;
     }
 
@@ -351,7 +352,7 @@ function Register() {
             }
           }
         }
-        throw lastError || new Error("Network request failed");
+        throw lastError || new Error(tr("ui.network_request_failed", "Network request failed"));
       };
 
       // --- Registration request (multipart with files) ---
@@ -449,7 +450,7 @@ function Register() {
       // Detect nginx HTML error pages (413 Request Entity Too Large, 502, etc.)
       const responseStr = typeof response === "string" ? response : "";
       if (status === 413 || responseStr.includes("413") || responseStr.includes("Request Entity Too Large")) {
-        setErrorMessage("Files are too large. Please use smaller photos (under 2MB each).");
+        setErrorMessage(tr("ui.files_are_too_large_please_use_smaller_photos_under_2mb_each", "Files are too large. Please use smaller photos (under 2MB each)."));
         setFieldErrors({});
       } else if (typeof response === "string" && response.includes("<html")) {
         // Server returned HTML error page instead of JSON
@@ -655,8 +656,7 @@ function Register() {
               {t("auth.codeSentToEmail", { email: formData.email })}
             </p>
             {debugCode && (
-              <div className="auth-register-debug-code">
-                Local test code: <strong>{debugCode}</strong>
+              <div className="auth-register-debug-code">{tr("ui.local_test_code", "Local test code:")}<strong>{debugCode}</strong>
               </div>
             )}
             <input
@@ -735,7 +735,7 @@ function Register() {
 
         <input
           name="referral_code"
-          placeholder="Referral code (optional)"
+          placeholder={tr("ui.referral_code_optional", "Referral code (optional)")}
           value={formData.referral_code}
           onChange={handleChange}
           autoCapitalize="characters"
@@ -743,8 +743,8 @@ function Register() {
         {fieldErrors.referral_code && <span className="auth-register-field-error">{fieldErrors.referral_code}</span>}
 
         <label className="auth-register-city">
-          <strong>City</strong>
-          <span>Select the city where you will use Yala.</span>
+          <strong>{tr("savedPlaces.city", "City")}</strong>
+          <span>{tr("ui.select_the_city_where_you_will_use_yala", "Select the city where you will use Yala.")}</span>
           <select
             name="city"
             value={formData.city}
@@ -773,7 +773,7 @@ function Register() {
             <label className="auth-register-file">
               <strong>{t("auth.riderPhotoRequired")}</strong>
               <span>{profilePicture?.name || t("auth.riderPhotoHelp")}</span>
-              <span style={{fontSize: "11px", color: "rgba(255,255,255,0.5)"}}>Accepted: JPG, PNG, WebP (max 5MB)</span>
+              <span style={{fontSize: "11px", color: "rgba(255,255,255,0.5)"}}>{tr("ui.accepted_jpg_png_webp_max_5mb", "Accepted: JPG, PNG, WebP (max 5MB)")}</span>
               {profilePicture && !["image/jpeg", "image/png", "image/webp"].includes(profilePicture.type) && (
                 <span style={{fontSize: "12px", color: "#f87171", fontWeight: 700}}>⚠ Invalid file type. Please choose a JPG, PNG, or WebP image.</span>
               )}
@@ -789,7 +789,7 @@ function Register() {
             <label className="auth-register-file">
               <strong>{t("auth.nationalIdDocumentRequired")}</strong>
               <span>{nationalIdDocument?.name || t("auth.nationalIdDocumentHelp")}</span>
-              <span style={{fontSize: "11px", color: "rgba(255,255,255,0.5)"}}>Accepted: PDF, JPG, PNG, WebP (max 8MB)</span>
+              <span style={{fontSize: "11px", color: "rgba(255,255,255,0.5)"}}>{tr("ui.accepted_pdf_jpg_png_webp_max_8mb", "Accepted: PDF, JPG, PNG, WebP (max 8MB)")}</span>
               {nationalIdDocument && !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(nationalIdDocument.type) && (
                 <span style={{fontSize: "12px", color: "#f87171", fontWeight: 700}}>⚠ Invalid file type: {nationalIdDocument.type || "unknown"}. Please choose a PDF, JPG, PNG, or WebP file.</span>
               )}
@@ -833,10 +833,8 @@ function Register() {
       </form>
 
       {isDeliveryUber ? (
-        <nav className="auth-register-legal-footer" aria-label="Legal">
-          <button type="button" onClick={() => { window.location.href = "/delivery/courier/terms"; }}>
-            Terms & Conditions
-          </button>
+        <nav className="auth-register-legal-footer" aria-label={tr("website.ftrLegal", "Legal")}>
+          <button type="button" onClick={() => { window.location.href = "/delivery/courier/terms"; }}>{tr("ui.terms_conditions", "Terms & Conditions")}</button>
         </nav>
       ) : null}
     </main>

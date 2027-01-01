@@ -4,6 +4,7 @@ import AdminActionGuard from "../../guards/AdminActionGuard";
 import ExportMenu from "../export/ExportMenu";
 import InlineError from "../feedback/InlineError";
 import { TableSkeleton } from "../feedback/skeletons";
+import { tr } from "../../../../i18nText";
 
 function compareValues(a, b) {
   if (a == null && b == null) return 0;
@@ -105,7 +106,7 @@ export default function DataTable({
   if (loading) return <TableSkeleton rows={6} />;
 
   return (
-    <section className="admin-table-wrap" aria-label={title || "Data table"}>
+    <section className="admin-table-wrap" aria-label={title || tr("ui.data_table", "Data table")}>
       <div className="admin-table-toolbar">
         <div className="admin-table-toolbar__left">
           {title ? <h3 className="admin-table__title">{title}</h3> : null}

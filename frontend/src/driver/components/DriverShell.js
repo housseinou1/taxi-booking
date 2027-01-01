@@ -3,6 +3,7 @@ import { navigateInApp } from "../../navigation/inAppNavigation";
 import "./DriverShell.css";
 import "../driver-screens.css";
 import DriverNavigation from "../DriverNavigation";
+import { tr } from "../../i18nText";
 
 export default function DriverShell({
   title,
@@ -27,7 +28,7 @@ export default function DriverShell({
           type="button"
           className="driver-shell__back"
           onClick={handleBack}
-          aria-label="Go back"
+          aria-label={tr("ui.go_back", "Go back")}
         >
           <span aria-hidden="true" />
         </button>

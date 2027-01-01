@@ -5,6 +5,7 @@ import { persistAuthTokens } from "../auth/session";
 import { resetAuthRedirectFlag } from "../auth/authenticatedApi";
 import { getDeliveryCategoryIcon, getDeliveryCategoryLabel } from "./deliveryCategories";
 import { isDeliveryCourierApp, isDeliveryCourierPath, isDeliveryUberUI } from "../native/platform";
+import { tr } from "../i18nText";
 
 export const STATUS_ORDER = [
   "requested",
@@ -36,7 +37,7 @@ async function refreshAccessToken() {
 
   const refresh = localStorage.getItem("refresh");
   if (!refresh || refresh === "null" || refresh === "undefined") {
-    throw new Error("Your session expired. Please log in again.");
+    throw new Error(tr("ui.your_session_expired_please_log_in_again", "Your session expired. Please log in again."));
   }
 
   refreshPromise = fetch(`${API_URL}/auth/token/refresh/`, {
@@ -47,7 +48,7 @@ async function refreshAccessToken() {
     .then(async (response) => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.detail || "Session expired");
+        throw new Error(data.detail || tr("ui.session_expired", "Session expired"));
       }
       persistAuthTokens({
         access: data.access,
@@ -200,21 +201,15 @@ export function DeliveryHeader({ subtitle, backPath = "/", showBack = true }) {
   return (
     <header className="delivery-header">
       <div>
-        <strong>Yala Delivery</strong>
+        <strong>{tr("ui.yala_delivery", "Yala Delivery")}</strong>
         <span>{subtitle}</span>
       </div>
       <div className="delivery-header-actions">
         {showBack && (
-          <button className="delivery-button delivery-button-secondary" onClick={() => (window.location.href = backPath)}>
-            Back
-          </button>
+          <button className="delivery-button delivery-button-secondary" onClick={() => (window.location.href = backPath)}>{tr("common.back", "Back")}</button>
         )}
-        <button className="delivery-button delivery-button-secondary" onClick={() => (window.location.href = "/settings")}>
-          Settings
-        </button>
-        <button className="delivery-button" onClick={() => window.location.reload()}>
-          Refresh
-        </button>
+        <button className="delivery-button delivery-button-secondary" onClick={() => (window.location.href = "/settings")}>{tr("common.settings", "Settings")}</button>
+        <button className="delivery-button" onClick={() => window.location.reload()}>{tr("common.refresh", "Refresh")}</button>
       </div>
     </header>
   );
@@ -237,11 +232,11 @@ export function DeliveryRoute({ delivery }) {
       <div className="delivery-route-line" />
       <div className="delivery-route-points">
         <div>
-          <span>Pickup</span>
+          <span>{tr("riderHistory.pickup", "Pickup")}</span>
           <strong>{delivery.pickup}</strong>
         </div>
         <div>
-          <span>Destination</span>
+          <span>{tr("riderHistory.destination", "Destination")}</span>
           <strong>{delivery.destination}</strong>
         </div>
       </div>
@@ -307,14 +302,14 @@ export function DeliveryUberJob({ delivery, children, highlight = false }) {
         <div className="delivery-uber__job-stop">
           <span className="delivery-uber__job-dot" />
           <div>
-            <small>Pickup</small>
+            <small>{tr("riderHistory.pickup", "Pickup")}</small>
             <strong>{delivery.pickup}</strong>
           </div>
         </div>
         <div className="delivery-uber__job-stop">
           <span className="delivery-uber__job-dot is-drop" />
           <div>
-            <small>Dropoff</small>
+            <small>{tr("ui.dropoff", "Dropoff")}</small>
             <strong>{delivery.destination}</strong>
           </div>
         </div>
@@ -326,8 +321,8 @@ export function DeliveryUberJob({ delivery, children, highlight = false }) {
             {getDeliveryCategoryIcon(delivery.service_category)}{" "}
             {getDeliveryCategoryLabel(delivery.service_category)}
           </span>
-          {delivery.is_fragile ? <span className="delivery-uber__tag">Fragile</span> : null}
-          {delivery.is_scheduled ? <span className="delivery-uber__tag">Scheduled</span> : null}
+          {delivery.is_fragile ? <span className="delivery-uber__tag">{tr("ui.fragile", "Fragile")}</span> : null}
+          {delivery.is_scheduled ? <span className="delivery-uber__tag">{tr("broadcast.kpiScheduled", "Scheduled")}</span> : null}
         </div>
       ) : null}
 

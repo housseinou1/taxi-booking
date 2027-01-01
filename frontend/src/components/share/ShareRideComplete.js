@@ -2,6 +2,7 @@ import React, { useState, useCallback } from "react";
 import axios from "axios";
 import { API_URL } from "../../apiConfig";
 import { formatMoney } from "../../marketConfig";
+import { tr } from "../../i18nText";
 
 const MAX_REVIEW_LENGTH = 500;
 
@@ -41,7 +42,7 @@ export default function ShareRideComplete({ rideId, fare, savings }) {
       setError(
         err.response?.data?.error ||
           err.response?.data?.detail ||
-          "Failed to submit rating. Please try again."
+          tr("ui.failed_to_submit_rating_please_try_again", "Failed to submit rating. Please try again.")
       );
     } finally {
       setLoading(false);

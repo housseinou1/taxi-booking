@@ -45,6 +45,7 @@ import {
 } from "./ceoDashboardMappers";
 import { useCeoDashboardData } from "./useCeoDashboardData";
 import "./CeoCommandCenter.css";
+import { tr } from "../../i18nText";
 
 const LazyAreaChart = lazy(() =>
   import("../components/library/charts/ChartComponents").then((m) => ({ default: m.AreaChart }))
@@ -207,7 +208,7 @@ export default function CeoCommandCenter() {
         id: `withdrawal-${row.id}`,
         type: "withdrawal",
         title: `Withdrawal #${row.id}`,
-        subtitle: row.driver_name || row.user_email || "Payout request",
+        subtitle: row.driver_name || row.user_email || tr("ui.payout_request", "Payout request"),
         amount: formatCurrency(row.amount),
         status: "pending",
         entityType: "withdrawal",
@@ -248,7 +249,7 @@ export default function CeoCommandCenter() {
       push({
         tone: "danger",
         title: "Approval failed",
-        message: err?.response?.data?.detail || err?.message || "Could not approve",
+        message: err?.response?.data?.detail || err?.message || tr("ui.could_not_approve", "Could not approve"),
       });
     } finally {
       setActionLoading((state) => ({ ...state, [key]: false }));

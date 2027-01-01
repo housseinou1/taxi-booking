@@ -7,6 +7,7 @@ import { DeliveryHeader } from "./DeliveryShared";
 import { DeliveryUberPage } from "./DeliveryUberLayout";
 import "./Delivery.css";
 import "./delivery-uber.css";
+import { tr } from "../i18nText";
 
 const STEP_ICONS = {
   account: "👤",
@@ -22,7 +23,7 @@ const STEP_ICONS = {
 function getStepActionLabel(step) {
   if (step.complete) return "Done";
   if (step.status === "under_review") return "Review";
-  if (step.id === "account") return "Sign up";
+  if (step.id === "account") return tr("auth.signUp", "Sign up");
   if (step.id === "phone") return "Verify";
   if (step.id === "approval") return "Waiting";
   return "Continue";
@@ -45,20 +46,16 @@ export default function DeliveryCourierOnboarding({ state, onRefresh }) {
   const content = (
     <>
       <div className={uberUI ? "delivery-uber-card" : "delivery-onboarding-hero"}>
-        {!uberUI ? <span className="delivery-onboarding-eyebrow">Yala Delivery</span> : null}
-        <h2 style={uberUI ? { margin: "0 0 8px", fontSize: 22 } : undefined}>Complete your profile</h2>
-        <p>{statusBanner || state?.message || "Create an account and complete every step before you can accept deliveries."}</p>
+        {!uberUI ? <span className="delivery-onboarding-eyebrow">{tr("ui.yala_delivery", "Yala Delivery")}</span> : null}
+        <h2 style={uberUI ? { margin: "0 0 8px", fontSize: 22 } : undefined}>{tr("ui.complete_your_profile", "Complete your profile")}</h2>
+        <p>{statusBanner || state?.message || tr("ui.create_an_account_and_complete_every_step_before_you_can_acc", "Create an account and complete every step before you can accept deliveries.")}</p>
 
         {state?.profile_under_review ? (
-          <div className={uberUI ? "delivery-uber-card delivery-uber-card--notice" : "delivery-onboarding-notice"}>
-            Your Yala Delivery profile is under review.
-          </div>
+          <div className={uberUI ? "delivery-uber-card delivery-uber-card--notice" : "delivery-onboarding-notice"}>{tr("ui.your_yala_delivery_profile_is_under_review", "Your Yala Delivery profile is under review.")}</div>
         ) : null}
 
         {state?.has_expired_documents ? (
-          <div className={uberUI ? "delivery-uber-card delivery-uber-card--alert" : "delivery-onboarding-notice delivery-onboarding-notice--alert"}>
-            Document expired. Please update before going online.
-          </div>
+          <div className={uberUI ? "delivery-uber-card delivery-uber-card--alert" : "delivery-onboarding-notice delivery-onboarding-notice--alert"}>{tr("ui.document_expired_please_update_before_going_online", "Document expired. Please update before going online.")}</div>
         ) : null}
 
         <div
@@ -124,9 +121,7 @@ export default function DeliveryCourierOnboarding({ state, onRefresh }) {
           type="button"
           className={uberUI ? "delivery-uber__btn delivery-uber__btn--secondary" : "delivery-button delivery-button-secondary"}
           onClick={onRefresh}
-        >
-          Refresh
-        </button>
+        >{tr("common.refresh", "Refresh")}</button>
         {isDeliveryApp ? (
           <button
             type="button"
@@ -134,9 +129,7 @@ export default function DeliveryCourierOnboarding({ state, onRefresh }) {
             onClick={() => {
               window.location.href = "/register?next=/delivery/profile-setup";
             }}
-          >
-            Create courier account
-          </button>
+          >{tr("auth.courierRegisterTitle", "Create courier account")}</button>
         ) : (
           <button
             type="button"
@@ -144,9 +137,7 @@ export default function DeliveryCourierOnboarding({ state, onRefresh }) {
             onClick={() => {
               window.location.href = "/login?next=/delivery/courier";
             }}
-          >
-            Sign in
-          </button>
+          >{tr("ui.sign_in", "Sign in")}</button>
         )}
       </div>
     </>
@@ -154,7 +145,7 @@ export default function DeliveryCourierOnboarding({ state, onRefresh }) {
 
   if (uberUI) {
     return (
-      <DeliveryUberPage title="Courier setup" onBack={null}>
+      <DeliveryUberPage title={tr("ui.courier_setup", "Courier setup")} onBack={null}>
         {content}
       </DeliveryUberPage>
     );

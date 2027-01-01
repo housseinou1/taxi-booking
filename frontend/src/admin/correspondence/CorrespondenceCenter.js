@@ -37,6 +37,7 @@ import {
   updateCorrespondenceIdentity,
 } from "./correspondenceApi";
 import "./correspondence.css";
+import { tr } from "../../i18nText";
 
 const SECTION_ICONS = {
   dashboard: "layout",
@@ -1875,7 +1876,7 @@ export default function CorrespondenceCenter({ pathname }) {
               </label>
               <label>
                 {t("correspondence.reference", { defaultValue: "Reference number" })}
-                <input className="notranslate" translate="no" value={selected?.reference || "Assigned on save"} readOnly />
+                <input className="notranslate" translate="no" value={selected?.reference || tr("ui.assigned_on_save", "Assigned on save")} readOnly />
               </label>
               <label>
                 {t("correspondence.date", { defaultValue: "Date" })}

@@ -1,8 +1,9 @@
 import React from "react";
+import { tr } from "../../i18nText";
 
 export default function PersonalInfoTab({ profile, onEdit }) {
   if (!profile) {
-    return <div style={styles.loading}>Loading profile...</div>;
+    return <div style={styles.loading}>{tr("profile.loading", "Loading profile...")}</div>;
   }
 
   const fields = [
@@ -11,7 +12,7 @@ export default function PersonalInfoTab({ profile, onEdit }) {
     { label: "Email", value: profile.email || profile.user_email || "" },
     { label: "Phone Number", value: profile.phone_number || "" },
     { label: "National ID", value: profile.national_id_number || "" },
-    { label: "Driver Code", value: profile.driver_code || "Not assigned" },
+    { label: "Driver Code", value: profile.driver_code || tr("ui.not_assigned", "Not assigned") },
     { label: "City", value: profile.city_name || profile.city || "" },
   ];
 
@@ -21,7 +22,7 @@ export default function PersonalInfoTab({ profile, onEdit }) {
       <div style={styles.photoSection}>
         <div style={styles.photo}>
           {profile.driver_photo ? (
-            <img src={profile.driver_photo} alt="Profile" style={styles.photoImg} />
+            <img src={profile.driver_photo} alt={tr("settings.profile", "Profile")} style={styles.photoImg} />
           ) : (
             <span style={styles.photoFallback}>
               {(profile.first_name || "D").charAt(0).toUpperCase()}
@@ -43,9 +44,7 @@ export default function PersonalInfoTab({ profile, onEdit }) {
         ))}
       </div>
 
-      <button type="button" onClick={onEdit} style={styles.editBtn}>
-        Edit Profile
-      </button>
+      <button type="button" onClick={onEdit} style={styles.editBtn}>{tr("ui.edit_profile_2", "Edit Profile")}</button>
     </div>
   );
 }

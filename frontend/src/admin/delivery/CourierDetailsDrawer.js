@@ -23,6 +23,7 @@ import {
 import DocumentReviewCard from "../documents/DocumentReviewCard";
 import SecureDocumentViewer from "../documents/SecureDocumentViewer";
 import "../documents/documents.css";
+import { tr } from "../../i18nText";
 
 const INITIAL_SECTION = { loading: false, error: null, data: null };
 const HISTORY_PAGE_SIZE = 10;
@@ -177,7 +178,7 @@ export default function CourierDetailsDrawer({
     } catch (err) {
       setRequirements({
         loading: false,
-        error: err?.response?.data?.detail || "Could not load courier requirements.",
+        error: err?.response?.data?.detail || tr("ui.could_not_load_courier_requirements", "Could not load courier requirements."),
         data: null,
       });
     }
@@ -209,7 +210,7 @@ export default function CourierDetailsDrawer({
         if (!cancelled) {
           setHistory({
             loading: false,
-            error: err?.response?.data?.detail || "Failed to load delivery history.",
+            error: err?.response?.data?.detail || tr("ui.failed_to_load_delivery_history", "Failed to load delivery history."),
             data: null,
           });
         }
@@ -233,7 +234,7 @@ export default function CourierDetailsDrawer({
         if (!cancelled) {
           setAudit({
             loading: false,
-            error: err?.response?.data?.detail || "Failed to load account activity.",
+            error: err?.response?.data?.detail || tr("ui.failed_to_load_account_activity", "Failed to load account activity."),
             data: null,
           });
         }
@@ -264,7 +265,7 @@ export default function CourierDetailsDrawer({
       } catch (err) {
         setDocumentState({
           loadingId: null,
-          error: err?.response?.data?.detail || err?.message || "Could not open the document.",
+          error: err?.response?.data?.detail || err?.message || tr("ui.could_not_open_the_document", "Could not open the document."),
         });
       }
     },
@@ -294,7 +295,7 @@ export default function CourierDetailsDrawer({
       } catch (err) {
         setDocumentState({
           loadingId: null,
-          error: err?.response?.data?.detail || err?.message || "Could not download the document.",
+          error: err?.response?.data?.detail || err?.message || tr("ui.could_not_download_the_document", "Could not download the document."),
         });
       }
     },
@@ -319,7 +320,7 @@ export default function CourierDetailsDrawer({
             err?.response?.data?.detail ||
             err?.response?.data?.error ||
             err?.message ||
-            "Document review failed.",
+            tr("ui.document_review_failed", "Document review failed."),
         });
         throw err;
       } finally {
@@ -354,7 +355,7 @@ export default function CourierDetailsDrawer({
         error:
           err?.response?.data?.detail ||
           err?.message ||
-          "Could not open the signature image.",
+          tr("ui.could_not_open_the_signature_image", "Could not open the signature image."),
       });
     }
   }, [courierId]);
@@ -396,7 +397,7 @@ export default function CourierDetailsDrawer({
         err?.response?.data?.detail ||
         err?.response?.data?.error ||
         err?.message ||
-        "The action could not be completed.";
+        tr("ui.the_action_could_not_be_completed", "The action could not be completed.");
       setAction((prev) => ({ ...prev, submitting: false, error: detail }));
     }
   }, [action, courierId, onActionComplete]);

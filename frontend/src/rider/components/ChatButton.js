@@ -1,5 +1,6 @@
 import React from 'react';
 import './ChatButton.css';
+import { tr } from "../../i18nText";
 
 /**
  * ChatButton — Opens the RideChat component with a notification badge
@@ -25,7 +26,7 @@ function ChatButton({ onClick, unreadCount = 0, className = '' }) {
       <span className="chat-button__icon" aria-hidden="true">
         💬
       </span>
-      <span className="chat-button__label">Chat</span>
+      <span className="chat-button__label">{tr("riderDashboard.chat", "Chat")}</span>
       {unreadCount > 0 && (
         <span className="chat-button__badge" aria-hidden="true">
           {unreadCount > 99 ? '99+' : unreadCount}

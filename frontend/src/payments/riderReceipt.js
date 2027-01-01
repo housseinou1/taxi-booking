@@ -1,5 +1,6 @@
 import { formatMoney } from "../marketConfig";
 import { getPaymentMethodLabel } from "../rider/utils/paymentMethods";
+import { tr } from "../i18nText";
 
 function escapeReceiptText(value) {
   return String(value ?? "")
@@ -28,7 +29,7 @@ function getVehicleLabel(ride) {
   return (
     [ride?.vehicle_make, ride?.vehicle_model].filter(Boolean).join(" ") ||
     ride?.vehicle ||
-    "Yala ride"
+    tr("ui.yala_ride", "Yala ride")
   );
 }
 
@@ -115,7 +116,7 @@ export function buildReceiptPrintHtml({ ride, payment }) {
       <body>
         <main class="receipt">
           <header class="brand">
-            <div><h1>Yala</h1><strong>Ride receipt</strong></div>
+            <div><h1>${tr("common.brand", "Yala")}</h1><strong>${tr("ui.ride_receipt", "Ride receipt")}</strong></div>
             <div>${escapeReceiptText(String(status).toUpperCase())}</div>
           </header>
           ${rows
@@ -124,7 +125,7 @@ export function buildReceiptPrintHtml({ ride, payment }) {
                 `<div class="row"><span>${escapeReceiptText(row.label)}</span><strong>${escapeReceiptText(row.value)}</strong></div>`
             )
             .join("")}
-          <div class="total"><span>Total</span><strong>${escapeReceiptText(total)}</strong></div>
+          <div class="total"><span>${tr("riderPayments.total", "Total")}</span><strong>${escapeReceiptText(total)}</strong></div>
         </main>
       </body>
     </html>`;

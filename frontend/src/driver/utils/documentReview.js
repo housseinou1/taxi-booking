@@ -1,3 +1,4 @@
+import { tr } from "../../i18nText";
 export const REQUIRED_DRIVER_DOCUMENT_TYPES = [
   {
     key: "license",
@@ -388,13 +389,13 @@ export function getDriverApprovalNotice(profile = {}, documents = []) {
   const status = profile?.status || "pending";
 
   if (status === "approved") {
-    return "Verified driver. You can go online and receive ride requests.";
+    return tr("ui.verified_driver_you_can_go_online_and_receive_ride_requests", "Verified driver. You can go online and receive ride requests.");
   }
 
   if (status === "rejected") {
     return (
       profile?.document_rejection_reason ||
-      "Your driver application was rejected. Update your documents and submit again for admin review."
+      tr("ui.your_driver_application_was_rejected_update_your_documents_a", "Your driver application was rejected. Update your documents and submit again for admin review.")
     );
   }
 
@@ -409,7 +410,7 @@ export function getDriverApprovalNotice(profile = {}, documents = []) {
     return DOCUMENTS_UNDER_REVIEW_MESSAGE;
   }
 
-  return "Upload all required documents to complete your driver application.";
+  return tr("ui.upload_all_required_documents_to_complete_your_driver_applic", "Upload all required documents to complete your driver application.");
 }
 
 export function getCourierApprovalNotice(onboarding = {}) {
@@ -420,10 +421,10 @@ export function getCourierApprovalNotice(onboarding = {}) {
     return COURIER_PROFILE_UNDER_REVIEW_MESSAGE;
   }
   if (onboarding.driver_status === "rejected") {
-    return onboarding.message || "Your courier application was rejected.";
+    return onboarding.message || tr("ui.your_courier_application_was_rejected", "Your courier application was rejected.");
   }
   if (onboarding.courier_status === "suspended" || onboarding.is_suspended) {
-    return onboarding.suspension_reason || onboarding.message || "Your courier account is suspended.";
+    return onboarding.suspension_reason || onboarding.message || tr("ui.your_courier_account_is_suspended", "Your courier account is suspended.");
   }
   return onboarding.message || "";
 }

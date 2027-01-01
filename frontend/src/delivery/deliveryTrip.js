@@ -1,3 +1,4 @@
+import { tr } from "../i18nText";
 export const TRIP_STAGES = {
   ARRIVING: "arriving",
   PICKUP: "pickup",
@@ -18,28 +19,28 @@ export function getTripStage(delivery) {
 
 export function getTripHeadline(delivery) {
   const stage = getTripStage(delivery);
-  if (stage === TRIP_STAGES.PICKUP) return "On the way to pickup";
-  if (stage === TRIP_STAGES.ARRIVING) return "At pickup";
-  if (stage === TRIP_STAGES.TRANSIT) return "On the way to dropoff";
-  if (stage === TRIP_STAGES.DROPOFF) return "Arrived at dropoff";
-  if (stage === TRIP_STAGES.DONE) return "Delivery complete";
-  return "Active delivery";
+  if (stage === TRIP_STAGES.PICKUP) return tr("ui.on_the_way_to_pickup", "On the way to pickup");
+  if (stage === TRIP_STAGES.ARRIVING) return tr("ui.at_pickup", "At pickup");
+  if (stage === TRIP_STAGES.TRANSIT) return tr("ui.on_the_way_to_dropoff", "On the way to dropoff");
+  if (stage === TRIP_STAGES.DROPOFF) return tr("ui.arrived_at_dropoff", "Arrived at dropoff");
+  if (stage === TRIP_STAGES.DONE) return tr("ui.delivery_complete_2", "Delivery complete");
+  return tr("ui.active_delivery", "Active delivery");
 }
 
 export function getTripSubtitle(delivery) {
   const stage = getTripStage(delivery);
-  if (stage === TRIP_STAGES.PICKUP) return "Navigate to the pickup location";
-  if (stage === TRIP_STAGES.ARRIVING) return "Confirm package pickup with sender PIN";
-  if (stage === TRIP_STAGES.TRANSIT) return "Head to the dropoff location";
-  if (stage === TRIP_STAGES.DROPOFF) return "Confirm delivery with recipient PIN";
+  if (stage === TRIP_STAGES.PICKUP) return tr("ui.navigate_to_the_pickup_location", "Navigate to the pickup location");
+  if (stage === TRIP_STAGES.ARRIVING) return tr("ui.confirm_package_pickup_with_sender_pin", "Confirm package pickup with sender PIN");
+  if (stage === TRIP_STAGES.TRANSIT) return tr("ui.head_to_the_dropoff_location", "Head to the dropoff location");
+  if (stage === TRIP_STAGES.DROPOFF) return tr("ui.confirm_delivery_with_recipient_pin", "Confirm delivery with recipient PIN");
   return "";
 }
 
 export function getTripPrimaryCta(delivery) {
   const stage = getTripStage(delivery);
   if (stage === TRIP_STAGES.PICKUP) return "I've Arrived";
-  if (stage === TRIP_STAGES.TRANSIT) return "Picked Up";
-  if (stage === TRIP_STAGES.DROPOFF) return "Arrived at Dropoff";
+  if (stage === TRIP_STAGES.TRANSIT) return tr("ui.picked_up", "Picked Up");
+  if (stage === TRIP_STAGES.DROPOFF) return tr("ui.arrived_at_dropoff", "Arrived at Dropoff");
   return null;
 }
 

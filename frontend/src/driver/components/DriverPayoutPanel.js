@@ -4,6 +4,7 @@ import axios from "axios";
 import { API_URL } from "../../apiConfig";
 import { formatMoney } from "../../marketConfig";
 import authenticatedApi from "../../auth/authenticatedApi";
+import { tr } from "../../i18nText";
 import PlatformWithdrawalAccounts, {
   payoutTypeForMethod,
 } from "../../components/PlatformWithdrawalAccounts";
@@ -45,13 +46,13 @@ const PROVIDER_LABELS = {
 
 const maskPhone = (value = "") => {
   const normalized = String(value).trim();
-  if (!normalized) return "Not set";
+  if (!normalized) return tr("savedPlaces.notSet", "Not set");
   if (normalized.length <= 4) return normalized;
   return `•••• ${normalized.slice(-4)}`;
 };
 
 const payoutSummary = (method) => {
-  if (!method) return "Add payout details to receive withdrawals";
+  if (!method) return tr("ui.add_payout_details_to_receive_withdrawals", "Add payout details to receive withdrawals");
   if (method.display_name) return method.display_name;
   const label = PROVIDER_LABELS[method.payout_type] || method.payout_type;
   return `${label} · ${maskPhone(method.phone_number || method.wallet_id)}`;
@@ -157,7 +158,7 @@ export default function DriverPayoutPanel({
       setPanelError(
         useAuthenticatedApi || !authHeaders
           ? "Unable to load wallet. Please try again."
-          : error.response?.data?.error || "Could not load payout details."
+          : error.response?.data?.error || tr("ui.could_not_load_payout_details", "Could not load payout details.")
       );
     } finally {
       setLoading(false);
@@ -189,7 +190,7 @@ export default function DriverPayoutPanel({
 
     const payload = { ...form, payout_type: payoutType, is_default: true };
     if (!payload.phone_number?.trim()) {
-      throw new Error("Add your mobile money phone number before requesting a withdrawal.");
+      throw new Error(tr("ui.add_your_mobile_money_phone_number_before_requesting_a_withd", "Add your mobile money phone number before requesting a withdrawal."));
     }
 
     const response = await payoutPost(
@@ -222,7 +223,7 @@ export default function DriverPayoutPanel({
             .flat()
             .find(Boolean) ||
           error.message ||
-          "Could not save payout method."
+          tr("ui.could_not_save_payout_method", "Could not save payout method.")
       );
     } finally {
       setSaving(false);
@@ -232,7 +233,7 @@ export default function DriverPayoutPanel({
   const validateWithdrawAmount = () => {
     const amount = Number(withdrawalForm.amount || 0);
     if (!amount || amount <= 0) {
-      setPanelError("Enter a withdrawal amount greater than zero.");
+      setPanelError(tr("ui.enter_a_withdrawal_amount_greater_than_zero", "Enter a withdrawal amount greater than zero."));
       return null;
     }
     if (amount > Number(withdrawableBalance || 0)) {
@@ -244,7 +245,7 @@ export default function DriverPayoutPanel({
       return null;
     }
     if (hasPendingWithdrawal) {
-      setPanelError("You already have a pending withdrawal. Wait for admin review.");
+      setPanelError(tr("ui.you_already_have_a_pending_withdrawal_wait_for_admin_review", "You already have a pending withdrawal. Wait for admin review."));
       return null;
     }
     setPanelError("");
@@ -266,7 +267,7 @@ export default function DriverPayoutPanel({
       setWithdrawStep("otp");
       onMessage?.("Verification code sent to your phone.");
     } catch (error) {
-      setPanelError(error.response?.data?.error || "Could not send verification code.");
+      setPanelError(error.response?.data?.error || tr("delivery.phoneVerification.sendError", "Could not send verification code."));
     } finally {
       setSendingOtp(false);
     }
@@ -277,7 +278,7 @@ export default function DriverPayoutPanel({
     const amount = validateWithdrawAmount();
     if (!amount) return;
     if (!withdrawalForm.otp_code?.trim()) {
-      setPanelError("Enter the verification code sent to your phone.");
+      setPanelError(tr("ui.enter_the_verification_code_sent_to_your_phone", "Enter the verification code sent to your phone."));
       return;
     }
 
@@ -300,7 +301,7 @@ export default function DriverPayoutPanel({
       onMessage?.("Withdrawal submitted. Status: Pending admin review.");
       await loadPayoutData();
     } catch (error) {
-      setPanelError(error.response?.data?.error || error.message || "Could not submit withdrawal request.");
+      setPanelError(error.response?.data?.error || error.message || tr("ui.could_not_submit_withdrawal_request", "Could not submit withdrawal request."));
     } finally {
       setWithdrawing(false);
     }
@@ -312,8 +313,8 @@ export default function DriverPayoutPanel({
 
   if (loading) {
     return (
-      <section className="driver-payout-panel" aria-label="Wallet and withdrawals">
-        <p className="driver-payout-loading">Loading wallet...</p>
+      <section className="driver-payout-panel" aria-label={tr("ui.wallet_and_withdrawals", "Wallet and withdrawals")}>
+        <p className="driver-payout-loading">{tr("ui.loading_wallet", "Loading wallet...")}</p>
       </section>
     );
   }
@@ -322,7 +323,7 @@ export default function DriverPayoutPanel({
     WITHDRAWAL_STATUS_LABELS[status] || status.replace(/_/g, " ");
 
   return (
-    <section className="driver-payout-panel" aria-label="Wallet and withdrawals">
+    <section className="driver-payout-panel" aria-label={tr("ui.wallet_and_withdrawals", "Wallet and withdrawals")}>
       <div className="driver-payout-header">
         <h3>{showWalletOverview ? "Wallet" : "Wallet &amp; withdrawals"}</h3>
         <span>{payoutReady ? "Ready" : "Setup required"}</span>
@@ -332,16 +333,16 @@ export default function DriverPayoutPanel({
 
       <div className="driver-payout-summary driver-payout-summary--wallet">
         <article>
-          <small>Available balance</small>
+          <small>{tr("riderWallet.available", "Available balance")}</small>
           <strong>{formatMoney(withdrawableBalance)}</strong>
         </article>
         <article>
-          <small>Pending balance</small>
+          <small>{tr("riderWallet.pending", "Pending balance")}</small>
           <strong>{formatMoney(pendingBalance)}</strong>
         </article>
         {!showWalletOverview && (
           <article>
-            <small>Lifetime earnings</small>
+            <small>{tr("ui.lifetime_earnings", "Lifetime earnings")}</small>
             <strong>{formatMoney(totalEarned)}</strong>
           </article>
         )}
@@ -350,11 +351,11 @@ export default function DriverPayoutPanel({
           <strong>{formatMoney(earnings.today?.total || 0)}</strong>
         </article>
         <article>
-          <small>Weekly earnings</small>
+          <small>{tr("driverHome.weeklyEarnings", "Weekly earnings")}</small>
           <strong>{formatMoney(earnings.week?.total || 0)}</strong>
         </article>
         <article>
-          <small>Monthly earnings</small>
+          <small>{tr("ui.monthly_earnings", "Monthly earnings")}</small>
           <strong>{formatMoney(earnings.month?.total || 0)}</strong>
         </article>
       </div>
@@ -365,16 +366,12 @@ export default function DriverPayoutPanel({
             type="button"
             className="driver-payout-withdraw-primary"
             onClick={onWithdrawClick}
-          >
-            WITHDRAW MONEY
-          </button>
+          >{tr("ui.withdraw_money", "WITHDRAW MONEY")}</button>
           {!payoutReady ? (
-            <p className="driver-payout-help">
-              Add a payout method on the withdraw screen before requesting money.
-            </p>
+            <p className="driver-payout-help">{tr("ui.add_a_payout_method_on_the_withdraw_screen_before_requesting", "Add a payout method on the withdraw screen before requesting money.")}</p>
           ) : null}
           {hasPendingWithdrawal ? (
-            <p className="driver-payout-help">You have a withdrawal pending admin review.</p>
+            <p className="driver-payout-help">{tr("ui.you_have_a_withdrawal_pending_admin_review", "You have a withdrawal pending admin review.")}</p>
           ) : null}
         </>
       )}
@@ -386,26 +383,26 @@ export default function DriverPayoutPanel({
         authHeaders={apiOptions.useAuthenticatedApi ? NON_REDIRECTING_AUTH_CONFIG : authHeaders}
         selectedMethodId={selectedWithdrawalMethod}
         onSelectMethod={handleWithdrawalMethodSelect}
-        title="Withdrawal provider"
+        title={tr("ui.withdrawal_provider", "Withdrawal provider")}
         subtitle="Choose Bankily, Sedad, or Masrvi. Sedad is a manual payout until a verified payout API exists. Enter your own mobile money number below."
       />
 
       <form className="driver-payout-form" onSubmit={savePayoutMethod}>
         <label>
-          <span>Account holder name</span>
+          <span>{tr("ui.account_holder_name", "Account holder name")}</span>
           <input
             value={form.account_holder_name}
             onChange={(event) => updateForm("account_holder_name", event.target.value)}
-            placeholder="Full name on your mobile money account"
+            placeholder={tr("ui.full_name_on_your_mobile_money_account", "Full name on your mobile money account")}
             autoComplete="name"
           />
         </label>
         <label>
-          <span>{PROVIDER_LABELS[form.payout_type] || "Mobile money"} phone number</span>
+          <span>{PROVIDER_LABELS[form.payout_type] || tr("ui.mobile_money", "Mobile money")} phone number</span>
           <input
             value={form.phone_number}
             onChange={(event) => updateForm("phone_number", event.target.value)}
-            placeholder="Your mobile money number"
+            placeholder={tr("ui.your_mobile_money_number", "Your mobile money number")}
             inputMode="tel"
             autoComplete="tel"
             required
@@ -418,13 +415,13 @@ export default function DriverPayoutPanel({
 
       {withdrawStep === "amount" && (
         <form className="driver-payout-withdraw" onSubmit={proceedToConfirm}>
-          <h4>Withdraw money</h4>
+          <h4>{tr("ui.withdraw_money_2", "Withdraw money")}</h4>
           <p>
             Minimum {formatMoney(minimumWithdrawal)} · Available {formatMoney(withdrawableBalance)} ·{" "}
             {payoutSummary(selectedMethodRecord)}
           </p>
           <label>
-            <span>Amount (MRU)</span>
+            <span>{tr("riderWallet.amount", "Amount (MRU)")}</span>
             <input
               type="number"
               min={minimumWithdrawal || 500}
@@ -439,39 +436,34 @@ export default function DriverPayoutPanel({
             />
           </label>
           <label>
-            <span>Note (optional)</span>
+            <span>{tr("ui.note_optional", "Note (optional)")}</span>
             <input
               value={withdrawalForm.note}
               onChange={(event) =>
                 setWithdrawalForm((current) => ({ ...current, note: event.target.value }))
               }
-              placeholder="Any details for admin review"
+              placeholder={tr("ui.any_details_for_admin_review", "Any details for admin review")}
               disabled={!canRequestWithdrawal || hasPendingWithdrawal || withdrawing}
             />
           </label>
-          <button type="submit" disabled={!canRequestWithdrawal || hasPendingWithdrawal || withdrawing}>
-            Continue
-          </button>
+          <button type="submit" disabled={!canRequestWithdrawal || hasPendingWithdrawal || withdrawing}>{tr("ui.continue", "Continue")}</button>
           {!payoutReady ? (
-            <p className="driver-payout-help">Save your payout details above before withdrawing.</p>
+            <p className="driver-payout-help">{tr("ui.save_your_payout_details_above_before_withdrawing", "Save your payout details above before withdrawing.")}</p>
           ) : null}
           {hasPendingWithdrawal ? (
-            <p className="driver-payout-help">You already have a pending withdrawal under review.</p>
+            <p className="driver-payout-help">{tr("ui.you_already_have_a_pending_withdrawal_under_review", "You already have a pending withdrawal under review.")}</p>
           ) : null}
         </form>
       )}
 
       {withdrawStep === "confirm" && (
         <div className="driver-payout-withdraw driver-payout-withdraw--confirm">
-          <h4>Confirm withdrawal</h4>
-          <p>
-            Withdraw <strong>{formatMoney(withdrawalForm.amount)}</strong> to{" "}
+          <h4>{tr("ui.confirm_withdrawal", "Confirm withdrawal")}</h4>
+          <p>{tr("ui.withdraw", "Withdraw")}<strong>{formatMoney(withdrawalForm.amount)}</strong> to{" "}
             <strong>{payoutSummary(selectedMethodRecord)}</strong>
           </p>
           <div className="driver-payout-actions">
-            <button type="button" className="driver-payout-secondary" onClick={() => setWithdrawStep("amount")}>
-              Back
-            </button>
+            <button type="button" className="driver-payout-secondary" onClick={() => setWithdrawStep("amount")}>{tr("common.back", "Back")}</button>
             <button type="button" onClick={sendOtp} disabled={sendingOtp}>
               {sendingOtp ? "Sending code..." : "Send OTP & confirm"}
             </button>
@@ -481,10 +473,10 @@ export default function DriverPayoutPanel({
 
       {withdrawStep === "otp" && (
         <form className="driver-payout-withdraw" onSubmit={submitWithdrawal}>
-          <h4>Enter verification code</h4>
-          <p>We sent a 6-digit code to your registered phone number.</p>
+          <h4>{tr("ui.enter_verification_code", "Enter verification code")}</h4>
+          <p>{tr("ui.we_sent_a_6_digit_code_to_your_registered_phone_number", "We sent a 6-digit code to your registered phone number.")}</p>
           <label>
-            <span>OTP code</span>
+            <span>{tr("ui.otp_code", "OTP code")}</span>
             <input
               value={withdrawalForm.otp_code}
               onChange={(event) =>
@@ -498,9 +490,7 @@ export default function DriverPayoutPanel({
             />
           </label>
           <div className="driver-payout-actions">
-            <button type="button" className="driver-payout-secondary" onClick={() => setWithdrawStep("confirm")}>
-              Back
-            </button>
+            <button type="button" className="driver-payout-secondary" onClick={() => setWithdrawStep("confirm")}>{tr("common.back", "Back")}</button>
             <button type="submit" disabled={withdrawing}>
               {withdrawing ? "Submitting..." : "Confirm withdrawal"}
             </button>
@@ -512,7 +502,7 @@ export default function DriverPayoutPanel({
 
       {!showWalletOverview && ledger.length > 0 && (
         <div className="driver-payout-ledger">
-          <h4>Wallet ledger</h4>
+          <h4>{tr("ui.wallet_ledger", "Wallet ledger")}</h4>
           {ledger.slice(0, 8).map((item) => (
             <article key={item.id} className="driver-payout-ledger-row">
               <div>

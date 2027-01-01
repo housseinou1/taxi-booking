@@ -33,6 +33,7 @@ import { isNative } from "../native/platform";
 import { getStableDeviceId } from "../native/deviceId";
 import { setYalaTransactionActive } from "../native/appUpdate";
 import { haversineKm } from "../delivery/deliveryPricing";
+import { tr } from "../i18nText";
 import {
   getRideAlertSoundStyle,
   preloadNotificationSound,
@@ -54,17 +55,17 @@ const getDriverApprovalMessage = (profile) => {
   const status = profile?.status || "pending";
 
   if (status === "approved") {
-    return "Verified driver. You can go online and receive ride requests.";
+    return tr("ui.verified_driver_you_can_go_online_and_receive_ride_requests", "Verified driver. You can go online and receive ride requests.");
   }
 
   if (status === "rejected") {
     return (
       profile?.document_rejection_reason ||
-      "Your driver application was rejected. Update your documents and submit again for admin review."
+      tr("ui.your_driver_application_was_rejected_update_your_documents_a", "Your driver application was rejected. Update your documents and submit again for admin review.")
     );
   }
 
-  return "Your driver application is pending admin review. You cannot go online until your documents are approved.";
+  return tr("ui.your_driver_application_is_pending_admin_review_you_cannot_g", "Your driver application is pending admin review. You cannot go online until your documents are approved.");
 };
 
 const getVerificationBadge = (status) => {
@@ -110,7 +111,7 @@ function DriverEarningsDashboard({
     <section style={earningsDashboardStyle}>
       <div style={earningsDashboardHeaderStyle}>
         <div>
-          <span style={smallLabelStyle}>Earnings dashboard</span>
+          <span style={smallLabelStyle}>{tr("ui.earnings_dashboard", "Earnings dashboard")}</span>
           <h2 style={earningsDashboardTitleStyle}>{periodLabel}</h2>
         </div>
         <div style={earningsSegmentStyle}>
@@ -132,9 +133,9 @@ function DriverEarningsDashboard({
       </div>
 
       <div style={earningsStatsGridStyle}>
-        <MetricTile label="Today" value={formatMoney(todayEarnings)} />
-        <MetricTile label="Total" value={formatMoney(totalEarnings)} />
-        <MetricTile label="Withdrawable" value={formatMoney(withdrawableBalance)} />
+        <MetricTile label={tr("driverHome.today", "Today")} value={formatMoney(todayEarnings)} />
+        <MetricTile label={tr("riderPayments.total", "Total")} value={formatMoney(totalEarnings)} />
+        <MetricTile label={tr("ui.withdrawable", "Withdrawable")} value={formatMoney(withdrawableBalance)} />
       </div>
 
       <div style={barChartStyle}>
@@ -361,7 +362,7 @@ export default function DriverApp() {
 
     // Always enable sound
     setSoundEnabled(true);
-    setDriverNotice("Sound alerts are enabled.");
+    setDriverNotice(tr("ui.sound_alerts_are_enabled", "Sound alerts are enabled."));
   }, [soundEnabled]);
 
   const chooseRideAlertSoundStyle = useCallback((style) => {
@@ -499,7 +500,7 @@ export default function DriverApp() {
     await unlockNotificationSound();
     await vibrateNative(true);
     await playRideAlertChime();
-    setDriverNotice("Ride alert sound test played.");
+    setDriverNotice(tr("ui.ride_alert_sound_test_played", "Ride alert sound test played."));
   }, [unlockNotificationSound]);
 
   const fetchDriverStatus = useCallback(async () => {
@@ -543,7 +544,7 @@ export default function DriverApp() {
       setDriverNotice(
         error.response?.data?.detail ||
           error.response?.data?.error ||
-          "Please log in as a driver to go online."
+          tr("ui.please_log_in_as_a_driver_to_go_online", "Please log in as a driver to go online.")
       );
     }
   }, [authHeaders, sendToLogin]);
@@ -702,7 +703,7 @@ export default function DriverApp() {
 
           if (!isPointInServiceArea([liveLocation.current_lat, liveLocation.current_lng])) {
             setDriverNotice(
-              "Your GPS location is outside Yala's service area. Navigation will resume when you return."
+              tr("ui.your_gps_location_is_outside_yala_s_service_area_navigation", "Your GPS location is outside Yala's service area. Navigation will resume when you return.")
             );
             return;
           }
@@ -719,7 +720,7 @@ export default function DriverApp() {
         },
         (error) => {
           setDriverNotice(
-            "Location permission is required for navigation. Enable precise location in your phone settings, then return to Yala."
+            tr("ui.location_permission_is_required_for_navigation_enable_precis", "Location permission is required for navigation. Enable precise location in your phone settings, then return to Yala.")
           );
         },
         {
@@ -780,7 +781,7 @@ export default function DriverApp() {
         return;
       }
       setDriverNotice(
-        detail || "Could not change driver status. Please check approval and login."
+        detail || tr("ui.could_not_change_driver_status_please_check_approval_and_log", "Could not change driver status. Please check approval and login.")
       );
     }
   };
@@ -832,7 +833,7 @@ export default function DriverApp() {
       setCancellationError(
         error.response?.data?.detail ||
           error.response?.data?.error ||
-          "Could not cancel this ride."
+          tr("ui.could_not_cancel_this_ride", "Could not cancel this ride.")
       );
     } finally {
       setCancellationSaving(false);
@@ -870,7 +871,7 @@ export default function DriverApp() {
 
   const shareDriverTrip = async () => {
     if (!activeRide) {
-      setDriverNotice("No active ride to share yet.");
+      setDriverNotice(tr("ui.no_active_ride_to_share_yet", "No active ride to share yet."));
       return;
     }
 
@@ -891,7 +892,7 @@ export default function DriverApp() {
       }
 
       await navigator.clipboard.writeText(`${tripText} ${window.location.href}`);
-      setDriverNotice("Trip status copied for sharing.");
+      setDriverNotice(tr("ui.trip_status_copied_for_sharing", "Trip status copied for sharing."));
     } catch (error) {
       setDriverNotice(tripText);
     }
@@ -959,13 +960,13 @@ export default function DriverApp() {
         vignette_document: null,
       });
       setIsEditingVehicle(false);
-      setMenuMessage("Car information and documents updated successfully.");
+      setMenuMessage(tr("ui.car_information_and_documents_updated_successfully", "Car information and documents updated successfully."));
       fetchAllDriverData();
     } catch (error) {
       setMenuMessage(
         error.response?.data?.error ||
           error.response?.data?.detail ||
-          "Could not update car information."
+          tr("ui.could_not_update_car_information", "Could not update car information.")
       );
     } finally {
       setVehicleSaving(false);
@@ -1014,12 +1015,12 @@ export default function DriverApp() {
         ...current,
         national_id_document: null,
       }));
-      setMenuMessage("National ID information updated successfully.");
+      setMenuMessage(tr("ui.national_id_information_updated_successfully", "National ID information updated successfully."));
     } catch (error) {
       setMenuMessage(
         error.response?.data?.error ||
           error.response?.data?.detail ||
-          "Could not update National ID information."
+          tr("riderDashboard.messages.identityFailed", "Could not update National ID information.")
       );
     } finally {
       setIdentitySaving(false);
@@ -1041,10 +1042,10 @@ export default function DriverApp() {
       setMenuMessage("");
 
       await axios.post(`${API_URL}/payments/payout-methods/save/`, payoutForm, authHeaders);
-      setMenuMessage("Payout method saved successfully.");
+      setMenuMessage(tr("ui.payout_method_saved_successfully", "Payout method saved successfully."));
       fetchPayoutData();
     } catch (error) {
-      setMenuMessage(error.response?.data?.error || "Could not save payout method.");
+      setMenuMessage(error.response?.data?.error || tr("ui.could_not_save_payout_method", "Could not save payout method."));
     } finally {
       setPayoutSaving(false);
     }
@@ -1058,7 +1059,7 @@ export default function DriverApp() {
       setMenuMessage("");
 
       if (!defaultPayoutMethod) {
-        setMenuMessage("Add Bank Account, Bankily, Masravi, or Seddad before requesting withdrawal.");
+        setMenuMessage(tr("ui.add_bank_account_bankily_masravi_or_seddad_before_requesting", "Add Bank Account, Bankily, Masravi, or Seddad before requesting withdrawal."));
         return;
       }
 
@@ -1076,13 +1077,13 @@ export default function DriverApp() {
         authHeaders
       );
       setWithdrawalForm({ amount: "", note: "" });
-      setMenuMessage("Withdrawal request submitted for admin approval.");
+      setMenuMessage(tr("ui.withdrawal_request_submitted_for_admin_approval", "Withdrawal request submitted for admin approval."));
       fetchPayoutData();
     } catch (error) {
       setMenuMessage(
         error.response?.data?.error ||
           error.response?.data?.detail ||
-          "Could not submit withdrawal request."
+          tr("ui.could_not_submit_withdrawal_request", "Could not submit withdrawal request.")
       );
     } finally {
       setWithdrawalSaving(false);
@@ -1098,9 +1099,9 @@ export default function DriverApp() {
   const defaultPayoutMethod = payoutMethods.find((item) => item.is_default) || payoutMethods[0];
 
   const activePickup =
-    activeRide?.pickup || activeRide?.pickup_address || "Waiting for next pickup";
+    activeRide?.pickup || activeRide?.pickup_address || tr("ui.waiting_for_next_pickup", "Waiting for next pickup");
   const activeDestination =
-    activeRide?.destination || activeRide?.destination_address || "No active drop-off";
+    activeRide?.destination || activeRide?.destination_address || tr("ui.no_active_drop_off", "No active drop-off");
   const activeRiderName = activeRide?.rider_name || "";
   const activeRiderPhone = activeRide?.private_call_number || activeRide?.rider_phone || "";
   const driverName =
@@ -1125,8 +1126,8 @@ export default function DriverApp() {
     driverProfile?.average_rating ||
     driverProfile?.driver_average_rating ||
     5;
-  const driverEmail = driverProfile?.driver_email || driverProfile?.email || "No email";
-  const driverPhone = driverProfile?.phone_number || "No phone";
+  const driverEmail = driverProfile?.driver_email || driverProfile?.email || tr("profile.noEmail", "No email");
+  const driverPhone = driverProfile?.phone_number || tr("ui.no_phone", "No phone");
   const driverStatus = driverProfile?.status || "pending";
   const isDriverApproved = driverStatus === "approved";
   const verificationBadge = getVerificationBadge(driverStatus);
@@ -1145,7 +1146,7 @@ export default function DriverApp() {
     if (status === "valid") return "Valid";
     if (status === "expiring_soon") return "Expiring soon";
     if (status === "expired") return "Expired";
-    return "Missing expiration";
+    return tr("ui.missing_expiration", "Missing expiration");
   };
 
   return (
@@ -1156,7 +1157,7 @@ export default function DriverApp() {
             <button
               onClick={() => setShowDriverMenu(true)}
               style={floatingIconButtonStyle}
-              aria-label="Menu"
+              aria-label={tr("ui.menu", "Menu")}
             >
               <span style={hamburgerGroupStyle}>
                 <span style={hamburgerLineStyle} />
@@ -1193,7 +1194,7 @@ export default function DriverApp() {
             <img src={logoSrc} alt={`${MARKET.brandName} logo`} style={earningsLogoStyle} />
             <span style={earningsTextStackStyle}>
               <strong style={earningsAmountStyle}>{formatMoney(todayEarnings)}</strong>
-              <small style={earningsLabelStyle}>Today</small>
+              <small style={earningsLabelStyle}>{tr("driverHome.today", "Today")}</small>
             </span>
           </div>
 
@@ -1201,7 +1202,7 @@ export default function DriverApp() {
             <button
               onClick={() => setShowSafety((current) => !current)}
               style={{ ...floatingIconButtonStyle, ...driverSosButtonStyle }}
-              aria-label="Safety"
+              aria-label={tr("riderDashboard.safety", "Safety")}
             >
               SOS
             </button>
@@ -1215,7 +1216,7 @@ export default function DriverApp() {
                 );
               }}
               style={floatingIconButtonStyle}
-              aria-label="Alerts"
+              aria-label={tr("ui.alerts", "Alerts")}
             >
               {availableRides.length || "0"}
             </button>
@@ -1243,9 +1244,9 @@ export default function DriverApp() {
         </div>
 
         <button
-          onClick={() => setDriverNotice("Map is centered on your current driver location.")}
+          onClick={() => setDriverNotice(tr("ui.map_is_centered_on_your_current_driver_location", "Map is centered on your current driver location."))}
           style={locateButtonStyle}
-          aria-label="Current location"
+          aria-label={tr("riderHome.currentLocation", "Current location")}
         >
           ◎
         </button>
@@ -1319,7 +1320,7 @@ export default function DriverApp() {
           <div style={rideAlertBodyStyle}>
             <div style={rideAlertHeaderStyle}>
               <div>
-                <span style={smallLabelStyle}>Ride alerts</span>
+                <span style={smallLabelStyle}>{tr("ui.ride_alerts", "Ride alerts")}</span>
                 <strong style={rideAlertTitleStyle}>
                   {soundEnabled ? "Sound is ready" : "Enable sound before requests"}
                 </strong>
@@ -1375,9 +1376,7 @@ export default function DriverApp() {
                 type="button"
                 onClick={testRideAlertSound}
                 style={rideAlertSecondaryButtonStyle}
-              >
-                Test sound
-              </button>
+              >{tr("ui.test_sound", "Test sound")}</button>
             </div>
           </div>
         </div>
@@ -1389,7 +1388,7 @@ export default function DriverApp() {
             <span style={perkIconStyle}>M</span>
             <div style={perkTextStyle}>
               <strong style={perkValueStyle}>{formatMoney(todayEarnings)}</strong>
-              <span style={perkMetaStyle}>Today's earnings</span>
+              <span style={perkMetaStyle}>{tr("driverHome.todaysEarnings", "Today's earnings")}</span>
             </div>
           </div>
 
@@ -1439,7 +1438,7 @@ export default function DriverApp() {
           <button
             onClick={() => setShowTripDetails((current) => !current)}
             style={filterButtonStyle}
-            aria-label="Driver settings"
+            aria-label={tr("ui.driver_settings", "Driver settings")}
           >
             ≡
           </button>
@@ -1447,7 +1446,7 @@ export default function DriverApp() {
 
         <div style={activeRouteCardStyle}>
           <div>
-            <span style={smallLabelStyle}>Current task</span>
+            <span style={smallLabelStyle}>{tr("ui.current_task", "Current task")}</span>
             <strong style={activeRouteTitleStyle}>
               {activeRide
                 ? activeRide.status === "in_progress"
@@ -1472,7 +1471,7 @@ export default function DriverApp() {
                 </span>
               )}
               <div>
-                <span style={routeLabelStyle}>Rider</span>
+                <span style={routeLabelStyle}>{tr("common.rider", "Rider")}</span>
                 <p style={routeTextStyle}>
                   {activeRiderName || "Rider"}
                   {activeRiderPhone ? ` · Private call: ${activeRiderPhone}` : ""}
@@ -1483,26 +1482,22 @@ export default function DriverApp() {
                   type="button"
                   onClick={() => logAndCallRider(activeRide)}
                   style={{ ...activeRiderCallStyle, border: 0, cursor: "pointer" }}
-                >
-                  Private call
-                </button>
+                >{tr("riderDashboard.privateCall", "Private call")}</button>
               )}
-              <button type="button" onClick={() => setShowChat(true)} style={{ ...activeRiderCallStyle, background: DRIVER_GREEN, textDecoration: "none", border: 0, cursor: "pointer" }}>
-                Chat
-              </button>
+              <button type="button" onClick={() => setShowChat(true)} style={{ ...activeRiderCallStyle, background: DRIVER_GREEN, textDecoration: "none", border: 0, cursor: "pointer" }}>{tr("riderDashboard.chat", "Chat")}</button>
             </div>
           )}
           <div style={routeLineStyle}>
             <div style={routePointStyle} />
             <div>
-              <span style={routeLabelStyle}>Pickup</span>
+              <span style={routeLabelStyle}>{tr("riderHistory.pickup", "Pickup")}</span>
               <p style={routeTextStyle}>{activePickup}</p>
             </div>
           </div>
           <div style={routeLineStyle}>
             <div style={{ ...routePointStyle, background: DRIVER_GREEN_BRIGHT }} />
             <div>
-              <span style={routeLabelStyle}>Drop-off</span>
+              <span style={routeLabelStyle}>{tr("savedPlaces.dropoff", "Drop-off")}</span>
               <p style={routeTextStyle}>{activeDestination}</p>
             </div>
           </div>
@@ -1516,9 +1511,7 @@ export default function DriverApp() {
                     setShowCancellation(true);
                   }}
                   style={driverCancelRideButtonStyle}
-                >
-                  Cancel Ride
-                </button>
+                >{tr("ui.cancel_ride", "Cancel Ride")}</button>
               )}
             </div>
           )}
@@ -1529,7 +1522,7 @@ export default function DriverApp() {
           onToggle={(event) => setShowTripDetails(event.currentTarget.open)}
           style={tripDetailsStyle}
         >
-          <summary style={tripSummaryStyle}>Trip requests and history</summary>
+          <summary style={tripSummaryStyle}>{tr("ui.trip_requests_and_history", "Trip requests and history")}</summary>
           <RideDashboard
             rides={driverRides}
             availableRides={availableRides}
@@ -1569,16 +1562,16 @@ export default function DriverApp() {
           <button
             onClick={() => setShowDriverMenu(false)}
             style={menuCloseButtonStyle}
-            aria-label="Close menu"
+            aria-label={tr("driverMenu.close", "Close menu")}
           >
             ×
           </button>
 
           {/* Yala Logo */}
           <div style={{ textAlign: "center", padding: "20px 0 10px" }}>
-            <img src={logoSrc} alt="Yala" style={{ width: 72, height: 72, borderRadius: "50%", boxShadow: `0 6px 20px ${DRIVER_GREEN_SHADOW}` }} />
-            <div style={{ color: DRIVER_GREEN, fontWeight: 900, fontSize: 18, marginTop: 8 }}>Yala Driver</div>
-            <div style={{ color: "#9ca3af", fontSize: 12, fontWeight: 700 }}>Fast. Safe. Local.</div>
+            <img src={logoSrc} alt={tr("common.brand", "Yala")} style={{ width: 72, height: 72, borderRadius: "50%", boxShadow: `0 6px 20px ${DRIVER_GREEN_SHADOW}` }} />
+            <div style={{ color: DRIVER_GREEN, fontWeight: 900, fontSize: 18, marginTop: 8 }}>{tr("ui.yala_driver", "Yala Driver")}</div>
+            <div style={{ color: "#9ca3af", fontSize: 12, fontWeight: 700 }}>{tr("riderDashboard.tagline", "Fast. Safe. Local.")}</div>
           </div>
 
           <section style={menuProfileStyle}>
@@ -1612,23 +1605,21 @@ export default function DriverApp() {
                 </span>
               </div>
               <p>
-                {[vehicleColor, vehicleSummary].filter(Boolean).join(" ") || "Vehicle not added"}
+                {[vehicleColor, vehicleSummary].filter(Boolean).join(" ") || tr("ui.vehicle_not_added", "Vehicle not added")}
                 {plateNumber ? ` · ${plateNumber}` : ""}
               </p>
               <p style={menuContactStyle}>{driverPhone} · {driverEmail}</p>
               <button
                 onClick={() => (window.location.href = "/rider-dashboard")}
                 style={viewAsRiderStyle}
-              >
-                View as rider
-              </button>
+              >{tr("ui.view_as_rider", "View as rider")}</button>
             </div>
           </section>
 
           <section style={menuStatsCardStyle}>
             <div>
               <strong>{completedRides}</strong>
-              <span>Rides</span>
+              <span>{tr("ui.rides", "Rides")}</span>
             </div>
             <div style={menuDividerStyle} />
             <div>
@@ -1638,7 +1629,7 @@ export default function DriverApp() {
             <div style={menuDividerStyle} />
             <div>
               <strong>{driverYearsUsingApp}</strong>
-              <span>Years using app</span>
+              <span>{tr("profile.yearsUsingApp", "Years using app")}</span>
             </div>
           </section>
 
@@ -1646,7 +1637,7 @@ export default function DriverApp() {
 
           <section style={menuSectionStyle}>
             <MenuSectionTitle
-              title="More Ways to Earn"
+              title={tr("ui.more_ways_to_earn", "More Ways to Earn")}
               open={openMenuSections.earn}
               onClick={() => toggleMenuSection("earn")}
             />
@@ -1654,13 +1645,13 @@ export default function DriverApp() {
               <>
                 <MenuRow
                   icon="▣"
-                  label="Scheduled Rides"
+                  label={tr("ui.scheduled_rides", "Scheduled Rides")}
                   badge="Early access"
                   onClick={() => showMenuFeedback("Scheduled rides will appear here when riders book ahead.")}
                 />
                 <MenuRow
                   icon="+"
-                  label="Refer a friend"
+                  label={tr("ui.refer_a_friend", "Refer a friend")}
                   onClick={() => showMenuFeedback("Referral sharing is ready for the next account setup step.")}
                 />
               </>
@@ -1669,19 +1660,19 @@ export default function DriverApp() {
 
           <section>
             <MenuSectionTitle
-              title="Vehicle and Devices"
+              title={tr("ui.vehicle_and_devices", "Vehicle and Devices")}
               open={openMenuSections.vehicle}
               onClick={() => toggleMenuSection("vehicle")}
             />
             {openMenuSections.vehicle && (
               <>
-                <MenuInfoRow label="Vehicle" value={[vehicleColor, vehicleSummary].filter(Boolean).join(" ") || "Not added"} />
-                <MenuInfoRow label="Member since" value={driverMemberSinceYear} />
-                <MenuInfoRow label="Plate" value={plateNumber || "Not added"} />
-                <MenuInfoRow label="Ride class" value={carType} />
-                <MenuInfoRow label="Driver photo" value={driverProfile?.driver_photo ? "Uploaded" : "Missing"} />
+                <MenuInfoRow label={tr("driverMenu.vehicle", "Vehicle")} value={[vehicleColor, vehicleSummary].filter(Boolean).join(" ") || tr("profile.notAdded", "Not added")} />
+                <MenuInfoRow label={tr("profile.memberSince", "Member since")} value={driverMemberSinceYear} />
+                <MenuInfoRow label={tr("ui.plate", "Plate")} value={plateNumber || tr("profile.notAdded", "Not added")} />
+                <MenuInfoRow label={tr("ui.ride_class", "Ride class")} value={carType} />
+                <MenuInfoRow label={tr("ui.driver_photo", "Driver photo")} value={driverProfile?.driver_photo ? "Uploaded" : "Missing"} />
                 <MenuInfoRow
-                  label="License"
+                  label={tr("ui.license", "License")}
                   value={
                     driverProfile?.license_file
                       ? `${formatDocumentStatus(driverProfile?.license_status)}${
@@ -1691,7 +1682,7 @@ export default function DriverApp() {
                   }
                 />
                 <MenuInfoRow
-                  label="Registration"
+                  label={tr("ui.registration", "Registration")}
                   value={
                     driverProfile?.vehicle_registration
                       ? `${formatDocumentStatus(driverProfile?.vehicle_registration_status)}${
@@ -1703,7 +1694,7 @@ export default function DriverApp() {
                   }
                 />
                 <MenuInfoRow
-                  label="Insurance"
+                  label={tr("ui.insurance", "Insurance")}
                   value={
                     driverProfile?.insurance_document
                       ? `${formatDocumentStatus(driverProfile?.insurance_status)}${
@@ -1722,7 +1713,7 @@ export default function DriverApp() {
                 {isEditingVehicle && (
                   <form onSubmit={saveVehicleProfile} style={vehicleFormStyle}>
                     <label style={vehicleFieldStyle}>
-                      <span>Phone number</span>
+                      <span>{tr("profile.phoneNumber", "Phone number")}</span>
                       <input
                         value={vehicleForm.phone_number}
                         onChange={(event) => updateVehicleForm("phone_number", event.target.value)}
@@ -1731,34 +1722,34 @@ export default function DriverApp() {
                       />
                     </label>
                     <label style={vehicleFieldStyle}>
-                      <span>Vehicle make</span>
+                      <span>{tr("ui.vehicle_make", "Vehicle make")}</span>
                       <input
                         value={vehicleForm.vehicle_make}
                         onChange={(event) => updateVehicleForm("vehicle_make", event.target.value)}
                         style={vehicleInputStyle}
-                        placeholder="Toyota"
+                        placeholder={tr("ui.toyota", "Toyota")}
                       />
                     </label>
                     <label style={vehicleFieldStyle}>
-                      <span>Vehicle model</span>
+                      <span>{tr("ui.vehicle_model", "Vehicle model")}</span>
                       <input
                         value={vehicleForm.vehicle_model}
                         onChange={(event) => updateVehicleForm("vehicle_model", event.target.value)}
                         style={vehicleInputStyle}
-                        placeholder="Camry"
+                        placeholder={tr("ui.camry", "Camry")}
                       />
                     </label>
                     <label style={vehicleFieldStyle}>
-                      <span>Vehicle color</span>
+                      <span>{tr("ui.vehicle_color", "Vehicle color")}</span>
                       <input
                         value={vehicleForm.vehicle_color}
                         onChange={(event) => updateVehicleForm("vehicle_color", event.target.value)}
                         style={vehicleInputStyle}
-                        placeholder="Black"
+                        placeholder={tr("ui.black", "Black")}
                       />
                     </label>
                     <label style={vehicleFieldStyle}>
-                      <span>Plate number</span>
+                      <span>{tr("profile.plateNumber", "Plate number")}</span>
                       <input
                         value={vehicleForm.vehicle_plate}
                         onChange={(event) => updateVehicleForm("vehicle_plate", event.target.value)}
@@ -1768,35 +1759,35 @@ export default function DriverApp() {
                       />
                     </label>
                     <label style={vehicleFieldStyle}>
-                      <span>Ride class</span>
+                      <span>{tr("ui.ride_class", "Ride class")}</span>
                       <select
                         value={vehicleForm.car_type}
                         onChange={(event) => updateVehicleForm("car_type", event.target.value)}
                         style={vehicleInputStyle}
                       >
-                        <option value="regular">Regular</option>
-                        <option value="comfort">Comfort</option>
+                        <option value="regular">{tr("ui.regular", "Regular")}</option>
+                        <option value="comfort">{tr("ui.comfort", "Comfort")}</option>
                         <option value="xl">XL</option>
-                        <option value="share">Share</option>
+                        <option value="share">{tr("riderDashboard.share", "Share")}</option>
                       </select>
                     </label>
                     <div style={documentUploadGridStyle}>
                       <DocumentUploadField
-                        label="Driver photo"
+                        label={tr("ui.driver_photo", "Driver photo")}
                         field="driver_photo"
                         file={documentFiles.driver_photo}
                         currentUrl={driverProfile?.driver_photo}
                         onChange={updateDocumentFile}
                       />
                       <DocumentUploadField
-                        label="Driver license"
+                        label={tr("ui.driver_license", "Driver license")}
                         field="license_file"
                         file={documentFiles.license_file}
                         currentUrl={driverProfile?.license_file}
                         onChange={updateDocumentFile}
                       />
                       <label style={vehicleFieldStyle}>
-                        <span>License issue date</span>
+                        <span>{tr("ui.license_issue_date", "License issue date")}</span>
                         <input
                           type="date"
                           value={vehicleForm.license_issued_at}
@@ -1806,7 +1797,7 @@ export default function DriverApp() {
                         />
                       </label>
                       <label style={vehicleFieldStyle}>
-                        <span>License expiration</span>
+                        <span>{tr("ui.license_expiration", "License expiration")}</span>
                         <input
                           type="date"
                           value={vehicleForm.license_expires_at}
@@ -1816,14 +1807,14 @@ export default function DriverApp() {
                         />
                       </label>
                       <DocumentUploadField
-                        label="Carte Grise"
+                        label={tr("ui.carte_grise", "Carte Grise")}
                         field="vehicle_registration"
                         file={documentFiles.vehicle_registration}
                         currentUrl={driverProfile?.vehicle_registration}
                         onChange={updateDocumentFile}
                       />
                       <label style={vehicleFieldStyle}>
-                        <span>Carte Grise expiration</span>
+                        <span>{tr("ui.carte_grise_expiration", "Carte Grise expiration")}</span>
                         <input
                           type="date"
                           value={vehicleForm.vehicle_registration_expires_at}
@@ -1835,14 +1826,14 @@ export default function DriverApp() {
                         />
                       </label>
                       <DocumentUploadField
-                        label="Insurance document"
+                        label={tr("ui.insurance_document", "Insurance document")}
                         field="insurance_document"
                         file={documentFiles.insurance_document}
                         currentUrl={driverProfile?.insurance_document}
                         onChange={updateDocumentFile}
                       />
                       <label style={vehicleFieldStyle}>
-                        <span>Insurance expiration</span>
+                        <span>{tr("ui.insurance_expiration", "Insurance expiration")}</span>
                         <input
                           type="date"
                           value={vehicleForm.insurance_expires_at}
@@ -1852,14 +1843,14 @@ export default function DriverApp() {
                         />
                       </label>
                       <DocumentUploadField
-                        label="Vignette"
+                        label={tr("ui.vignette", "Vignette")}
                         field="vignette_document"
                         file={documentFiles.vignette_document}
                         currentUrl={driverProfile?.vignette_document}
                         onChange={updateDocumentFile}
                       />
                       <label style={vehicleFieldStyle}>
-                        <span>Vignette expiration</span>
+                        <span>{tr("ui.vignette_expiration", "Vignette expiration")}</span>
                         <input
                           type="date"
                           value={vehicleForm.vignette_expires_at}
@@ -1887,66 +1878,66 @@ export default function DriverApp() {
 
           <section>
             <MenuSectionTitle
-              title="Feedback and Rewards"
+              title={tr("ui.feedback_and_rewards", "Feedback and Rewards")}
               open={openMenuSections.feedback}
               onClick={() => toggleMenuSection("feedback")}
             />
             {openMenuSections.feedback && (
               <>
-                <MenuInfoRow label="Driver rating" value={`${Number(driverRating || 0).toFixed(1)} / 5`} />
-                <MenuInfoRow label="Today earnings" value={formatMoney(todayEarnings)} />
-                <MenuInfoRow label="Trips today" value={todayCompletedRides} />
-                <MenuInfoRow label="Completed rides" value={completedRides} />
-                <MenuInfoRow label="Total earnings" value={formatMoney(earnings)} />
-                <MenuInfoRow label="Available to withdraw" value={formatMoney(withdrawableBalance)} />
-                <MenuInfoRow label="Pending withdrawals" value={formatMoney(pendingWithdrawalsTotal)} />
-                <MenuInfoRow label="Paid withdrawals" value={formatMoney(approvedWithdrawalsTotal)} />
+                <MenuInfoRow label={tr("riderPayments.driverRating", "Driver rating")} value={`${Number(driverRating || 0).toFixed(1)} / 5`} />
+                <MenuInfoRow label={tr("ui.today_earnings", "Today earnings")} value={formatMoney(todayEarnings)} />
+                <MenuInfoRow label={tr("ui.trips_today", "Trips today")} value={todayCompletedRides} />
+                <MenuInfoRow label={tr("cityPerformance.completedRides", "Completed rides")} value={completedRides} />
+                <MenuInfoRow label={tr("ui.total_earnings", "Total earnings")} value={formatMoney(earnings)} />
+                <MenuInfoRow label={tr("ui.available_to_withdraw", "Available to withdraw")} value={formatMoney(withdrawableBalance)} />
+                <MenuInfoRow label={tr("accountLifecycle.dep.pending_withdrawals", "Pending withdrawals")} value={formatMoney(pendingWithdrawalsTotal)} />
+                <MenuInfoRow label={tr("ui.paid_withdrawals", "Paid withdrawals")} value={formatMoney(approvedWithdrawalsTotal)} />
                 <MenuInfoRow
-                  label="Payout method"
-                  value={defaultPayoutMethod?.display_name || "Not added"}
+                  label={tr("ui.payout_method", "Payout method")}
+                  value={defaultPayoutMethod?.display_name || tr("profile.notAdded", "Not added")}
                 />
                 <form onSubmit={savePayoutMethod} style={vehicleFormStyle}>
                   <label style={vehicleFieldStyle}>
-                    <span>Payout type</span>
+                    <span>{tr("ui.payout_type", "Payout type")}</span>
                     <select
                       value={payoutForm.payout_type}
                       onChange={(event) => updatePayoutForm("payout_type", event.target.value)}
                       style={vehicleInputStyle}
                     >
-                      <option value="bank_account">Bank Account</option>
-                      <option value="card">Card</option>
-                      <option value="bankily">Bankily</option>
-                      <option value="masrvi">Masravi</option>
-                      <option value="seddad">Seddad</option>
+                      <option value="bank_account">{tr("ui.bank_account", "Bank Account")}</option>
+                      <option value="card">{tr("riderPayments.methods.card", "Card")}</option>
+                      <option value="bankily">{tr("payments.providers.bankily", "Bankily")}</option>
+                      <option value="masrvi">{tr("ui.masravi", "Masravi")}</option>
+                      <option value="seddad">{tr("ui.seddad", "Seddad")}</option>
                     </select>
                   </label>
                   <label style={vehicleFieldStyle}>
-                    <span>Account holder name</span>
+                    <span>{tr("ui.account_holder_name", "Account holder name")}</span>
                     <input
                       value={payoutForm.account_holder_name}
                       onChange={(event) => updatePayoutForm("account_holder_name", event.target.value)}
                       style={vehicleInputStyle}
-                      placeholder="Driver full name"
+                      placeholder={tr("driverDocuments.columns.name", "Driver full name")}
                     />
                   </label>
                   {payoutForm.payout_type === "bank_account" && (
                     <>
                       <label style={vehicleFieldStyle}>
-                        <span>Bank name</span>
+                        <span>{tr("ui.bank_name", "Bank name")}</span>
                         <input
                           value={payoutForm.bank_name}
                           onChange={(event) => updatePayoutForm("bank_name", event.target.value)}
                           style={vehicleInputStyle}
-                          placeholder="Bank name"
+                          placeholder={tr("ui.bank_name", "Bank name")}
                         />
                       </label>
                       <label style={vehicleFieldStyle}>
-                        <span>Account number / RIB</span>
+                        <span>{tr("ui.account_number_rib", "Account number / RIB")}</span>
                         <input
                           value={payoutForm.account_reference}
                           onChange={(event) => updatePayoutForm("account_reference", event.target.value)}
                           style={vehicleInputStyle}
-                          placeholder="Account reference"
+                          placeholder={tr("ui.account_reference", "Account reference")}
                         />
                       </label>
                     </>
@@ -1954,18 +1945,18 @@ export default function DriverApp() {
                   {payoutForm.payout_type === "card" && (
                     <>
                       <label style={vehicleFieldStyle}>
-                        <span>Card type</span>
+                        <span>{tr("ui.card_type", "Card type")}</span>
                         <select
                           value={payoutForm.card_type}
                           onChange={(event) => updatePayoutForm("card_type", event.target.value)}
                           style={vehicleInputStyle}
                         >
-                          <option value="visa">Visa</option>
-                          <option value="mastercard">Mastercard</option>
+                          <option value="visa">{tr("ui.visa", "Visa")}</option>
+                          <option value="mastercard">{tr("ui.mastercard", "Mastercard")}</option>
                         </select>
                       </label>
                       <label style={vehicleFieldStyle}>
-                        <span>Card last 4 digits</span>
+                        <span>{tr("ui.card_last_4_digits", "Card last 4 digits")}</span>
                         <input
                           value={payoutForm.card_last4}
                           onChange={(event) => updatePayoutForm("card_last4", event.target.value.slice(0, 4))}
@@ -1987,16 +1978,16 @@ export default function DriverApp() {
                           value={payoutForm.phone_number}
                           onChange={(event) => updatePayoutForm("phone_number", event.target.value)}
                           style={vehicleInputStyle}
-                          placeholder="Mobile money phone"
+                          placeholder={tr("ui.mobile_money_phone", "Mobile money phone")}
                         />
                       </label>
                       <label style={vehicleFieldStyle}>
-                        <span>Wallet ID</span>
+                        <span>{tr("ui.wallet_id", "Wallet ID")}</span>
                         <input
                           value={payoutForm.wallet_id}
                           onChange={(event) => updatePayoutForm("wallet_id", event.target.value)}
                           style={vehicleInputStyle}
-                          placeholder="Optional wallet ID"
+                          placeholder={tr("ui.optional_wallet_id", "Optional wallet ID")}
                         />
                       </label>
                     </>
@@ -2010,9 +2001,9 @@ export default function DriverApp() {
                   </button>
                 </form>
                 <form onSubmit={requestWithdrawal} style={vehicleFormStyle}>
-                  <MenuInfoRow label="Withdrawable now" value={formatMoney(withdrawableBalance)} />
+                  <MenuInfoRow label={tr("ui.withdrawable_now", "Withdrawable now")} value={formatMoney(withdrawableBalance)} />
                   <label style={vehicleFieldStyle}>
-                    <span>Withdrawal amount</span>
+                    <span>{tr("ui.withdrawal_amount", "Withdrawal amount")}</span>
                     <input
                       type="number"
                       min="1"
@@ -2026,11 +2017,11 @@ export default function DriverApp() {
                         }))
                       }
                       style={vehicleInputStyle}
-                      placeholder="Amount in MRU"
+                      placeholder={tr("ui.amount_in_mru", "Amount in MRU")}
                     />
                   </label>
                   <label style={vehicleFieldStyle}>
-                    <span>Note</span>
+                    <span>{tr("savedPlaces.note", "Note")}</span>
                     <input
                       value={withdrawalForm.note}
                       onChange={(event) =>
@@ -2040,7 +2031,7 @@ export default function DriverApp() {
                         }))
                       }
                       style={vehicleInputStyle}
-                      placeholder="Optional note"
+                      placeholder={tr("ui.optional_note", "Optional note")}
                     />
                   </label>
                   <button
@@ -2073,24 +2064,24 @@ export default function DriverApp() {
 
           <section>
             <MenuSectionTitle
-              title="Account"
+              title={tr("settings.account", "Account")}
               open={openMenuSections.account}
               onClick={() => toggleMenuSection("account")}
             />
             {openMenuSections.account && (
               <>
-                <MenuInfoRow label="Account status" value={driverStatus} />
+                <MenuInfoRow label={tr("driverDocuments.accountStatus", "Account status")} value={driverStatus} />
                 {driverProfile?.document_rejection_reason && (
                   <p style={noticeStyle}>{driverProfile.document_rejection_reason}</p>
                 )}
-                <MenuInfoRow label="Driver level" value={driverCategoryLabel} />
-                <MenuInfoRow label="National ID number" value={driverProfile?.national_id_number || "Missing"} />
-                <MenuInfoRow label="National ID document" value={driverProfile?.has_national_id_document ? "Uploaded" : "Missing"} />
-                <MenuInfoRow label="Online status" value={isOnline ? "Online" : "Offline"} />
-                <MenuInfoRow label="Sound alerts" value={soundEnabled ? "Enabled" : "Enable by going online"} />
+                <MenuInfoRow label={tr("ui.driver_level", "Driver level")} value={driverCategoryLabel} />
+                <MenuInfoRow label={tr("auth.nationalId", "National ID number")} value={driverProfile?.national_id_number || "Missing"} />
+                <MenuInfoRow label={tr("ui.national_id_document", "National ID document")} value={driverProfile?.has_national_id_document ? "Uploaded" : "Missing"} />
+                <MenuInfoRow label={tr("ui.online_status", "Online status")} value={isOnline ? "Online" : "Offline"} />
+                <MenuInfoRow label={tr("ui.sound_alerts", "Sound alerts")} value={soundEnabled ? "Enabled" : "Enable by going online"} />
                 <form onSubmit={saveIdentityProfile} style={vehicleFormStyle}>
                   <label style={vehicleFieldStyle}>
-                    <span>National Identification Number</span>
+                    <span>{tr("ui.national_identification_number", "National Identification Number")}</span>
                     <input
                       value={identityForm.national_id_number}
                       onChange={(event) =>
@@ -2100,11 +2091,11 @@ export default function DriverApp() {
                         }))
                       }
                       style={vehicleInputStyle}
-                      placeholder="National ID number"
+                      placeholder={tr("auth.nationalId", "National ID number")}
                     />
                   </label>
                   <DocumentUploadField
-                    label="National ID document"
+                    label={tr("ui.national_id_document", "National ID document")}
                     field="national_id_document"
                     file={identityForm.national_id_document}
                     currentUrl={driverProfile?.national_id_document}
@@ -2132,7 +2123,7 @@ export default function DriverApp() {
 
           <section>
             <MenuSectionTitle
-              title="Support and Resources"
+              title={tr("ui.support_and_resources", "Support and Resources")}
               open={openMenuSections.support}
               onClick={() => toggleMenuSection("support")}
             />
@@ -2154,9 +2145,7 @@ export default function DriverApp() {
             }}
             style={logoutRowStyle}
           >
-            <span>⇱</span>
-            Log out
-          </button>
+            <span>⇱</span>{tr("common.logout", "Log out")}</button>
         </div>
       )}
 
@@ -2208,9 +2197,7 @@ function DocumentUploadField({ label, field, file, currentUrl, onChange }) {
         {file ? file.name : currentUrl ? "Current file uploaded" : "No file uploaded"}
       </small>
       {currentUrl && (
-        <a href={currentUrl} target="_blank" rel="noreferrer" style={documentLinkStyle}>
-          View current file
-        </a>
+        <a href={currentUrl} target="_blank" rel="noreferrer" style={documentLinkStyle}>{tr("ui.view_current_file", "View current file")}</a>
       )}
     </label>
   );

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { CourierActionButton } from "./components/CourierActionButton";
+import { tr } from "../i18nText";
 
 export default function DeliveryPickupProof({
   delivery,
@@ -27,7 +28,7 @@ export default function DeliveryPickupProof({
     if (submitted || busy) return;
     setError("");
     if (pickupPin.length !== 4) {
-      setError("Enter the 4-digit pickup PIN from the sender.");
+      setError(tr("ui.enter_the_4_digit_pickup_pin_from_the_sender", "Enter the 4-digit pickup PIN from the sender."));
       return;
     }
     setSubmitted(true);
@@ -37,10 +38,8 @@ export default function DeliveryPickupProof({
   return (
     <div className="cce-pin-sheet delivery-uber-proof">
       <div className="cce-pin-sheet__body">
-        <p className="cce-pin-sheet__label">Enter Pickup PIN</p>
-        <p className="cce-pin-sheet__hint">
-          Ask the sender for the 4-digit PIN to confirm package collection.
-        </p>
+        <p className="cce-pin-sheet__label">{tr("ui.enter_pickup_pin", "Enter Pickup PIN")}</p>
+        <p className="cce-pin-sheet__hint">{tr("ui.ask_the_sender_for_the_4_digit_pin_to_confirm_package_collec", "Ask the sender for the 4-digit PIN to confirm package collection.")}</p>
 
         <div className="cce-pin-input-wrap">
           <input

@@ -1,6 +1,7 @@
 import React from "react";
 import { formatMoney, MARKET } from "../../marketConfig";
 import "./DriverPerformanceStrip.css";
+import { tr } from "../../i18nText";
 
 // ─── Animated ring chip ──────────────────────────────────────────────────────
 function RingChip({ label, value, percent, color, sub }) {
@@ -57,7 +58,7 @@ function StreakBanner({ streak }) {
       <span className="driver-perf-streak__fire" aria-hidden="true">🔥</span>
       <div>
         <strong>{streak} ride streak!</strong>
-        <span>Keep the momentum going</span>
+        <span>{tr("ui.keep_the_momentum_going", "Keep the momentum going")}</span>
       </div>
     </div>
   );
@@ -91,7 +92,7 @@ export default function DriverPerformanceStrip({
   const cxlColor  = cancellation <= 5  ? "#047857" : cancellation <= 15 ? "#b45309" : "#b91c1c";
 
   return (
-    <section className="driver-perf-strip" aria-label="Driver performance">
+    <section className="driver-perf-strip" aria-label={tr("ui.driver_performance", "Driver performance")}>
       {/* Cancellation / under-review warning */}
       {cancellationWarn && (
         <div className={`driver-perf-strip__warning${underReview ? " driver-perf-strip__warning--review" : ""}`}>
@@ -101,14 +102,14 @@ export default function DriverPerformanceStrip({
 
       {/* Header */}
       <div className="driver-perf-strip__header">
-        <strong>Your performance</strong>
+        <strong>{tr("ui.your_performance", "Your performance")}</strong>
         <button type="button" className="driver-perf-strip__link" onClick={onOpenEarnings}>
           {formatMoney(todayEarnings)} today ›
         </button>
       </div>
 
       {driverScoreLabel && (
-        <div className="driver-perf-strip__score-badge" aria-label="Driver score">
+        <div className="driver-perf-strip__score-badge" aria-label={tr("driverHome.driverScore", "Driver score")}>
           ⭐ {driverScore}/100 · {driverScoreLabel}
         </div>
       )}
@@ -117,18 +118,18 @@ export default function DriverPerformanceStrip({
       <div className="driver-perf-strip__hero">
         <div className="driver-perf-strip__hero-stat">
           <strong>{ridesTotal}</strong>
-          <span>Trips today</span>
+          <span>{tr("ui.trips_today", "Trips today")}</span>
         </div>
         {perHour != null && (
           <div className="driver-perf-strip__hero-stat">
             <strong>{perHour} <small>{MARKET.currency}/h</small></strong>
-            <span>Per hour</span>
+            <span>{tr("ui.per_hour", "Per hour")}</span>
           </div>
         )}
         {rating > 0 && (
           <div className="driver-perf-strip__hero-stat">
             <strong>⭐ {rating.toFixed(1)}</strong>
-            <span>Rating</span>
+            <span>{tr("driverHome.rating", "Rating")}</span>
           </div>
         )}
       </div>
@@ -138,27 +139,27 @@ export default function DriverPerformanceStrip({
       {/* Ring stats grid */}
       <div className="driver-perf-strip__grid">
         <RingChip
-          label="Acceptance"
+          label={tr("driverHome.acceptance", "Acceptance")}
           value={`${Math.round(acceptance)}%`}
           percent={acceptance}
           color={accColor}
           sub={acceptance >= 80 ? "Great" : "Improve"}
         />
         <RingChip
-          label="Completion"
+          label={tr("driverHome.completion", "Completion")}
           value={`${Math.round(completion)}%`}
           percent={completion}
           color={compColor}
         />
         <RingChip
-          label="Cancels"
+          label={tr("ui.cancels", "Cancels")}
           value={`${Math.round(cancellation)}%`}
           percent={100 - cancellation}
           color={cxlColor}
         />
         {noShowRate > 0 ? (
           <RingChip
-            label="No-shows"
+            label={tr("ui.no_shows", "No-shows")}
             value={`${Math.round(noShowRate)}%`}
             percent={100 - noShowRate}
             color={noShowRate <= 5 ? "#047857" : "#b45309"}
@@ -166,7 +167,7 @@ export default function DriverPerformanceStrip({
           />
         ) : (
           <PlainChip
-            label="No-shows"
+            label={tr("ui.no_shows", "No-shows")}
             value={noShowCount > 0 ? `${noShowCount}` : "0"}
             icon="✓"
             color="#047857"

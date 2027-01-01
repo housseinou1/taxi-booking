@@ -14,6 +14,7 @@ import {
   REPORT_TYPES,
 } from "./financeOpsApi";
 import "./FinanceOperationsCenter.css";
+import { tr } from "../../i18nText";
 
 /**
  * Finance Operations Center (/admin/finance-ops).
@@ -195,7 +196,7 @@ export default function FinanceOperationsCenter() {
       });
       setData(payload);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load finance operations");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_finance_operations", "Failed to load finance operations"));
     } finally {
       setLoading(false);
     }
@@ -233,7 +234,7 @@ export default function FinanceOperationsCenter() {
       await load();
     } catch (err) {
       setError(
-        err?.response?.data?.error || err?.response?.data?.detail || err?.message || "Action failed"
+        err?.response?.data?.error || err?.response?.data?.detail || err?.message || tr("ui.action_failed", "Action failed")
       );
     } finally {
       setActionLoading(null);

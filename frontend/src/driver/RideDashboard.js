@@ -8,6 +8,7 @@ import { API_URL } from "../apiConfig";
 import RideStatusButtons from "../RideStatusButtons";
 import { formatMoney } from "../marketConfig";
 import MultiStopProgress, { getNavigationDestination } from "./components/MultiStopProgress";
+import { tr } from "../i18nText";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const getRidePoint = (ride, target) => {
@@ -129,7 +130,7 @@ const escapeReceiptText = (value) =>
 
 const buildDriverReceiptText = (ride) => {
   const riderName = ride.rider_name || "Rider";
-  const riderPhone = ride.private_call_number || ride.rider_phone || "Not available";
+  const riderPhone = ride.private_call_number || ride.rider_phone || tr("ui.not_available", "Not available");
   const pickup = getAddress(ride, "pickup");
   const destination = getAddress(ride, "destination");
   const fare = Number(ride.fare || 0);
@@ -153,7 +154,7 @@ const buildDriverReceiptText = (ride) => {
 
 const buildDriverReceiptHtml = (ride) => {
   const riderName = ride.rider_name || "Rider";
-  const riderPhone = ride.private_call_number || ride.rider_phone || "Not available";
+  const riderPhone = ride.private_call_number || ride.rider_phone || tr("ui.not_available", "Not available");
   const pickup = getAddress(ride, "pickup");
   const destination = getAddress(ride, "destination");
   const fare = Number(ride.fare || 0);
@@ -186,22 +187,22 @@ const buildDriverReceiptHtml = (ride) => {
       <div class="head">
         <div>
           <div class="brand">YALA</div>
-          <strong>Driver receipt</strong>
+          <strong>${tr("ui.driver_receipt", "Driver receipt")}</strong>
         </div>
         <div class="meta">
           <div>#${escapeReceiptText(ride.id)}</div>
           <div>${escapeReceiptText(paidAt)}</div>
         </div>
       </div>
-      <div class="row"><span>Rider</span><strong>${escapeReceiptText(riderName)}</strong></div>
-      <div class="row"><span>Phone</span><strong>${escapeReceiptText(riderPhone)}</strong></div>
-      <div class="row"><span>Pickup</span><strong>${escapeReceiptText(pickup)}</strong></div>
-      <div class="row"><span>Destination</span><strong>${escapeReceiptText(destination)}</strong></div>
-      <div class="row"><span>Fare</span><strong>${escapeReceiptText(formatMoney(fare))}</strong></div>
+      <div class="row"><span>${tr("common.rider", "Rider")}</span><strong>${escapeReceiptText(riderName)}</strong></div>
+      <div class="row"><span>${tr("supportCenter.phone", "Phone")}</span><strong>${escapeReceiptText(riderPhone)}</strong></div>
+      <div class="row"><span>${tr("riderHistory.pickup", "Pickup")}</span><strong>${escapeReceiptText(pickup)}</strong></div>
+      <div class="row"><span>${tr("riderHistory.destination", "Destination")}</span><strong>${escapeReceiptText(destination)}</strong></div>
+      <div class="row"><span>${tr("riderHistory.fare", "Fare")}</span><strong>${escapeReceiptText(formatMoney(fare))}</strong></div>
       <div class="row"><span>Tip</span><strong>${escapeReceiptText(formatMoney(tip))}</strong></div>
-      <div class="row"><span>Payment</span><strong>${escapeReceiptText(paymentStatus.replace(/_/g, " "))}</strong></div>
-      <div class="total"><span>Total</span><strong>${escapeReceiptText(formatMoney(total))}</strong></div>
-      <p class="note">Shared by Yala Driver App</p>
+      <div class="row"><span>${tr("dashboard.payment", "Payment")}</span><strong>${escapeReceiptText(paymentStatus.replace(/_/g, " "))}</strong></div>
+      <div class="total"><span>${tr("riderPayments.total", "Total")}</span><strong>${escapeReceiptText(formatMoney(total))}</strong></div>
+      <p class="note">${tr("ui.shared_by_yala_driver_app", "Shared by Yala Driver App")}</p>
     </main>
   </body>
 </html>`;
@@ -264,9 +265,9 @@ function RideDashboard({ rides = [], availableRides = [], isOnline, fetchRides }
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("access")}` },
       });
       const data = await res.json();
-      if (!res.ok) { alert(data.error || "Could not confirm"); return; }
+      if (!res.ok) { alert(data.error || tr("ui.could_not_confirm", "Could not confirm")); return; }
       refresh();
-    } catch (e) { alert("Server error"); }
+    } catch (e) { alert(tr("ui.server_error", "Server error")); }
   };
 
   const shareReceiptToRider = async (ride) => {
@@ -322,7 +323,7 @@ function RideDashboard({ rides = [], availableRides = [], isOnline, fetchRides }
   return (
     <div style={S.root}>
       {/* ── Incoming Requests ── */}
-      <Section icon="📍" title="Ride Requests" count={isOnline ? availableRides.length : 0}>
+      <Section icon="📍" title={tr("ui.ride_requests", "Ride Requests")} count={isOnline ? availableRides.length : 0}>
         {!isOnline ? <Empty text="Go online to receive requests" /> :
          availableRides.length === 0 ? <Empty text="No requests right now" /> :
          availableRides.map((ride) => (
@@ -337,7 +338,7 @@ function RideDashboard({ rides = [], availableRides = [], isOnline, fetchRides }
       </Section>
 
       {/* ── Active Trips ── */}
-      <Section icon="🚗" title="Active Trip" count={activeRides.length}>
+      <Section icon="🚗" title={tr("ui.active_trip", "Active Trip")} count={activeRides.length}>
         {activeRides.length === 0 ? <Empty text="No active trip" /> :
          activeRides.map((ride) => (
           <Card key={ride.id} ride={ride} tag={formatStatus(ride.status)} tagColor="#f59e0b">
@@ -360,9 +361,7 @@ function RideDashboard({ rides = [], availableRides = [], isOnline, fetchRides }
             <div style={S.footer}>
               <RideStatusButtons ride={ride} onStatusChange={refresh} />
               {canCancelBeforeStart(ride) && (
-                <button onClick={() => { setCancelTarget(ride); setCancelNotice(null); }} style={S.cancelBtn}>
-                  Cancel trip
-                </button>
+                <button onClick={() => { setCancelTarget(ride); setCancelNotice(null); }} style={S.cancelBtn}>{tr("ui.cancel_trip", "Cancel trip")}</button>
               )}
             </div>
           </Card>
@@ -371,22 +370,18 @@ function RideDashboard({ rides = [], availableRides = [], isOnline, fetchRides }
 
       {/* ── Completed needing action ── */}
       {completedNeedAction.length > 0 && (
-        <Section icon="✅" title="Needs Action" count={completedNeedAction.length}>
+        <Section icon="✅" title={tr("ui.needs_action", "Needs Action")} count={completedNeedAction.length}>
           {completedNeedAction.map((ride) => (
             <Card key={ride.id} ride={ride} tag="Done" tagColor="#3b82f6">
               <RiderRow ride={ride} />
               <Route ride={ride} />
               <Facts ride={ride} showEarnings />
               <div style={S.receiptActions}>
-                <button onClick={() => printDriverReceipt(ride)} style={S.receiptPrintBtn}>
-                  Print receipt
-                </button>
-                <button onClick={() => shareReceiptToRider(ride)} style={S.receiptShareBtn}>
-                  Share with rider
-                </button>
+                <button onClick={() => printDriverReceipt(ride)} style={S.receiptPrintBtn}>{tr("riderPayments.printReceipt", "Print receipt")}</button>
+                <button onClick={() => shareReceiptToRider(ride)} style={S.receiptShareBtn}>{tr("ui.share_with_rider", "Share with rider")}</button>
               </div>
               {ride.payment_status === "pending_verification" && (
-                <button onClick={() => confirmPayment(ride.id)} style={S.confirmBtn}>Confirm payment received</button>
+                <button onClick={() => confirmPayment(ride.id)} style={S.confirmBtn}>{tr("ui.confirm_payment_received", "Confirm payment received")}</button>
               )}
               <RiderRating ride={ride} onRated={refresh} />
             </Card>
@@ -396,7 +391,7 @@ function RideDashboard({ rides = [], availableRides = [], isOnline, fetchRides }
 
       {/* ── Cancelled ── */}
       {cancelledRides.length > 0 && (
-        <Section icon="❌" title="Cancelled" count={cancelledRides.length}>
+        <Section icon="❌" title={tr("riderDashboard.status.cancelled", "Cancelled")} count={cancelledRides.length}>
           {cancelledRides.slice(0, 3).map((ride) => (
             <Card key={ride.id} ride={ride} tag="Cancelled" tagColor="#ef4444">
               <Route ride={ride} />
@@ -413,21 +408,21 @@ function RideDashboard({ rides = [], availableRides = [], isOnline, fetchRides }
         return (
         <div style={S.backdrop}>
           <div style={S.modal}>
-            <h3 style={S.modalTitle}>Cancel this trip?</h3>
+            <h3 style={S.modalTitle}>{tr("ui.cancel_this_trip", "Cancel this trip?")}</h3>
             {cancelTarget.status === "driver_arrived" && (
               <p style={{ fontSize: 12, color: "#94a3b8", margin: "0 0 10px" }}>
                 If the rider hasn't shown up, select a no-show reason — your fee and score will be protected.
               </p>
             )}
             <select value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} style={S.select}>
-              <option value="">Select reason</option>
-              <option value="Rider not responding">Rider not responding (no-show)</option>
-              <option value="Rider no-show">Rider no-show</option>
-              <option value="Rider not at pickup">Rider not at pickup location</option>
-              <option value="Unsafe pickup">Unsafe pickup</option>
-              <option value="Vehicle issue">Vehicle issue</option>
-              <option value="Wrong location">Wrong location</option>
-              <option value="Other">Other</option>
+              <option value="">{tr("ui.select_reason", "Select reason")}</option>
+              <option value="Rider not responding">{tr("ui.rider_not_responding_no_show", "Rider not responding (no-show)")}</option>
+              <option value="Rider no-show">{tr("riderDashboard.driverCancel.reasonNoShow", "Rider no-show")}</option>
+              <option value="Rider not at pickup">{tr("ui.rider_not_at_pickup_location", "Rider not at pickup location")}</option>
+              <option value="Unsafe pickup">{tr("ui.unsafe_pickup", "Unsafe pickup")}</option>
+              <option value="Vehicle issue">{tr("ui.vehicle_issue", "Vehicle issue")}</option>
+              <option value="Wrong location">{tr("ui.wrong_location", "Wrong location")}</option>
+              <option value="Other">{tr("riderDashboard.cancel.other", "Other")}</option>
             </select>
             {isNoShow && (
               <p style={{ fontSize: 12, color: "#34d399", margin: "4px 0 8px", fontWeight: 700 }}>
@@ -436,7 +431,7 @@ function RideDashboard({ rides = [], availableRides = [], isOnline, fetchRides }
             )}
             {cancelNotice && <p style={{ ...S.notice, color: cancelNotice.type === "error" ? "#ef4444" : "#f59e0b" }}>{cancelNotice.text}</p>}
             <div style={S.modalActions}>
-              <button onClick={() => setCancelTarget(null)} style={S.ghostBtn}>Keep trip</button>
+              <button onClick={() => setCancelTarget(null)} style={S.ghostBtn}>{tr("ui.keep_trip", "Keep trip")}</button>
               <button onClick={submitCancel} disabled={cancelSaving} style={S.dangerBtn}>
                 {cancelSaving ? "Cancelling..." : "Cancel trip"}
               </button>
@@ -485,7 +480,7 @@ function Card({ ride, tag, tagColor, children }) {
     <article style={S.card}>
       <div style={S.cardHead}>
         <div>
-          <span style={S.rideId}>Ride request</span>
+          <span style={S.rideId}>{tr("ui.ride_request", "Ride request")}</span>
           <span style={S.fare}>{formatMoney(ride.fare)}</span>
         </div>
         <span style={{ ...S.tag, background: tagColor + "18", color: tagColor }}>{tag}</span>
@@ -509,7 +504,7 @@ function RiderRow({ ride }) {
         <div style={S.riderName}>{name}</div>
         {phone && <div style={S.riderPhone}>{phone}</div>}
       </div>
-      {phone && <a href={`tel:${phone}`} style={S.callBtn}>Call</a>}
+      {phone && <a href={`tel:${phone}`} style={S.callBtn}>{tr("ui.call", "Call")}</a>}
     </div>
   );
 }
@@ -564,8 +559,8 @@ function NavLinks({ ride, target }) {
   if (!urls) return null;
   return (
     <div style={S.navBox}>
-      <a href={urls.google} target="_blank" rel="noreferrer" style={S.navBtn}>Google Maps</a>
-      <a href={urls.waze} target="_blank" rel="noreferrer" style={{ ...S.navBtn, background: "#0891b2", borderColor: "#0891b2" }}>Waze</a>
+      <a href={urls.google} target="_blank" rel="noreferrer" style={S.navBtn}>{tr("ui.google_maps", "Google Maps")}</a>
+      <a href={urls.waze} target="_blank" rel="noreferrer" style={{ ...S.navBtn, background: "#0891b2", borderColor: "#0891b2" }}>{tr("ui.waze", "Waze")}</a>
     </div>
   );
 }
@@ -600,7 +595,7 @@ function RiderRating({ ride, onRated }) {
           <button key={s} onClick={() => setRating(s)} style={{ ...S.star, color: rating >= s ? "#f59e0b" : "#404040" }}>★</button>
         ))}
       </div>
-      <textarea value={review} onChange={(e) => setReview(e.target.value)} placeholder="Note (optional)" style={S.textarea} />
+      <textarea value={review} onChange={(e) => setReview(e.target.value)} placeholder={tr("ui.note_optional", "Note (optional)")} style={S.textarea} />
       <button onClick={submit} disabled={saving || !rating} style={{ ...S.confirmBtn, opacity: rating ? 1 : 0.5 }}>
         {saving ? "Saving..." : "Rate rider"}
       </button>

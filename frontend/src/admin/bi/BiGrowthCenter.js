@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { formatMoneyOrDash } from "../components/library/utils/formatters";
 import { exportBiGrowthReport, fetchBiGrowthCenter } from "./biGrowthApi";
 import "./BiGrowthCenter.css";
+import { tr } from "../../i18nText";
 
 const REFRESH_MS = 30000;
 const PERIODS = ["daily", "weekly", "monthly", "quarterly", "annual"];
@@ -100,7 +101,7 @@ export default function BiGrowthCenter() {
       setData(payload);
       setLastRefresh(new Date());
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load BI Growth Center");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_bi_growth_center", "Failed to load BI Growth Center"));
     } finally {
       setLoading(false);
     }
@@ -122,7 +123,7 @@ export default function BiGrowthCenter() {
       const ext = fmt === "excel" ? "xlsx" : fmt;
       downloadBlob(response, `yala-bi-${reportType}-${period}.${ext}`);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Export failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.export_failed", "Export failed"));
     }
   };
 

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import SignaturePad, { dataUrlToBlob } from "./SignaturePad";
 import { COURIER_LEGAL_DECLARATION, DRIVER_LEGAL_DECLARATION, LEGAL_VERSION, MERCHANT_LEGAL_DECLARATION } from "../legalVersions";
 import "../legal-compliance.css";
+import { tr } from "../../i18nText";
 
 function scrollReachedBottom(element, threshold = 24) {
   if (!element) return false;
@@ -74,7 +75,7 @@ export default function ElectronicSignatureScreen({
       formData.append("signature_image", dataUrlToBlob(signatureDataUrl), "signature.png");
       await onSubmit(formData);
     } catch (err) {
-      setError(err.message || "Could not submit signature.");
+      setError(err.message || tr("ui.could_not_submit_signature", "Could not submit signature."));
     } finally {
       setBusy(false);
     }

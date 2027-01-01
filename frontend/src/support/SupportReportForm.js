@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { submitBetaFeedback } from "../services/betaFeedbackApi";
 import "./support-mobile.css";
+import { tr } from "../i18nText";
 
 export default function SupportReportForm({
   appType = "rider",
@@ -54,7 +55,7 @@ export default function SupportReportForm({
       setMessage("");
       setScreenshot(null);
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not submit report. Try again.");
+      setError(err?.response?.data?.detail || tr("ui.could_not_submit_report_try_again", "Could not submit report. Try again."));
     } finally {
       setSubmitting(false);
     }
@@ -71,7 +72,7 @@ export default function SupportReportForm({
       {showSubject ? (
         <label className="support-report-form__field">
           Subject
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={categoryLabel || "Brief summary"} />
+          <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={categoryLabel || tr("ui.brief_summary", "Brief summary")} />
         </label>
       ) : null}
 

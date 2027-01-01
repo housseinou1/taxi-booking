@@ -23,6 +23,7 @@ import {
   updateContactMessage,
 } from "./supportCenterApi";
 import "../finance/FinanceDashboard.css";
+import { tr } from "../../i18nText";
 
 /**
  * Website contact-form inbox, mounted at /admin/contact-messages.
@@ -68,7 +69,7 @@ export default function ContactMessagesPage() {
       setCounts(data.counts || {});
       setTotal(data.total ?? (data.messages || []).length);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load contact messages");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_contact_messages", "Failed to load contact messages"));
     } finally {
       setLoading(false);
     }

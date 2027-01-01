@@ -2,6 +2,7 @@ import React from "react";
 
 import { formatEarningsMRU } from "./earningsNormalize";
 import { averageTripValue, revenuePerHour } from "./earningsNormalize";
+import { tr } from "../../i18nText";
 
 export default function DriverEarningsTodayPanel({ hub, formatAmount = formatEarningsMRU }) {
   if (!hub) return null;
@@ -17,35 +18,35 @@ export default function DriverEarningsTodayPanel({ hub, formatAmount = formatEar
     : null;
 
   return (
-    <section className="earnings-hub__section" aria-label="Today's earnings overview">
-      <h3 className="earnings-hub__section-title">Today at a glance</h3>
+    <section className="earnings-hub__section" aria-label={tr("ui.today_s_earnings_overview", "Today's earnings overview")}>
+      <h3 className="earnings-hub__section-title">{tr("ui.today_at_a_glance", "Today at a glance")}</h3>
       <div className="earnings-hub__grid">
         <div className="earnings-hub__stat">
           <strong>{formatAmount(today.totalEarnings)}</strong>
-          <span>Total earnings</span>
+          <span>{tr("ui.total_earnings", "Total earnings")}</span>
         </div>
         <div className="earnings-hub__stat">
           <strong>{tripCount}</strong>
-          <span>Completed trips</span>
+          <span>{tr("ui.completed_trips", "Completed trips")}</span>
         </div>
         <div className="earnings-hub__stat">
           <strong>{formatAmount(avgTrip)}</strong>
-          <span>Avg trip value</span>
+          <span>{tr("ui.avg_trip_value", "Avg trip value")}</span>
         </div>
         <div className="earnings-hub__stat">
           <strong>{hours} h</strong>
-          <span>Online hours</span>
+          <span>{tr("ui.online_hours", "Online hours")}</span>
         </div>
         {drivingHours ? (
           <div className="earnings-hub__stat">
             <strong>{drivingHours} h</strong>
-            <span>Trip driving time</span>
+            <span>{tr("ui.trip_driving_time", "Trip driving time")}</span>
           </div>
         ) : null}
         {perHour != null ? (
           <div className="earnings-hub__stat">
             <strong>{formatAmount(perHour)}</strong>
-            <span>Revenue / hour</span>
+            <span>{tr("ui.revenue_hour", "Revenue / hour")}</span>
           </div>
         ) : null}
       </div>

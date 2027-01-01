@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import QRCode from "react-qr-code";
 
 import { sanitizeLetterHtml } from "./letterHtml";
+import { tr } from "../../i18nText";
 
 const META_LABELS = {
   en: { reference: "Reference:", date: "Date:", place: "Place:", to: "To:", subject: "Subject:", attachments: "Attachments:", signatureReserved: "Official signature will be applied automatically upon authorized issuance", signatureApplied: "Authorized signature applied", stampReserved: "Official company stamp will be applied automatically upon approval", stampApplied: "Official company stamp applied", invalidated: "CANCELLED — INVALID DOCUMENT", preliminary: "DRAFT — NOT ISSUED", footerAddress: "Address:", footerPhone: "Telephone:", footerEmail: "Email:", footerWebsite: "Website:", verification: "Document authenticity verification",
@@ -109,8 +110,8 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
               <strong className="notranslate" translate="no">
                 {identity?.signatory_name || (lang === "ar" ? "حسينو ساغو" : "Housseinou Sakho")}
               </strong>
-              <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_role || "Founder and Chief Executive Officer"}</div>
-              <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_profession || "Computer Engineer and Full Stack Developer"}</div>
+              <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_role || tr("ui.founder_and_chief_executive_officer", "Founder and Chief Executive Officer")}</div>
+              <div className={document?.language !== "ar" ? "corr-preview__titleline" : ""}>{identity?.signatory_profession || tr("ui.computer_engineer_and_full_stack_developer", "Computer Engineer and Full Stack Developer")}</div>
             </div>
             <div className="corr-preview__stamps">
               {document?.stamp_applied && !invalidated && stampUrl ? (
@@ -147,7 +148,7 @@ export default function LetterPreview({ identity, document, stampUrl, signatureU
         <div>
           {labels.footerAddress}{" "}
           <span className="notranslate" translate="no">
-            {identity?.address?.fr || "Lots 301 — EXT P5 — Sebkha — Nouakchott"}
+            {identity?.address?.fr || tr("ui.lots_301_ext_p5_sebkha_nouakchott", "Lots 301 — EXT P5 — Sebkha — Nouakchott")}
           </span>
         </div>
         <div>

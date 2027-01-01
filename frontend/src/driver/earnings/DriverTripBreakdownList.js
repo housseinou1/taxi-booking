@@ -3,6 +3,7 @@ import React, { useCallback, useState } from "react";
 import { formatMoney } from "../../marketConfig";
 import { fetchRideDetail } from "./driverEarningsHub";
 import { tripDrivingMinutes, toAmount } from "./earningsNormalize";
+import { tr } from "../../i18nText";
 import {
   printDriverReceipt,
   shareDriverReceipt,
@@ -65,12 +66,12 @@ export default function DriverTripBreakdownList({ trips = [], onLoadMore, hasMor
   }, [detailById, expandedId]);
 
   if (!trips.length && !loading) {
-    return <div className="earnings-hub__empty">No completed trips yet.</div>;
+    return <div className="earnings-hub__empty">{tr("ui.no_completed_trips_yet", "No completed trips yet.")}</div>;
   }
 
   return (
-    <section className="earnings-hub__section" aria-label="Trip breakdown">
-      <h3 className="earnings-hub__section-title">Recent trips</h3>
+    <section className="earnings-hub__section" aria-label={tr("ui.trip_breakdown", "Trip breakdown")}>
+      <h3 className="earnings-hub__section-title">{tr("driverHome.recentTrips", "Recent trips")}</h3>
       {trips.map((trip) => {
         const expanded = expandedId === trip.id;
         const detail = detailById[trip.id] || trip;
@@ -86,7 +87,7 @@ export default function DriverTripBreakdownList({ trips = [], onLoadMore, hasMor
             </div>
             {expanded ? (
               detailLoadingId === trip.id ? (
-                <div className="earnings-hub__empty">Loading trip details...</div>
+                <div className="earnings-hub__empty">{tr("ui.loading_trip_details", "Loading trip details...")}</div>
               ) : (
                 <TripDetailRows ride={detail} />
               )
@@ -97,12 +98,8 @@ export default function DriverTripBreakdownList({ trips = [], onLoadMore, hasMor
               </button>
               {expanded ? (
                 <>
-                  <button type="button" onClick={() => printDriverReceipt(detail)}>
-                    Print receipt
-                  </button>
-                  <button type="button" onClick={() => shareDriverReceipt(detail)}>
-                    Share receipt
-                  </button>
+                  <button type="button" onClick={() => printDriverReceipt(detail)}>{tr("riderPayments.printReceipt", "Print receipt")}</button>
+                  <button type="button" onClick={() => shareDriverReceipt(detail)}>{tr("ui.share_receipt", "Share receipt")}</button>
                 </>
               ) : null}
             </div>

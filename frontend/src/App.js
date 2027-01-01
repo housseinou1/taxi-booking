@@ -189,6 +189,7 @@ import {
 import { getSplashBackgroundColor, hideNativeSplash } from './native/splash';
 import { STARTUP_GATE_TIMEOUT_MS, createStartupGate } from './auth/startupGate';
 import AppUpdatePrompt from './components/AppUpdatePrompt';
+import { tr } from "./i18nText";
 import {
   checkForAppUpdate,
   isUpdateSuppressed,
@@ -415,6 +416,9 @@ function App() {
   const [appUpdateBusy, setAppUpdateBusy] = useState(false);
   const [appUpdateDownloaded, setAppUpdateDownloaded] = useState(false);
   const [, forceUpdate] = useState(0);
+  // Subscribing the root component to i18next re-renders the entire tree on
+  // every language change, so all screens switch language immediately.
+  useTranslation();
 
   // Listen for pushState-based navigation (SPA tab switches)
   useEffect(() => {
@@ -1705,8 +1709,8 @@ function App() {
         pathname={isVerification ? "/admin/driver-verification" : "/admin/driver-documents"}
         title={
           isVerification
-            ? i18n.t("driverDocuments.verificationTitle")
-            : i18n.t("driverDocuments.title")
+            ? tr("driverDocuments.verificationTitle")
+            : tr("driverDocuments.title")
         }
       >
         <DriverDocumentsPage mode={isVerification ? "verification" : "documents"} />
@@ -4234,7 +4238,7 @@ function SettingsPage({ logout }) {
     {
       title: "Profile",
       text: "Name, phone, photo, identity, and account details.",
-      value: user?.email || user?.phone || "Manage account",
+      value: user?.email || user?.phone || tr("ui.manage_account", "Manage account"),
       action: () => (window.location.href = "/rider-dashboard"),
     },
     {
@@ -4281,7 +4285,7 @@ function SettingsPage({ logout }) {
           <img src={getBrandLogoSrc()} alt={`${MARKET.brandName} account`} />
           <div>
             <strong>{user?.first_name || user?.name || MARKET.brandName}</strong>
-            <span>{user?.email || "Mobility account"}</span>
+            <span>{user?.email || tr("settings.mobilityAccount", "Mobility account")}</span>
           </div>
         </div>
       </section>

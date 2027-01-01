@@ -1,11 +1,12 @@
 import React from "react";
+import { tr } from "../../../i18nText";
 
 export function AdminForbiddenPage({ onGoHome, routeDenial, permissions }) {
   const requestedRoute = routeDenial?.requestedRoute || window.location.pathname;
   const requiredPermission =
     routeDenial?.requiredModuleLabel ||
     routeDenial?.requiredPermission ||
-    "This module";
+    tr("ui.this_module", "This module");
 
   return (
     <div className="admin-error-page admin-error-page--403">
@@ -50,7 +51,7 @@ export function AdminServerErrorPage({ message, onRetry }) {
   return (
     <div className="admin-error-page admin-error-page--500">
       <h1>Something went wrong</h1>
-      <p>{message || "An unexpected error occurred loading this page."}</p>
+      <p>{message || tr("ui.an_unexpected_error_occurred_loading_this_page", "An unexpected error occurred loading this page.")}</p>
       <button type="button" className="admin-shell__btn" onClick={onRetry}>
         Retry
       </button>

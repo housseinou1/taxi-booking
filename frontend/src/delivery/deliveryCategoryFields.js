@@ -1,6 +1,7 @@
 /** Category-specific form field definitions for the customer request flow. */
 
 import { emptyInstructions } from "./deliveryInstructionUtils";
+import { tr } from "../i18nText";
 
 const PACKAGE_SIZES = [
   { key: "document", label: "Document" },
@@ -85,10 +86,10 @@ export function validateCategoryForm(categoryKey, form) {
     }
   }
 
-  if (!form.pickup?.trim()) return "Pickup location is required.";
-  if (!form.destination?.trim()) return "Drop-off location is required.";
-  if (!form.recipient_name?.trim()) return "Recipient name is required.";
-  if (!form.recipient_phone?.trim()) return "Recipient phone is required.";
+  if (!form.pickup?.trim()) return tr("ui.pickup_location_is_required", "Pickup location is required.");
+  if (!form.destination?.trim()) return tr("ui.drop_off_location_is_required", "Drop-off location is required.");
+  if (!form.recipient_name?.trim()) return tr("ui.recipient_name_is_required", "Recipient name is required.");
+  if (!form.recipient_phone?.trim()) return tr("ui.recipient_phone_is_required", "Recipient phone is required.");
 
   return "";
 }

@@ -12,6 +12,7 @@ import {
   reviewFraudFlag,
 } from "./securityApi";
 import { fetchComplianceLogs, fetchSignedAgreements } from "../legal/legalApi";
+import { tr } from "../i18nText";
 
 const MERCHANT_DOC_LABELS = {
   business_license: "Business License",
@@ -47,7 +48,7 @@ function statusClassName(status) {
   return "";
 }
 
-function CourierRejectForm({ onSubmit, onCancel, label = "Rejection reason" }) {
+function CourierRejectForm({ onSubmit, onCancel, label = tr("driverDocuments.review.rejectionReason", "Rejection reason") }) {
   const [reason, setReason] = useState("");
   return (
     <form
@@ -63,22 +64,20 @@ function CourierRejectForm({ onSubmit, onCancel, label = "Rejection reason" }) {
           value={reason}
           onChange={(event) => setReason(event.target.value)}
           rows={3}
-          placeholder="Explain what needs to be fixed (min 5 characters)"
+          placeholder={tr("ui.explain_what_needs_to_be_fixed_min_5_characters", "Explain what needs to be fixed (min 5 characters)")}
           required
           minLength={5}
         />
       </label>
       <div className="delivery-admin__actions">
-        <button type="submit">Confirm</button>
-        <button type="button" className="is-secondary" onClick={onCancel}>
-          Cancel
-        </button>
+        <button type="submit">{tr("correspondence.confirmDecision", "Confirm")}</button>
+        <button type="button" className="is-secondary" onClick={onCancel}>{tr("driverMenu.cancel", "Cancel")}</button>
       </div>
     </form>
   );
 }
 
-function LegalRiderTermsBlock({ rider, label = "Ride terms acceptance" }) {
+function LegalRiderTermsBlock({ rider, label = tr("ui.ride_terms_acceptance", "Ride terms acceptance") }) {
   if (!rider) return null;
   const signedAtRaw = rider.last_acceptance_at || rider.ride_terms_accepted_at;
   const signedAt = signedAtRaw ? new Date(signedAtRaw).toLocaleString() : "—";
@@ -90,7 +89,7 @@ function LegalRiderTermsBlock({ rider, label = "Ride terms acceptance" }) {
     <div className="delivery-admin__doc-section">
       <strong>{label}</strong>
       {!rider.ride_terms_accepted || !rider.privacy_accepted ? (
-        <p className="delivery-admin__danger-text">Terms or privacy not accepted.</p>
+        <p className="delivery-admin__danger-text">{tr("ui.terms_or_privacy_not_accepted", "Terms or privacy not accepted.")}</p>
       ) : null}
       {rider.requires_resign || (rider.terms_version && !rider.compliance_current) ? (
         <p className="delivery-admin__danger-text">
@@ -110,7 +109,7 @@ function LegalRiderTermsBlock({ rider, label = "Ride terms acceptance" }) {
   );
 }
 
-function LegalSignatureBlock({ signature, label = "Electronic signature" }) {
+function LegalSignatureBlock({ signature, label = tr("ui.electronic_signature", "Electronic signature") }) {
   if (!signature) return null;
   const signedAt = signature.terms_accepted_at
     ? new Date(signature.terms_accepted_at).toLocaleString()
@@ -130,12 +129,12 @@ function LegalSignatureBlock({ signature, label = "Electronic signature" }) {
       {signature.signature_image_url ? (
         <img
           src={signature.signature_image_url}
-          alt="Signature"
+          alt={tr("ui.signature", "Signature")}
           className="delivery-admin__doc-thumb"
           style={{ maxHeight: 80, objectFit: "contain", background: "#fff" }}
         />
       ) : (
-        <p className="delivery-admin__muted">No signature on file.</p>
+        <p className="delivery-admin__muted">{tr("ui.no_signature_on_file", "No signature on file.")}</p>
       )}
       <p>Signed name: {signature.signed_full_name || "—"}</p>
       <p>Signed at: {signedAt}</p>
@@ -154,7 +153,7 @@ function resolveInitialTab(defaultTab) {
   return defaultTab;
 }
 
-export default function SecurityAdminPanel({ defaultTab = "couriers", title = "Security & Verification" }) {
+export default function SecurityAdminPanel({ defaultTab = "couriers", title = tr("ui.security_verification", "Security & Verification") }) {
   const [tab, setTab] = useState(() => resolveInitialTab(defaultTab));
   const [courierQueue, setCourierQueue] = useState("review");
   const [couriers, setCouriers] = useState([]);
@@ -283,7 +282,7 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
     }
   };
 
-  if (loading) return <p>Loading security dashboard...</p>;
+  if (loading) return <p>{tr("ui.loading_security_dashboard", "Loading security dashboard...")}</p>;
 
   return (
     <div className="delivery-admin__panel">
@@ -320,7 +319,7 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
 
           <div className="delivery-admin__list">
             {couriers.length === 0 ? (
-              <p>No couriers in this queue.</p>
+              <p>{tr("ui.no_couriers_in_this_queue", "No couriers in this queue.")}</p>
             ) : null}
             {couriers.map((item) => {
               const courierStatus = item.courier_status || item.status;
@@ -340,7 +339,7 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
                     </span>
                   </div>
                   <p>
-                    {item.email} · {item.phone || "No phone"} · {item.vehicle_type}
+                    {item.email} · {item.phone || tr("ui.no_phone", "No phone")} · {item.vehicle_type}
                   </p>
                   <p>Phone verified: {item.phone_verified ? "Yes" : "No"}</p>
                   {item.rejection_reason ? (
@@ -351,7 +350,7 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
                   ) : null}
                   {item.expired_document_alerts?.length ? (
                     <div className="delivery-admin__alert-box">
-                      <strong>Expired documents</strong>
+                      <strong>{tr("ui.expired_documents", "Expired documents")}</strong>
                       <ul>
                         {item.expired_document_alerts.map((alert) => (
                           <li key={`${item.driver_id}-${alert.document_type}`}>
@@ -366,9 +365,9 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
                   <LegalSignatureBlock signature={item.legal_signature} />
 
                   <div className="delivery-admin__doc-section">
-                    <strong>Documents</strong>
+                    <strong>{tr("driverHome.documents", "Documents")}</strong>
                     {visibleDocuments.length === 0 ? (
-                      <p>No documents uploaded yet.</p>
+                      <p>{tr("ui.no_documents_uploaded_yet", "No documents uploaded yet.")}</p>
                     ) : (
                       visibleDocuments.map((doc) => {
                         const displayStatus = doc.display_status || doc.status || "uploaded";
@@ -402,28 +401,22 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
                                 <small className="delivery-admin__danger-text">Reason: {doc.rejection_reason}</small>
                               ) : null}
                               {doc.file_url ? (
-                                <a href={doc.file_url} target="_blank" rel="noreferrer">
-                                  View file
-                                </a>
+                                <a href={doc.file_url} target="_blank" rel="noreferrer">{tr("ui.view_file", "View file")}</a>
                               ) : null}
                             </div>
                             <div className="delivery-admin__actions">
                               <button
                                 type="button"
                                 onClick={() => handleCourierDocument(doc.id, "approve")}
-                              >
-                                Approve doc
-                              </button>
+                              >{tr("ui.approve_doc", "Approve doc")}</button>
                               <button
                                 type="button"
                                 onClick={() => setDocRejectTarget(doc.id)}
-                              >
-                                Reject doc
-                              </button>
+                              >{tr("ui.reject_doc", "Reject doc")}</button>
                             </div>
                             {docRejectOpen ? (
                               <CourierRejectForm
-                                label="Document rejection reason"
+                                label={tr("ui.document_rejection_reason", "Document rejection reason")}
                                 onCancel={() => setDocRejectTarget(null)}
                                 onSubmit={(reason) => handleCourierDocument(doc.id, "reject", reason)}
                               />
@@ -441,23 +434,15 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
                       type="button"
                       disabled={!item.legal_signature?.signature_complete}
                       onClick={() => handleCourier(item.driver_id, "approve")}
-                    >
-                      Approve courier
-                    </button>
-                    <button type="button" onClick={() => setRejectTarget({ driverId: item.driver_id, action: "reject" })}>
-                      Reject courier
-                    </button>
+                    >{tr("ui.approve_courier", "Approve courier")}</button>
+                    <button type="button" onClick={() => setRejectTarget({ driverId: item.driver_id, action: "reject" })}>{tr("ui.reject_courier", "Reject courier")}</button>
                     {item.is_suspended ? (
-                      <button type="button" onClick={() => handleCourier(item.driver_id, "unsuspend")}>
-                        Unsuspend
-                      </button>
+                      <button type="button" onClick={() => handleCourier(item.driver_id, "unsuspend")}>{tr("ui.unsuspend", "Unsuspend")}</button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setRejectTarget({ driverId: item.driver_id, action: "suspend" })}
-                      >
-                        Suspend
-                      </button>
+                      >{tr("ui.suspend", "Suspend")}</button>
                     )}
                   </div>
 
@@ -485,7 +470,7 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
             <article key={merchant.id} className="delivery-admin__card">
               <h4>{merchant.business_name}</h4>
               <p>{merchant.email} · {merchant.address}</p>
-              <LegalSignatureBlock signature={legalSignature} label="Merchant electronic signature" />
+              <LegalSignatureBlock signature={legalSignature} label={tr("ui.merchant_electronic_signature", "Merchant electronic signature")} />
               {Object.entries(MERCHANT_DOC_LABELS).map(([key, label]) => {
                 const fieldMap = {
                   business_license: "business_license_status",
@@ -507,15 +492,9 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
                   type="button"
                   disabled={!legalSignature?.signature_complete}
                   onClick={() => handleMerchant(merchant.id, "approve")}
-                >
-                  Approve store
-                </button>
-                <button type="button" onClick={() => setMerchantRejectTarget({ merchantId: merchant.id, action: "reject" })}>
-                  Reject
-                </button>
-                <button type="button" onClick={() => setMerchantRejectTarget({ merchantId: merchant.id, action: "suspend" })}>
-                  Suspend
-                </button>
+                >{tr("ui.approve_store", "Approve store")}</button>
+                <button type="button" onClick={() => setMerchantRejectTarget({ merchantId: merchant.id, action: "reject" })}>{tr("delivery.walking.reject", "Reject")}</button>
+                <button type="button" onClick={() => setMerchantRejectTarget({ merchantId: merchant.id, action: "suspend" })}>{tr("ui.suspend", "Suspend")}</button>
               </div>
 
               {merchantRejectOpen ? (
@@ -539,9 +518,9 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
               <p>{flag.user_email} · {flag.severity} · {flag.status}</p>
               <p>{flag.description}</p>
               <div className="delivery-admin__actions">
-                <button type="button" onClick={() => handleFlag(flag.id, "reviewed")}>Reviewed</button>
-                <button type="button" onClick={() => handleFlag(flag.id, "dismissed")}>Dismiss</button>
-                <button type="button" onClick={() => handleFlag(flag.id, "action_taken")}>Action taken</button>
+                <button type="button" onClick={() => handleFlag(flag.id, "reviewed")}>{tr("driverDocuments.review.reviewed", "Reviewed")}</button>
+                <button type="button" onClick={() => handleFlag(flag.id, "dismissed")}>{tr("correspondence.dismiss", "Dismiss")}</button>
+                <button type="button" onClick={() => handleFlag(flag.id, "action_taken")}>{tr("ui.action_taken", "Action taken")}</button>
               </div>
             </article>
           ))}
@@ -564,7 +543,7 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
         <div className="delivery-admin__list">
           {legalLoading ? <p>Loading compliance data…</p> : null}
           <section className="delivery-admin__card">
-            <h4>Current legal versions</h4>
+            <h4>{tr("ui.current_legal_versions", "Current legal versions")}</h4>
             <p className="delivery-admin__muted">
               Rider {agreements.versions?.rider_terms_version || "—"}
               {" · "}
@@ -579,7 +558,7 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
           <section className="delivery-admin__card">
             <h4>Rider ride terms ({agreements.riders?.length || 0})</h4>
             {(agreements.riders || []).length === 0 ? (
-              <p className="delivery-admin__muted">No rider acceptances on file.</p>
+              <p className="delivery-admin__muted">{tr("ui.no_rider_acceptances_on_file", "No rider acceptances on file.")}</p>
             ) : null}
             {(agreements.riders || []).map((item) => (
               <article key={`r-${item.user_id}`} className="delivery-admin__card">
@@ -593,13 +572,13 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
           <section className="delivery-admin__card">
             <h4>Driver signatures ({agreements.drivers?.length || 0})</h4>
             {(agreements.drivers || []).length === 0 ? (
-              <p className="delivery-admin__muted">No driver signatures on file.</p>
+              <p className="delivery-admin__muted">{tr("ui.no_driver_signatures_on_file", "No driver signatures on file.")}</p>
             ) : null}
             {(agreements.drivers || []).map((item) => (
               <article key={`d-${item.driver_id}`} className="delivery-admin__card">
                 <strong>{item.name || item.email}</strong>
                 <p className="delivery-admin__muted">{item.email}</p>
-                <LegalSignatureBlock signature={item} label="Driver electronic signature" />
+                <LegalSignatureBlock signature={item} label={tr("ui.driver_electronic_signature", "Driver electronic signature")} />
               </article>
             ))}
           </section>
@@ -607,13 +586,13 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
           <section className="delivery-admin__card">
             <h4>Courier signatures ({agreements.couriers?.length || 0})</h4>
             {(agreements.couriers || []).length === 0 ? (
-              <p className="delivery-admin__muted">No courier signatures on file.</p>
+              <p className="delivery-admin__muted">{tr("ui.no_courier_signatures_on_file", "No courier signatures on file.")}</p>
             ) : null}
             {(agreements.couriers || []).map((item) => (
               <article key={`c-${item.driver_id}`} className="delivery-admin__card">
                 <strong>{item.name || item.email}</strong>
                 <p className="delivery-admin__muted">{item.email}</p>
-                <LegalSignatureBlock signature={item} label="Courier electronic signature" />
+                <LegalSignatureBlock signature={item} label={tr("ui.courier_electronic_signature", "Courier electronic signature")} />
               </article>
             ))}
           </section>
@@ -621,20 +600,20 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
           <section className="delivery-admin__card">
             <h4>Merchant signatures ({agreements.merchants?.length || 0})</h4>
             {(agreements.merchants || []).length === 0 ? (
-              <p className="delivery-admin__muted">No merchant signatures on file.</p>
+              <p className="delivery-admin__muted">{tr("ui.no_merchant_signatures_on_file", "No merchant signatures on file.")}</p>
             ) : null}
             {(agreements.merchants || []).map((item) => (
               <article key={`m-${item.merchant_id}`} className="delivery-admin__card">
                 <strong>{item.business_name}</strong>
                 <p className="delivery-admin__muted">{item.email}</p>
-                <LegalSignatureBlock signature={item} label="Merchant electronic signature" />
+                <LegalSignatureBlock signature={item} label={tr("ui.merchant_electronic_signature", "Merchant electronic signature")} />
               </article>
             ))}
           </section>
 
           <section>
-            <h4>Compliance audit trail</h4>
-            {complianceLogs.length === 0 && !legalLoading ? <p>No compliance events yet.</p> : null}
+            <h4>{tr("ui.compliance_audit_trail", "Compliance audit trail")}</h4>
+            {complianceLogs.length === 0 && !legalLoading ? <p>{tr("ui.no_compliance_events_yet", "No compliance events yet.")}</p> : null}
             {complianceLogs.map((log) => (
               <article key={log.id} className="delivery-admin__card">
                 <strong>{log.agreement_type} · {log.action}</strong>
@@ -645,7 +624,7 @@ export default function SecurityAdminPanel({ defaultTab = "couriers", title = "S
                 {log.signature_image_url ? (
                   <img
                     src={log.signature_image_url}
-                    alt="Signature"
+                    alt={tr("ui.signature", "Signature")}
                     className="delivery-admin__doc-thumb"
                     style={{ display: "block", marginTop: 8, maxHeight: 60 }}
                   />

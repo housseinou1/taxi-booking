@@ -1,6 +1,7 @@
 import React from "react";
 
 import { formatWalletAmount, toNumber } from "../wallet/walletUtils";
+import { tr } from "../../i18nText";
 
 export default function DriverEarningsWalletPanel({ wallet, onOpenWallet }) {
   if (!wallet || typeof wallet !== "object") return null;
@@ -19,27 +20,25 @@ export default function DriverEarningsWalletPanel({ wallet, onOpenWallet }) {
     ) || null;
 
   return (
-    <section className="earnings-hub__section" aria-label="Wallet summary">
+    <section className="earnings-hub__section" aria-label={tr("ui.wallet_summary", "Wallet summary")}>
       <div className="earnings-hub__section-head">
-        <h3 className="earnings-hub__section-title">Wallet</h3>
+        <h3 className="earnings-hub__section-title">{tr("riderPayments.methods.wallet", "Wallet")}</h3>
         {typeof onOpenWallet === "function" ? (
-          <button type="button" className="earnings-hub__link-btn" onClick={onOpenWallet}>
-            View wallet
-          </button>
+          <button type="button" className="earnings-hub__link-btn" onClick={onOpenWallet}>{tr("ui.view_wallet", "View wallet")}</button>
         ) : null}
       </div>
       <div className="earnings-hub__grid">
         <div className="earnings-hub__stat">
           <strong>{formatWalletAmount(currentBalance)}</strong>
-          <span>Current balance</span>
+          <span>{tr("ui.current_balance", "Current balance")}</span>
         </div>
         <div className="earnings-hub__stat">
           <strong>{formatWalletAmount(available)}</strong>
-          <span>Available</span>
+          <span>{tr("ui.available", "Available")}</span>
         </div>
         <div className="earnings-hub__stat">
           <strong>{formatWalletAmount(pending)}</strong>
-          <span>Pending</span>
+          <span>{tr("ui.pending", "Pending")}</span>
         </div>
       </div>
       {lastPayout || upcoming ? (

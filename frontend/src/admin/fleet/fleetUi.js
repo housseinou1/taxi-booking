@@ -3,6 +3,7 @@ import React from "react";
 import FleetKpiIcon from "./FleetKpiIcons";
 import { scoreBandMeta } from "./fleetApi";
 import { MARKET } from "../../marketConfig";
+import { tr } from "../../i18nText";
 import {
   formatMoney as sharedFormatMoney,
   formatMoneyOrDash as sharedFormatMoneyOrDash,
@@ -242,7 +243,7 @@ export function SortHeader({ label, sortKey, sort, onSort, className }) {
 }
 
 export function DriverCell({ name, meta }) {
-  const display = name || meta || "Unnamed driver";
+  const display = name || meta || tr("ui.unnamed_driver", "Unnamed driver");
   return (
     <div className="fleet-driver">
       <span className="fleet-driver__avatar" aria-hidden="true">

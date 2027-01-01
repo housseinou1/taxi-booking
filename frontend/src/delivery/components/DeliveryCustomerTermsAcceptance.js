@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
 import { CUSTOMER_PRIVACY_VERSION, CUSTOMER_TERMS_VERSION } from "../deliveryCustomerTermsContent";
+import { tr } from "../../i18nText";
 
 /**
  * Mandatory customer delivery legal checkboxes (no handwritten signature).
@@ -34,9 +35,7 @@ export default function DeliveryCustomerTermsAcceptance({
               event.preventDefault();
               window.location.href = termsUrl;
             }}
-          >
-            Terms & Conditions
-          </button>
+          >{tr("ui.terms_conditions", "Terms & Conditions")}</button>
         </span>
       </label>
 
@@ -56,9 +55,7 @@ export default function DeliveryCustomerTermsAcceptance({
               event.preventDefault();
               window.location.href = privacyUrl;
             }}
-          >
-            Privacy Policy
-          </button>
+          >{tr("website.ftrPrivacy", "Privacy Policy")}</button>
         </span>
       </label>
 

@@ -18,6 +18,7 @@ import {
 } from "./complianceGovernanceApi";
 import "../beta/BetaDashboard.css";
 import "./ComplianceGovernanceCenter.css";
+import { tr } from "../../i18nText";
 
 const TABS = [
   { id: "dashboard", label: "Compliance Dashboard" },
@@ -100,7 +101,7 @@ export default function ComplianceGovernanceCenter() {
       if (tab === "ceo") setDetail(await fetchCeoGovernanceDashboard());
       if (tab === "deletions") setDetail(await fetchDeletionRequests(deletionStatus));
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Failed to load compliance data");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_compliance_data", "Failed to load compliance data"));
     } finally {
       setLoading(false);
     }
@@ -128,7 +129,7 @@ export default function ComplianceGovernanceCenter() {
       const ext = fmt === "excel" ? "xlsx" : fmt;
       downloadBlob(response, `yala-compliance-${reportType}.${ext}`);
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Export failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.export_failed", "Export failed"));
     }
   };
 
@@ -412,7 +413,7 @@ export default function ComplianceGovernanceCenter() {
       setMessage("Deletion request updated.");
       await load();
     } catch (err) {
-      setError(err?.response?.data?.detail || err?.message || "Action failed");
+      setError(err?.response?.data?.detail || err?.message || tr("ui.action_failed", "Action failed"));
     }
   };
 

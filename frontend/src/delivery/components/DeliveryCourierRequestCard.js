@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { getDeliveryCategoryLabel } from "../deliveryCategories";
 import { CourierActionButton, CourierStickyActionBar } from "./CourierActionButton";
+import { tr } from "../../i18nText";
 
 const OFFER_SECONDS = 15;
 
@@ -54,7 +55,7 @@ export default function DeliveryCourierRequestCard({
     <article className={["cce-request-card", className].filter(Boolean).join(" ")}>
       <div className="cce-request-card__head">
         <div>
-          <p className="cce-request-card__label">New delivery</p>
+          <p className="cce-request-card__label">{tr("ui.new_delivery", "New delivery")}</p>
           <p className="cce-request-card__fare">
             {delivery.fare} <span>MRU</span>
           </p>
@@ -72,16 +73,14 @@ export default function DeliveryCourierRequestCard({
         <div className="cce-request-card__stop">
           <span className="cce-request-card__dot cce-request-card__dot--pickup" aria-hidden />
           <div>
-            <small>Pickup</small>
+            <small>{tr("riderHistory.pickup", "Pickup")}</small>
             <strong>{delivery.pickup}</strong>
             {delivery.pickup_instructions?.landmark ? <small>{delivery.pickup_instructions.landmark}</small> : null}
             {Number.isFinite(Number(delivery.pickup_lat)) ? (
               <small>
                 GPS {Number(delivery.pickup_lat).toFixed(5)}, {Number(delivery.pickup_lng).toFixed(5)}
                 {" · "}
-                <a href={`https://www.google.com/maps/dir/?api=1&destination=${delivery.pickup_lat},${delivery.pickup_lng}&travelmode=${delivery.courier_type_required === "walking" ? "walking" : "driving"}`}>
-                  Directions
-                </a>
+                <a href={`https://www.google.com/maps/dir/?api=1&destination=${delivery.pickup_lat},${delivery.pickup_lng}&travelmode=${delivery.courier_type_required === "walking" ? "walking" : "driving"}`}>{tr("ui.directions", "Directions")}</a>
               </small>
             ) : null}
           </div>
@@ -89,7 +88,7 @@ export default function DeliveryCourierRequestCard({
         <div className="cce-request-card__stop">
           <span className="cce-request-card__dot cce-request-card__dot--dropoff" aria-hidden />
           <div>
-            <small>Dropoff</small>
+            <small>{tr("ui.dropoff", "Dropoff")}</small>
             <strong>{delivery.destination}</strong>
             {delivery.dropoff_instructions?.landmark ? <small>{delivery.dropoff_instructions.landmark}</small> : null}
             {Number.isFinite(Number(delivery.destination_lat)) ? (
@@ -112,9 +111,7 @@ export default function DeliveryCourierRequestCard({
           disabled={busy}
           onClick={() => onDecline?.(delivery)}
           ariaLabel="Decline delivery"
-        >
-          Decline
-        </CourierActionButton>
+        >{tr("ui.decline", "Decline")}</CourierActionButton>
         <CourierActionButton
           variant="accept"
           iconName="check"
@@ -122,9 +119,7 @@ export default function DeliveryCourierRequestCard({
           disabled={disabled}
           onClick={() => onAccept?.(delivery)}
           ariaLabel="Accept delivery"
-        >
-          Accept
-        </CourierActionButton>
+        >{tr("delivery.walking.accept", "Accept")}</CourierActionButton>
       </CourierStickyActionBar>
     </article>
   );

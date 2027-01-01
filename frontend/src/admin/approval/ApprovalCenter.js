@@ -19,6 +19,7 @@ import { API_URL } from "../../apiConfig";
 import "./ApprovalCenter.css";
 import SecureDocumentViewer from "../documents/SecureDocumentViewer";
 import { fetchDriverDocumentBlob } from "../drivers/driverAdminApi";
+import { tr } from "../../i18nText";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const TABS = [
@@ -590,7 +591,7 @@ export default function ApprovalCenter() {
       fetchQueue(activeTab, currentPage);
       fetchStats();
     } catch (err) {
-      const msg = err.response?.data?.detail || err.response?.data?.error || "Action failed";
+      const msg = err.response?.data?.detail || err.response?.data?.error || tr("ui.action_failed", "Action failed");
       showToast(`Error: ${msg}`);
     }
   };

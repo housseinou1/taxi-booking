@@ -9,6 +9,7 @@ import { getDeviceName, getStableDeviceId } from "../native/deviceId";
 import { submitIntegrityToken } from "../native/playIntegrity";
 import { postWithNativeFallback } from "../nativeHttp";
 import AppLoginBackdrop from "./AppLoginBackdrop";
+import { tr } from "../i18nText";
 import "../delivery/delivery-uber.css";
 import "./appLogin.css";
 
@@ -266,13 +267,13 @@ function getLoginErrorMessage(error, t, context = "web") {
       return data.detail;
     }
     if (error.response.status === 401) {
-      return "Invalid email or password. If the database was reset, create a new account from Register.";
+      return tr("ui.invalid_email_or_password_if_the_database_was_reset_create_a", "Invalid email or password. If the database was reset, create a new account from Register.");
     }
     if (error.response.status === 403) {
-      return "This account has been blocked. Please contact support.";
+      return tr("ui.this_account_has_been_blocked_please_contact_support", "This account has been blocked. Please contact support.");
     }
     if (error.response.status === 429) {
-      return "Too many login attempts. Please wait and try again.";
+      return tr("ui.too_many_login_attempts_please_wait_and_try_again", "Too many login attempts. Please wait and try again.");
     }
     return `${t("auth.loginFailed")} (HTTP ${error.response.status})`;
   }
@@ -285,7 +286,7 @@ function getLoginErrorMessage(error, t, context = "web") {
     || rawMessage.includes("sslhandshake")
     || rawMessage.includes("trust anchor")
   ) {
-    return "Secure connection failed. The Yala Delivery website certificate is expired or blocked. Renew HTTPS on yalataxi.live, or disable antivirus HTTPS scanning, then try again.";
+    return tr("ui.secure_connection_failed_the_yala_delivery_website_certifica", "Secure connection failed. The Yala Delivery website certificate is expired or blocked. Renew HTTPS on yalataxi.live, or disable antivirus HTTPS scanning, then try again.");
   }
 
   if (error?.request) {
@@ -299,9 +300,9 @@ function getLoginErrorMessage(error, t, context = "web") {
     }
     if (context === "delivery") {
       if (apiTarget.includes("api.yalataxi.live")) {
-        return "Cannot reach the Yala Delivery server. Check your internet connection and try again.";
+        return tr("ui.cannot_reach_the_yala_delivery_server_check_your_internet_co", "Cannot reach the Yala Delivery server. Check your internet connection and try again.");
       }
-      return "Cannot reach the Yala Delivery server. Connect your phone to the same Wi-Fi as this PC, keep the backend running, then retry login.";
+      return tr("ui.cannot_reach_the_yala_delivery_server_connect_your_phone_to_", "Cannot reach the Yala Delivery server. Connect your phone to the same Wi-Fi as this PC, keep the backend running, then retry login.");
     }
     return `Cannot reach ${apiTarget}. Check your internet connection and try again.`;
   }
@@ -433,20 +434,20 @@ function getAppLabel() {
 
 function getAppHint() {
   const context = getLoginContext();
-  if (context === "admin") return "This is Admin app";
-  if (context === "rider") return "This is Rider app";
-  if (context === "driver") return "This is Driver app";
-  if (context === "delivery") return "Yala Delivery — courier app";
-  return "This is Yala app";
+  if (context === "admin") return tr("ui.this_is_admin_app", "This is Admin app");
+  if (context === "rider") return tr("ui.this_is_rider_app", "This is Rider app");
+  if (context === "driver") return tr("ui.this_is_driver_app", "This is Driver app");
+  if (context === "delivery") return tr("ui.yala_delivery_courier_app", "Yala Delivery — courier app");
+  return tr("ui.this_is_yala_app", "This is Yala app");
 }
 
 function getLoginSubtitle() {
   const context = getLoginContext();
   if (context === "admin") {
-    return "Sign in to manage drivers, riders, deliveries, and payments.";
+    return tr("ui.admin_login_subtitle", "Sign in to manage drivers, riders, deliveries, and payments.");
   }
   if (context === "delivery") {
-    return "Sign in to continue as a Yala Delivery courier.";
+    return tr("ui.courier_login_subtitle", "Sign in to continue as a Yala Delivery courier.");
   }
   return null;
 }
@@ -483,7 +484,7 @@ export default function Login({ onLogin }) {
 
     if (data?.is_new_device) {
       setNewDeviceNotice(
-        "New device sign-in detected. A security email was sent if alerts are configured.",
+        tr("ui.new_device_sign_in_detected_a_security_email_was_sent_if_ale", "New device sign-in detected. A security email was sent if alerts are configured."),
       );
     }
 
@@ -504,12 +505,12 @@ export default function Login({ onLogin }) {
     event.preventDefault();
     setErrorMessage("");
     if (!pending2FA?.pending_token) {
-      setErrorMessage("2FA session expired. Please sign in again.");
+      setErrorMessage(tr("ui.2fa_session_expired_please_sign_in_again", "2FA session expired. Please sign in again."));
       setPending2FA(null);
       return;
     }
     if (!/^\d{6}$/.test(String(totpCode || "").trim())) {
-      setErrorMessage("Enter the 6-digit authenticator code.");
+      setErrorMessage(tr("ui.enter_the_6_digit_authenticator_code", "Enter the 6-digit authenticator code."));
       return;
     }
 
@@ -533,7 +534,7 @@ export default function Login({ onLogin }) {
           if (error?.response) break;
         }
       }
-      if (!response) throw lastError || new Error("2FA verification failed");
+      if (!response) throw lastError || new Error(tr("ui.2fa_verification_failed", "2FA verification failed"));
       setPending2FA(null);
       setTotpCode("");
       await completeAuthenticatedLogin(response.data);
@@ -597,7 +598,7 @@ export default function Login({ onLogin }) {
       }
 
       if (!response) {
-        throw lastError || new Error("Login request failed");
+        throw lastError || new Error(tr("ui.login_request_failed", "Login request failed"));
       }
 
       if (response.data?.is_2fa_required && response.data?.pending_token) {
@@ -696,7 +697,7 @@ export default function Login({ onLogin }) {
     }
 
     if (!response) {
-      throw lastError || new Error("Request failed");
+      throw lastError || new Error(tr("ui.request_failed", "Request failed"));
     }
     return response;
   };
@@ -722,14 +723,14 @@ export default function Login({ onLogin }) {
     setResetMessage("");
 
     if (!resetIdentifier.trim()) {
-      setErrorMessage("Enter your phone number or email.");
+      setErrorMessage(tr("ui.enter_your_phone_number_or_email", "Enter your phone number or email."));
       return;
     }
 
     try {
       setResetLoading(true);
       const response = await postToFirstAuthEndpoint("/auth/forgot-password/", buildResetPayload());
-      setResetMessage(response.data?.message || "Reset code sent.");
+      setResetMessage(response.data?.message || tr("ui.reset_code_sent", "Reset code sent."));
       setResetStep("verify");
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, "Could not request password reset."));
@@ -744,7 +745,7 @@ export default function Login({ onLogin }) {
     setResetMessage("");
 
     if (resetCode.trim().length !== 6) {
-      setErrorMessage("Enter the six-digit reset code.");
+      setErrorMessage(tr("ui.enter_the_six_digit_reset_code", "Enter the six-digit reset code."));
       return;
     }
 
@@ -754,7 +755,7 @@ export default function Login({ onLogin }) {
         ...buildResetPayload(),
         code: resetCode.trim(),
       });
-      setResetMessage("Code verified. Choose a new password.");
+      setResetMessage(tr("ui.code_verified_choose_a_new_password", "Code verified. Choose a new password."));
       setResetStep("reset");
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, "Could not verify reset code."));
@@ -769,7 +770,7 @@ export default function Login({ onLogin }) {
     setResetMessage("");
 
     if (!resetNewPassword || resetNewPassword !== resetConfirmPassword) {
-      setErrorMessage("New password and confirmation must match.");
+      setErrorMessage(tr("ui.new_password_and_confirmation_must_match", "New password and confirmation must match."));
       return;
     }
 
@@ -781,7 +782,7 @@ export default function Login({ onLogin }) {
         new_password: resetNewPassword,
       });
       setPassword("");
-      setResetMessage(response.data?.message || "Password reset successfully. You can now log in.");
+      setResetMessage(response.data?.message || tr("ui.password_reset_successfully_you_can_now_log_in", "Password reset successfully. You can now log in."));
       setResetStep("login");
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, "Could not reset password."));
@@ -899,9 +900,7 @@ export default function Login({ onLogin }) {
             <p className="yala-login__tagline">
               Enter the 6-digit code from your authenticator app for {pending2FA.email}.
             </p>
-            <label className="yala-login__label">
-              Authentication code
-              <input
+            <label className="yala-login__label">{tr("ui.authentication_code", "Authentication code")}<input
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -924,9 +923,7 @@ export default function Login({ onLogin }) {
                 setTotpCode("");
                 setErrorMessage("");
               }}
-            >
-              Back to login
-            </button>
+            >{tr("ui.back_to_login", "Back to login")}</button>
           </>
         ) : resetStep === "login" ? (
           <>
@@ -1025,7 +1022,7 @@ export default function Login({ onLogin }) {
               onClick={startReset}
               className="yala-login__forgot-link"
             >
-              {isReferenceLogin ? referenceCopy.forgotPassword : "Forgot password?"}
+              {isReferenceLogin ? referenceCopy.forgotPassword : tr("ui.forgot_password", "Forgot password?")}
             </button>
 
             <button
@@ -1041,15 +1038,11 @@ export default function Login({ onLogin }) {
           </>
         ) : (
           <>
-            <h2 className="yala-login__reset-title">Reset password</h2>
+            <h2 className="yala-login__reset-title">{tr("ui.reset_password", "Reset password")}</h2>
             {resetStep === "request" && (
               <>
-                <p className="yala-login__reset-copy">
-                  Enter your Mauritania phone number or email. We will send a six-digit code.
-                </p>
-                <label className="yala-login__label">
-                  Phone or email
-                  <input
+                <p className="yala-login__reset-copy">{tr("ui.enter_your_mauritania_phone_number_or_email_we_will_send_a_s", "Enter your Mauritania phone number or email. We will send a six-digit code.")}</p>
+                <label className="yala-login__label">{tr("ui.phone_or_email", "Phone or email")}<input
                     type="text"
                     name="reset-identifier"
                     placeholder="+22236123456 or you@example.com"
@@ -1065,9 +1058,7 @@ export default function Login({ onLogin }) {
               </>
             )}
             {resetStep === "verify" && (
-              <label className="yala-login__label">
-                Six-digit code
-                <input
+              <label className="yala-login__label">{tr("ui.six_digit_code", "Six-digit code")}<input
                   type="text"
                   inputMode="numeric"
                   maxLength="6"
@@ -1082,9 +1073,7 @@ export default function Login({ onLogin }) {
             )}
             {resetStep === "reset" && (
               <>
-                <label className="yala-login__label">
-                  New password
-                  <input
+                <label className="yala-login__label">{tr("ui.new_password", "New password")}<input
                     type="password"
                     name="new-password"
                     value={resetNewPassword}
@@ -1093,9 +1082,7 @@ export default function Login({ onLogin }) {
                     autoComplete="new-password"
                   />
                 </label>
-                <label className="yala-login__label">
-                  Confirm password
-                  <input
+                <label className="yala-login__label">{tr("ui.confirm_password", "Confirm password")}<input
                     type="password"
                     name="confirm-password"
                     value={resetConfirmPassword}
@@ -1123,9 +1110,7 @@ export default function Login({ onLogin }) {
               type="button"
               onClick={backToLogin}
               className="yala-login__btn-secondary"
-            >
-              Back to login
-            </button>
+            >{tr("ui.back_to_login", "Back to login")}</button>
           </>
         )}
       </form>
@@ -1140,7 +1125,7 @@ export default function Login({ onLogin }) {
           </button>
         </nav>
       ) : isDeliveryLogin ? (
-        <nav className="yala-login__legal-footer" aria-label="Legal">
+        <nav className="yala-login__legal-footer" aria-label={tr("website.ftrLegal", "Legal")}>
           <button type="button" onClick={() => { window.location.href = "/delivery/courier/terms"; }}>
             Terms &amp; Conditions
           </button>

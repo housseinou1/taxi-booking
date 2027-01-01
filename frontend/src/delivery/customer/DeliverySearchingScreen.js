@@ -1,4 +1,5 @@
 import React from "react";
+import { tr } from "../../i18nText";
 
 export default function DeliverySearchingScreen({
   etaMinutes = 25,
@@ -11,8 +12,8 @@ export default function DeliverySearchingScreen({
         <div className="delivery-dash__payment-success" role="status">
           <span className="delivery-dash__payment-success-icon" aria-hidden="true">✓</span>
           <div>
-            <strong>Payment Successful</strong>
-            <p>Searching for a courier...</p>
+            <strong>{tr("ui.payment_successful", "Payment Successful")}</strong>
+            <p>{tr("ui.searching_for_a_courier", "Searching for a courier...")}</p>
           </div>
         </div>
       ) : null}
@@ -27,9 +28,7 @@ export default function DeliverySearchingScreen({
         <strong>{etaMinutes}</strong>
         min estimated wait
       </div>
-      <button type="button" className="delivery-dash__cancel-btn" onClick={onCancel}>
-        Cancel
-      </button>
+      <button type="button" className="delivery-dash__cancel-btn" onClick={onCancel}>{tr("driverMenu.cancel", "Cancel")}</button>
     </div>
   );
 }

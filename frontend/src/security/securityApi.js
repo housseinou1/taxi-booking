@@ -1,5 +1,6 @@
 import { API_URL } from "../apiConfig";
 import { apiRequest } from "../delivery/DeliveryShared";
+import { tr } from "../i18nText";
 
 const BASE = `${API_URL}/security`;
 
@@ -17,7 +18,7 @@ export async function uploadCustomerProfilePhoto(file) {
     body: form,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.detail || "Upload failed");
+  if (!res.ok) throw new Error(data.error || data.detail || tr("ui.upload_failed", "Upload failed"));
   return data;
 }
 

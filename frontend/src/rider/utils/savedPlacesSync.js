@@ -5,11 +5,12 @@ import {
   updateSavedAddress,
 } from "../../security/securityApi";
 import { loadSavedPlaces, SAVED_PLACES_STORAGE_KEY } from "./savedPlacesStorage";
+import { tr } from "../../i18nText";
 
 function localPlaceToAddressPayload(place) {
   const position = Array.isArray(place?.position) ? place.position : [];
   return {
-    label: place.name || place.type || "Saved place",
+    label: place.name || place.type || tr("ui.saved_place", "Saved place"),
     address: place.location || place.address || "",
     latitude: position[0] ?? null,
     longitude: position[1] ?? null,

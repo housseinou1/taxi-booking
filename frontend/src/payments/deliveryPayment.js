@@ -1,5 +1,6 @@
 import { DELIVERY_PAYMENT_METHODS } from "./paymentApi";
 import { beginMoosylCheckout, isMoosylMethod } from "./moosylCheckout";
+import { tr } from "../i18nText";
 
 /** Human labels for every method a checkout may offer (canonical provider ids). */
 export const DELIVERY_METHOD_LABELS = {
@@ -32,7 +33,7 @@ export function deliveryMethodsFor(availableMethods) {
 }
 
 export function getDeliveryPaymentLabel(method) {
-  return DELIVERY_METHOD_LABELS[method]?.label || "Debit/Credit Card";
+  return DELIVERY_METHOD_LABELS[method]?.label || tr("ui.debit_credit_card", "Debit/Credit Card");
 }
 
 export function getDeliveryPayButtonLabel(method, amount) {
@@ -61,7 +62,7 @@ export async function submitDeliveryPayment({
   payWithWallet,
 } = {}) {
   if (!deliveryId) {
-    throw new Error("Delivery ID is required.");
+    throw new Error(tr("ui.delivery_id_is_required", "Delivery ID is required."));
   }
 
   if (isMoosylMethod(method)) {

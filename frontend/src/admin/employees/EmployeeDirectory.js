@@ -14,6 +14,7 @@ import {
 } from "./employeesApi";
 import EmployeePhotoThumb from "./EmployeePhotoThumb";
 import { useHrLang } from "./HrChrome";
+import { tr } from "../../i18nText";
 
 const PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -73,7 +74,7 @@ export default function EmployeeDirectory({ reloadKey = 0, notify, onSelectEmplo
         setError("You are not authorized to view the employee directory.");
         notifyRef.current?.("danger", "You are not authorized to view the employee directory.");
       } else {
-        setError(err?.response?.data?.detail || err?.message || "Failed to load employees");
+        setError(err?.response?.data?.detail || err?.message || tr("ui.failed_to_load_employees", "Failed to load employees"));
       }
       setRows([]);
       setCount(0);

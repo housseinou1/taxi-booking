@@ -71,6 +71,7 @@ import useTripSafetyMonitor from "../safety/useTripSafetyMonitor";
 import { DriverLoadingState, DriverErrorState } from "./ui/DriverAppStates";
 import "./driver-tokens.css";
 import "./driver-theme.css";
+import { tr } from "../i18nText";
 
 const DRIVER_SOUND_ENABLED_KEY = "driver_ride_sound_enabled";
 const BG_LOCATION_DISCLOSURE_KEY = "yala_driver_bg_location_disclosure_ack";
@@ -204,7 +205,7 @@ export default function DriverDashboardNew() {
       } catch (error) {
         console.log("Driver session restore error:", error);
         if (cancelled || gateResolved) return;
-        setAuthGateError("Unable to verify session. Opening cached driver mode...");
+        setAuthGateError(tr("ui.unable_to_verify_session_opening_cached_driver_mode", "Unable to verify session. Opening cached driver mode..."));
         allowCachedSessionOrLogin();
       } finally {
         if (timeoutId) {
@@ -242,7 +243,7 @@ export default function DriverDashboardNew() {
       return (
         <main className="driver-dashboard-new" style={mapFirstShell}>
           <DriverErrorState
-            title="Could not start driver session"
+            title={tr("ui.could_not_start_driver_session", "Could not start driver session")}
             message={authGateError}
             actionLabel="Try again"
             onAction={() => window.location.reload()}
@@ -252,7 +253,7 @@ export default function DriverDashboardNew() {
     }
     return (
       <main className="driver-dashboard-new" style={mapFirstShell}>
-        <DriverLoadingState title="Checking your driver session..." />
+        <DriverLoadingState title={tr("ui.checking_your_driver_session", "Checking your driver session...")} />
       </main>
     );
   }
@@ -547,14 +548,14 @@ function DriverDashboardContentView() {
       console.log("Driver status error:", error.response?.data || error);
       if (isAuthError(error)) { sendToLogin(); return; }
       if ([404].includes(error.response?.status)) {
-        setDriverNotice("This account is not a driver. Opening the correct dashboard...");
+        setDriverNotice(tr("ui.this_account_is_not_a_driver_opening_the_correct_dashboard", "This account is not a driver. Opening the correct dashboard..."));
         window.setTimeout(sendToStoredRoleDashboard, 700);
         return;
       }
       const message =
         error.response?.data?.detail ||
         error.response?.data?.error ||
-        "Could not load driver status.";
+        tr("ui.could_not_load_driver_status", "Could not load driver status.");
       if (!hasLoadedStatusRef.current) {
         setStatusLoadError(message);
       }
@@ -719,7 +720,7 @@ function DriverDashboardContentView() {
     const previousOnline = isOnlineRef.current;
     const targetOnline = !previousOnline;
     if (!targetOnline && activeRideRef.current) {
-      setToggleError("Finish the active ride before going offline.");
+      setToggleError(tr("ui.finish_the_active_ride_before_going_offline", "Finish the active ride before going offline."));
       return;
     }
 
@@ -741,7 +742,7 @@ function DriverDashboardContentView() {
           return;
         }
         if (agreementResult && typeof agreementResult === "object" && agreementResult.ok === false) {
-          setToggleError(agreementResult.error || "Could not verify driver agreement.");
+          setToggleError(agreementResult.error || tr("ui.could_not_verify_driver_agreement", "Could not verify driver agreement."));
           finishToggle();
           return;
         }
@@ -752,7 +753,7 @@ function DriverDashboardContentView() {
         }
         if (documentsBlockOnline) {
           setToggleError(
-            "One or more required documents have expired. Upload renewed documents before going online."
+            tr("ui.one_or_more_required_documents_have_expired_upload_renewed_d", "One or more required documents have expired. Upload renewed documents before going online.")
           );
           finishToggle();
           return;
@@ -768,7 +769,7 @@ function DriverDashboardContentView() {
         toggleRequestIdRef.current += 1;
         finishToggle();
         setIsOnline(previousOnline);
-        setToggleError("Request timed out. Check your connection and try again.");
+        setToggleError(tr("ui.request_timed_out_check_your_connection_and_try_again", "Request timed out. Check your connection and try again."));
       }, AVAILABILITY_TOGGLE_WATCHDOG_MS);
 
       try {
@@ -832,7 +833,7 @@ function DriverDashboardContentView() {
       }
     } catch (error) {
       console.log("Toggle availability prep error:", error);
-      setToggleError("Could not verify driver status. Try again.");
+      setToggleError(tr("ui.could_not_verify_driver_status_try_again", "Could not verify driver status. Try again."));
       finishToggle();
     }
   }, [
@@ -954,7 +955,7 @@ function DriverDashboardContentView() {
   const acceptRide = useCallback(async (rideId) => {
     if (!rideId || acceptingRideIdRef.current === rideId) return;
     if (activeRideRef.current) {
-      setAcceptError("Finish your current ride before accepting another request.");
+      setAcceptError(tr("ui.finish_your_current_ride_before_accepting_another_request", "Finish your current ride before accepting another request."));
       return;
     }
 
@@ -1008,7 +1009,7 @@ function DriverDashboardContentView() {
           current ? { ...current, city_missing: true } : current
         );
       }
-      setAcceptError(error.response?.data?.detail || error.response?.data?.error || "Could not accept ride. Please try again.");
+      setAcceptError(error.response?.data?.detail || error.response?.data?.error || tr("ui.could_not_accept_ride_please_try_again", "Could not accept ride. Please try again."));
       fetchDriverRides();
     } finally {
       if (acceptingRideIdRef.current === rideId) {
@@ -1090,7 +1091,7 @@ function DriverDashboardContentView() {
       setDriverCancelError(
         error.response?.data?.detail ||
           error.response?.data?.error ||
-          "Could not cancel this ride."
+          tr("ui.could_not_cancel_this_ride", "Could not cancel this ride.")
       );
     } finally {
       setDriverCancelling(false);
@@ -1526,14 +1527,14 @@ function DriverDashboardContentView() {
 
   const activeRideStatusLabel = useMemo(() => {
     if (!activeRide) return "";
-    if (activeRide.status === "driver_arriving") return "Heading to pickup";
+    if (activeRide.status === "driver_arriving") return tr("ui.heading_to_pickup", "Heading to pickup");
     if (activeRide.status === "driver_arrived") {
       return activeRide.pickup_pin_verified
         ? "PIN verified — ready to start"
         : "Arrived at pickup";
     }
-    if (activeRide.status === "in_progress") return "Ride in progress";
-    return "Active ride";
+    if (activeRide.status === "in_progress") return tr("ui.ride_in_progress", "Ride in progress");
+    return tr("ui.active_ride", "Active ride");
   }, [activeRide]);
 
   const canCancelActiveRide = Boolean(
@@ -1764,7 +1765,7 @@ function DriverDashboardContentView() {
       {activeRide && (
         <section
           className="driver-nav-sheet is-expanded"
-          aria-label="Active ride navigation"
+          aria-label={tr("ui.active_ride_navigation", "Active ride navigation")}
         >
           <div className="driver-nav-sheet__header" aria-live="polite">
             <span className="driver-nav-sheet__grip" aria-hidden="true" />
@@ -1807,10 +1808,8 @@ function DriverDashboardContentView() {
                 size="sm"
                 iconLeft="📞"
                 onClick={() => logAndCallRider(activeRide)}
-                aria-label="Call rider"
-              >
-                Call Rider
-              </PrimaryButton>
+                aria-label={tr("ui.call_rider", "Call rider")}
+              >{tr("riderDashboard.driverCancel.callRider", "Call Rider")}</PrimaryButton>
             ) : null}
             {canCancelActiveRide ? (
               <Button
@@ -1818,10 +1817,8 @@ function DriverDashboardContentView() {
                 fullWidth
                 size="sm"
                 onClick={() => setDriverCancelOpen(true)}
-                aria-label="Cancel ride"
-              >
-                Cancel ride
-              </Button>
+                aria-label={tr("riderDashboard.cancelRide", "Cancel ride")}
+              >{tr("riderDashboard.cancelRide", "Cancel ride")}</Button>
             ) : null}
           </div>
         </section>
@@ -1878,9 +1875,7 @@ function DriverDashboardContentView() {
             <h3
               id="bg-location-disclosure-title"
               style={{ margin: "0 0 10px", fontSize: 18, fontWeight: 800 }}
-            >
-              Location access while you drive
-            </h3>
+            >{tr("ui.location_access_while_you_drive", "Location access while you drive")}</h3>
             <p style={{ margin: "0 0 10px", fontSize: 14, lineHeight: 1.5 }}>
               YALA Driver collects your device's location <strong>in the
               background</strong> while a trip is active — even when the app is
@@ -1937,7 +1932,7 @@ function DriverDashboardContentView() {
           type="button"
           className="driver-dashboard-new__sos"
           onClick={() => setShowSafety(true)}
-          aria-label="Open safety center"
+          aria-label={tr("ui.open_safety_center", "Open safety center")}
           style={{
             position: "fixed",
             right: 16,

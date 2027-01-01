@@ -1,4 +1,5 @@
 import React from "react";
+import { tr } from "../i18nText";
 
 function AuthHome({ setSelectedRole }) {
   return (
@@ -6,9 +7,7 @@ function AuthHome({ setSelectedRole }) {
       <div style={cardStyle}>
         <h1 style={titleStyle}>🚖 Yala</h1>
 
-        <p style={subtitleStyle}>
-          Continue as Rider or Driver
-        </p>
+        <p style={subtitleStyle}>{tr("ui.continue_as_rider_or_driver", "Continue as Rider or Driver")}</p>
 
         <button
           style={riderButtonStyle}

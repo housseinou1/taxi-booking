@@ -6,6 +6,7 @@ import { navText } from "./navCopy";
 import { resolveNavPath } from "./permissions/sidebarNavConfig";
 import { usePermissions } from "../permissions/PermissionContext";
 import AdminTopNavIcon from "./AdminTopNavIcons";
+import { tr } from "../../i18nText";
 
 const normalize = (value) => (value || "").replace(/\/+$/, "") || "/";
 
@@ -375,7 +376,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
         <button
           type="button"
           className="admin-shell__primary-backdrop"
-          aria-label={navText(hrLang, "_closeMenu") || "Close navigation menu"}
+          aria-label={navText(hrLang, "_closeMenu") || tr("ui.close_navigation_menu", "Close navigation menu")}
           onClick={onMobileClose}
         />
       ) : null}

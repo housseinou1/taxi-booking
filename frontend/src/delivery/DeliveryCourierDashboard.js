@@ -35,6 +35,7 @@ import "./delivery-courier-dashboard.css";
 import "./delivery-courier-flow.css";
 import "./delivery-courier-eats.css";
 import "./delivery-instructions.css";
+import { tr } from "../i18nText";
 
 const POLL_MS = 20000;
 const ONLINE_TIME_KEY = "yala_delivery_online_ms";
@@ -119,7 +120,7 @@ export default function DeliveryCourierDashboard() {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         setError(CONNECTION_ERROR_MESSAGE);
       } else {
-        showNotice("Reconnecting...");
+        showNotice(tr("ui.reconnecting", "Reconnecting..."));
       }
       return;
     }
@@ -256,7 +257,7 @@ export default function DeliveryCourierDashboard() {
   useEffect(() => {
     const handleOnline = () => {
       setError("");
-      showNotice("Connection restored");
+      showNotice(tr("ui.connection_restored", "Connection restored"));
       refreshDeliveries();
     };
     window.addEventListener("online", handleOnline);
@@ -291,7 +292,7 @@ export default function DeliveryCourierDashboard() {
         window.location.href = `tel:${session.dial_number}`;
       }
     } catch (err) {
-      showError(err.message || "Could not start call.");
+      showError(err.message || tr("ui.could_not_start_call", "Could not start call."));
     }
   }, [activeDelivery?.id]);
 
@@ -434,7 +435,7 @@ export default function DeliveryCourierDashboard() {
           ? settings.delivery_cities
           : cities
       );
-      showNotice("Work cities updated");
+      showNotice(tr("ui.work_cities_updated", "Work cities updated"));
       await load();
     } catch (err) {
       showError(err.message);
@@ -466,7 +467,7 @@ export default function DeliveryCourierDashboard() {
 
     const newValue = !deliveryMode;
     if (!newValue && activeDelivery) {
-      setError("Finish the active delivery before going offline.");
+      setError(tr("ui.finish_the_active_delivery_before_going_offline", "Finish the active delivery before going offline."));
       return;
     }
 
@@ -499,9 +500,9 @@ export default function DeliveryCourierDashboard() {
       }
       load().catch(() => {});
     } catch (err) {
-      const msg = err.message || "Could not update online status";
+      const msg = err.message || tr("ui.could_not_update_online_status", "Could not update online status");
       if (isConnectionError(msg)) {
-        setError("Network issue — could not update online status");
+        setError(tr("ui.network_issue_could_not_update_online_status", "Network issue — could not update online status"));
         setTimeout(() => setError(""), 4000);
       } else {
         showError(msg);
@@ -542,12 +543,12 @@ export default function DeliveryCourierDashboard() {
           updated = await postDeliveryAction(delivery.id, "start");
           mergeDeliveryUpdate(updated);
           setError("");
-          showNotice("Delivery in transit");
+          showNotice(tr("ui.delivery_in_transit", "Delivery in transit"));
         } catch (startErr) {
           const startMsg = startErr.message || "";
           if (isDeliveryStateMismatch(startMsg)) {
             await refreshDeliveries();
-            showNotice("Delivery in transit");
+            showNotice(tr("ui.delivery_in_transit", "Delivery in transit"));
           } else if (!isConnectionError(startMsg)) {
             showError(startMsg);
           }
@@ -567,7 +568,7 @@ export default function DeliveryCourierDashboard() {
             const updated = await postDeliveryAction(delivery.id, "start");
             mergeDeliveryUpdate(updated);
             setError("");
-            showNotice("Delivery in transit");
+            showNotice(tr("ui.delivery_in_transit", "Delivery in transit"));
             await refreshDeliveries();
             return updated;
           } catch (startErr) {
@@ -580,12 +581,12 @@ export default function DeliveryCourierDashboard() {
         if (msg.includes("'in_transit'") || msg.includes("'delivering'")) {
           await refreshDeliveries();
           setError("");
-          showNotice("Delivery in transit");
+          showNotice(tr("ui.delivery_in_transit", "Delivery in transit"));
           return null;
         }
         await refreshDeliveries();
         setError("");
-        showNotice("Delivery state updated");
+        showNotice(tr("ui.delivery_state_updated", "Delivery state updated"));
         return null;
       }
       showError(msg);
@@ -677,7 +678,7 @@ export default function DeliveryCourierDashboard() {
       if (res.all_stops_completed) {
         await finishDeliveredDelivery(delivery);
       } else {
-        showNotice("Stop confirmed");
+        showNotice(tr("ui.stop_confirmed", "Stop confirmed"));
         await load();
         await refreshTodayEarnings();
       }
@@ -698,7 +699,7 @@ export default function DeliveryCourierDashboard() {
       setActionBusy(true);
       setError("");
       await reportDeliveryException(delivery.id, payload);
-      showNotice("Delivery sent to Yala support for review");
+      showNotice(tr("ui.delivery_sent_to_yala_support_for_review", "Delivery sent to Yala support for review"));
       await load();
       setTab("requests");
     } catch (err) {
@@ -713,7 +714,7 @@ export default function DeliveryCourierDashboard() {
       setActionBusy(true);
       setError("");
       await apiRequest(`${API_URL}/deliveries/${delivery.id}/cancel/`, { method: "POST" });
-      showNotice("Delivery cancelled");
+      showNotice(tr("ui.delivery_cancelled", "Delivery cancelled"));
       await load();
       setTab("requests");
     } catch (err) {
@@ -756,8 +757,8 @@ export default function DeliveryCourierDashboard() {
             onCall={handleMaskedCall}
             onChat={() => setChatOpen(true)}
             chatUnread={chatUnread}
-            onResendPin={() => showNotice("PIN resend requested. Yala support can verify the recipient.")}
-            onAdminSupport={() => showNotice("Admin support request will be included with your review proof.")}
+            onResendPin={() => showNotice(tr("ui.pin_resend_requested_yala_support_can_verify_the_recipient", "PIN resend requested. Yala support can verify the recipient."))}
+            onAdminSupport={() => showNotice(tr("ui.admin_support_request_will_be_included_with_your_review_proo", "Admin support request will be included with your review proof."))}
           />
         ) : (
           <DeliveryCourierHomeSheet

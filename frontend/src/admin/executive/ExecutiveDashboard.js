@@ -13,6 +13,7 @@ import {
   setMaintenanceMode,
 } from "./executiveApi";
 import "./ExecutiveDashboard.css";
+import { tr } from "../../i18nText";
 
 const PERIODS = [
   { id: "daily", label: "Daily" },
@@ -253,7 +254,7 @@ export default function ExecutiveDashboard() {
       setBroadcastResult(`Broadcast queued to ${result.sent ?? 0} users.`);
       setBroadcastForm({ title: "", message: "", audience: "drivers" });
     } catch (err) {
-      setBroadcastResult(err?.response?.data?.error || "Broadcast failed.");
+      setBroadcastResult(err?.response?.data?.error || tr("ui.broadcast_failed", "Broadcast failed."));
     } finally {
       setBroadcastLoading(false);
     }
@@ -266,7 +267,7 @@ export default function ExecutiveDashboard() {
       await setMaintenanceMode(maintenanceForm);
       await loadDashboard();
     } catch (err) {
-      alert(err?.response?.data?.error || "Could not update maintenance mode.");
+      alert(err?.response?.data?.error || tr("ui.could_not_update_maintenance_mode", "Could not update maintenance mode."));
     } finally {
       setMaintenanceLoading(false);
     }
@@ -281,7 +282,7 @@ export default function ExecutiveDashboard() {
       setAccountForm({ email: "", action: "suspend" });
       alert("Account action applied.");
     } catch (err) {
-      alert(err?.response?.data?.error || "Could not apply account action.");
+      alert(err?.response?.data?.error || tr("ui.could_not_apply_account_action", "Could not apply account action."));
     } finally {
       setAccountLoading(false);
     }
@@ -297,7 +298,7 @@ export default function ExecutiveDashboard() {
       }
       await loadDashboard();
     } catch (err) {
-      alert(err?.response?.data?.error || "Action failed.");
+      alert(err?.response?.data?.error || tr("ui.action_failed", "Action failed."));
     } finally {
       setActionLoading((s) => ({ ...s, [id]: false }));
     }

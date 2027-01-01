@@ -5,6 +5,7 @@ import { DataTable, KPICard, StatusChip, formatMoneyOrDash } from "../components
 import AdminModuleHub from "../modules/AdminModuleHub";
 import { usePermissions } from "../permissions/PermissionContext";
 import WithdrawalDetailsDrawer from "./WithdrawalDetailsDrawer";
+import { tr } from "../../i18nText";
 import {
   canReviewWithdrawals,
   fetchAdminWithdrawals,
@@ -199,7 +200,7 @@ function WithdrawalsMonitoringContent({ pathname = "/admin/withdrawals" } = {}) 
       const data = await fetchFinanceOverview();
       setOverview(data);
     } catch (err) {
-      setOverviewError(err?.response?.data?.detail || "Could not load finance KPIs.");
+      setOverviewError(err?.response?.data?.detail || tr("ui.could_not_load_finance_kpis", "Could not load finance KPIs."));
       setOverview(null);
     }
   }, []);
@@ -229,7 +230,7 @@ function WithdrawalsMonitoringContent({ pathname = "/admin/withdrawals" } = {}) 
         page_size: data.page_size || PAGE_SIZE,
       });
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not load withdrawal requests.");
+      setError(err?.response?.data?.detail || tr("ui.could_not_load_withdrawal_requests", "Could not load withdrawal requests."));
       setRows([]);
     } finally {
       setLoading(false);

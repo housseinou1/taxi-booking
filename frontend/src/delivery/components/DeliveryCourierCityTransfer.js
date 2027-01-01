@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { API_URL } from "../../apiConfig";
 import { buildWorkingCitySelectOptions } from "../../admin/city/majorOperatingCities";
 import { apiRequest } from "../DeliveryShared";
+import { tr } from "../../i18nText";
 
 /**
  * Official "Change Working City" request — reuses
@@ -31,7 +32,7 @@ export default function DeliveryCourierCityTransfer() {
       setMe(profile);
       setCityCatalog(cityRows || []);
     } catch (err) {
-      setError(err.message || "Could not load city transfer form.");
+      setError(err.message || tr("ui.could_not_load_city_transfer_form", "Could not load city transfer form."));
     } finally {
       setLoading(false);
     }
@@ -63,11 +64,11 @@ export default function DeliveryCourierCityTransfer() {
     event.preventDefault();
     const trimmed = String(reason || "").trim();
     if (!toCityId) {
-      setError("Select the city you want to work in.");
+      setError(tr("ui.select_the_city_you_want_to_work_in", "Select the city you want to work in."));
       return;
     }
     if (trimmed.length < 5) {
-      setError("Explain why you need to change working city (5+ characters).");
+      setError(tr("ui.explain_why_you_need_to_change_working_city_5_characters", "Explain why you need to change working city (5+ characters)."));
       return;
     }
     setBusy(true);
@@ -88,7 +89,7 @@ export default function DeliveryCourierCityTransfer() {
       setReason("");
       setToCityId("");
     } catch (err) {
-      setError(err.message || "Could not submit city transfer request.");
+      setError(err.message || tr("ui.could_not_submit_city_transfer_request", "Could not submit city transfer request."));
     } finally {
       setBusy(false);
     }
@@ -104,7 +105,7 @@ export default function DeliveryCourierCityTransfer() {
 
   return (
     <div className="delivery-uber-card" data-testid="courier-city-transfer">
-      <h2>Change working city</h2>
+      <h2>{tr("ui.change_working_city", "Change working city")}</h2>
       <p>
         Your registered city is your authorized delivery area. To work elsewhere, submit a request
         for CEO approval. Pending requests do not change where you receive deliveries.
@@ -113,13 +114,11 @@ export default function DeliveryCourierCityTransfer() {
         Only Mauritania’s principal regional cities can be selected.
       </p>
       <p>
-        <strong>Current authorized city:</strong> {currentCityName}
+        <strong>{tr("ui.current_authorized_city", "Current authorized city:")}</strong> {currentCityName}
       </p>
       <form onSubmit={submit} className="delivery-uber-offer__actions" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-        <label>
-          Requested city
-          <select
-            aria-label="Requested working city"
+        <label>{tr("ui.requested_city", "Requested city")}<select
+            aria-label={tr("ui.requested_working_city", "Requested working city")}
             value={toCityId}
             onChange={(e) => setToCityId(e.target.value)}
             disabled={busy}
@@ -139,14 +138,12 @@ export default function DeliveryCourierCityTransfer() {
             ))}
           </select>
         </label>
-        <label>
-          Reason
-          <textarea
-            aria-label="Reason for city change"
+        <label>{tr("driverDocuments.review.reason", "Reason")}<textarea
+            aria-label={tr("ui.reason_for_city_change", "Reason for city change")}
             rows={3}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Why do you need to change your working city?"
+            placeholder={tr("ui.why_do_you_need_to_change_your_working_city", "Why do you need to change your working city?")}
             disabled={busy}
           />
         </label>

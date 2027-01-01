@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { API_URL } from "../apiConfig";
 import { persistAuthTokens } from "./session";
+import { tr } from "../i18nText";
 
 function AuthPage({ onLogin }) {
   const [mode, setMode] = useState("login");
@@ -18,7 +19,7 @@ function AuthPage({ onLogin }) {
   const register = async () => {
     try {
       if (userType === "rider" && !profilePicture) {
-        alert("Rider profile photo is required.");
+        alert(tr("auth.riderPhotoRequired", "Rider profile photo is required."));
         return;
       }
 
@@ -43,7 +44,7 @@ function AuthPage({ onLogin }) {
       const data = await res.json();
 
       if (res.ok) {
-        alert("Account created successfully ✅ Now login");
+        alert(tr("ui.account_created_successfully_now_login", "Account created successfully ✅ Now login"));
 
         setMode("login");
         setFirstName("");
@@ -57,7 +58,7 @@ function AuthPage({ onLogin }) {
         alert(JSON.stringify(data));
       }
     } catch (error) {
-      alert("Register server error");
+      alert(tr("ui.register_server_error", "Register server error"));
     }
   };
 
@@ -85,12 +86,12 @@ function AuthPage({ onLogin }) {
 
         onLogin(userType);
 
-        alert("Login successful ✅");
+        alert(tr("ui.login_successful", "Login successful ✅"));
       } else {
         alert(JSON.stringify(data));
       }
     } catch (error) {
-      alert("Login server error");
+      alert(tr("ui.login_server_error", "Login server error"));
     }
   };
 
@@ -103,46 +104,38 @@ function AuthPage({ onLogin }) {
           <button
             style={mode === "login" ? activeTab : tab}
             onClick={() => setMode("login")}
-          >
-            Login
-          </button>
+          >{tr("common.login", "Login")}</button>
 
           <button
             style={mode === "register" ? activeTab : tab}
             onClick={() => setMode("register")}
-          >
-            Register
-          </button>
+          >{tr("common.register", "Register")}</button>
         </div>
 
         <div style={roleBox}>
           <button
             style={userType === "rider" ? activeRole : roleBtn}
             onClick={() => setUserType("rider")}
-          >
-            Rider
-          </button>
+          >{tr("common.rider", "Rider")}</button>
 
           <button
             style={userType === "driver" ? activeRole : roleBtn}
             onClick={() => setUserType("driver")}
-          >
-            Driver
-          </button>
+          >{tr("common.driver", "Driver")}</button>
         </div>
 
         {mode === "register" && (
           <>
             <input
               style={input}
-              placeholder="First Name"
+              placeholder={tr("ui.first_name", "First Name")}
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
             />
 
             <input
               style={input}
-              placeholder="Last Name"
+              placeholder={tr("ui.last_name", "Last Name")}
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
             />
@@ -152,14 +145,12 @@ function AuthPage({ onLogin }) {
               value={gender}
               onChange={(e) => setGender(e.target.value)}
             >
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
+              <option value="Male">{tr("auth.male", "Male")}</option>
+              <option value="Female">{tr("auth.female", "Female")}</option>
             </select>
 
             {userType === "rider" && (
-              <label style={fileLabel}>
-                Rider profile photo required
-                <input
+              <label style={fileLabel}>{tr("ui.rider_profile_photo_required", "Rider profile photo required")}<input
                   type="file"
                   accept="image/*"
                   required
@@ -173,7 +164,7 @@ function AuthPage({ onLogin }) {
 
         <input
           style={input}
-          placeholder="Email"
+          placeholder={tr("auth.email", "Email")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -189,20 +180,16 @@ function AuthPage({ onLogin }) {
 
         <input
           style={input}
-          placeholder="Password"
+          placeholder={tr("auth.password", "Password")}
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
 
         {mode === "login" ? (
-          <button style={mainBtn} onClick={login}>
-            Login
-          </button>
+          <button style={mainBtn} onClick={login}>{tr("common.login", "Login")}</button>
         ) : (
-          <button style={mainBtn} onClick={register}>
-            Create Account
-          </button>
+          <button style={mainBtn} onClick={register}>{tr("ui.create_account", "Create Account")}</button>
         )}
       </div>
     </div>

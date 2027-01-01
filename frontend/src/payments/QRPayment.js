@@ -1,5 +1,6 @@
 import React from "react";
 import QRCode from "react-qr-code";
+import { tr } from "../i18nText";
 
 function QRPayment({ ride, paymentMethod }) {
   if (!ride) return null;
@@ -16,9 +17,7 @@ function QRPayment({ ride, paymentMethod }) {
     <div style={containerStyle}>
       <h2 style={titleStyle}>📱 QR Payment</h2>
 
-      <p style={subtitleStyle}>
-        Scan this QR code with your banking application.
-      </p>
+      <p style={subtitleStyle}>{tr("ui.scan_this_qr_code_with_your_banking_application", "Scan this QR code with your banking application.")}</p>
 
       <div style={qrBoxStyle}>
         <QRCode
@@ -29,15 +28,15 @@ function QRPayment({ ride, paymentMethod }) {
 
       <div style={infoBoxStyle}>
         <p>
-          <strong>Ride ID:</strong> #{ride.id}
+          <strong>{tr("ui.ride_id_2", "Ride ID:")}</strong> #{ride.id}
         </p>
 
         <p>
-          <strong>Amount:</strong> {ride.fare} MRU
+          <strong>{tr("ui.amount_2", "Amount:")}</strong> {ride.fare} MRU
         </p>
 
         <p>
-          <strong>Payment:</strong> {paymentMethod}
+          <strong>{tr("ui.payment", "Payment:")}</strong> {paymentMethod}
         </p>
       </div>
     </div>

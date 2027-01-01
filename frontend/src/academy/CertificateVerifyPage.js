@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { verifyCertificate } from "../admin/academy/academyApi";
 import "./CertificateVerifyPage.css";
+import { tr } from "../i18nText";
 
 const STATUS_LABELS = {
   active: "Valid",
@@ -13,7 +14,7 @@ const STATUS_LABELS = {
 
 function statusLabel(status, valid) {
   if (status === "active" && valid) return "Valid";
-  return STATUS_LABELS[status] || "Not Found";
+  return STATUS_LABELS[status] || tr("ui.not_found", "Not Found");
 }
 
 /**

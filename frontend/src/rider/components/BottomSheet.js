@@ -1,5 +1,6 @@
 import React, { useRef, useCallback, useEffect } from 'react';
 import './BottomSheet.css';
+import { tr } from "../../i18nText";
 
 /**
  * Determines the next state when swiping up.
@@ -136,7 +137,7 @@ function BottomSheet({ state, onStateChange, children, contentClassName = '', on
       ref={sheetRef}
       className={`bottom-sheet ${getStateClassName()}`}
       role="region"
-      aria-label="Bottom sheet"
+      aria-label={tr("ui.bottom_sheet", "Bottom sheet")}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

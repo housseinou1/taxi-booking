@@ -1,6 +1,7 @@
 import { API_URL } from "../apiConfig";
 import { authHeaders } from "../delivery/DeliveryShared";
 import { toRidePaymentMethod } from "./paymentMethods";
+import { tr } from "../i18nText";
 
 const BASE = `${API_URL}/payments`;
 
@@ -14,7 +15,7 @@ async function paymentRequest(path, options = {}) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.error || data.detail || "Payment request failed.");
+    const error = new Error(data.error || data.detail || tr("ui.payment_request_failed", "Payment request failed."));
     error.status = response.status;
     error.data = data;
     throw error;

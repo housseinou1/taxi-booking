@@ -7,6 +7,7 @@ import authenticatedApi from "../auth/authenticatedApi";
 import { navigateInApp } from "../navigation/inAppNavigation";
 import { DriverLoadingState, DriverErrorState } from "./ui/DriverAppStates";
 import "./DriverEarnings.css";
+import { tr } from "../i18nText";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 const PERIODS = ["today", "week", "month", "year", "lifetime"];
@@ -236,7 +237,7 @@ function WithdrawalSheet({ onClose, onDone }) {
 
   const maskPhone = (v = "") => v.length > 4 ? `•••• ${String(v).slice(-4)}` : v;
   const methodLabel = payoutMethod
-    ? `${payoutMethod.payout_type?.toUpperCase() || "Mobile money"} · ${maskPhone(payoutMethod.phone_number)}`
+    ? `${payoutMethod.payout_type?.toUpperCase() || tr("ui.mobile_money", "Mobile money")} · ${maskPhone(payoutMethod.phone_number)}`
     : "No payout method";
 
   const sendOtp = async () => {
@@ -246,12 +247,12 @@ function WithdrawalSheet({ onClose, onDone }) {
       await authenticatedApi.post(`${API_URL}/payments/withdrawals/send-otp/`, {}, NON_REDIRECTING_AUTH_CONFIG);
       setStep("otp");
     } catch (e) {
-      setErr(e.response?.data?.error || "Could not send code.");
+      setErr(e.response?.data?.error || tr("ui.could_not_send_code", "Could not send code."));
     } finally { setWorking(false); }
   };
 
   const submitWithdrawal = async () => {
-    if (!otp.trim() || otp.length < 4) { setErr("Enter the verification code."); return; }
+    if (!otp.trim() || otp.length < 4) { setErr(tr("ui.enter_the_verification_code", "Enter the verification code.")); return; }
     setWorking(true);
     setErr("");
     try {
@@ -263,7 +264,7 @@ function WithdrawalSheet({ onClose, onDone }) {
       setStep("success");
       onDone?.();
     } catch (e) {
-      setErr(e.response?.data?.error || "Could not submit withdrawal.");
+      setErr(e.response?.data?.error || tr("ui.could_not_submit_withdrawal", "Could not submit withdrawal."));
     } finally { setWorking(false); }
   };
 
@@ -312,22 +313,22 @@ function WithdrawalSheet({ onClose, onDone }) {
         style={sheetStyle}
         role="dialog"
         aria-modal="true"
-        aria-label="Withdraw earnings"
+        aria-label={tr("ui.withdraw_earnings", "Withdraw earnings")}
       >
         <div style={{ width: 40, height: 4, background: COLORS.cardBorder, borderRadius: 99, margin: "0 auto 20px" }} />
 
-        {step === "loading" && <p role="status" aria-live="polite" style={{ color: COLORS.lightGray, textAlign: "center" }}>Loading wallet...</p>}
-        {step === "error" && <p role="alert" aria-live="assertive" style={{ color: "#ef4444", textAlign: "center" }}>Could not load wallet. Try again.</p>}
+        {step === "loading" && <p role="status" aria-live="polite" style={{ color: COLORS.lightGray, textAlign: "center" }}>{tr("ui.loading_wallet", "Loading wallet...")}</p>}
+        {step === "error" && <p role="alert" aria-live="assertive" style={{ color: "#ef4444", textAlign: "center" }}>{tr("ui.could_not_load_wallet_try_again", "Could not load wallet. Try again.")}</p>}
 
         {step === "idle" && (
           <>
-            <p style={titleStyle}>Withdraw earnings</p>
+            <p style={titleStyle}>{tr("ui.withdraw_earnings", "Withdraw earnings")}</p>
             <p style={subStyle}>via {methodLabel}</p>
             <p style={balStyle}>{formatEarningsMRU(availableBalance)}</p>
-            <p style={{ ...subStyle, marginBottom: 24 }}>Available balance</p>
+            <p style={{ ...subStyle, marginBottom: 24 }}>{tr("riderWallet.available", "Available balance")}</p>
             {err && <p style={{ color: "#ef4444", fontSize: 13, marginBottom: 12 }} role="alert" aria-live="assertive">{err}</p>}
-            {hasPending && <p style={{ color: "#f59e0b", fontSize: 13, marginBottom: 12 }}>You have a pending withdrawal under review.</p>}
-            {!payoutMethod && <p style={{ color: "#ef4444", fontSize: 13, marginBottom: 12 }}>Add a payout method in your profile first.</p>}
+            {hasPending && <p style={{ color: "#f59e0b", fontSize: 13, marginBottom: 12 }}>{tr("ui.you_have_a_pending_withdrawal_under_review", "You have a pending withdrawal under review.")}</p>}
+            {!payoutMethod && <p style={{ color: "#ef4444", fontSize: 13, marginBottom: 12 }}>{tr("ui.add_a_payout_method_in_your_profile_first", "Add a payout method in your profile first.")}</p>}
             <button
               type="button"
               style={btnStyle(!payoutMethod || hasPending || availableBalance < minWithdrawal)}
@@ -336,13 +337,13 @@ function WithdrawalSheet({ onClose, onDone }) {
             >
               {availableBalance < minWithdrawal ? `Min. ${formatEarningsMRU(minWithdrawal)} required` : "Withdraw now"}
             </button>
-            <button type="button" style={cancelStyle} onClick={onClose}>Cancel</button>
+            <button type="button" style={cancelStyle} onClick={onClose}>{tr("driverMenu.cancel", "Cancel")}</button>
           </>
         )}
 
         {step === "amount" && (
           <>
-            <p style={titleStyle}>How much?</p>
+            <p style={titleStyle}>{tr("ui.how_much", "How much?")}</p>
             <p style={subStyle}>Available: {formatEarningsMRU(availableBalance)} · Min: {formatEarningsMRU(minWithdrawal)}</p>
             {err && <p style={{ color: "#ef4444", fontSize: 13, marginBottom: 8 }} role="alert" aria-live="assertive">{err}</p>}
             <input
@@ -354,7 +355,7 @@ function WithdrawalSheet({ onClose, onDone }) {
               min={minWithdrawal}
               max={availableBalance}
               inputMode="decimal"
-              aria-label="Withdrawal amount"
+              aria-label={tr("ui.withdrawal_amount", "Withdrawal amount")}
             />
             <button
               type="button"
@@ -365,13 +366,13 @@ function WithdrawalSheet({ onClose, onDone }) {
             >
               {working ? "Sending code..." : "Continue"}
             </button>
-            <button type="button" style={cancelStyle} onClick={() => { setStep("idle"); setErr(""); }}>Back</button>
+            <button type="button" style={cancelStyle} onClick={() => { setStep("idle"); setErr(""); }}>{tr("common.back", "Back")}</button>
           </>
         )}
 
         {step === "otp" && (
           <>
-            <p style={titleStyle}>Verify it's you</p>
+            <p style={titleStyle}>{tr("ui.verify_it_s_you", "Verify it's you")}</p>
             <p style={subStyle}>Enter the 6-digit code sent to your phone to confirm {formatEarningsMRU(amount)} withdrawal.</p>
             {err && <p style={{ color: "#ef4444", fontSize: 13, marginBottom: 8 }} role="alert" aria-live="assertive">{err}</p>}
             <input
@@ -383,7 +384,7 @@ function WithdrawalSheet({ onClose, onDone }) {
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
-              aria-label="One-time verification code"
+              aria-label={tr("ui.one_time_verification_code", "One-time verification code")}
             />
             <button
               type="button"
@@ -394,7 +395,7 @@ function WithdrawalSheet({ onClose, onDone }) {
             >
               {working ? "Submitting..." : `Confirm ${formatEarningsMRU(amount)}`}
             </button>
-            <button type="button" style={cancelStyle} onClick={() => { setStep("amount"); setOtp(""); setErr(""); }}>Back</button>
+            <button type="button" style={cancelStyle} onClick={() => { setStep("amount"); setOtp(""); setErr(""); }}>{tr("common.back", "Back")}</button>
           </>
         )}
 
@@ -402,10 +403,10 @@ function WithdrawalSheet({ onClose, onDone }) {
           <>
             <div role="status" aria-live="polite" style={{ textAlign: "center", padding: "20px 0" }}>
               <span aria-hidden="true" style={{ fontSize: 56, marginBottom: 16, display: "block" }}>✅</span>
-              <p style={titleStyle}>Withdrawal submitted!</p>
+              <p style={titleStyle}>{tr("ui.withdrawal_submitted", "Withdrawal submitted!")}</p>
               <p style={subStyle}>{formatEarningsMRU(amount)} is being processed. You'll receive it within 1-2 business days.</p>
             </div>
-            <button type="button" style={btnStyle(false)} onClick={onClose}>Done</button>
+            <button type="button" style={btnStyle(false)} onClick={onClose}>{tr("ui.done", "Done")}</button>
           </>
         )}
       </div>
@@ -455,11 +456,11 @@ export default function DriverEarnings() {
           fetchEarnings(true);
         }, RETRY_INTERVAL_MS);
       } else if (!isRetry) {
-        setError("Unable to load earnings. Please try again.");
+        setError(tr("ui.unable_to_load_earnings_please_try_again", "Unable to load earnings. Please try again."));
         console.error("Earnings fetch error:", err);
       } else {
         setSyncing(false);
-        setError("Earnings sync failed. Please refresh.");
+        setError(tr("ui.earnings_sync_failed_please_refresh", "Earnings sync failed. Please refresh."));
       }
     } finally {
       if (!isRetry) {
@@ -492,7 +493,7 @@ export default function DriverEarnings() {
     const safetyTimeout = setTimeout(() => {
       setLoading((current) => {
         if (current) {
-          setError("Earnings took too long to load. Please try again.");
+          setError(tr("ui.earnings_took_too_long_to_load_please_try_again", "Earnings took too long to load. Please try again."));
           return false;
         }
         return current;
@@ -625,7 +626,7 @@ export default function DriverEarnings() {
   if (loading) {
     return (
       <div className="driver-earnings">
-        <DriverLoadingState title="Loading earnings..." />
+        <DriverLoadingState title={tr("ui.loading_earnings", "Loading earnings...")} />
       </div>
     );
   }
@@ -653,13 +654,13 @@ export default function DriverEarnings() {
       )}
 
       <header className="driver-earnings__header">
-        <h1 className="driver-earnings__title">Earnings</h1>
+        <h1 className="driver-earnings__title">{tr("dashboard.earnings", "Earnings")}</h1>
         <div className="driver-earnings__actions">
-          {syncing && <span className="driver-earnings__sync">Syncing...</span>}
+          {syncing && <span className="driver-earnings__sync">{tr("ui.syncing", "Syncing...")}</span>}
           <button
             type="button"
             className="driver-earnings__refresh"
-            aria-label="Refresh earnings"
+            aria-label={tr("ui.refresh_earnings", "Refresh earnings")}
             onClick={() => fetchEarnings(true)}
             disabled={syncing}
           >
@@ -674,7 +675,7 @@ export default function DriverEarnings() {
         </p>
       )}
 
-      <div className="driver-earnings__tabs" role="tablist" aria-label="Earnings period">
+      <div className="driver-earnings__tabs" role="tablist" aria-label={tr("ui.earnings_period", "Earnings period")}>
         {PERIODS.map((period) => (
           <PeriodTab
             key={period}
@@ -689,7 +690,7 @@ export default function DriverEarnings() {
         <span className="driver-earnings__hero-label">{activeLabel}</span>
         <h2 className="driver-earnings__hero-amount">{formatEarningsMRU(activeAmount)}</h2>
         {!hasAnyEarnings && (
-          <span className="driver-earnings__hero-hint">No earnings yet.</span>
+          <span className="driver-earnings__hero-hint">{tr("ui.no_earnings_yet", "No earnings yet.")}</span>
         )}
         {activePeriod !== "week" && hasAnyEarnings && (
           <span className="driver-earnings__hero-hint">
@@ -699,15 +700,13 @@ export default function DriverEarnings() {
         <button
           type="button"
           onClick={() => navigateInApp("/driver/wallet/withdraw")}
-          aria-label="Withdraw earnings"
+          aria-label={tr("ui.withdraw_earnings", "Withdraw earnings")}
           className="driver-earnings__withdraw"
         >
-          <span aria-hidden="true">💸 </span>
-          Withdraw
-        </button>
+          <span aria-hidden="true">💸 </span>{tr("ui.withdraw", "Withdraw")}</button>
       </section>
 
-      <section className="driver-earnings__summary" aria-label="Earnings summary">
+      <section className="driver-earnings__summary" aria-label={tr("ui.earnings_summary", "Earnings summary")}>
         {summaryPeriods.map(({ key, label }) => {
           const isActive = activePeriod === key;
           return (
@@ -722,10 +721,10 @@ export default function DriverEarnings() {
         })}
       </section>
 
-      <section className="driver-earnings__section" aria-label="Earnings breakdown">
-        <h3 className="driver-earnings__section-title">Breakdown</h3>
+      <section className="driver-earnings__section" aria-label={tr("ui.earnings_breakdown", "Earnings breakdown")}>
+        <h3 className="driver-earnings__section-title">{tr("ui.breakdown", "Breakdown")}</h3>
         {breakdownItems.length === 0 ? (
-          <div className="driver-earnings__empty">No breakdown data for this period.</div>
+          <div className="driver-earnings__empty">{tr("ui.no_breakdown_data_for_this_period", "No breakdown data for this period.")}</div>
         ) : (
           breakdownItems.map((item) => (
             <EarningsLineItem
@@ -738,10 +737,10 @@ export default function DriverEarnings() {
         )}
       </section>
 
-      <section className="driver-earnings__section" aria-label="Earnings chart">
+      <section className="driver-earnings__section" aria-label={tr("ui.earnings_chart_2", "Earnings chart")}>
         <div className="driver-earnings__chart-header">
-          <h3 className="driver-earnings__chart-title">Earnings Chart</h3>
-          <div className="driver-earnings__chart-tabs" role="tablist" aria-label="Chart period">
+          <h3 className="driver-earnings__chart-title">{tr("ui.earnings_chart", "Earnings Chart")}</h3>
+          <div className="driver-earnings__chart-tabs" role="tablist" aria-label={tr("ui.chart_period", "Chart period")}>
             {CHART_PERIODS.map((period) => (
               <ChartPeriodTab
                 key={period}
@@ -754,7 +753,7 @@ export default function DriverEarnings() {
         </div>
 
         {chartLoading ? (
-          <div className="driver-earnings__chart-loading" role="status" aria-live="polite" aria-busy="true" aria-label="Loading chart">
+          <div className="driver-earnings__chart-loading" role="status" aria-live="polite" aria-busy="true" aria-label={tr("ui.loading_chart", "Loading chart")}>
             <div style={styles.spinnerSmall} />
           </div>
         ) : (
@@ -766,16 +765,16 @@ export default function DriverEarnings() {
         )}
       </section>
 
-      <section className="driver-earnings__section" aria-label="Recent completed trips">
-        <h3 className="driver-earnings__section-title">Recent trips</h3>
+      <section className="driver-earnings__section" aria-label={tr("ui.recent_completed_trips", "Recent completed trips")}>
+        <h3 className="driver-earnings__section-title">{tr("driverHome.recentTrips", "Recent trips")}</h3>
         {trips.length === 0 ? (
-          <div className="driver-earnings__empty">No completed trips yet.</div>
+          <div className="driver-earnings__empty">{tr("ui.no_completed_trips_yet", "No completed trips yet.")}</div>
         ) : (
-          <ul className="driver-earnings__trip-list" role="list" aria-label="Recent trips list">
+          <ul className="driver-earnings__trip-list" role="list" aria-label={tr("ui.recent_trips_list", "Recent trips list")}>
             {trips.map((trip) => (
               <li key={trip.id || trip.ride_id} className="driver-earnings__trip-row">
                 <div className="driver-earnings__trip-main">
-                  <span className="driver-earnings__trip-name">{trip.pickup || trip.name || "Completed ride"}</span>
+                  <span className="driver-earnings__trip-name">{trip.pickup || trip.name || tr("ui.completed_ride", "Completed ride")}</span>
                   <span className="driver-earnings__trip-meta">
                     {trip.completed_at ? new Date(trip.completed_at).toLocaleDateString() : trip.date || ""}
                     {trip.status ? <span className="driver-earnings__trip-status"> · {trip.status}</span> : null}
@@ -793,12 +792,10 @@ export default function DriverEarnings() {
       <button
         type="button"
         onClick={() => { navigateInApp("/driver"); }}
-        aria-label="Back to Dashboard"
+        aria-label={tr("ui.back_to_dashboard", "Back to Dashboard")}
         className="driver-earnings__back"
       >
-        <span aria-hidden="true">← </span>
-        Back to Dashboard
-      </button>
+        <span aria-hidden="true">← </span>{tr("ui.back_to_dashboard", "Back to Dashboard")}</button>
     </main>
   );
 }

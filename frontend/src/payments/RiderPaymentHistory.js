@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { formatMoney } from "../marketConfig";
 import { getPaymentMethodLabel } from "../rider/utils/paymentMethods";
 import { fetchMyPayments } from "./paymentApi";
+import { tr } from "../i18nText";
 import {
   TRANSACTION_FILTERS,
   filterTransactionsByDate,
@@ -34,7 +35,7 @@ export default function RiderPaymentHistory({ compact = false }) {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err.message || "Could not load payment history.");
+        setError(err.message || tr("ui.could_not_load_payment_history", "Could not load payment history."));
         setPayments([]);
       })
       .finally(() => {
@@ -54,17 +55,17 @@ export default function RiderPaymentHistory({ compact = false }) {
   }, [payments, dateFilter, statusFilter, grouped, customRange]);
 
   if (loading) {
-    return <p role="status">Loading payment history...</p>;
+    return <p role="status">{tr("ui.loading_payment_history", "Loading payment history...")}</p>;
   }
 
   return (
-    <section className="rider-payment-history" aria-label="Payment history">
-      {!compact && <h2>Payment history</h2>}
+    <section className="rider-payment-history" aria-label={tr("riderPayments.paymentHistory", "Payment history")}>
+      {!compact && <h2>{tr("riderPayments.paymentHistory", "Payment history")}</h2>}
       {error ? <p className="rider-payment-history__error" role="alert">{error}</p> : null}
 
-      <div className="rider-payment-history__filters" role="group" aria-label="Filter payments">
+      <div className="rider-payment-history__filters" role="group" aria-label={tr("ui.filter_payments", "Filter payments")}>
         <label>
-          <span className="sr-only">Date range</span>
+          <span className="sr-only">{tr("ui.date_range", "Date range")}</span>
           <select value={dateFilter} onChange={(event) => setDateFilter(event.target.value)}>
             {TRANSACTION_FILTERS.map((filter) => (
               <option key={filter.id} value={filter.id}>{filter.label}</option>
@@ -74,7 +75,7 @@ export default function RiderPaymentHistory({ compact = false }) {
         {dateFilter === "custom" ? (
           <>
             <label>
-              <span className="sr-only">From date</span>
+              <span className="sr-only">{tr("ui.from_date", "From date")}</span>
               <input
                 type="date"
                 value={customRange.from}
@@ -84,7 +85,7 @@ export default function RiderPaymentHistory({ compact = false }) {
               />
             </label>
             <label>
-              <span className="sr-only">To date</span>
+              <span className="sr-only">{tr("ui.to_date", "To date")}</span>
               <input
                 type="date"
                 value={customRange.to}
@@ -96,7 +97,7 @@ export default function RiderPaymentHistory({ compact = false }) {
           </>
         ) : null}
         <label>
-          <span className="sr-only">Status</span>
+          <span className="sr-only">{tr("broadcast.colStatus", "Status")}</span>
           <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
             {STATUS_FILTERS.map((filter) => (
               <option key={filter.id} value={filter.id}>{filter.label}</option>
@@ -106,7 +107,7 @@ export default function RiderPaymentHistory({ compact = false }) {
       </div>
 
       {filteredPayments.length === 0 ? (
-        <p>No payments match your filters.</p>
+        <p>{tr("ui.no_payments_match_your_filters", "No payments match your filters.")}</p>
       ) : (
         <ul className="rider-payment-history__list">
           {filteredPayments.map((payment) => (

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { API_URL } from "../../apiConfig";
 import { clearAuthSession } from "../../auth/session";
+import { tr } from "../../i18nText";
 
 function authHeaders(token) {
   return { headers: { Authorization: `Bearer ${token}` } };
@@ -73,7 +74,7 @@ export function getVerificationKey(user) {
 export function getVerificationLabel(user) {
   if (!user) return "Unknown";
   if (user.rider_status === "approved") return "Verified";
-  if (user.phone_verified) return "Phone verified";
-  if (user.rider_status === "rejected") return "Action required";
-  return "Pending verification";
+  if (user.phone_verified) return tr("riderMenu.status.phoneVerified", "Phone verified");
+  if (user.rider_status === "rejected") return tr("riderMenu.status.actionRequired", "Action required");
+  return tr("riderMenu.status.pending", "Pending verification");
 }

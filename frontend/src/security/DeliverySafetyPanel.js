@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { tr } from "../i18nText";
 
 import {
   confirmPickupByCustomer,
@@ -35,7 +36,7 @@ export default function DeliverySafetyPanel({ delivery, onAction }) {
     });
 
   const handleSos = async () => {
-    if (!window.confirm("Send emergency SOS to Yala safety team?")) return;
+    if (!window.confirm(tr("ui.send_emergency_sos_to_yala_safety_team", "Send emergency SOS to Yala safety team?"))) return;
     setBusy("sos");
     setMessage("");
     try {
@@ -44,10 +45,10 @@ export default function DeliverySafetyPanel({ delivery, onAction }) {
         description: "Emergency SOS during delivery",
         ...position,
       });
-      setMessage("SOS sent. Safety team has been notified.");
+      setMessage(tr("ui.sos_sent_safety_team_has_been_notified", "SOS sent. Safety team has been notified."));
       onAction?.("sos");
     } catch (err) {
-      setMessage(err.message || "Could not send SOS.");
+      setMessage(err.message || tr("ui.could_not_send_sos", "Could not send SOS."));
     } finally {
       setBusy("");
     }
@@ -65,12 +66,12 @@ export default function DeliverySafetyPanel({ delivery, onAction }) {
         severity: "medium",
         ...position,
       });
-      setMessage("Problem reported. Our team will follow up.");
+      setMessage(tr("ui.problem_reported_our_team_will_follow_up", "Problem reported. Our team will follow up."));
       setReportText("");
       setShowReport(false);
       onAction?.("report");
     } catch (err) {
-      setMessage(err.message || "Could not submit report.");
+      setMessage(err.message || tr("ui.could_not_submit_report", "Could not submit report."));
     } finally {
       setBusy("");
     }
@@ -81,10 +82,10 @@ export default function DeliverySafetyPanel({ delivery, onAction }) {
     setMessage("");
     try {
       await confirmPickupByCustomer(delivery.id);
-      setMessage("Pickup confirmed. Courier can collect your package.");
+      setMessage(tr("ui.pickup_confirmed_courier_can_collect_your_package", "Pickup confirmed. Courier can collect your package."));
       onAction?.("pickup_confirmed");
     } catch (err) {
-      setMessage(err.message || "Could not confirm pickup.");
+      setMessage(err.message || tr("ui.could_not_confirm_pickup", "Could not confirm pickup."));
     } finally {
       setBusy("");
     }
@@ -92,7 +93,7 @@ export default function DeliverySafetyPanel({ delivery, onAction }) {
 
   return (
     <div className="delivery-uber__safety-panel">
-      <h4>Safety</h4>
+      <h4>{tr("riderDashboard.safety", "Safety")}</h4>
       {message ? <p className="delivery-uber-trip__notes">{message}</p> : null}
 
       {canConfirmPickup ? (
@@ -121,9 +122,7 @@ export default function DeliverySafetyPanel({ delivery, onAction }) {
             className="delivery-uber__btn delivery-uber__btn--secondary"
             disabled={!!busy}
             onClick={() => setShowReport((v) => !v)}
-          >
-            Report a problem
-          </button>
+          >{tr("ui.report_a_problem", "Report a problem")}</button>
         </>
       ) : null}
 
@@ -132,7 +131,7 @@ export default function DeliverySafetyPanel({ delivery, onAction }) {
           <textarea
             value={reportText}
             onChange={(e) => setReportText(e.target.value)}
-            placeholder="Describe the issue..."
+            placeholder={tr("ui.describe_the_issue", "Describe the issue...")}
             rows={3}
           />
           <button
