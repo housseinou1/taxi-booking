@@ -178,7 +178,7 @@ def executive_metrics(period="last_30_days", *, start=None, end=None):
     return {
         "period": {"key": period, "label": label, "start": start_dt, "end": end_dt},
         "riders": {
-            "total": User.objects.filter(user_type="rider").count(),
+            "total": User.objects.filter(user_type="rider").exclude(rider_status="archived").count(),
             "active": len(active_rider_ids),
         },
         "fleet": {

@@ -441,13 +441,25 @@ def _courier_queue_filter(queryset, queue):
                 delivery_mode_enabled=True,
             ).values_list("driver_id", flat=True),
         )
-    return queryset
+    return queryset.exclude(
+        user_id__in=settings_qs.filter(courier_status="archived").values_list(
+            "driver_id", flat=True
+        )
+    )
 
 
 def _courier_summary(queryset=None):
     """Queue counts for the couriers in view. Defaults to the full directory."""
     if queryset is None:
-        user_ids = list(_courier_profile_ids())
+        user_ids = list(
+            _courier_queryset()
+            .exclude(
+                user_id__in=DriverDeliverySettings.objects.filter(
+                    courier_status="archived"
+                ).values_list("driver_id", flat=True)
+            )
+            .values_list("user_id", flat=True)
+        )
     else:
         user_ids = list(queryset.values_list("user_id", flat=True))
     settings_qs = DriverDeliverySettings.objects.filter(driver_id__in=user_ids)

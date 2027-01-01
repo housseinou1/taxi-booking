@@ -168,7 +168,7 @@ def subject_area_couriers(city_id=None, period="monthly"):
 
 def subject_area_customers(city_id=None, period="monthly"):
     start, end = _date_bounds(period)
-    qs = User.objects.filter(user_type="rider")
+    qs = User.objects.filter(user_type="rider").exclude(rider_status="archived")
     if city_id:
         qs = qs.filter(city_id=city_id)
     return {

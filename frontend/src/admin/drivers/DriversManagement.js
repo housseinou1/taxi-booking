@@ -330,6 +330,7 @@ export default function DriversManagement({
           userId={row.user_id}
           name={label}
           row={row}
+          archiveDomain="driver"
           onViewProfile={() => setSelectedDriver(row)}
           onChanged={() => {
             if (typeof onRefresh === "function") onRefresh();

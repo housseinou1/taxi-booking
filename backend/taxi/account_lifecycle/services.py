@@ -819,3 +819,361 @@ def edit_account(request, target, payload: dict):
 
 def exclude_removed_user_ids():
     return AccountRecord.objects.filter(stored_status="removed").values_list("user_id", flat=True)
+
+
+# ─── Per-registration archives (pending driver / rider / courier) ──────────
+
+from .models import RegistrationArchive  # noqa: E402
+
+ARCHIVED_STATUS = "archived"
+PENDING_REGISTRATION_STATUSES = {"pending", "pending_review"}
+REGISTRATION_DOMAINS = {"driver", "rider", "courier"}
+
+
+def _registration_status(user, domain):
+    if domain == "driver":
+        profile = getattr(user, "driver_profile", None)
+        return profile.status if profile else None
+    if domain == "rider":
+        return user.rider_status if user.user_type == "rider" else None
+    if domain == "courier":
+        settings = _delivery_settings(user)
+        return settings.courier_status if settings else None
+    return None
+
+
+def _delivery_settings(user):
+    from deliveries.models import DriverDeliverySettings
+
+    return DriverDeliverySettings.objects.filter(driver=user).first()
+
+
+def _set_registration_status(user, domain, value):
+    if domain == "driver":
+        user.driver_profile.status = value
+        user.driver_profile.save(update_fields=["status"])
+    elif domain == "rider":
+        user.rider_status = value
+        user.save(update_fields=["rider_status"])
+    elif domain == "courier":
+        settings = _delivery_settings(user)
+        settings.courier_status = value
+        settings.save(update_fields=["courier_status"])
+
+
+def active_registration_archive(user, domain):
+    return RegistrationArchive.objects.filter(
+        user=user, domain=domain, restored_at__isnull=True, deleted_at__isnull=True
+    ).first()
+
+
+def registration_is_archived(user, domain) -> bool:
+    return _registration_status(user, domain) == ARCHIVED_STATUS and (
+        active_registration_archive(user, domain) is not None
+    )
+
+
+def _registration_snapshot(user):
+    return {
+        "name": f"{user.first_name} {user.last_name}".strip() or user.email,
+        "email": user.email,
+        "phone_number": user.phone_number or "",
+        "national_id_number": getattr(user, "national_id_number", "") or "",
+        "city": getattr(getattr(user, "city", None), "name", "") or "",
+        "date_joined": user.date_joined.isoformat() if user.date_joined else None,
+    }
+
+
+def serialize_registration_archive(archive) -> dict:
+    snap = archive.snapshot or {}
+    return {
+        "id": archive.id,
+        "user_id": archive.user_id,
+        "domain": archive.domain,
+        "previous_status": archive.previous_status,
+        "reason": archive.reason,
+        "notes": archive.notes,
+        "archived_by": (
+            archive.archived_by.get_full_name() or archive.archived_by.email
+            if archive.archived_by
+            else ""
+        ),
+        "archived_at": archive.archived_at,
+        "restored_at": archive.restored_at,
+        "restored_by": (
+            archive.restored_by.get_full_name() or archive.restored_by.email
+            if archive.restored_by
+            else ""
+        ),
+        "restore_reason": archive.restore_reason,
+        "deleted_at": archive.deleted_at,
+        "deleted_by": (
+            archive.deleted_by.get_full_name() or archive.deleted_by.email
+            if archive.deleted_by
+            else ""
+        ),
+        "name": snap.get("name") or archive.user.get_full_name() or archive.user.email,
+        "email": snap.get("email") or archive.user.email,
+        "phone_number": snap.get("phone_number") or archive.user.phone_number or "",
+        "national_id_number": snap.get("national_id_number") or getattr(archive.user, "national_id_number", "") or "",
+        "city": snap.get("city") or getattr(getattr(archive.user, "city", None), "name", "") or "",
+        "date_joined": snap.get("date_joined") or (archive.user.date_joined.isoformat() if archive.user.date_joined else None),
+        "is_active": archive.restored_at is None and archive.deleted_at is None,
+    }
+
+
+def _registration_dependency_check(user, domain):
+    """Return an error string when the registration has retained operational
+    history for its domain and therefore cannot be permanently deleted."""
+    if domain == "driver":
+        from taxi.rides.models import Ride
+        if Ride.objects.filter(driver=user).exists():
+            return "This driver registration has ride history that must be retained."
+        profile = getattr(user, "driver_profile", None)
+        if profile and (profile.total_rides_completed or profile.total_rides_accepted):
+            return "This driver registration has operational history that must be retained."
+    elif domain == "courier":
+        from deliveries.models import Delivery
+        if Delivery.objects.filter(driver=user).exists():
+            return "This courier registration has delivery history that must be retained."
+    elif domain == "rider":
+        from taxi.rides.models import Ride
+        from deliveries.models import Delivery
+        if Ride.objects.filter(rider=user).exists() or Delivery.objects.filter(customer=user).exists():
+            return "This rider registration has ride or delivery history that must be retained."
+    return None
+
+
+def _other_active_roles(user, domain) -> list:
+    roles = []
+    if domain != "driver":
+        profile = getattr(user, "driver_profile", None)
+        if profile and profile.status in ("approved", "pending", "pending_review"):
+            roles.append("driver")
+    if domain != "rider":
+        if user.user_type == "rider" and user.rider_status in ("approved", "pending", "pending_review"):
+            roles.append("rider")
+    if domain != "courier":
+        settings = _delivery_settings(user)
+        if settings and settings.courier_status in ("approved", "pending", "pending_review"):
+            roles.append("courier")
+    return roles
+
+
+@transaction.atomic
+def archive_registration(request, target, domain, *, reason, notes=""):
+    """Archive one pending registration (driver/rider/courier) without
+    touching the user's other roles or account activation."""
+    if domain not in REGISTRATION_DOMAINS:
+        raise LifecycleError("Unknown registration domain.", 400)
+    _guard_target(request.user, target, domain)
+    reason = _require_reason(reason)
+    notes = (notes or "").strip()
+    if active_registration_archive(target, domain):
+        raise LifecycleError("This registration is already archived.", 409)
+    current = _registration_status(target, domain)
+    if current is None:
+        raise LifecycleError("This account has no registration in that category.", 404)
+    if current not in PENDING_REGISTRATION_STATUSES:
+        raise LifecycleError(
+            "Only pending registrations can be archived. Approved, suspended and rejected accounts are preserved.",
+            409,
+        )
+    archive = RegistrationArchive.objects.create(
+        user=target,
+        domain=domain,
+        previous_status=current,
+        reason=reason,
+        notes=notes,
+        archived_by=request.user,
+        snapshot=_registration_snapshot(target),
+    )
+    _set_registration_status(target, domain, ARCHIVED_STATUS)
+    if domain == "courier":
+        settings = _delivery_settings(target)
+        if settings and settings.delivery_mode_enabled:
+            settings.delivery_mode_enabled = False
+            settings.save(update_fields=["delivery_mode_enabled"])
+    AccountAuditEvent.objects.create(
+        user=target,
+        actor=request.user,
+        domain=domain,
+        action="registration_archived",
+        reason=reason,
+        notes=notes,
+        previous_status=current,
+        new_status=ARCHIVED_STATUS,
+    )
+    _audit(request, target, "archive_registration", reason, notes, current, ARCHIVED_STATUS, {"domain": domain})
+    return serialize_registration_archive(archive)
+
+
+@transaction.atomic
+def restore_registration(request, archive, *, reason=""):
+    """Restore an archived registration back to its pending status. Never
+    grants approval — the registration returns to the pending queue."""
+    domain = archive.domain
+    target = archive.user
+    _guard_target(request.user, target, domain)
+    reason = (reason or "Registration restored to pending review.").strip()
+    if archive.deleted_at is not None:
+        raise LifecycleError("A permanently deleted registration cannot be restored.", 409)
+    if archive.restored_at is not None:
+        raise LifecycleError("This registration has already been restored.", 409)
+    if _registration_status(target, domain) != ARCHIVED_STATUS:
+        raise LifecycleError("The domain registration is not in archived state.", 409)
+    archive.restored_at = timezone.now()
+    archive.restored_by = request.user
+    archive.restore_reason = reason
+    archive.save(update_fields=["restored_at", "restored_by", "restore_reason"])
+    _set_registration_status(target, domain, archive.previous_status)
+    AccountAuditEvent.objects.create(
+        user=target,
+        actor=request.user,
+        domain=domain,
+        action="registration_restored",
+        reason=reason,
+        previous_status=ARCHIVED_STATUS,
+        new_status=archive.previous_status,
+    )
+    _audit(request, target, "restore_registration", reason, "", ARCHIVED_STATUS, archive.previous_status, {"domain": domain})
+    return serialize_registration_archive(archive)
+
+
+@transaction.atomic
+def permanently_delete_registration(request, archive, *, reason, password, confirmation):
+    """Permanently delete an archived registration. CEO-only, strong
+    authentication + typed confirmation, refuses when domain history must be
+    retained. When the user retains other roles, only the registration is
+    removed; a user with no remaining roles is deleted entirely."""
+    if not is_ceo(request.user):
+        raise LifecycleError("Permanent deletion requires CEO authorization.", 403)
+    domain = archive.domain
+    target = archive.user
+    _guard_target(request.user, target, domain)
+    reason = _require_reason(reason)
+    _confirm_strong_auth(request.user, password)
+    if str(confirmation or "").strip().upper() != "PERMANENTLY DELETE":
+        raise LifecycleError("Type PERMANENTLY DELETE to confirm.")
+    if archive.deleted_at is not None:
+        raise LifecycleError("This registration has already been deleted.", 409)
+    block = _registration_dependency_check(target, domain)
+    if block:
+        raise LifecycleError(block, 409, {"retained_records": True})
+
+    AccountAuditEvent.objects.create(
+        user=target,
+        actor=request.user,
+        domain=domain,
+        action="registration_deleted",
+        reason=reason,
+        previous_status=ARCHIVED_STATUS,
+        new_status="deleted",
+    )
+    archive.deleted_at = timezone.now()
+    archive.deleted_by = request.user
+    archive.save(update_fields=["deleted_at", "deleted_by"])
+
+    if domain == "driver" and getattr(target, "driver_profile", None):
+        target.driver_profile.delete()
+    elif domain == "courier":
+        settings = _delivery_settings(target)
+        if settings and getattr(target, "driver_profile", None) is None:
+            settings.delete()
+        elif settings:
+            settings.courier_status = ""
+            settings.save(update_fields=["courier_status"])
+    elif domain == "rider":
+        if not _other_active_roles(target, domain):
+            _audit(request, target, "permanent_delete", reason, "", "archived", "removed", {"domain": domain})
+            user_id = target.id
+            target.delete()
+            return {"deleted": True, "user_id": user_id, "account_deleted": True}
+        target.rider_status = ""
+        target.save(update_fields=["rider_status"])
+
+    _audit(request, target, "permanent_delete_registration", reason, "", ARCHIVED_STATUS, "deleted", {"domain": domain})
+    return {"deleted": True, "user_id": target.id, "account_deleted": False}
+
+
+@transaction.atomic
+def archive_pending_registrations(request, domain, *, reason, notes="", user_ids=None):
+    """Bulk archive: every pending registration in a domain (optionally a
+    provided subset of user ids). Each row is guarded independently so one
+    ineligible account never blocks the rest."""
+    if domain not in REGISTRATION_DOMAINS:
+        raise LifecycleError("Unknown registration domain.", 400)
+    if not request.user.is_staff or not admin_can_access_domain(request.user, domain):
+        raise LifecycleError("You are not authorized for this department.", 403)
+    reason = _require_reason(reason)
+
+    if domain == "driver":
+        from taxi.drivers.models import DriverProfile
+
+        targets = User.objects.filter(
+            driver_profile__status__in=list(PENDING_REGISTRATION_STATUSES)
+        ).select_related("driver_profile", "city")
+    elif domain == "rider":
+        targets = User.objects.filter(user_type="rider", rider_status="pending").select_related("city")
+    else:
+        targets = User.objects.filter(
+            delivery_settings__courier_status__in=list(PENDING_REGISTRATION_STATUSES)
+        ).select_related("city")
+    if user_ids:
+        targets = targets.filter(id__in=user_ids)
+
+    results = {"archived": 0, "skipped": [], "errors": []}
+    for target in targets:
+        try:
+            archive_registration(
+                request, target, domain,
+                reason=reason,
+                notes=notes or "Bulk pending-registration cleanup.",
+            )
+            results["archived"] += 1
+        except LifecycleError as exc:
+            results["skipped"].append({"user_id": target.id, "email": target.email, "error": exc.message})
+    return results
+
+
+def list_registration_archives(domain, *, active_only=False, params=None):
+    qs = RegistrationArchive.objects.filter(domain=domain).select_related(
+        "user", "user__city", "archived_by", "restored_by", "deleted_by"
+    )
+    if active_only:
+        qs = qs.filter(restored_at__isnull=True, deleted_at__isnull=True)
+    p = params or {}
+    search = (p.get("search") or "").strip()
+    if search:
+        qs = qs.filter(
+            Q(snapshot__name__icontains=search)
+            | Q(snapshot__email__icontains=search)
+            | Q(snapshot__phone_number__icontains=search)
+            | Q(user__email__icontains=search)
+            | Q(user__first_name__icontains=search)
+            | Q(user__last_name__icontains=search)
+            | Q(user__phone_number__icontains=search)
+        )
+    city = (p.get("city") or "").strip()
+    if city:
+        qs = qs.filter(Q(snapshot__city__icontains=city) | Q(user__city__name__icontains=city))
+    reason = (p.get("reason") or "").strip()
+    if reason:
+        qs = qs.filter(reason__icontains=reason)
+    administrator = (p.get("administrator") or "").strip()
+    if administrator:
+        qs = qs.filter(
+            Q(archived_by__email__icontains=administrator)
+            | Q(archived_by__first_name__icontains=administrator)
+            | Q(archived_by__last_name__icontains=administrator)
+        )
+    if (p.get("archived_from") or "").strip():
+        qs = qs.filter(archived_at__date__gte=p["archived_from"].strip())
+    if (p.get("archived_to") or "").strip():
+        qs = qs.filter(archived_at__date__lte=p["archived_to"].strip())
+    state = (p.get("state") or "").strip()
+    if state == "restored":
+        qs = qs.filter(restored_at__isnull=False)
+    elif state == "deleted":
+        qs = qs.filter(deleted_at__isnull=False)
+    return qs

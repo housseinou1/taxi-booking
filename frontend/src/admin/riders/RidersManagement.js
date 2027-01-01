@@ -271,6 +271,7 @@ export default function RidersManagement({
           userId={row.id}
           name={row.full_name || row.email}
           row={row}
+          archiveDomain="rider"
           onViewProfile={() => setSelectedRider(row)}
           onChanged={() => {
             if (typeof onRefresh === "function") onRefresh();

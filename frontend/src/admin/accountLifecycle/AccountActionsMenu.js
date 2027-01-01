@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useOptionalPermissions } from "../permissions/PermissionContext";
 import {
   anonymizeAccount,
+  archiveRegistration,
   deactivateAccount,
   editAccount,
   getAccountDependencies,
@@ -41,6 +42,7 @@ export default function AccountActionsMenu({
   onViewProfile,
   onChanged,
   extraItems = [],
+  archiveDomain = null,
 }) {
   const { t, i18n } = useTranslation();
   const isArabic = String(i18n.language || "").toLowerCase().startsWith("ar");
@@ -152,6 +154,15 @@ export default function AccountActionsMenu({
         await reactivateAccount(userId, { reason: form.reason || tr("ui.account_reactivated", "Account reactivated") });
       } else if (dialog === "deactivate") {
         await deactivateAccount(userId, { reason: form.reason, notes: form.notes });
+      } else if (dialog === "archive") {
+        if (String(form.reason || "").trim().length < 5) {
+          throw new Error(t("accountLifecycle.reasonRequired", { defaultValue: "A reason of at least 5 characters is required." }));
+        }
+        await archiveRegistration(userId, {
+          domain: archiveDomain,
+          reason: form.reason,
+          notes: form.notes,
+        });
       } else if (dialog === "remove") {
         await removeAccount(userId, { reason: form.reason, notes: form.notes });
       } else if (dialog === "delete") {
@@ -189,6 +200,7 @@ export default function AccountActionsMenu({
     suspend: t("accountLifecycle.suspend", { defaultValue: "Suspend Account" }),
     reactivate: t("accountLifecycle.reactivate", { defaultValue: "Reactivate Account" }),
     deactivate: t("accountLifecycle.deactivate", { defaultValue: "Deactivate Account" }),
+    archive: tr("ui.archive_registration", "Archive Registration"),
     remove: t("accountLifecycle.remove", { defaultValue: "Remove from Platform" }),
     delete: t("accountLifecycle.delete", { defaultValue: "Permanently Delete Account" }),
     anonymize: t("accountLifecycle.anonymize", { defaultValue: "Personal-data anonymization" }),
@@ -202,6 +214,9 @@ export default function AccountActionsMenu({
       ? { id: "reactivate", label: t("accountLifecycle.reactivate", { defaultValue: "Reactivate Account" }), onClick: () => openDialog("reactivate") }
       : { id: "suspend", label: t("accountLifecycle.suspend", { defaultValue: "Suspend Account" }), danger: true, onClick: () => openDialog("suspend") },
     { id: "deactivate", label: t("accountLifecycle.deactivate", { defaultValue: "Deactivate Account" }), danger: true, onClick: () => openDialog("deactivate") },
+    archiveDomain && status === "pending_approval"
+      ? { id: "archive", label: tr("ui.archive_registration", "Archive Registration"), danger: true, onClick: () => openDialog("archive") }
+      : null,
     isCeo ? { id: "remove", label: t("accountLifecycle.remove", { defaultValue: "Remove from Platform" }), danger: true, onClick: () => openDialog("remove") } : null,
     isCeo ? { id: "delete", label: t("accountLifecycle.delete", { defaultValue: "Permanently Delete Account" }), danger: true, onClick: () => openDialog("delete") } : null,
     isCeo ? { id: "anonymize", label: t("accountLifecycle.anonymize", { defaultValue: "Personal-data anonymization" }), danger: true, onClick: () => openDialog("anonymize") } : null,
@@ -277,7 +292,7 @@ export default function AccountActionsMenu({
               </>
             ) : null}
 
-            {["suspend", "deactivate", "remove", "delete", "anonymize", "reactivate"].includes(dialog) ? (
+            {["suspend", "deactivate", "archive", "remove", "delete", "anonymize", "reactivate"].includes(dialog) ? (
               <label>
                 {t("accountLifecycle.reason", { defaultValue: "Reason" })}
                 <textarea value={form.reason || ""} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
@@ -301,7 +316,7 @@ export default function AccountActionsMenu({
               </>
             ) : null}
 
-            {dialog === "deactivate" || dialog === "remove" ? (
+            {dialog === "deactivate" || dialog === "remove" || dialog === "archive" ? (
               <label>
                 {t("accountLifecycle.notes", { defaultValue: "Administrative notes" })}
                 <textarea value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
@@ -343,7 +358,7 @@ export default function AccountActionsMenu({
               {dialog !== "history" ? (
                 <button
                   type="button"
-                  className={`admin-lib-btn ${["remove", "delete", "anonymize", "deactivate", "suspend"].includes(dialog) ? "admin-lib-btn--danger" : ""}`}
+                  className={`admin-lib-btn ${["remove", "delete", "anonymize", "deactivate", "suspend", "archive"].includes(dialog) ? "admin-lib-btn--danger" : ""}`}
                   disabled={busy}
                   onClick={submit}
                 >

@@ -22,6 +22,7 @@ class DriverProfile(models.Model):
         ("pending_review", "Pending Review"),
         ("approved", "Approved"),
         ("rejected", "Rejected"),
+        ("archived", "Archived"),
     ]
 
     CAR_TYPE_CHOICES = [

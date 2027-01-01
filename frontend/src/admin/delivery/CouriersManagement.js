@@ -319,6 +319,7 @@ export default function CouriersManagement({ pathname = "/admin/delivery/courier
                 row={row}
                 onViewProfile={() => openCourier(row.id)}
                 onChanged={load}
+                archiveDomain="courier"
                 extraItems={[
                   {
                     id: "documents",

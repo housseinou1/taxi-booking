@@ -417,6 +417,12 @@ def admin_courier_action(request, driver_id):
     reason = request.data.get("reason", "").strip()
 
     if action == "approve":
+        existing_settings = DriverDeliverySettings.objects.filter(driver=profile.user).first()
+        if existing_settings and existing_settings.courier_status == "archived":
+            return Response(
+                {"error": "This courier registration is archived. Restore it first."},
+                status=status.HTTP_409_CONFLICT,
+            )
         if not courier_has_complete_signature(profile):
             return Response(
                 {

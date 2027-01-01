@@ -347,7 +347,12 @@ def driver_me(request):
 def driver_list(request):
     from account_lifecycle.services import exclude_removed_user_ids
 
-    drivers = DriverProfile.objects.select_related("user").exclude(user_id__in=exclude_removed_user_ids()).order_by("-id")
+    drivers = (
+        DriverProfile.objects.select_related("user")
+        .exclude(user_id__in=exclude_removed_user_ids())
+        .exclude(status="archived")
+        .order_by("-id")
+    )
     driver_type = request.query_params.get("type", "all")  # taxi | courier | all
     if driver_type == "courier":
         from deliveries.models import DriverDeliverySettings
@@ -879,6 +884,12 @@ def approve_driver(request, driver_id):
     profile = get_driver_profile_by_any_id(driver_id)
     if profile is None:
         return Response({"error": "Driver profile not found."}, status=404)
+
+    if profile.status == "archived":
+        return Response(
+            {"error": "This driver registration is archived. Restore it first."},
+            status=409,
+        )
 
     # Minimal requirements for approval — phone always; plate only for motor vehicles
     required_information = {

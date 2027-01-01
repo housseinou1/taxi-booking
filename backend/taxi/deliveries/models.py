@@ -501,6 +501,7 @@ class DriverDeliverySettings(models.Model):
             ("pending_review", "Pending Review"),
             ("approved", "Approved"),
             ("rejected", "Rejected"),
+            ("archived", "Archived"),
         ],
         default="pending",
         db_index=True,

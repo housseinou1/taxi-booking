@@ -180,6 +180,196 @@ class AccountLifecycleTests(APITestCase):
         self.assertFalse(self.driver.is_available)
 
 
+class RegistrationArchiveTests(APITestCase):
+    """Per-registration archives: pending registrations move to the archive
+    without touching the user's other roles; restore returns to pending;
+    permanent delete is CEO-gated with strong confirmation."""
+
+    def setUp(self):
+        self.ceo = User.objects.create_user(
+            email="ceo-archive@test.local",
+            password="CeoPass123!",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.ops = User.objects.create_user(
+            email="ops-archive@test.local",
+            password="OpsPass123!",
+            is_staff=True,
+        )
+        self.ops.groups.add(Group.objects.get_or_create(name="Operations Manager")[0])
+        self.pending_rider = User.objects.create_user(
+            email="pending-rider@test.local",
+            password="RiderPass123!",
+            user_type="rider",
+            phone_number="+22220000020",
+            rider_status="pending",
+        )
+        self.pending_driver_user = User.objects.create_user(
+            email="pending-driver@test.local",
+            password="DriverPass123!",
+            user_type="driver",
+            phone_number="+22220000021",
+        )
+        self.pending_driver = DriverProfile.objects.create(
+            user=self.pending_driver_user, status="pending"
+        )
+        # Multi-role: approved driver + pending courier registration
+        self.multi_user = User.objects.create_user(
+            email="multi-role@test.local",
+            password="MultiPass123!",
+            user_type="driver",
+            phone_number="+22220000022",
+        )
+        self.multi_driver = DriverProfile.objects.create(
+            user=self.multi_user, status="approved", plate_number="MR-1", vehicle_plate="MR-1"
+        )
+        from deliveries.models import DriverDeliverySettings
+
+        self.multi_courier = DriverDeliverySettings.objects.create(
+            driver=self.multi_user, courier_status="pending"
+        )
+
+    def _archive(self, user, domain, actor=None, **extra):
+        self.client.force_authenticate(actor or self.ceo)
+        return self.client.post(
+            f"/admin/accounts/{user.id}/archive-registration/",
+            {"domain": domain, "reason": "Pending registration cleanup", **extra},
+            format="json",
+        )
+
+    def test_archive_pending_rider_removes_from_pending_lists(self):
+        response = self._archive(self.pending_rider, "rider")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.pending_rider.refresh_from_db()
+        self.assertEqual(self.pending_rider.rider_status, "archived")
+        listed = self.client.get("/admin/accounts/registration-archives/rider/")
+        self.assertEqual(listed.status_code, 200)
+        self.assertGreaterEqual(listed.data["count"], 1)
+        self.assertEqual(listed.data["results"][0]["previous_status"], "pending")
+        event = AccountAuditEvent.objects.filter(
+            user=self.pending_rider, action="registration_archived"
+        ).first()
+        self.assertIsNotNone(event)
+        riders = self.client.get("/auth/admin/riders/?status=pending")
+        ids = [r["id"] for r in riders.data.get("results", [])]
+        self.assertNotIn(self.pending_rider.id, ids)
+
+    def test_restore_returns_registration_to_pending_not_approved(self):
+        self._archive(self.pending_rider, "rider")
+        from .models import RegistrationArchive
+
+        archive = RegistrationArchive.objects.get(user=self.pending_rider, domain="rider")
+        response = self.client.post(
+            f"/admin/accounts/registration-archives/{archive.id}/restore/",
+            {"reason": "Reviewed - legitimate applicant"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.pending_rider.refresh_from_db()
+        self.assertEqual(self.pending_rider.rider_status, "pending")
+        second = self.client.post(
+            f"/admin/accounts/registration-archives/{archive.id}/restore/",
+            {"reason": "Again"},
+            format="json",
+        )
+        self.assertEqual(second.status_code, 409)
+
+    def test_archive_rejects_non_pending_registration(self):
+        approved_rider = User.objects.create_user(
+            email="approved-rider@test.local",
+            password="RiderPass123!",
+            user_type="rider",
+            rider_status="approved",
+        )
+        response = self._archive(approved_rider, "rider")
+        self.assertEqual(response.status_code, 409, response.data)
+        approved_rider.refresh_from_db()
+        self.assertEqual(approved_rider.rider_status, "approved")
+
+    def test_archive_requires_reason_and_domain_admin(self):
+        denied = self._archive(self.pending_rider, "rider", reason="no")
+        self.assertEqual(denied.status_code, 400)
+        self.client.force_authenticate(None)
+        anon = self.client.post(
+            f"/admin/accounts/{self.pending_rider.id}/archive-registration/",
+            {"domain": "rider", "reason": "Pending registration cleanup"},
+            format="json",
+        )
+        self.assertIn(anon.status_code, {401, 403})
+
+    def test_archived_courier_keeps_approved_driver_role(self):
+        response = self._archive(self.multi_user, "courier")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.multi_courier.refresh_from_db()
+        self.multi_driver.refresh_from_db()
+        self.assertEqual(self.multi_courier.courier_status, "archived")
+        self.assertEqual(self.multi_driver.status, "approved")
+        self.multi_user.refresh_from_db()
+        self.assertTrue(self.multi_user.is_active)
+
+    def test_permanent_delete_requires_ceo_password_and_confirmation(self):
+        self._archive(self.pending_rider, "rider")
+        from .models import RegistrationArchive
+
+        archive = RegistrationArchive.objects.get(user=self.pending_rider, domain="rider")
+        url = f"/admin/accounts/registration-archives/{archive.id}/permanent-delete/"
+        self.client.force_authenticate(self.ops)
+        denied = self.client.post(
+            url,
+            {"reason": "test cleanup", "password": "OpsPass123!", "confirmation": "PERMANENTLY DELETE"},
+            format="json",
+        )
+        self.assertEqual(denied.status_code, 403)
+        self.client.force_authenticate(self.ceo)
+        weak = self.client.post(
+            url, {"reason": "test cleanup", "password": "wrong", "confirmation": "PERMANENTLY DELETE"}, format="json"
+        )
+        self.assertEqual(weak.status_code, 403)
+        bad_confirm = self.client.post(
+            url, {"reason": "test cleanup", "password": "CeoPass123!", "confirmation": "yes"}, format="json"
+        )
+        self.assertEqual(bad_confirm.status_code, 400)
+        ok = self.client.post(
+            url,
+            {"reason": "test cleanup", "password": "CeoPass123!", "confirmation": "PERMANENTLY DELETE"},
+            format="json",
+        )
+        self.assertEqual(ok.status_code, 200, ok.data)
+        self.assertFalse(User.objects.filter(id=self.pending_rider.id).exists())
+
+    def test_approval_rejects_archived_registration(self):
+        self._archive(self.pending_driver_user, "driver")
+        response = self.client.post(
+            f"/drivers/approve/{self.pending_driver.id}/", {}, format="json"
+        )
+        self.assertIn(response.status_code, {400, 409}, response.data)
+        self.pending_driver.refresh_from_db()
+        self.assertEqual(self.pending_driver.status, "archived")
+
+    def test_bulk_archive_pending_by_domain(self):
+        other = User.objects.create_user(
+            email="pending-rider-2@test.local",
+            password="RiderPass123!",
+            user_type="rider",
+            rider_status="pending",
+        )
+        self.client.force_authenticate(self.ceo)
+        response = self.client.post(
+            "/admin/accounts/registration-archives/rider/bulk-archive/",
+            {"reason": "Pending registration cleanup"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertGreaterEqual(response.data["archived"], 2)
+        self.pending_rider.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual(self.pending_rider.rider_status, "archived")
+        self.assertEqual(other.rider_status, "archived")
+        self.multi_user.refresh_from_db()
+        self.assertEqual(self.multi_user.rider_status, "approved")
+
+
 class SelfServiceDeletionTests(APITestCase):
     """Legal self-service deletion integrated with lifecycle safeguards."""
 

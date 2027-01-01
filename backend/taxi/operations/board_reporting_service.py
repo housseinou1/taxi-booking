@@ -66,7 +66,7 @@ def build_executive_summary(period: str = "weekly", city_id=None) -> dict:
     gmv = payments.aggregate(t=Sum("amount"))["t"] or Decimal("0")
     commission = payments.aggregate(t=Sum("app_fee"))["t"] or Decimal("0")
 
-    active_riders = User.objects.filter(user_type="rider", is_active=True).count()
+    active_riders = User.objects.filter(user_type="rider", is_active=True).exclude(rider_status="archived").count()
     active_drivers = DriverProfile.objects.filter(status="approved", user__is_active=True).count()
 
     return {
@@ -124,7 +124,7 @@ def build_business_kpis_report(city_id=None) -> dict:
         )
         aov = _dec(merchant_gmv / order_count)
 
-    active_riders = User.objects.filter(user_type="rider", is_active=True).count()
+    active_riders = User.objects.filter(user_type="rider", is_active=True).exclude(rider_status="archived").count()
     active_drivers = DriverProfile.objects.filter(status="approved", user__is_active=True).count()
     active_couriers = DriverProfile.objects.filter(
         status="approved", user__is_active=True, user__user_type="courier"
@@ -403,7 +403,7 @@ def build_growth_report(city_id=None) -> dict:
             "new_riders_month": new_riders_month,
             "new_drivers_month": new_drivers_month,
             "new_merchants_month": new_merchants_month,
-            "active_riders": User.objects.filter(user_type="rider", is_active=True).count(),
+            "active_riders": User.objects.filter(user_type="rider", is_active=True).exclude(rider_status="archived").count(),
             "active_drivers": DriverProfile.objects.filter(status="approved").count(),
         },
         "city_growth": city_growth[:10],

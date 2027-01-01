@@ -7,22 +7,28 @@ from rest_framework.response import Response
 
 from operations.admin_module_permissions import user_can_access_module
 
-from .models import AccountAuditEvent, AccountRecord
+from .models import AccountAuditEvent, AccountRecord, RegistrationArchive
 from .services import (
     LifecycleError,
     account_domain,
     admin_can_access_domain,
     admin_can_manage_city,
     anonymize_account,
+    archive_pending_registrations,
+    archive_registration,
     deactivate_account,
     dependency_report,
     edit_account,
     is_ceo,
+    list_registration_archives,
     permanently_delete_account,
+    permanently_delete_registration,
     reactivate_account,
     remove_account,
     resolve_status,
+    restore_registration,
     serialize_account,
+    serialize_registration_archive,
     suspend_account,
 )
 
@@ -144,17 +150,99 @@ def account_archives(request, domain):
     return Response({"count": len(results), "results": results})
 
 
-def _action_view(handler):
-    @api_view(["POST", "PATCH"])
-    @permission_classes([IsAuthenticated])
-    def view(request, user_id):
-        target = _target_or_404(user_id)
-        try:
-            return Response(handler(request, target))
-        except LifecycleError as exc:
-            return _error(exc)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def registration_archives(request, domain):
+    """List archived pending registrations for a domain (driver/rider/courier).
 
-    return view
+    Query params: search (name/email/phone), city, reason, administrator,
+    archived_from, archived_to (dates), state (archived|restored|deleted),
+    all=1 to include restored/deleted rows (default lists active archives).
+    """
+    if domain not in {"driver", "rider", "courier"}:
+        return Response({"error": "Unknown archive category."}, status=400)
+    denied = _require_staff_module(request, domain)
+    if denied:
+        return denied
+    show_all = str(request.query_params.get("all") or "") in {"1", "true", "yes"}
+    qs = list_registration_archives(domain, active_only=not show_all, params=request.query_params)
+    results = [
+        serialize_registration_archive(a)
+        for a in qs
+        if admin_can_manage_city(request.user, a.user) or is_ceo(request.user)
+    ]
+    return Response({"count": len(results), "results": results})
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def archive_registration_view(request, user_id):
+    target = _target_or_404(user_id)
+    domain = (request.data.get("domain") or "").strip()
+    try:
+        return Response(archive_registration(
+            request, target, domain,
+            reason=request.data.get("reason", ""),
+            notes=request.data.get("notes", ""),
+        ))
+    except LifecycleError as exc:
+        return _error(exc)
+
+
+def _archive_or_404(request, archive_id):
+    archive = get_object_or_404(
+        RegistrationArchive.objects.select_related("user", "user__city"),
+        pk=archive_id,
+    )
+    denied = _require_staff_module(request, archive.domain)
+    if denied:
+        return archive, denied
+    return archive, None
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def restore_registration_view(request, archive_id):
+    archive, denied = _archive_or_404(request, archive_id)
+    if denied:
+        return denied
+    try:
+        return Response(restore_registration(
+            request, archive, reason=request.data.get("reason", "")
+        ))
+    except LifecycleError as exc:
+        return _error(exc)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def delete_registration_view(request, archive_id):
+    archive, denied = _archive_or_404(request, archive_id)
+    if denied:
+        return denied
+    try:
+        return Response(permanently_delete_registration(
+            request, archive,
+            reason=request.data.get("reason", ""),
+            password=request.data.get("password", ""),
+            confirmation=request.data.get("confirmation", ""),
+        ))
+    except LifecycleError as exc:
+        return _error(exc)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def bulk_archive_registrations(request, domain):
+    try:
+        return Response(archive_pending_registrations(
+            request, domain,
+            reason=request.data.get("reason", ""),
+            notes=request.data.get("notes", ""),
+            user_ids=request.data.get("user_ids"),
+        ))
+    except LifecycleError as exc:
+        return _error(exc)
 
 
 @api_view(["POST"])

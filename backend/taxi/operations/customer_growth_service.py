@@ -43,7 +43,7 @@ def update_growth_flags(flags: dict, actor) -> dict:
 def build_customer_growth_dashboard() -> dict:
     now = timezone.now()
     since_30d = now - timedelta(days=30)
-    riders = User.objects.filter(user_type="rider")
+    riders = User.objects.filter(user_type="rider").exclude(rider_status="archived")
 
     active_riders = riders.filter(last_login__gte=since_30d).count()
     repeat_riders = (
@@ -137,9 +137,9 @@ def build_customer_growth_ceo_dashboard() -> dict:
     now = timezone.now()
     since_30d = now - timedelta(days=30)
 
-    new_riders = User.objects.filter(user_type="rider", date_joined__gte=since_30d).count()
+    new_riders = User.objects.filter(user_type="rider", date_joined__gte=since_30d).exclude(rider_status="archived").count()
     loyalty_participation = RiderLoyaltyAccount.objects.count()
-    total_riders = User.objects.filter(user_type="rider").count()
+    total_riders = User.objects.filter(user_type="rider").exclude(rider_status="archived").count()
     participation_rate = round(loyalty_participation / total_riders * 100, 1) if total_riders else 0
 
     referral_completed = RiderReferral.objects.filter(status="completed", completed_at__gte=since_30d).count()

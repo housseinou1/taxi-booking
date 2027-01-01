@@ -101,6 +101,70 @@ class AccountAuditEvent(models.Model):
         ordering = ["-created_at"]
 
 
+class RegistrationArchive(models.Model):
+    """Archive of a single pending role registration.
+
+    Unlike AccountRecord — which tracks whole-account removal — this row
+    archives one pending role registration (driver / rider / courier) so a
+    multi-role user keeps every other approved role untouched. While a row
+    is active (not restored, not deleted) the matching registration status
+    field on the domain model holds the value "archived", which excludes it
+    from every pending/active queue and makes approval endpoints reject it.
+    Restoration writes the original status back — always a pending state,
+    never an approval.
+    """
+
+    DOMAIN_CHOICES = [
+        ("driver", "Driver"),
+        ("rider", "Rider"),
+        ("courier", "Courier"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="registration_archives",
+    )
+    domain = models.CharField(max_length=20, choices=DOMAIN_CHOICES, db_index=True)
+    previous_status = models.CharField(max_length=32)
+    reason = models.TextField()
+    notes = models.TextField(blank=True, default="")
+    archived_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="registration_archives_created",
+    )
+    archived_at = models.DateTimeField(auto_now_add=True)
+    restored_at = models.DateTimeField(null=True, blank=True)
+    restored_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="registration_archives_restored",
+    )
+    restore_reason = models.TextField(blank=True, default="")
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="registration_archives_deleted",
+    )
+    snapshot = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-archived_at"]
+        indexes = [
+            models.Index(fields=["domain", "restored_at", "deleted_at"]),
+            models.Index(fields=["user", "domain"]),
+        ]
+
+
 class AccountDataRequest(models.Model):
     """Controlled personal-data deletion or anonymization request."""
 

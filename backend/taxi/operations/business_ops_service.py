@@ -191,9 +191,9 @@ def build_crm_dashboard(search: str = "", profile_type: str = "") -> dict:
     return {
         "profiles": profiles,
         "summary": {
-            "total_customers": User.objects.filter(user_type="rider").count(),
-            "total_drivers": DriverProfile.objects.count(),
-            "total_couriers": DriverDeliverySettings.objects.count(),
+            "total_customers": User.objects.filter(user_type="rider").exclude(rider_status="archived").count(),
+            "total_drivers": DriverProfile.objects.exclude(status="archived").count(),
+            "total_couriers": DriverDeliverySettings.objects.exclude(courier_status="archived").count(),
             "vip_count": OpsCustomerRecord.objects.filter(is_vip=True).count(),
             "blacklisted_count": OpsCustomerRecord.objects.filter(is_blacklisted=True).count(),
             "open_support_tickets": SupportTicket.objects.filter(status__in=["open", "in_progress"]).count(),

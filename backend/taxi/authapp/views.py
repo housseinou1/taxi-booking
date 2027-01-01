@@ -745,6 +745,9 @@ def admin_riders_list(request):
             )
         queryset = queryset.filter(rider_status=status_filter)
 
+    if status_filter != "archived":
+        queryset = queryset.exclude(rider_status="archived")
+
     state = request.query_params.get("state")
     if state:
         if state not in {"active", "inactive"}:
@@ -1205,6 +1208,12 @@ def approve_rider(request, user_id):
         return Response(
             {"error": "Only rider accounts can be approved here."},
             status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if user.rider_status == "archived":
+        return Response(
+            {"error": "This rider registration is archived. Restore it first."},
+            status=status.HTTP_409_CONFLICT,
         )
 
     missing_information = []

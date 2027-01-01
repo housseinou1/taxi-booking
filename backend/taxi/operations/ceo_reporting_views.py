@@ -184,15 +184,15 @@ def _accounts_stats(city_name=None):
     from deliveries.models import DriverDeliverySettings
 
     User = get_user_model()
-    courier_ids = DriverDeliverySettings.objects.values_list("driver_id", flat=True)
+    courier_ids = DriverDeliverySettings.objects.exclude(courier_status="archived").values_list("driver_id", flat=True)
 
     users = User.objects.all()
     if city_name:
         users = users.filter(city__name__iexact=city_name)
 
     return {
-        "riders": users.filter(user_type="rider").count(),
-        "drivers": users.filter(driver_profile__isnull=False)
+        "riders": users.filter(user_type="rider").exclude(rider_status="archived").count(),
+        "drivers": users.filter(driver_profile__isnull=False).exclude(driver_profile__status="archived")
         .exclude(id__in=courier_ids)
         .count(),
         "couriers": users.filter(id__in=courier_ids).count(),

@@ -84,17 +84,20 @@ def _bucket(city_ids, users, include_test: bool) -> dict:
 
     driver_users = users.filter(city_id__in=city_ids, user_type="driver")
     courier_ids = set(
-        DriverDeliverySettings.objects.filter(driver_id__in=driver_users.values("id")).values_list(
-            "driver_id", flat=True
-        )
+        DriverDeliverySettings.objects.filter(driver_id__in=driver_users.values("id"))
+        .exclude(courier_status="archived")
+        .values_list("driver_id", flat=True)
     )
-    taxi_users = driver_users.exclude(pk__in=courier_ids)
+    taxi_users = driver_users.exclude(pk__in=courier_ids).exclude(
+        driver_profile__status="archived"
+    )
     taxi_profiles = DriverProfile.objects.filter(user__in=taxi_users)
     courier_profiles = DriverProfile.objects.filter(user_id__in=courier_ids)
     courier_settings = DriverDeliverySettings.objects.filter(driver_id__in=courier_ids)
 
-    riders = users.filter(city_id__in=city_ids, user_type="rider")
-    rides = Ride.objects.filter(Q(rider__in=riders) | Q(driver__in=taxi_users))
+    all_riders = users.filter(city_id__in=city_ids, user_type="rider")
+    riders = all_riders.exclude(rider_status="archived")
+    rides = Ride.objects.filter(Q(rider__in=all_riders) | Q(driver__in=taxi_users))
     if not include_test:
         rides = rides.exclude(Q(rider__email__iendswith="@yala.test") | Q(rider__email__iendswith="@example.com"))
     completed_rides = rides.filter(status="completed")

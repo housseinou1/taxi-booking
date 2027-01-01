@@ -4,6 +4,7 @@ export const ACCOUNT_STATUS_LABELS = {
   suspended: "Suspended",
   deactivated: "Deactivated",
   rejected: "Rejected",
+  archived: "Archived",
   removed: "Removed",
 };
 
@@ -13,6 +14,7 @@ export function accountStatusTone(status) {
   if (status === "suspended" || status === "rejected" || status === "removed" || status === "deactivated") {
     return "danger";
   }
+  if (status === "archived") return "neutral";
   return "neutral";
 }
 
@@ -20,6 +22,7 @@ export function resolveAccountStatus(row = {}) {
   if (row.account_status) return row.account_status;
   if (row.is_active === false) return "deactivated";
   const approval = row.status || row.rider_status || row.courier_status || row.approval_status;
+  if (approval === "archived") return "archived";
   if (approval === "rejected") return "rejected";
   if (approval === "pending" || approval === "pending_review") return "pending_approval";
   if (row.suspension_active || row.is_suspended) return "suspended";

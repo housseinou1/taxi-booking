@@ -61,3 +61,44 @@ export function editAccount(userId, body) {
     body: JSON.stringify(body || {}),
   });
 }
+
+export function getRegistrationArchives(domain, params = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value) query.set(key, value);
+  });
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  return apiRequest(`${API_URL}/admin/accounts/registration-archives/${domain}/${suffix}`);
+}
+
+export function archiveRegistration(userId, body) {
+  return apiRequest(`${API_URL}/admin/accounts/${userId}/archive-registration/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+}
+
+export function restoreRegistration(archiveId, body) {
+  return apiRequest(`${API_URL}/admin/accounts/registration-archives/${archiveId}/restore/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+}
+
+export function permanentlyDeleteRegistration(archiveId, body) {
+  return apiRequest(`${API_URL}/admin/accounts/registration-archives/${archiveId}/permanent-delete/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+}
+
+export function bulkArchivePending(domain, body) {
+  return apiRequest(`${API_URL}/admin/accounts/registration-archives/${domain}/bulk-archive/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+}

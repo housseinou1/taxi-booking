@@ -758,15 +758,17 @@ def ceo_accounts_directory(request):
 
     domain = (request.query_params.get("domain") or "").strip().lower()
     if domain == "courier":
-        queryset = queryset.filter(id__in=_courier_user_ids())
+        queryset = queryset.filter(id__in=_courier_user_ids()).exclude(
+            delivery_settings__courier_status="archived"
+        )
     elif domain == "driver":
         queryset = queryset.filter(driver_profile__isnull=False).exclude(
             id__in=_courier_user_ids()
-        )
+        ).exclude(driver_profile__status="archived")
     elif domain == "rider":
         queryset = queryset.filter(
             user_type="rider", driver_profile__isnull=True, merchant_profile__isnull=True
-        )
+        ).exclude(rider_status="archived")
     elif domain == "merchant":
         queryset = queryset.filter(merchant_profile__isnull=False)
     elif domain == "employee":
@@ -790,7 +792,7 @@ def ceo_accounts_directory(request):
         total=Count("id"),
         active=Count("id", filter=Q(is_active=True)),
         inactive=Count("id", filter=Q(is_active=False)),
-        riders=Count("id", filter=Q(user_type="rider")),
+        riders=Count("id", filter=Q(user_type="rider") & ~Q(rider_status="archived")),
     )
     response.data["summary"] = {
         "total": agg["total"] or 0,

@@ -50,6 +50,7 @@ class User(AbstractUser):
         ("pending", "Pending"),
         ("approved", "Approved"),
         ("rejected", "Rejected"),
+        ("archived", "Archived"),
     )
 
     RIDER_APPROVAL_SOURCE_CHOICES = (

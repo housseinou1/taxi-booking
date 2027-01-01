@@ -160,7 +160,7 @@ import DriverPerformancePage from "./admin/drivers/DriverPerformancePage";
 import RidersDashboard from "./admin/riders/RidersDashboard";
 import RidersManagementPage from "./admin/riders/RidersManagementPage";
 import CustomerProfilesPage from "./admin/riders/CustomerProfilesPage";
-import AccountArchivesPage from "./admin/accountLifecycle/AccountArchivesPage";
+import RegistrationArchivesPage from "./admin/accountLifecycle/RegistrationArchivesPage";
 import ContactMessagesPage from "./admin/support/ContactMessagesPage";
 import LaunchServices from "./services/LaunchServices";
 import { API_URL } from "./apiConfig";
@@ -1769,21 +1769,21 @@ function App() {
   if (page === "admin-drivers-archives") {
     return withInstall(
       <AdminShellPage pathname="/admin/drivers/archives" title="Driver archives">
-        <AccountArchivesPage domain="driver" />
+        <RegistrationArchivesPage domain="driver" />
       </AdminShellPage>
     );
   }
   if (page === "admin-riders-archives") {
     return withInstall(
       <AdminShellPage pathname="/admin/riders/archives" title="Rider archives">
-        <AccountArchivesPage domain="rider" />
+        <RegistrationArchivesPage domain="rider" />
       </AdminShellPage>
     );
   }
   if (page === "admin-delivery-archives") {
     return withInstall(
       <AdminShellPage pathname="/admin/delivery/archives" title="Courier archives">
-        <AccountArchivesPage domain="courier" />
+        <RegistrationArchivesPage domain="courier" />
       </AdminShellPage>
     );
   }

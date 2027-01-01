@@ -296,7 +296,7 @@ def build_growth_overview(city_id=None) -> dict:
 
     new_riders_week = User.objects.filter(
         user_type="rider", date_joined__date__gte=week_start
-    ).count()
+    ).exclude(rider_status="archived").count()
     new_drivers_week = DriverProfile.objects.filter(
         status="approved", user__date_joined__date__gte=week_start
     ).count()
