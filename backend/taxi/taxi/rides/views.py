@@ -447,7 +447,9 @@ def schedule_ride(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    if not request.user.is_phone_verified:
+    from authapp.phone_views import phone_verification_required
+
+    if phone_verification_required() and not request.user.is_phone_verified:
         return Response(
             {"detail": "Verify your phone number before scheduling a ride."},
             status=status.HTTP_400_BAD_REQUEST,

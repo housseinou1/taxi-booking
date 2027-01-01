@@ -404,3 +404,58 @@ class PhoneVerificationWaiverTests(APITestCase):
             courier_delivery_blocked_message(self.user),
             "This account is pending approval.",
         )
+
+
+class CustomerBookingPhoneWaiverTests(APITestCase):
+    """The same temporary waiver applies to customer bookings: while
+    YALA_PHONE_VERIFICATION_REQUIRED is False, an approved rider with an
+    unverified phone can request rides and deliveries. With it True the
+    booking gates must reject. Unverified numbers stay unverified either way."""
+
+    def setUp(self):
+        self.user = _make_user(
+            "booking-noverify@example.com",
+            user_type="rider",
+            phone_verified_at=None,
+        )
+        self.client.force_authenticate(self.user)
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=False)
+    def test_delivery_request_not_blocked_by_phone_when_waived(self):
+        response = self.client.post("/deliveries/request/", {}, format="json")
+        self.assertNotEqual(
+            getattr(response, "data", {}).get("code"), "phone_verification_required"
+        )
+        self.assertNotIn("phone number", str(getattr(response, "data", "")).lower())
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=True)
+    def test_delivery_request_blocked_by_phone_when_required(self):
+        response = self.client.post("/deliveries/request/", {}, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.data.get("code"), "phone_verification_required")
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=False)
+    def test_schedule_ride_not_blocked_by_phone_when_waived(self):
+        response = self.client.post("/rides/schedule/", {}, format="json")
+        body = str(getattr(response, "data", ""))
+        self.assertNotIn("Verify your phone number", body)
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=True)
+    def test_schedule_ride_blocked_by_phone_when_required(self):
+        response = self.client.post("/rides/schedule/", {}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Verify your phone number", str(response.data))
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=False)
+    def test_waiver_does_not_mark_phone_verified(self):
+        self.client.post("/deliveries/request/", {}, format="json")
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_phone_verified)
+
+    @override_settings(YALA_PHONE_VERIFICATION_REQUIRED=False)
+    def test_customer_verification_reports_waiver(self):
+        response = self.client.get("/security/customer/verification/")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.data["phone_verification_required"])
+        self.assertFalse(response.data["phone_verified"])
+        self.assertNotIn("phone", response.data["missing_steps"])

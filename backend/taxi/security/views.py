@@ -139,14 +139,18 @@ def _serialize_courier_admin_item(profile, request):
 
 
 def _customer_verification_state(user) -> dict:
+    from authapp.phone_views import phone_verification_required
+
+    phone_required = phone_verification_required()
     missing = []
-    if not user.is_phone_verified:
+    if phone_required and not user.is_phone_verified:
         missing.append("phone")
     if not user.email_verified:
         missing.append("email")
     complete = len(missing) == 0
     return {
         "phone_verified": user.is_phone_verified,
+        "phone_verification_required": phone_required,
         "email_verified": user.email_verified,
         "profile_photo_uploaded": bool(user.profile_picture),
         "rider_status": getattr(user, "rider_status", "approved"),

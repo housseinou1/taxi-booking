@@ -289,7 +289,9 @@ def request_delivery(request):
     restricted = restriction_message(request.user, "delivery_request")
     if restricted:
         return Response({"detail": restricted, "code": "account_restricted"}, status=status.HTTP_403_FORBIDDEN)
-    if not request.user.is_phone_verified:
+    from authapp.phone_views import phone_verification_required
+
+    if phone_verification_required() and not request.user.is_phone_verified:
         return Response(
             {
                 "detail": "Please verify your phone number before requesting a delivery.",

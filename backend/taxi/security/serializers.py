@@ -49,6 +49,7 @@ class CustomerDeliveryDefaultsSerializer(serializers.ModelSerializer):
 
 class CustomerVerificationSerializer(serializers.Serializer):
     phone_verified = serializers.BooleanField()
+    phone_verification_required = serializers.BooleanField()
     email_verified = serializers.BooleanField()
     profile_photo_uploaded = serializers.BooleanField()
     rider_status = serializers.CharField()
