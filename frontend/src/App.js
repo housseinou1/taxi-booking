@@ -599,10 +599,14 @@ function App() {
     else if (currentPath === "/driver/history") setPage("driver-history");
     else if (currentPath === "/driver/notifications") setPage("driver-notifications");
     else if (currentPath === "/driver") {
-      if (!isTaxiDriverContext()) {
+      // Explicit /driver navigation is a driver selection on web: a stale
+      // courier session flag must not hijack it. Only a delivery-native
+      // install (APK/IPA or delivery build stamp) can never show taxi UI.
+      if (isDeliveryNativeApp()) {
         window.history.replaceState(null, "", "/delivery/courier");
         setPage("delivery-driver");
       } else {
+        clearDeliveryCourierSession();
         setPage("driver");
       }
     }
@@ -2158,10 +2162,11 @@ function App() {
   }
 
   if (page === "driver") {
-    if (!isTaxiDriverContext()) {
+    if (isDeliveryNativeApp()) {
       window.location.replace("/delivery/courier");
       return null;
     }
+    clearDeliveryCourierSession();
     return withInstall(
       <Suspense fallback={<div style={{ minHeight: "100vh", background: "#0B1220" }} />}>
         <LazyDriverDashboardNew />

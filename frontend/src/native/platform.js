@@ -244,6 +244,18 @@ export function isDeliveryCourierApp() {
   const nextRoute = getNextRouteFromWindow();
   if (isDeliveryCourierPath(nextRoute)) return true;
 
+  // An explicit driver surface is a driver selection — a stale courier
+  // session flag must never hijack it (post-login bounce bug).
+  const normalized = normalizeRoutePath(path);
+  if (
+    normalized === "/driver" ||
+    normalized.startsWith("/driver/") ||
+    normalized === "/driver-vehicle-setup" ||
+    normalized === "/driver-profile"
+  ) {
+    return false;
+  }
+
   // Sticky session only applies on courier-adjacent surfaces, never on
   // website/admin (already excluded above) or unrelated product apps.
   if (hasDeliveryCourierSession()) {

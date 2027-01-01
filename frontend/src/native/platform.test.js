@@ -51,4 +51,22 @@ describe("native app registration context", () => {
     window.history.pushState({}, "", "/delivery/courier");
     expect(isDeliveryCourierApp()).toBe(true);
   });
+
+  test("sticky courier session does not hijack explicit driver surfaces", () => {
+    window.__YALA_APP_TYPE__ = "web";
+    localStorage.setItem("yala_delivery_courier", "1");
+
+    window.history.pushState({}, "", "/driver");
+    expect(isDeliveryCourierApp()).toBe(false);
+
+    window.history.pushState({}, "", "/driver/earnings");
+    expect(isDeliveryCourierApp()).toBe(false);
+
+    window.history.pushState({}, "", "/driver-profile");
+    expect(isDeliveryCourierApp()).toBe(false);
+
+    // Courier-adjacent surfaces still honor the sticky session.
+    window.history.pushState({}, "", "/settings");
+    expect(isDeliveryCourierApp()).toBe(true);
+  });
 });
