@@ -1990,7 +1990,10 @@
       "suspended": "معلّق",
       "deactivated": "غير نشط",
       "rejected": "مرفوض",
-      "removed": "مُزال"
+      "removed": "مُزال",
+      "approved": "معتمد",
+      "pending_review": "قيد المراجعة",
+      "pending": "قيد الانتظار"
     },
     "dep": {
       "active_rides": "رحلات نشطة",
@@ -3724,7 +3727,6 @@
     "no_history": "لا يوجد سجل إداري بعد.",
     "administrator_password": "كلمة مرور المشرف",
     "type_permanently_delete": "اكتب PERMANENTLY DELETE",
-
     "error_reason_min_length": "يجب إدخال سبب لا يقل عن 5 أحرف.",
     "error_type_permanently_delete": "اكتب PERMANENTLY DELETE للتأكيد.",
     "error_strong_auth_failed": "فشل التحقق الآمن. أكد كلمة مرور المسؤول.",
@@ -4201,6 +4203,31 @@
     "go_online": "الانتقال للاتصال",
     "go_offline": "قطع الاتصال",
     "home": "الرئيسية",
-    "profile": "الملف"
+    "profile": "الملف",
+    "restorable_registrations": "تسجيلات قابلة للاستعادة",
+    "eligible_permanent_deletion": "مؤهلة للحذف النهائي",
+    "previous_status": "الحالة السابقة",
+    "archived_by": "أرشف بواسطة",
+    "all_statuses": "كل الحالات",
+    "all_cities": "كل المدن",
+    "all_administrators": "كل المديرين",
+    "reset_filters": "إعادة تعيين المرشحات",
+    "view_details": "عرض التفاصيل",
+    "email_address": "البريد الإلكتروني",
+    "telephone_number": "رقم الهاتف",
+    "archive_date": "تاريخ الأرشفة",
+    "showing_x_of_y": "عرض {shown} من {total}",
+    "page_x_of_y": "صفحة {page} من {pages}",
+    "previous_page": "السابق",
+    "next_page": "التالي",
+    "delete_irreversible_warning": "هذا الإجراء لا رجعة فيه. سيتم حذف التسجيل المؤرشف نهائياً ولا يمكن استرجاعه.",
+    "block_driver_rides": "يحتوي تسجيل هذا السائق على سجل رحلات يجب الاحتفاظ به.",
+    "block_driver_ops": "يحتوي تسجيل هذا السائق على سجل تشغيلي يجب الاحتفاظ به.",
+    "block_courier_deliveries": "يحتوي تسجيل هذا الساعي على سجل عمليات توصيل يجب الاحتفاظ به.",
+    "block_rider_history": "يحتوي تسجيل هذا الراكب على سجل رحلات أو عمليات توصيل يجب الاحتفاظ به.",
+    "block_rider_wallet": "يحتوي تسجيل هذا الراكب على سجلات محفظة أو مدفوعات يجب الاحتفاظ بها.",
+    "archives_driver_title": "أرشيف السائقين",
+    "archives_rider_title": "أرشيف الركاب",
+    "archives_courier_title": "أرشيف السعاة"
   }
 }

@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { AlertBanner, StatusChip } from "../components/library";
@@ -13,9 +14,13 @@ import {
 import { tr } from "../../i18nText";
 import "./accountLifecycle.css";
 
+const PAGE_SIZE = 10;
+const REASON_PREVIEW = 56;
+
 const EMPTY = {
   search: "",
   city: "",
+  previous_status: "",
   reason: "",
   administrator: "",
   archived_from: "",
@@ -23,20 +28,117 @@ const EMPTY = {
 };
 
 const DOMAIN_TITLES = {
-  driver: ["Archived Drivers", "Chauffeurs archivés", "السائقون المؤرشفون"],
-  rider: ["Archived Riders", "Clients archivés", "العملاء المؤرشفون"],
-  courier: ["Archived Delivery Couriers", "Coursiers archivés", "مناديب التوصيل المؤرشفون"],
+  driver: ["Driver Archives", "Archives des chauffeurs", "أرشيف السائقين"],
+  rider: ["Rider Archives", "Archives des passagers", "أرشيف الركاب"],
+  courier: ["Courier Archives", "Archives des coursiers", "أرشيف السعاة"],
 };
 
+const STATUS_FALLBACK = {
+  pending: "pending_approval",
+  pending_review: "pending_approval",
+  pending_approval: "pending_approval",
+  approved: "approved",
+  active: "active",
+  rejected: "rejected",
+  suspended: "suspended",
+  deactivated: "deactivated",
+  removed: "removed",
+};
+
+function ActionsMenu({ items, label, isArabic }) {
+  const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState({});
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const onDoc = (event) => {
+      const inTrigger = rootRef.current && rootRef.current.contains(event.target);
+      const inMenu = menuRef.current && menuRef.current.contains(event.target);
+      if (!inTrigger && !inMenu) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open || !triggerRef.current) return undefined;
+    const place = () => {
+      const rect = triggerRef.current.getBoundingClientRect();
+      const width = 220;
+      const estimatedHeight = items.length * 38 + 16;
+      const top = rect.bottom + 6 + estimatedHeight > window.innerHeight
+        ? Math.max(8, rect.top - estimatedHeight)
+        : rect.bottom + 6;
+      const left = isArabic
+        ? Math.max(8, rect.left)
+        : Math.min(window.innerWidth - width - 8, Math.max(8, rect.right - width));
+      setMenuStyle({ top, left, width });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, isArabic, items.length]);
+
+  return (
+    <div className="account-actions" ref={rootRef}>
+      <button
+        type="button"
+        ref={triggerRef}
+        className="admin-lib-btn admin-lib-btn--ghost account-actions__trigger"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {tr("ui.actions", "Actions")} ▾
+      </button>
+      {open ? createPortal(
+        <div
+          className="account-actions__menu account-actions__menu--portal"
+          role="menu"
+          ref={menuRef}
+          dir={isArabic ? "rtl" : "ltr"}
+          style={menuStyle}
+        >
+          {items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitem"
+              className={item.danger ? "is-danger" : ""}
+              disabled={item.disabled}
+              title={item.title || undefined}
+              onClick={() => { setOpen(false); item.onClick(); }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>,
+        document.body
+      ) : null}
+    </div>
+  );
+}
+
 export default function RegistrationArchivesPage({ domain }) {
-  const { i18n } = useTranslation();
-  const isArabic = String(i18n.language || "").toLowerCase().startsWith("ar");
+  const { t, i18n } = useTranslation();
+  const lang = String(i18n.language || "").toLowerCase();
+  const isArabic = lang.startsWith("ar");
+  const langIndex = isArabic ? 2 : lang.startsWith("fr") ? 1 : 0;
   const permissions = useOptionalPermissions();
   const isCeo =
     permissions?.permissions?.role === "ceo" || permissions?.canAction?.("users.delete");
 
   const [filters, setFilters] = useState(EMPTY);
+  const [applied, setApplied] = useState(EMPTY);
   const [rows, setRows] = useState([]);
+  const [summary, setSummary] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -45,23 +147,31 @@ export default function RegistrationArchivesPage({ domain }) {
   const [form, setForm] = useState({});
   const [history, setHistory] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const title = (DOMAIN_TITLES[domain] || DOMAIN_TITLES.rider)[isArabic ? 2 : 0];
+  const title = (DOMAIN_TITLES[domain] || DOMAIN_TITLES.rider)[langIndex];
+
+  useEffect(() => {
+    const timer = setTimeout(() => setApplied(filters), 350);
+    return () => clearTimeout(timer);
+  }, [filters]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const payload = await getRegistrationArchives(domain, filters);
+      const payload = await getRegistrationArchives(domain, applied);
       setRows(payload.results || []);
+      setSummary(payload.summary || null);
       setSelected(new Set());
+      setPage(1);
     } catch (err) {
       setError(err.message || tr("ui.could_not_load_archives", "Could not load archives."));
       setRows([]);
     } finally {
       setLoading(false);
     }
-  }, [domain, filters]);
+  }, [domain, applied]);
 
   useEffect(() => {
     load();
@@ -71,7 +181,18 @@ export default function RegistrationArchivesPage({ domain }) {
   const allSelected =
     activeRows.length > 0 && activeRows.every((r) => selected.has(r.id));
 
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const pageRows = useMemo(
+    () => rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [rows, page]
+  );
+
   const setField = (key, value) => setFilters((prev) => ({ ...prev, [key]: value }));
+  const resetFilters = () => {
+    setFilters(EMPTY);
+    setApplied(EMPTY);
+    setPage(1);
+  };
   const toggleRow = (id) =>
     setSelected((prev) => {
       const next = new Set(prev);
@@ -81,12 +202,18 @@ export default function RegistrationArchivesPage({ domain }) {
   const toggleAll = () =>
     setSelected(allSelected ? new Set() : new Set(activeRows.map((r) => r.id)));
 
+  const statusLabel = (value) => {
+    const key = STATUS_FALLBACK[value] || value;
+    const translated = t(`accountLifecycle.status.${key}`, { defaultValue: "" });
+    return translated || value || "—";
+  };
+
   const openDialog = async (mode, row = null) => {
     setForm({ reason: "", password: "", confirmation: "" });
     setError("");
     setHistory(null);
     setDialog({ mode, row });
-    if (mode === "history" && row) {
+    if (mode === "details" && row) {
       try {
         const payload = await getAccountHistory(row.user_id);
         setHistory(payload.results || []);
@@ -118,6 +245,26 @@ export default function RegistrationArchivesPage({ domain }) {
       "You cannot change your own account.": tr(
         "ui.error_cannot_change_own_account",
         "You cannot change your own account."
+      ),
+      "This driver registration has ride history that must be retained.": tr(
+        "ui.block_driver_rides",
+        "This driver registration has ride history that must be retained."
+      ),
+      "This driver registration has operational history that must be retained.": tr(
+        "ui.block_driver_ops",
+        "This driver registration has operational history that must be retained."
+      ),
+      "This courier registration has delivery history that must be retained.": tr(
+        "ui.block_courier_deliveries",
+        "This courier registration has delivery history that must be retained."
+      ),
+      "This rider registration has ride or delivery history that must be retained.": tr(
+        "ui.block_rider_history",
+        "This rider registration has ride or delivery history that must be retained."
+      ),
+      "This rider registration has wallet or payment records that must be retained.": tr(
+        "ui.block_rider_wallet",
+        "This rider registration has wallet or payment records that must be retained."
       ),
     };
     return map[message] || message;
@@ -205,7 +352,8 @@ export default function RegistrationArchivesPage({ domain }) {
     }
   };
 
-  const fmt = (v) => (v ? new Date(v).toLocaleString() : "—");
+  const fmtDate = (v) => (v ? new Date(v).toLocaleDateString() : "—");
+  const fmtFull = (v) => (v ? new Date(v).toLocaleString() : "—");
   const dialogMode = dialog?.mode;
 
   const reasonRequired = ["delete", "bulk_delete", "bulk_archive"].includes(dialogMode);
@@ -217,16 +365,67 @@ export default function RegistrationArchivesPage({ domain }) {
     (form.confirmation || "").trim().toUpperCase() === "PERMANENTLY DELETE";
   const canSubmit = reasonValid && passwordValid && confirmationValid;
 
+  const rowActions = (row) => {
+    const items = [
+      {
+        id: "details",
+        label: tr("ui.view_details", "View Details"),
+        onClick: () => openDialog("details", row),
+      },
+    ];
+    if (row.is_active) {
+      items.push({
+        id: "restore",
+        label: tr("ui.restore_registration", "Restore Registration"),
+        onClick: () => openDialog("restore", row),
+      });
+      if (isCeo) {
+        items.push({
+          id: "delete",
+          label: tr("ui.permanently_delete", "Permanently Delete"),
+          danger: true,
+          disabled: row.deletion_eligible === false,
+          title:
+            row.deletion_eligible === false
+              ? localizeError(row.deletion_block_reason || "")
+              : undefined,
+          onClick: () => openDialog("delete", row),
+        });
+      }
+    }
+    return items;
+  };
+
   return (
     <section className="account-archives" dir={isArabic ? "rtl" : "ltr"}>
-      <header>
-        <p>YALA TECHNOLOGIES – MAURITANIA SUARL</p>
-        <h2>{title}</h2>
-        <p>
-          {tr("ui.total_archived", "Total archived")}: {activeRows.length}
-          {rows.length !== activeRows.length ? ` (${rows.length} ${tr("ui.entries", "entries")})` : ""}
-        </p>
+      <header className="account-archives__header">
+        <div>
+          <p className="account-archives__brand">YALA TECHNOLOGIES – MAURITANIA SUARL</p>
+          <h2>{title}</h2>
+        </div>
+        <button
+          type="button"
+          className="admin-lib-btn"
+          onClick={() => openDialog("bulk_archive")}
+        >
+          {tr("ui.archive_all_pending", "Archive all pending registrations")}
+        </button>
       </header>
+
+      <div className="account-archives__summary">
+        <div className="account-archives__stat">
+          <span className="account-archives__stat-value">{summary?.total ?? "—"}</span>
+          <span className="account-archives__stat-label">{tr("ui.total_archived", "Total archived")}</span>
+        </div>
+        <div className="account-archives__stat">
+          <span className="account-archives__stat-value">{summary?.restorable ?? "—"}</span>
+          <span className="account-archives__stat-label">{tr("ui.restorable_registrations", "Restorable Registrations")}</span>
+        </div>
+        <div className="account-archives__stat account-archives__stat--danger">
+          <span className="account-archives__stat-value">{summary?.deletion_eligible ?? "—"}</span>
+          <span className="account-archives__stat-label">{tr("ui.eligible_permanent_deletion", "Eligible for Permanent Deletion")}</span>
+        </div>
+      </div>
 
       {error && !dialog ? <AlertBanner tone="danger">{error}</AlertBanner> : null}
       {notice ? <AlertBanner tone="success">{notice}</AlertBanner> : null}
@@ -238,15 +437,45 @@ export default function RegistrationArchivesPage({ domain }) {
         </label>
         <label>
           {tr("ui.filter_city", "City")}
-          <input value={filters.city} onChange={(e) => setField("city", e.target.value)} />
+          <input
+            list={`archive-cities-${domain}`}
+            value={filters.city}
+            onChange={(e) => setField("city", e.target.value)}
+            placeholder={tr("ui.all_cities", "All cities")}
+          />
+          <datalist id={`archive-cities-${domain}`}>
+            {(summary?.cities || []).map((city) => (
+              <option key={city} value={city} />
+            ))}
+          </datalist>
+        </label>
+        <label>
+          {tr("ui.previous_status", "Previous Status")}
+          <select
+            value={filters.previous_status}
+            onChange={(e) => setField("previous_status", e.target.value)}
+          >
+            <option value="">{tr("ui.all_statuses", "All statuses")}</option>
+            {(summary?.previous_statuses || []).map((s) => (
+              <option key={s} value={s}>{statusLabel(s)}</option>
+            ))}
+          </select>
         </label>
         <label>
           {tr("ui.archive_reason", "Archive reason")}
           <input value={filters.reason} onChange={(e) => setField("reason", e.target.value)} />
         </label>
         <label>
-          {tr("ui.administrator", "Administrator")}
-          <input value={filters.administrator} onChange={(e) => setField("administrator", e.target.value)} />
+          {tr("ui.archived_by", "Archived By")}
+          <select
+            value={filters.administrator}
+            onChange={(e) => setField("administrator", e.target.value)}
+          >
+            <option value="">{tr("ui.all_administrators", "All administrators")}</option>
+            {(summary?.administrators || []).map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
         </label>
         <label>
           {tr("ui.archived_from", "Archived from")}
@@ -256,37 +485,36 @@ export default function RegistrationArchivesPage({ domain }) {
           {tr("ui.archived_to", "Archived to")}
           <input type="date" value={filters.archived_to} onChange={(e) => setField("archived_to", e.target.value)} />
         </label>
+        <div className="account-archives__filters-actions">
+          <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={resetFilters}>
+            {tr("ui.reset_filters", "Reset Filters")}
+          </button>
+        </div>
       </div>
 
-      <div className="account-archives__toolbar" style={{ display: "flex", gap: 8, margin: "8px 0", flexWrap: "wrap" }}>
-        <button
-          type="button"
-          className="admin-lib-btn"
-          onClick={() => openDialog("bulk_archive")}
-        >
-          {tr("ui.archive_all_pending", "Archive all pending registrations")}
-        </button>
-        {selected.size > 0 ? (
-          <>
+      {selected.size > 0 ? (
+        <div className="account-archives__toolbar">
+          <span className="account-archives__selected">
+            {selected.size} {tr("ui.selected", "selected")}
+          </span>
+          <button
+            type="button"
+            className="admin-lib-btn"
+            onClick={() => openDialog("bulk_restore")}
+          >
+            {tr("ui.restore_selected", "Restore selected")} ({selected.size})
+          </button>
+          {isCeo ? (
             <button
               type="button"
-              className="admin-lib-btn"
-              onClick={() => openDialog("bulk_restore")}
+              className="admin-lib-btn admin-lib-btn--danger"
+              onClick={() => openDialog("bulk_delete")}
             >
-              {tr("ui.restore_selected", "Restore selected")} ({selected.size})
+              {tr("ui.delete_selected", "Delete selected")} ({selected.size})
             </button>
-            {isCeo ? (
-              <button
-                type="button"
-                className="admin-lib-btn admin-lib-btn--danger"
-                onClick={() => openDialog("bulk_delete")}
-              >
-                {tr("ui.delete_selected", "Delete selected")} ({selected.size})
-              </button>
-            ) : null}
-          </>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="account-archives__table">
         <table>
@@ -295,14 +523,14 @@ export default function RegistrationArchivesPage({ domain }) {
               <th>
                 <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={tr("ui.select_all", "Select all")} />
               </th>
-              <th>{tr("ui.name", "Name")}</th>
-              <th>{tr("ui.email", "Email")}</th>
-              <th>{tr("ui.phone", "Phone")}</th>
-              <th>{tr("ui.city", "City")}</th>
-              <th>{tr("ui.prior_status", "Prior status")}</th>
-              <th>{tr("ui.archived", "Archived")}</th>
-              <th>{tr("ui.archive_reason", "Archive reason")}</th>
-              <th>{tr("ui.administrator", "Administrator")}</th>
+              <th>{tr("ui.full_name", "Full Name")}</th>
+              <th>{tr("ui.email_address", "Email Address")}</th>
+              <th>{tr("ui.telephone_number", "Telephone Number")}</th>
+              <th>{tr("ui.filter_city", "City")}</th>
+              <th>{tr("ui.previous_status", "Previous Status")}</th>
+              <th>{tr("ui.archive_date", "Archive Date")}</th>
+              <th>{tr("ui.archive_reason", "Archive Reason")}</th>
+              <th>{tr("ui.archived_by", "Archived By")}</th>
               <th>{tr("ui.actions", "Actions")}</th>
             </tr>
           </thead>
@@ -312,42 +540,41 @@ export default function RegistrationArchivesPage({ domain }) {
             ) : rows.length === 0 ? (
               <tr><td colSpan={10}>{tr("ui.no_archived_registrations", "No archived registrations match these filters.")}</td></tr>
             ) : (
-              rows.map((row) => (
-                <tr key={row.id} style={row.is_active ? undefined : { opacity: 0.55 }}>
+              pageRows.map((row) => (
+                <tr key={row.id} className={row.is_active ? undefined : "account-archives__row--inactive"}>
                   <td>
                     {row.is_active ? (
-                      <input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleRow(row.id)} />
+                      <input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleRow(row.id)} aria-label={row.name} />
                     ) : null}
                   </td>
-                  <td>{row.name}</td>
+                  <td className="account-archives__cell-name">{row.name}</td>
                   <td>{row.email}</td>
-                  <td>{row.phone_number || "—"}</td>
+                  <td dir="ltr">{row.phone_number || "—"}</td>
                   <td>{row.city || "—"}</td>
                   <td>
                     <StatusChip
-                      label={row.is_active ? `${row.previous_status} → ${tr("ui.archived", "Archived")}` : row.deleted_at ? tr("ui.deleted", "Deleted") : tr("ui.restored", "Restored")}
+                      label={row.is_active ? statusLabel(row.previous_status) : row.deleted_at ? tr("ui.deleted", "Deleted") : tr("ui.restored", "Restored")}
                       tone={row.is_active ? "warning" : "neutral"}
                     />
                   </td>
-                  <td>{fmt(row.archived_at)}</td>
-                  <td>{row.reason || "—"}</td>
+                  <td>{fmtDate(row.archived_at)}</td>
+                  <td className="account-archives__cell-reason">
+                    {row.reason ? (
+                      <button
+                        type="button"
+                        className="account-archives__reason"
+                        title={row.reason}
+                        onClick={() => openDialog("details", row)}
+                      >
+                        {row.reason.length > REASON_PREVIEW
+                          ? `${row.reason.slice(0, REASON_PREVIEW)}…`
+                          : row.reason}
+                      </button>
+                    ) : "—"}
+                  </td>
                   <td>{row.archived_by || "—"}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>
-                    {row.is_active ? (
-                      <>
-                        <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={() => openDialog("restore", row)}>
-                          {tr("ui.restore_account", "Restore Account")}
-                        </button>{" "}
-                        {isCeo ? (
-                          <button type="button" className="admin-lib-btn admin-lib-btn--danger" onClick={() => openDialog("delete", row)}>
-                            {tr("ui.permanently_delete", "Permanently Delete")}
-                          </button>
-                        ) : null}{" "}
-                      </>
-                    ) : null}
-                    <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={() => openDialog("history", row)}>
-                      {tr("ui.history", "History")}
-                    </button>
+                  <td>
+                    <ActionsMenu items={rowActions(row)} label={`${tr("ui.actions", "Actions")} ${row.name || row.email}`} isArabic={isArabic} />
                   </td>
                 </tr>
               ))
@@ -356,18 +583,49 @@ export default function RegistrationArchivesPage({ domain }) {
         </table>
       </div>
 
+      <div className="account-archives__pagination">
+        <span>
+          {tr("ui.showing_x_of_y", "Showing {shown} of {total}")
+            .replace("{shown}", String(pageRows.length))
+            .replace("{total}", String(rows.length))}
+        </span>
+        <div className="account-archives__pager">
+          <button
+            type="button"
+            className="admin-lib-btn admin-lib-btn--ghost"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            {tr("ui.previous_page", "Previous")}
+          </button>
+          <span>
+            {tr("ui.page_x_of_y", "Page {page} of {pages}")
+              .replace("{page}", String(page))
+              .replace("{pages}", String(pageCount))}
+          </span>
+          <button
+            type="button"
+            className="admin-lib-btn admin-lib-btn--ghost"
+            disabled={page >= pageCount}
+            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+          >
+            {tr("ui.next_page", "Next")}
+          </button>
+        </div>
+      </div>
+
       {dialog ? (
         <div className="account-dialog-backdrop" role="presentation">
           <div className="account-dialog" role="dialog" aria-modal="true" dir={isArabic ? "rtl" : "ltr"}>
             <h3>
               {
                 {
+                  details: tr("ui.view_details", "View Details"),
                   restore: tr("ui.restore_registration", "Restore Registration"),
                   delete: tr("ui.permanently_delete_registration", "Permanently Delete Registration"),
                   bulk_restore: tr("ui.restore_selected", "Restore selected"),
                   bulk_delete: tr("ui.permanently_delete", "Permanently Delete"),
                   bulk_archive: tr("ui.archive_all_pending", "Archive all pending registrations"),
-                  history: tr("ui.administrative_history", "Administrative History"),
                 }[dialogMode]
               }
             </h3>
@@ -375,18 +633,42 @@ export default function RegistrationArchivesPage({ domain }) {
             {dialogMode === "bulk_restore" || dialogMode === "bulk_delete" ? <p>{selected.size} {tr("ui.selected", "selected")}</p> : null}
             {error ? <p className="account-dialog__error">{localizeError(error)}</p> : null}
 
-            {dialogMode === "history" ? (
-              <ul>
-                {(history || []).map((event) => (
-                  <li key={event.id}>
-                    <strong>{event.action}</strong> — {event.reason || "—"} — {event.actor || "—"} —{" "}
-                    {event.created_at ? new Date(event.created_at).toLocaleString() : ""}
-                  </li>
-                ))}
-                {history && history.length === 0 ? (
-                  <li>{tr("ui.no_history", "No administrative history yet.")}</li>
-                ) : null}
-              </ul>
+            {isDeleteMode ? (
+              <p className="account-dialog__warning">
+                {tr("ui.delete_irreversible_warning", "This action is irreversible. The archived registration will be permanently deleted and cannot be recovered.")}
+              </p>
+            ) : null}
+
+            {dialogMode === "details" ? (
+              <div className="account-archives__details">
+                <dl>
+                  <dt>{tr("ui.previous_status", "Previous Status")}</dt>
+                  <dd>{statusLabel(dialog.row?.previous_status)}</dd>
+                  <dt>{tr("ui.archive_date", "Archive Date")}</dt>
+                  <dd>{fmtFull(dialog.row?.archived_at)}</dd>
+                  <dt>{tr("ui.archive_reason", "Archive Reason")}</dt>
+                  <dd>{dialog.row?.reason || "—"}</dd>
+                  {dialog.row?.notes ? (
+                    <>
+                      <dt>{tr("ui.notes", "Administrative notes")}</dt>
+                      <dd>{dialog.row.notes}</dd>
+                    </>
+                  ) : null}
+                  <dt>{tr("ui.archived_by", "Archived By")}</dt>
+                  <dd>{dialog.row?.archived_by || "—"}</dd>
+                </dl>
+                <ul>
+                  {(history || []).map((event) => (
+                    <li key={event.id}>
+                      <strong>{event.action}</strong> — {event.reason || "—"} — {event.actor || "—"} —{" "}
+                      {event.created_at ? new Date(event.created_at).toLocaleString() : ""}
+                    </li>
+                  ))}
+                  {history && history.length === 0 ? (
+                    <li>{tr("ui.no_history", "No administrative history yet.")}</li>
+                  ) : null}
+                </ul>
+              </div>
             ) : null}
 
             {["restore", "delete", "bulk_restore", "bulk_delete", "bulk_archive"].includes(dialogMode) ? (
@@ -433,7 +715,7 @@ export default function RegistrationArchivesPage({ domain }) {
               <button type="button" className="admin-lib-btn admin-lib-btn--ghost" onClick={() => setDialog(null)}>
                 {tr("ui.cancel", "Cancel")}
               </button>
-              {dialogMode !== "history" ? (
+              {dialogMode !== "details" ? (
                 <button
                   type="button"
                   className={`admin-lib-btn ${["delete", "bulk_delete", "bulk_archive"].includes(dialogMode) ? "admin-lib-btn--danger" : ""}`}

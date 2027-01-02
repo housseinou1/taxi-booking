@@ -10,6 +10,7 @@ from operations.admin_module_permissions import user_can_access_module
 from .models import AccountAuditEvent, AccountRecord, RegistrationArchive
 from .services import (
     LifecycleError,
+    _registration_dependency_check,
     account_domain,
     admin_can_access_domain,
     admin_can_manage_city,
@@ -171,7 +172,48 @@ def registration_archives(request, domain):
         for a in qs
         if admin_can_manage_city(request.user, a.user) or is_ceo(request.user)
     ]
-    return Response({"count": len(results), "results": results})
+    return Response({
+        "count": len(results),
+        "results": results,
+        "summary": _archives_summary(request.user, domain),
+    })
+
+
+def _archives_summary(user, domain):
+    """Compact archive statistics and filter-option sources for one domain.
+
+    Counts honour the same city-scope rule as the listing itself: a scoped
+    administrator sees numbers for the archives they may manage, the CEO sees
+    the domain-wide totals.
+    """
+    all_qs = RegistrationArchive.objects.filter(domain=domain).select_related(
+        "user", "user__city", "archived_by"
+    )
+    visible = [
+        a for a in all_qs
+        if admin_can_manage_city(user, a.user) or is_ceo(user)
+    ]
+    active = [a for a in visible if a.restored_at is None and a.deleted_at is None]
+    cities = sorted({
+        (a.snapshot or {}).get("city") or getattr(getattr(a.user, "city", None), "name", "") or ""
+        for a in active
+    } - {""})
+    administrators = sorted({
+        a.archived_by.get_full_name() or a.archived_by.email
+        for a in active if a.archived_by
+    })
+    previous_statuses = sorted({a.previous_status for a in active if a.previous_status})
+    return {
+        "total": len(visible),
+        "restorable": len(active),
+        "deletion_eligible": sum(
+            1 for a in active
+            if _registration_dependency_check(a.user, a.domain) is None
+        ),
+        "cities": cities,
+        "administrators": administrators,
+        "previous_statuses": previous_statuses,
+    }
 
 
 @api_view(["POST"])

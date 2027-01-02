@@ -1990,7 +1990,10 @@
       "suspended": "Suspended",
       "deactivated": "Deactivated",
       "rejected": "Rejected",
-      "removed": "Removed"
+      "removed": "Removed",
+      "approved": "Approved",
+      "pending_review": "Pending review",
+      "pending": "Pending"
     },
     "dep": {
       "active_rides": "Active rides",
@@ -3724,7 +3727,6 @@
     "no_history": "No administrative history yet.",
     "administrator_password": "Administrator password",
     "type_permanently_delete": "Type PERMANENTLY DELETE",
-
     "error_reason_min_length": "A reason of at least 5 characters is required.",
     "error_type_permanently_delete": "Type PERMANENTLY DELETE to confirm.",
     "error_strong_auth_failed": "Strong authentication failed. Confirm your administrator password.",
@@ -4201,6 +4203,31 @@
     "go_online": "GO ONLINE",
     "go_offline": "GO OFFLINE",
     "home": "Home",
-    "profile": "Profile"
+    "profile": "Profile",
+    "restorable_registrations": "Restorable Registrations",
+    "eligible_permanent_deletion": "Eligible for Permanent Deletion",
+    "previous_status": "Previous Status",
+    "archived_by": "Archived By",
+    "all_statuses": "All statuses",
+    "all_cities": "All cities",
+    "all_administrators": "All administrators",
+    "reset_filters": "Reset Filters",
+    "view_details": "View Details",
+    "email_address": "Email Address",
+    "telephone_number": "Telephone Number",
+    "archive_date": "Archive Date",
+    "showing_x_of_y": "Showing {shown} of {total}",
+    "page_x_of_y": "Page {page} of {pages}",
+    "previous_page": "Previous",
+    "next_page": "Next",
+    "delete_irreversible_warning": "This action is irreversible. The archived registration will be permanently deleted and cannot be recovered.",
+    "block_driver_rides": "This driver registration has ride history that must be retained.",
+    "block_driver_ops": "This driver registration has operational history that must be retained.",
+    "block_courier_deliveries": "This courier registration has delivery history that must be retained.",
+    "block_rider_history": "This rider registration has ride or delivery history that must be retained.",
+    "block_rider_wallet": "This rider registration has wallet or payment records that must be retained.",
+    "archives_driver_title": "Driver Archives",
+    "archives_rider_title": "Rider Archives",
+    "archives_courier_title": "Courier Archives"
   }
 }

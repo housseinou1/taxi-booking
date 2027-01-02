@@ -169,11 +169,65 @@
   padding: 8px 0 24px;
 }
 
+.account-archives__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.account-archives__brand {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: #8a6a1f;
+}
+
+.account-archives__header h2 {
+  margin: 0 0 4px;
+}
+
+.account-archives__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.account-archives__stat {
+  background: #fff;
+  border: 1px solid #e6ece8;
+  border-inline-start: 4px solid #0b7a3e;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-archives__stat--danger {
+  border-inline-start-color: #b42318;
+}
+
+.account-archives__stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #10231a;
+  line-height: 1.15;
+}
+
+.account-archives__stat-label {
+  font-size: 0.8rem;
+  color: #5c6f63;
+}
+
 .account-archives__filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
-  margin: 16px 0;
+  margin: 12px 0;
+  align-items: end;
 }
 
 .account-archives__filters label {
@@ -185,13 +239,34 @@
 }
 
 .account-archives__filters input,
+.account-archives__filters select,
 .admin-shell .account-archives__filters input,
-.admin-shell__enterprise-module .account-archives__filters input {
+.admin-shell .account-archives__filters select,
+.admin-shell__enterprise-module .account-archives__filters input,
+.admin-shell__enterprise-module .account-archives__filters select {
   background: #fff !important;
   color: #10231a !important;
   border: 1px solid #cfd8d2;
   border-radius: 8px;
   padding: 8px 10px;
+}
+
+.account-archives__filters-actions {
+  display: flex;
+  align-items: flex-end;
+}
+
+.account-archives__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+
+.account-archives__selected {
+  font-size: 0.9rem;
+  color: #5c6f63;
 }
 
 .account-archives__table {
@@ -207,12 +282,82 @@
 .account-archives th,
 .account-archives td {
   border-bottom: 1px solid #e6ece8;
-  padding: 10px 8px;
+  padding: 8px 10px;
   text-align: start;
+  vertical-align: middle;
+  font-size: 0.9rem;
 }
 
 .account-archives th {
   color: #0b7a3e;
+  white-space: nowrap;
+}
+
+.account-archives__row--inactive {
+  opacity: 0.55;
+}
+
+.account-archives__cell-name {
+  font-weight: 600;
+}
+
+.account-archives__reason {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #10231a;
+  text-align: start;
+  cursor: pointer;
+  font-size: inherit;
+}
+
+.account-archives__reason:hover {
+  color: #0b7a3e;
+  text-decoration: underline;
+}
+
+.account-archives__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  color: #5c6f63;
+  font-size: 0.9rem;
+}
+
+.account-archives__pager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.account-archives__details dl {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) 1fr;
+  gap: 6px 14px;
+  margin: 10px 0;
+  font-size: 0.92rem;
+}
+
+.account-archives__details dt {
+  font-weight: 600;
+  color: #5c6f63;
+}
+
+.account-archives__details dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.account-dialog__warning {
+  color: #b42318;
+  font-size: 0.9rem;
+  background: #fdf3f2;
+  border: 1px solid #f3c2bd;
+  border-radius: 8px;
+  padding: 8px 10px;
 }
 
 @media (max-width: 768px) {

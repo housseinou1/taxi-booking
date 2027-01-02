@@ -1768,21 +1768,21 @@ function App() {
   }
   if (page === "admin-drivers-archives") {
     return withInstall(
-      <AdminShellPage pathname="/admin/drivers/archives" title="Driver archives">
+      <AdminShellPage pathname="/admin/drivers/archives" title={tr("ui.archives_driver_title", "Driver archives")}>
         <RegistrationArchivesPage domain="driver" />
       </AdminShellPage>
     );
   }
   if (page === "admin-riders-archives") {
     return withInstall(
-      <AdminShellPage pathname="/admin/riders/archives" title="Rider archives">
+      <AdminShellPage pathname="/admin/riders/archives" title={tr("ui.archives_rider_title", "Rider archives")}>
         <RegistrationArchivesPage domain="rider" />
       </AdminShellPage>
     );
   }
   if (page === "admin-delivery-archives") {
     return withInstall(
-      <AdminShellPage pathname="/admin/delivery/archives" title="Courier archives">
+      <AdminShellPage pathname="/admin/delivery/archives" title={tr("ui.archives_courier_title", "Courier archives")}>
         <RegistrationArchivesPage domain="courier" />
       </AdminShellPage>
     );

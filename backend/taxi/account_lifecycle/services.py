@@ -886,6 +886,10 @@ def _registration_snapshot(user):
 
 def serialize_registration_archive(archive) -> dict:
     snap = archive.snapshot or {}
+    is_active = archive.restored_at is None and archive.deleted_at is None
+    block_reason = (
+        _registration_dependency_check(archive.user, archive.domain) if is_active else None
+    )
     return {
         "id": archive.id,
         "user_id": archive.user_id,
@@ -918,7 +922,9 @@ def serialize_registration_archive(archive) -> dict:
         "national_id_number": snap.get("national_id_number") or getattr(archive.user, "national_id_number", "") or "",
         "city": snap.get("city") or getattr(getattr(archive.user, "city", None), "name", "") or "",
         "date_joined": snap.get("date_joined") or (archive.user.date_joined.isoformat() if archive.user.date_joined else None),
-        "is_active": archive.restored_at is None and archive.deleted_at is None,
+        "is_active": is_active,
+        "deletion_eligible": is_active and block_reason is None,
+        "deletion_block_reason": block_reason or "",
     }
 
 
@@ -1170,6 +1176,9 @@ def list_registration_archives(domain, *, active_only=False, params=None):
             | Q(archived_by__first_name__icontains=administrator)
             | Q(archived_by__last_name__icontains=administrator)
         )
+    previous_status = (p.get("previous_status") or "").strip()
+    if previous_status:
+        qs = qs.filter(previous_status=previous_status)
     if (p.get("archived_from") or "").strip():
         qs = qs.filter(archived_at__date__gte=p["archived_from"].strip())
     if (p.get("archived_to") or "").strip():

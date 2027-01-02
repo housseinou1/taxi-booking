@@ -1990,7 +1990,10 @@
       "suspended": "Suspendu",
       "deactivated": "Désactivé",
       "rejected": "Rejeté",
-      "removed": "Retiré"
+      "removed": "Retiré",
+      "approved": "Approuvé",
+      "pending_review": "En cours d’examen",
+      "pending": "En attente"
     },
     "dep": {
       "active_rides": "Courses actives",
@@ -3724,7 +3727,6 @@
     "no_history": "Aucun historique administratif pour l'instant.",
     "administrator_password": "Mot de passe administrateur",
     "type_permanently_delete": "Saisissez PERMANENTLY DELETE",
-
     "error_reason_min_length": "Un motif d'au moins 5 caractères est requis.",
     "error_type_permanently_delete": "Saisissez PERMANENTLY DELETE pour confirmer.",
     "error_strong_auth_failed": "Authentification renforcée échouée. Confirmez votre mot de passe administrateur.",
@@ -4201,6 +4203,31 @@
     "go_online": "PASSER EN LIGNE",
     "go_offline": "PASSER HORS LIGNE",
     "home": "Accueil",
-    "profile": "Profil"
+    "profile": "Profil",
+    "restorable_registrations": "Inscriptions restaurables",
+    "eligible_permanent_deletion": "Éligibles à la suppression définitive",
+    "previous_status": "Statut précédent",
+    "archived_by": "Archivé par",
+    "all_statuses": "Tous les statuts",
+    "all_cities": "Toutes les villes",
+    "all_administrators": "Tous les administrateurs",
+    "reset_filters": "Réinitialiser les filtres",
+    "view_details": "Voir les détails",
+    "email_address": "Adresse e-mail",
+    "telephone_number": "Numéro de téléphone",
+    "archive_date": "Date d'archivage",
+    "showing_x_of_y": "Affichage de {shown} sur {total}",
+    "page_x_of_y": "Page {page} sur {pages}",
+    "previous_page": "Précédent",
+    "next_page": "Suivant",
+    "delete_irreversible_warning": "Cette action est irréversible. L’inscription archivée sera supprimée définitivement et ne pourra pas être récupérée.",
+    "block_driver_rides": "Cette inscription de chauffeur possède un historique de courses à conserver.",
+    "block_driver_ops": "Cette inscription de chauffeur possède un historique opérationnel à conserver.",
+    "block_courier_deliveries": "Cette inscription de coursier possède un historique de livraisons à conserver.",
+    "block_rider_history": "Cette inscription de passager possède un historique de courses ou de livraisons à conserver.",
+    "block_rider_wallet": "Cette inscription de passager possède des enregistrements de portefeuille ou de paiements à conserver.",
+    "archives_driver_title": "Archives des chauffeurs",
+    "archives_rider_title": "Archives des passagers",
+    "archives_courier_title": "Archives des coursiers"
   }
 }
