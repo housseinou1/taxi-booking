@@ -140,6 +140,12 @@
   color: #b42318;
 }
 
+.account-dialog__hint {
+  color: #8a6a1f;
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
 .account-dialog__deps {
   margin-top: 12px;
   padding: 10px 12px;

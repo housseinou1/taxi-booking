@@ -97,6 +97,41 @@ export default function RegistrationArchivesPage({ domain }) {
     }
   };
 
+  const reasonRequired = ["delete", "bulk_delete", "bulk_archive"].includes(dialogMode);
+  const reasonValid = !reasonRequired || (form.reason || "").trim().length >= 5;
+  const isDeleteMode = dialogMode === "delete" || dialogMode === "bulk_delete";
+  const passwordValid = !isDeleteMode || (form.password || "").length > 0;
+  const confirmationValid =
+    !isDeleteMode ||
+    (form.confirmation || "").trim().toUpperCase() === "PERMANENTLY DELETE";
+  const canSubmit = reasonValid && passwordValid && confirmationValid;
+
+  const localizeError = (message) => {
+    const map = {
+      "A reason of at least 5 characters is required.": tr(
+        "ui.error_reason_min_length",
+        "A reason of at least 5 characters is required."
+      ),
+      "Type PERMANENTLY DELETE to confirm.": tr(
+        "ui.error_type_permanently_delete",
+        "Type PERMANENTLY DELETE to confirm."
+      ),
+      "Strong authentication failed. Confirm your administrator password.": tr(
+        "ui.error_strong_auth_failed",
+        "Strong authentication failed. Confirm your administrator password."
+      ),
+      "Permanent deletion requires CEO authorization.": tr(
+        "ui.error_ceo_required",
+        "Permanent deletion requires CEO authorization."
+      ),
+      "You cannot change your own account.": tr(
+        "ui.error_cannot_change_own_account",
+        "You cannot change your own account."
+      ),
+    };
+    return map[message] || message;
+  };
+
   const submit = async () => {
     setBusy(true);
     setError("");
@@ -124,19 +159,37 @@ export default function RegistrationArchivesPage({ domain }) {
         );
       } else if (dialog.mode === "bulk_delete") {
         const targets = rows.filter((r) => selected.has(r.id));
+        let deleted = 0;
+        const failed = [];
         for (const row of targets) {
-          await permanentlyDeleteRegistration(row.id, {
-            reason: form.reason,
-            password: form.password,
-            confirmation: form.confirmation,
-          });
+          try {
+            await permanentlyDeleteRegistration(row.id, {
+              reason: form.reason,
+              password: form.password,
+              confirmation: form.confirmation,
+            });
+            deleted += 1;
+          } catch (err) {
+            failed.push(`${row.name || row.email}: ${localizeError(err.message)}`);
+          }
         }
         setNotice(
           tr("ui.registrations_deleted", "{count} registration(s) permanently deleted.").replace(
             "{count}",
-            String(targets.length)
+            String(deleted)
           )
         );
+        if (failed.length) {
+          setError(
+            tr("ui.registrations_delete_failed", "{count} deletion(s) failed: {details}")
+              .replace("{count}", String(failed.length))
+              .replace("{details}", failed.join(" · "))
+          );
+        }
+        setDialog(null);
+        setBusy(false);
+        await load();
+        return;
       } else if (dialog.mode === "bulk_archive") {
         const result = await bulkArchivePending(domain, {
           reason: form.reason,
@@ -320,7 +373,7 @@ export default function RegistrationArchivesPage({ domain }) {
             </h3>
             {dialog.row ? <p>{dialog.row.name} — {dialog.row.email}</p> : null}
             {dialogMode === "bulk_restore" || dialogMode === "bulk_delete" ? <p>{selected.size} {tr("ui.selected", "selected")}</p> : null}
-            {error ? <p className="account-dialog__error">{error}</p> : null}
+            {error ? <p className="account-dialog__error">{localizeError(error)}</p> : null}
 
             {dialogMode === "history" ? (
               <ul>
@@ -339,8 +392,14 @@ export default function RegistrationArchivesPage({ domain }) {
             {["restore", "delete", "bulk_restore", "bulk_delete", "bulk_archive"].includes(dialogMode) ? (
               <label>
                 {tr("ui.reason", "Reason")}
+                {reasonRequired ? <span aria-hidden="true"> *</span> : null}
                 <textarea value={form.reason || ""} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
               </label>
+            ) : null}
+            {reasonRequired && (form.reason || "").trim().length < 5 ? (
+              <p className="account-dialog__hint">
+                {tr("ui.error_reason_min_length", "A reason of at least 5 characters is required.")}
+              </p>
             ) : null}
 
             {dialogMode === "bulk_archive" ? (
@@ -354,12 +413,19 @@ export default function RegistrationArchivesPage({ domain }) {
               <>
                 <label>
                   {tr("ui.administrator_password", "Administrator password")}
+                  <span aria-hidden="true"> *</span>
                   <input type="password" value={form.password || ""} onChange={(e) => setForm({ ...form, password: e.target.value })} />
                 </label>
                 <label>
                   {tr("ui.type_permanently_delete", "Type PERMANENTLY DELETE")}
+                  <span aria-hidden="true"> *</span>
                   <input value={form.confirmation || ""} onChange={(e) => setForm({ ...form, confirmation: e.target.value })} />
                 </label>
+                {!confirmationValid ? (
+                  <p className="account-dialog__hint">
+                    {tr("ui.confirmation_hint", 'Enter PERMANENTLY DELETE exactly to enable deletion.')}
+                  </p>
+                ) : null}
               </>
             ) : null}
 
@@ -371,7 +437,7 @@ export default function RegistrationArchivesPage({ domain }) {
                 <button
                   type="button"
                   className={`admin-lib-btn ${["delete", "bulk_delete", "bulk_archive"].includes(dialogMode) ? "admin-lib-btn--danger" : ""}`}
-                  disabled={busy}
+                  disabled={busy || !canSubmit}
                   onClick={submit}
                 >
                   {tr("ui.confirm", "Confirm")}

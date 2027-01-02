@@ -939,8 +939,11 @@ def _registration_dependency_check(user, domain):
     elif domain == "rider":
         from taxi.rides.models import Ride
         from deliveries.models import Delivery
+        from payments.models import PaymentRecord, WalletAccount
         if Ride.objects.filter(rider=user).exists() or Delivery.objects.filter(customer=user).exists():
             return "This rider registration has ride or delivery history that must be retained."
+        if WalletAccount.objects.filter(owner=user).exists() or PaymentRecord.objects.filter(customer=user).exists():
+            return "This rider registration has wallet or payment records that must be retained."
     return None
 
 
