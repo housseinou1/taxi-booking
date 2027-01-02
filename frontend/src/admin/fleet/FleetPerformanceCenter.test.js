@@ -284,10 +284,9 @@ describe("FleetPerformanceCenter", () => {
     expect(kpi("Online (taxi)").getByText("12")).toBeInTheDocument();
     expect(kpi("Completing trips").getByText("7")).toBeInTheDocument();
     expect(kpi("Waiting riders").getByText("5")).toBeInTheDocument();
-
-    // The brief asked for pending approvals; the API does not expose it.
-    expect(screen.getByText("Pending approvals")).toBeInTheDocument();
-    expect(kpi("Pending approvals").getByText("Not available")).toBeInTheDocument();
+    expect(kpi("Offline (taxi)").getByText("39")).toBeInTheDocument();
+    expect(kpi("Suspended (taxi)").getByText("3")).toBeInTheDocument();
+    expect(kpi("Expired documents").getByText("4")).toBeInTheDocument();
   });
 
   it("renders vehicle metrics derived from the vehicles directory", async () => {

@@ -15,7 +15,9 @@ function matchesQuery(location, normalizedQuery) {
   const fields = [location.label, location.labelAr, ...(location.aliases || [])];
   return fields.some((field) => {
     const text = String(field || "").toLowerCase();
-    return text.includes(normalizedQuery) || foldPlace(field).includes(foldPlace(normalizedQuery));
+    if (text.includes(normalizedQuery)) return true;
+    const foldedQuery = foldPlace(normalizedQuery);
+    return foldedQuery !== "" && foldPlace(field).includes(foldedQuery);
   });
 }
 

@@ -136,9 +136,7 @@ describe("FinanceOperationsCenter — finance dashboard", () => {
     render(<FinanceOperationsCenter />);
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Accounting, reconciliation and CEO financial oversight/i)
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Reporting period:/i)).toBeInTheDocument();
     });
 
     // The shell owns the single page title, so the page must not repeat it.

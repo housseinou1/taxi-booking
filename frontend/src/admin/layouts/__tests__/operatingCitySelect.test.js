@@ -9,8 +9,9 @@ describe("mapOperatingCitiesToOptions", () => {
     const labels = options.map((option) => option.label);
     expect(labels[0]).toBe("All cities");
     expect(labels).toHaveLength(15);
-    expect(labels[14]).toBe("Toulel (village) — Gorgol");
-    expect(options[14].value).toBe("catalog:toulel");
+    expect(labels[13]).toBe("Toulel (village) — Gorgol");
+    expect(options[13].value).toBe("catalog:toulel");
+    expect(labels[14]).toBe("Zouérat — Tiris Zemmour");
   });
 
   it("uses the operating-city id when Toulel is in the payload", () => {

@@ -45,7 +45,7 @@ describe("static public HTML (no JavaScript)", () => {
     const types = graph.map((node) => node["@type"]);
 
     expect(types.filter((type) => type === "Organization")).toHaveLength(1);
-    expect(types.filter((type) => type === "Service")).toHaveLength(4);
+    expect(types.filter((type) => type === "Service")).toHaveLength(3);
     expect(types.filter((type) => type === "SoftwareApplication")).toHaveLength(3);
     expect(types).toContain("WebSite");
     expect(types).toContain("WebPage");
@@ -61,12 +61,10 @@ describe("static public HTML (no JavaScript)", () => {
     // No postal box is published until the CEO confirms one.
     expect(org.address.postOfficeBoxNumber).toBeUndefined();
     expect(org.address.addressCountry).toBe("MR");
-    expect(org.founder["@id"]).toBe("https://www.yalataxi.live/#founder");
+    // No personal founder identity is published in the public graph (approved privacy scope).
+    expect(org.founder).toBeUndefined();
+    expect(graph.some((node) => node["@type"] === "Person")).toBe(false);
     expect(org.areaServed.filter((area) => area["@type"] === "City")).toHaveLength(13);
-
-    const founder = graph.find((node) => node["@type"] === "Person");
-    expect(founder.name).toBe("Housseinou Sakho");
-    expect(founder.worksFor["@id"]).toBe("https://www.yalataxi.live/#organization");
 
     graph
       .filter((node) => node["@type"] === "SoftwareApplication")
@@ -78,38 +76,21 @@ describe("static public HTML (no JavaScript)", () => {
       });
   });
 
-  test("declares all four products and the independent YALA Zawaj platform", () => {
+  test("declares the three YALA apps and keeps YALA Zawaj fully out of taxi SEO", () => {
     const nodes = jsonLdGraph()["@graph"];
     const org = nodes.find((node) => node["@type"] === "Organization");
     expect(org.brand.map((brand) => brand.name)).toEqual([
       "YALA Rider",
       "YALA Driver",
       "YALA Delivery",
-      "YALA Zawaj",
     ]);
 
-    const zawajSite = nodes.find(
-      (node) => node["@type"] === "WebSite" && node.url === "https://www.yala-zawaj.live/"
-    );
-    expect(zawajSite["@id"]).toBe("https://www.yala-zawaj.live/#website");
-    expect(zawajSite.publisher["@id"]).toBe("https://www.yalataxi.live/#organization");
-    expect(zawajSite.inLanguage).toEqual(["fr", "ar"]);
-
-    const zawajService = nodes.find(
-      (node) => node["@id"] === "https://www.yala-zawaj.live/#service-zawaj"
-    );
-    expect(zawajService.serviceType).toBe("Matrimonial and marriage platform");
-    expect(zawajService.offers).toBeUndefined();
-
-    // No Zawaj mobile app is published, and its member area is never advertised.
-    expect(
-      nodes.some(
-        (node) => node["@type"] === "SoftwareApplication" && /zawaj/i.test(JSON.stringify(node))
-      )
-    ).toBe(false);
+    // Approved scope: the independent YALA Zawaj platform is excluded from this
+    // site's public SEO and AI-search output (see de6c2b039).
+    const raw = JSON.stringify(nodes);
+    expect(raw).not.toMatch(/zawaj/i);
     expect(SITEMAP).not.toContain("yala-zawaj.live");
-    expect(LLMS).toContain("YALA Zawaj");
-    expect(LLMS).toContain("opening soon");
+    expect(LLMS).not.toContain("zawaj");
   });
 
   test("official contact information is reachable without JavaScript", () => {
@@ -118,18 +99,16 @@ describe("static public HTML (no JavaScript)", () => {
     const channels = org.contactPoint;
     expect(channels.some((c) => c.telephone === "+22222114373")).toBe(true);
     expect(channels.some((c) => c.url === "https://wa.me/19293036846")).toBe(true);
-    expect(channels.some((c) => c.email === "support@yala-zawaj.live")).toBe(true);
+    expect(channels.some((c) => c.email === "support@yalataxi.live")).toBe(true);
 
     const noscript = (INDEX.match(/<noscript>([\s\S]*?)<\/noscript>/) || [])[1] || "";
     expect(noscript).toContain("tel:+22222114373");
     expect(noscript).toContain("https://wa.me/19293036846");
     expect(noscript).toContain("mailto:support@yalataxi.live");
-    expect(noscript).toContain("mailto:support@yala-zawaj.live");
-    expect(noscript).toContain("www.yala-zawaj.live");
 
     expect(LLMS).toContain("+1 929 303 68 46");
     expect(LLMS).toContain("https://wa.me/19293036846");
-    expect(LLMS).toContain("support@yala-zawaj.live");
+    expect(LLMS).toContain("support@yalataxi.live");
   });
 
   test("no invented or unverified claims in the graph", () => {
@@ -139,9 +118,11 @@ describe("static public HTML (no JavaScript)", () => {
     expect(raw).not.toMatch(/aggregateRating/);
     expect(raw).not.toMatch(/foundingDate/);
     expect(INDEX).not.toMatch(/twitter:site/);
-    expect(raw).not.toMatch(
-      /sameAs":\s*\[\s*"https:\/\/www\.(facebook|instagram|linkedin|x|twitter)/
-    );
+    // Only the official, CEO-confirmed Facebook page may appear in sameAs.
+    const orgNode = jsonLdGraph()["@graph"].find((node) => node["@type"] === "Organization");
+    expect(orgNode.sameAs).toEqual([
+      "https://www.facebook.com/people/Yala-Technologies-Mauritania/61596905354905/",
+    ]);
   });
 
   test("company information is readable without JavaScript", () => {
@@ -164,7 +145,8 @@ describe("static public HTML (no JavaScript)", () => {
   test("llms.txt is an accurate AI summary", () => {
     expect(LLMS).toContain("YALA Technologies – Mauritania");
     expect(LLMS).toContain("يالا تكنولوجيز – موريتانيا");
-    expect(LLMS).toContain("Housseinou Sakho");
+    // No personal founder name in public AI output (approved privacy scope).
+    expect(LLMS).not.toContain("Housseinou Sakho");
     expect(LLMS).toContain("## Coverage — 13 approved operating cities");
     CITIES.forEach((city) => expect(LLMS).toContain(city.names.en));
     expect(LLMS).toContain("https://apps.apple.com/us/app/yala-rider/id6840065640");
