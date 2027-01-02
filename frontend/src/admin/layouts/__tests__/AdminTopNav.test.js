@@ -133,6 +133,11 @@ test("narrow widths move trailing groups into a More dropdown", () => {
   expect(overflowed.length).toBe(2);
   // Opening More exposes the overflowed group's children as menu items.
   fireEvent.click(screen.getByRole("button", { name: /more/i }));
+  // Departments inside More open collapsed; expanding one reveals its items.
+  const dept = screen.getByRole("button", { name: /system administration/i });
+  expect(dept.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("menuitem", { name: /system status/i })).toBeNull();
+  fireEvent.click(dept);
   expect(screen.getByRole("menuitem", { name: /system status/i })).toBeTruthy();
 });
 

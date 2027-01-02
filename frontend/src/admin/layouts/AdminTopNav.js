@@ -26,6 +26,7 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
   }, []);
   const [openId, setOpenId] = useState(null);
   const [openSubId, setOpenSubId] = useState(null);
+  const [openMoreGroupIds, setOpenMoreGroupIds] = useState(() => new Set());
   const [visibleCount, setVisibleCount] = useState(groups.length);
   const [edgeAlignId, setEdgeAlignId] = useState(null);
   const navRef = useRef(null);
@@ -120,10 +121,25 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
           c.children.some((leaf) => isLeafActive(resolveNavPath(leaf, permissions)))
       );
       setOpenSubId(activeSection?.id || null);
+      if (groupId === MORE_GROUP_ID) {
+        // Departments open collapsed by default; only the department holding
+        // the current page auto-expands so the active item stays visible.
+        const activeDept = overflowGroups.find((g) => treeContainsActive(g.children));
+        setOpenMoreGroupIds(activeDept ? new Set([activeDept.id]) : new Set());
+      }
       setOpenId(groupId);
     },
-    [groups, overflowGroups, isLeafActive, permissions]
+    [groups, overflowGroups, isLeafActive, treeContainsActive, permissions]
   );
+
+  const toggleMoreGroup = useCallback((groupId) => {
+    setOpenMoreGroupIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  }, []);
 
   /**
    * Keep every section on one balanced row when it fits. When it does not,
@@ -574,40 +590,54 @@ export default function AdminTopNav({ pathname, mobileOpen, onMobileClose }) {
                     </button>
                   );
                 };
-                return overflowGroups.map((group) => (
-                  <div className="admin-shell__nav-mega-section" key={group.id} role="group" aria-label={group.label}>
-                    <div className="admin-shell__nav-mega-heading">
-                      <AdminTopNavIcon name={group.icon} />
-                      <span>{group.label}</span>
+                return overflowGroups.map((group) => {
+                  const deptOpen = openMoreGroupIds.has(group.id);
+                  return (
+                    <div className="admin-shell__nav-mega-section" key={group.id} role="group" aria-label={group.label}>
+                      <button
+                        type="button"
+                        className={`admin-shell__nav-mega-heading admin-shell__nav-mega-heading--toggle${deptOpen ? " is-open" : ""}`}
+                        aria-expanded={deptOpen}
+                        tabIndex={openId === MORE_GROUP_ID ? 0 : -1}
+                        onClick={() => toggleMoreGroup(group.id)}
+                      >
+                        <AdminTopNavIcon name={group.icon} />
+                        <span className="admin-shell__nav-mega-heading-label">{group.label}</span>
+                        <span className="admin-shell__nav-mega-heading-caret" aria-hidden="true">
+                          {deptOpen ? "▾" : "▸"}
+                        </span>
+                      </button>
+                      <div hidden={!deptOpen}>
+                        {group.children.map((child) => {
+                          if (child.children?.length) {
+                            const subOpen = openSubId === child.id;
+                            return (
+                              <div key={child.id} className="admin-shell__nav-mega-subsection">
+                                <button
+                                  type="button"
+                                  className={`admin-shell__nav-mega-heading admin-shell__nav-mega-heading--toggle${subOpen ? " is-open" : ""}`}
+                                  aria-expanded={subOpen}
+                                  tabIndex={openId === MORE_GROUP_ID && deptOpen ? 0 : -1}
+                                  onClick={() => setOpenSubId(subOpen ? null : child.id)}
+                                >
+                                  <AdminTopNavIcon name={child.icon} />
+                                  <span className="admin-shell__nav-mega-heading-label">{child.label}</span>
+                                  <span className="admin-shell__nav-mega-heading-caret" aria-hidden="true">
+                                    {subOpen ? "▾" : "▸"}
+                                  </span>
+                                </button>
+                                <div className="admin-shell__nav-mega-sub" hidden={!subOpen}>
+                                  {child.children.map((leaf) => renderMoreLeaf(leaf, subOpen && deptOpen))}
+                                </div>
+                              </div>
+                            );
+                          }
+                          return renderMoreLeaf(child, deptOpen);
+                        })}
+                      </div>
                     </div>
-                    {group.children.map((child) => {
-                      if (child.children?.length) {
-                        const subOpen = openSubId === child.id;
-                        return (
-                          <div key={child.id} className="admin-shell__nav-mega-subsection">
-                            <button
-                              type="button"
-                              className={`admin-shell__nav-mega-heading admin-shell__nav-mega-heading--toggle${subOpen ? " is-open" : ""}`}
-                              aria-expanded={subOpen}
-                              tabIndex={openId === MORE_GROUP_ID ? 0 : -1}
-                              onClick={() => setOpenSubId(subOpen ? null : child.id)}
-                            >
-                              <AdminTopNavIcon name={child.icon} />
-                              <span className="admin-shell__nav-mega-heading-label">{child.label}</span>
-                              <span className="admin-shell__nav-mega-heading-caret" aria-hidden="true">
-                                {subOpen ? "▾" : "▸"}
-                              </span>
-                            </button>
-                            <div className="admin-shell__nav-mega-sub" hidden={!subOpen}>
-                              {child.children.map((leaf) => renderMoreLeaf(leaf, subOpen))}
-                            </div>
-                          </div>
-                        );
-                      }
-                      return renderMoreLeaf(child, true);
-                    })}
-                  </div>
-                ));
+                  );
+                });
               })()}
             </div>
           </div>
