@@ -1,0 +1,7 @@
+dialog en: dir=ltr
+en: confirm disabled while empty = true
+dialog fr: dir=ltr
+dialog ar: dir=ltr
+driver individual delete: row remaining = 0
+riders bulk delete: rows remaining = 0
+courier individual delete (AR): row remaining = 0

@@ -97,15 +97,6 @@ export default function RegistrationArchivesPage({ domain }) {
     }
   };
 
-  const reasonRequired = ["delete", "bulk_delete", "bulk_archive"].includes(dialogMode);
-  const reasonValid = !reasonRequired || (form.reason || "").trim().length >= 5;
-  const isDeleteMode = dialogMode === "delete" || dialogMode === "bulk_delete";
-  const passwordValid = !isDeleteMode || (form.password || "").length > 0;
-  const confirmationValid =
-    !isDeleteMode ||
-    (form.confirmation || "").trim().toUpperCase() === "PERMANENTLY DELETE";
-  const canSubmit = reasonValid && passwordValid && confirmationValid;
-
   const localizeError = (message) => {
     const map = {
       "A reason of at least 5 characters is required.": tr(
@@ -216,6 +207,15 @@ export default function RegistrationArchivesPage({ domain }) {
 
   const fmt = (v) => (v ? new Date(v).toLocaleString() : "—");
   const dialogMode = dialog?.mode;
+
+  const reasonRequired = ["delete", "bulk_delete", "bulk_archive"].includes(dialogMode);
+  const reasonValid = !reasonRequired || (form.reason || "").trim().length >= 5;
+  const isDeleteMode = dialogMode === "delete" || dialogMode === "bulk_delete";
+  const passwordValid = !isDeleteMode || (form.password || "").length > 0;
+  const confirmationValid =
+    !isDeleteMode ||
+    (form.confirmation || "").trim().toUpperCase() === "PERMANENTLY DELETE";
+  const canSubmit = reasonValid && passwordValid && confirmationValid;
 
   return (
     <section className="account-archives" dir={isArabic ? "rtl" : "ltr"}>
